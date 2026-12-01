@@ -401,7 +401,7 @@ describe('Keşfet konuları: komut örnekleri motorda çalışır', () => {
       'Eksenleri Göster', 'Yalnızca şekli sil (noktalar kalsın)', 'Nesneyi Çoğalt (Klonla)', 'Hesaplanan yazıya dön',
       'Etiket kutularını kaldır', 'Ölçüleri tam sayı yaz', 'Varsayılana Sıfırla', 'Söyleyince hemen uygula', 'Tümünü temizle',
       '[AB] kenarını ölç (5 br)', 'uzunluk ölç', 'Animasyonu Aç', 'İzi Göster', '… noktasının izini sil', 'Tuvale Ekle',
-      'Örneklerde ara', 'Tıkla Ekle', 'Zeminde Çiz', 'Cismi Sil', 'Denklemi göster', 'Denklemi gizle',
+      'Örneklerde ara', 'Tıkla Ekle', 'Zeminde Çiz', 'Cismi Sil', 'Denklemi göster', 'Denklemi gizle', 'Dolguları kaldır',
     ]);
     const KOMUT_SONU = /\s(?:çiz|oluştur|ekle|göster|gizle|yap|bul|ölç|hesapla|uydur|uygula|ötele|yansıt|döndür|büyüt|küçült|sil|oynat|durdur|aç|kapat|kaç\??|nedir|mı|mi|getir|olsun|al|koy|ver|kısıtla|kaldır|değiştir|incele|işaretle|bağla|temizle|dön|ara)$/i;
     const kuskulu: string[] = [];

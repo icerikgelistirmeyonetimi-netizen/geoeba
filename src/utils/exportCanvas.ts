@@ -1,3 +1,4 @@
+import { griyeCevir, renkCoz, svgdenVektor, vektorPdfOlustur, type VektorSayfa } from './vektorPdf';
 /**
  * Tuvali görsel, PDF ve Word olarak dışa aktarma.
  *
@@ -136,6 +137,7 @@ export function svgToStandaloneXml(svg: SVGSVGElement): { xml: string; genislik:
 
   const kaynak = svg.querySelectorAll<SVGElement>('*');
   const hedefler = kopya.querySelectorAll<SVGElement>('*');
+  const griMi = /siyah-beyaz/.test(svg.getAttribute('filter') ?? '');
   for (let i = 0; i < kaynak.length && i < hedefler.length; i++) {
     // Süzgeç/gradyan tanımları çizilmez; hesaplanmış stil yazmak tanımı bozar
     if (kaynak[i].closest('defs')) continue;
@@ -149,10 +151,17 @@ export function svgToStandaloneXml(svg: SVGSVGElement): { xml: string; genislik:
     h.style.fontWeight = cs.fontWeight;
     if (cs.opacity !== '1') h.style.opacity = cs.opacity;
     if (cs.display === 'none') h.style.display = 'none';
+    // Siyah–beyaz (Renksiz): renkler satır içi griye çevrilir; Word SVG süzgecini uygulamayabilir
+    if (griMi) {
+      const griYaz = (deger: string) => { const r = griyeCevir(renkCoz(deger)); return r ? `rgba(${r.r}, ${r.g}, ${r.b}, ${r.a})` : deger; };
+      if (cs.fill && cs.fill !== 'none') h.style.fill = griYaz(cs.fill);
+      if (cs.stroke && cs.stroke !== 'none') h.style.stroke = griYaz(cs.stroke);
+    }
     // Sınıf adları dışa aktarımda anlamsız; dosyayı da şişirirler
     h.removeAttribute('class');
   }
   kopya.removeAttribute('class');
+  if (griMi) kopya.removeAttribute('filter');
 
   // Açık ölçme aracı çizimin parçası değil (stil döngüsünden sonra silinir: dizinler kaymasın)
   kopya.querySelectorAll('[data-olcme-araci]').forEach((el) => el.remove());
@@ -164,7 +173,9 @@ export function svgToStandaloneXml(svg: SVGSVGElement): { xml: string; genislik:
   zemin.setAttribute('y', String(kirp ? kirp.y : 0));
   zemin.setAttribute('width', String(genislik));
   zemin.setAttribute('height', String(yukseklik));
-  zemin.setAttribute('fill', canvasBackground(svg));
+  const zeminRengi = canvasBackground(svg);
+  const zeminGri = griMi ? griyeCevir(renkCoz(zeminRengi)) : null;
+  zemin.setAttribute('fill', zeminGri ? `rgb(${zeminGri.r}, ${zeminGri.g}, ${zeminGri.b})` : zeminRengi);
   kopya.insertBefore(zemin, kopya.firstChild);
 
   return { xml: new XMLSerializer().serializeToString(kopya), genislik, yukseklik };
@@ -192,6 +203,21 @@ export function printSvg(svg: SVGSVGElement): void {
   doc.write(`<!doctype html><html lang="tr"><head><title>EBA Matematik Çizimi</title><style>${sayfaStili}</style></head><body>${xml}</body></html>`);
   doc.close();
   window.setTimeout(() => frame.remove(), 120_000);
+}
+
+/** Yakalanmış sayfaların önizleme küçük resmi (önizleme penceresi): uzun kenarı `uzun` piksel */
+export async function kucukResim(png: string, uzun = 360): Promise<string> {
+  const img = new Image();
+  await new Promise<void>((tamam, hata) => { img.onload = () => tamam(); img.onerror = () => hata(new Error('Önizleme oluşturulamadı.')); img.src = png; });
+  const oran = uzun / Math.max(img.width, img.height);
+  const tuval = document.createElement('canvas');
+  tuval.width = Math.max(1, Math.round(img.width * oran));
+  tuval.height = Math.max(1, Math.round(img.height * oran));
+  const ctx = tuval.getContext('2d');
+  if (!ctx) return png;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, tuval.width, tuval.height);
+  return tuval.toDataURL('image/png');
 }
 
 /** Çizimi PNG olarak indirir. */
@@ -351,7 +377,17 @@ export async function exportWord(svg: SVGSVGElement, baslik = 'geoeba-cizim') {
  * ------------------------------------------------------------------------------------------------------------- */
 
 /** Yakalanmış tek A4 sayfa: kâğıdın tamamı PNG olarak ve (Word'de vektör kalsın diye) bağımsız SVG olarak */
-export interface A4SayfaGoruntusu { png: string; svg: string; genislik: number; yukseklik: number; yatay: boolean }
+export interface A4SayfaGoruntusu {
+  png: string;
+  svg: string;
+  genislik: number;
+  yukseklik: number;
+  yatay: boolean;
+  /** Vektör PDF için ilkeller (vektorPdf.ts) */
+  vektor?: VektorSayfa;
+  /** true: A4 sayfası (kâğıdın tamamı); false: görünen alan (belgeye kenar boşluklu sığdırılır) */
+  tamSayfa?: boolean;
+}
 
 /** Tuvalin şu an gösterdiği A4 sayfasını yakalar (svg data-a4-kirp); A4 görünümü kapalıysa null */
 export async function a4SayfasiniYakala(svg: SVGSVGElement): Promise<A4SayfaGoruntusu | null> {
@@ -359,7 +395,24 @@ export async function a4SayfasiniYakala(svg: SVGSVGElement): Promise<A4SayfaGoru
   if (!kirp) return null;
   const { dataUrl, genislik, yukseklik } = await svgToPngDataUrl(svg);
   const { xml } = svgToStandaloneXml(svg);
-  return { png: dataUrl, svg: xml, genislik, yukseklik, yatay: kirp.yatay };
+  const vektor = svgdenVektor(svg, { x: kirp.x, y: kirp.y, w: kirp.w, h: kirp.h }, canvasBackground(svg));
+  return { png: dataUrl, svg: xml, genislik, yukseklik, yatay: kirp.yatay, vektor, tamSayfa: true };
+}
+
+/** A4 düzeni kapalıyken tuvalin görünen alanı tek sayfa olarak (Word ve PDF önizlemesi) */
+export async function gorunenAlaniYakala(svg: SVGSVGElement): Promise<A4SayfaGoruntusu> {
+  const { dataUrl, genislik, yukseklik } = await svgToPngDataUrl(svg, { olcek: 2 });
+  const { xml } = svgToStandaloneXml(svg);
+  const vektor = svgdenVektor(svg, { x: 0, y: 0, w: genislik, h: yukseklik }, canvasBackground(svg));
+  return { png: dataUrl, svg: xml, genislik, yukseklik, yatay: genislik >= yukseklik, vektor, tamSayfa: false };
+}
+
+/** Vektör PDF: A4 sayfaları kâğıdın tamamına, görünen alan kenar boşluklu sığdırılır; şekiller ve yazılar vektördür */
+export async function vektorPdfIndir(sayfalar: readonly A4SayfaGoruntusu[], baslik = 'geoeba-cizim') {
+  const vektorler = sayfalar.map((s) => s.vektor).filter((v): v is VektorSayfa => !!v);
+  if (!vektorler.length) return;
+  const blob = await vektorPdfOlustur(vektorler, { tamSayfa: sayfalar[0].tamSayfa !== false, yatay: sayfalar[0].yatay });
+  indir(blob, `${guvenliAd(baslik)}.pdf`);
 }
 
 const sayfaAdi = (baslik: string, i: number, n: number) => (n > 1 ? `${guvenliAd(baslik)}-sayfa-${i + 1}` : guvenliAd(baslik));
@@ -402,11 +455,20 @@ const A4_PIKSEL = { kisa: 793, uzun: 1122 } as const;
  * Çizim vektör (SVG) gömülür, Office 2016 öncesi için PNG yedeğiyle (exportWord ile aynı yol: "Şekle Dönüştür").
  */
 export async function a4WordBelgesi(sayfalar: readonly A4SayfaGoruntusu[]): Promise<Blob> {
-  const { Document, Packer, Paragraph, ImageRun, PageOrientation } = await import('docx');
+  const { Document, Packer, Paragraph, ImageRun, PageOrientation, AlignmentType } = await import('docx');
   const yatay = sayfalar[0]?.yatay ?? false;
-  const g = yatay ? A4_PIKSEL.uzun : A4_PIKSEL.kisa;
-  // Görsel kâğıttan 2 px kısa: tam boyda Word paragraf işaretini sonraki sayfaya itip araya boş sayfa koyuyordu
-  const y = (yatay ? A4_PIKSEL.kisa : A4_PIKSEL.uzun) - 2;
+  // A4 sayfası kâğıdın tamamıdır (kenar boşluğu 0); görünen alan 1 cm kenar boşluklu sayfaya oranı korunarak sığar
+  const tamSayfa = sayfalar[0]?.tamSayfa !== false;
+  const kenarTwip = tamSayfa ? 0 : 567;
+  const kenarPx = tamSayfa ? 0 : 38;
+  const sayfaG = yatay ? A4_PIKSEL.uzun : A4_PIKSEL.kisa;
+  const sayfaY = yatay ? A4_PIKSEL.kisa : A4_PIKSEL.uzun;
+  const boyut = (s: A4SayfaGoruntusu) => {
+    if (tamSayfa) return { g: sayfaG, y: sayfaY - 2 }; // 2 px kısa: tam boyda Word araya boş sayfa koyuyordu
+    const kullanG = sayfaG - 2 * kenarPx, kullanY = sayfaY - 2 * kenarPx - 4;
+    const oran = Math.min(kullanG / s.genislik, kullanY / s.yukseklik);
+    return { g: Math.round(s.genislik * oran), y: Math.round(s.yukseklik * oran) };
+  };
   const belge = new Document({
     sections: [
       {
@@ -414,14 +476,17 @@ export async function a4WordBelgesi(sayfalar: readonly A4SayfaGoruntusu[]): Prom
           page: {
             // docx yatayda en ve boyu kendisi çevirir: dikey ölçüler verilir
             size: { width: A4_TWIP.kisa, height: A4_TWIP.uzun, orientation: yatay ? PageOrientation.LANDSCAPE : PageOrientation.PORTRAIT },
-            margin: { top: 0, right: 0, bottom: 0, left: 0, header: 0, footer: 0, gutter: 0 },
+            margin: { top: kenarTwip, right: kenarTwip, bottom: kenarTwip, left: kenarTwip, header: 0, footer: 0, gutter: 0 },
           },
         },
-        children: sayfalar.map((s, i) =>
-          new Paragraph({
+        children: sayfalar.map((s, i) => {
+          const { g, y } = boyut(s);
+          return new Paragraph({
             pageBreakBefore: i > 0,
+            alignment: AlignmentType.CENTER,
             spacing: { before: 0, after: 0, line: 240 },
             children: [
+              // Çizim VEKTÖR (SVG) gömülür; Office 2016 öncesi PNG kopyasını gösterir
               new ImageRun({
                 type: 'svg',
                 data: xmlToBytes(s.svg),
@@ -429,8 +494,8 @@ export async function a4WordBelgesi(sayfalar: readonly A4SayfaGoruntusu[]): Prom
                 fallback: { type: 'png', data: dataUrlToBytes(s.png) },
               }),
             ],
-          })
-        ),
+          });
+        }),
       },
     ],
   });

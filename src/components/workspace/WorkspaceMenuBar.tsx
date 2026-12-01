@@ -6,7 +6,8 @@ import { VARSAYILAN_GORUNUM_AYARLARI, useWorkspace } from '@/state/WorkspaceCont
 import { useTheme } from '@/state/ThemeContext';
 import { DEFAULT_STYLE_SETTINGS, ToolMode } from '@/types/workspace';
 import { LayoutMode } from './PropertiesPanel';
-import { exportPng, exportSvg, exportPdf, exportWord, printSvg, a4SayfasiniYakala, a4PngIndir, a4PdfIndir, a4WordIndir, a4Yazdir, a4SvgIndir, type A4SayfaGoruntusu } from '@/utils/exportCanvas';
+import { exportPng, exportSvg, printSvg, a4SayfasiniYakala, a4PngIndir, a4WordIndir, a4Yazdir, a4SvgIndir, gorunenAlaniYakala, vektorPdfIndir, type A4SayfaGoruntusu } from '@/utils/exportCanvas';
+import { BelgeOnizlemeModali, type BelgeBicimi, type DuzlemSecenegi } from './BelgeOnizlemeModali';
 import { a4Sayfalari, gorunumeSigdir, nesneKutulari, olcekYazisi, santimetreOlcegi, sayfaDisaAktarimGorunumu, sayfayaOdakla, yonuDegistir } from './a4Sayfa';
 import { parseProjectFile } from '@/math/projectFile';
 import { formatTurkishNumber, visibleGridStep } from '@/math/coordinates';
@@ -226,6 +227,7 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
     openRegularPolygonDialog,
     activateTool,
     studioDimension,
+    styleSettings,
     setStyleSettings,
   } = useWorkspace();
 
@@ -341,25 +343,53 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
    */
   const [sayfaIlerlemesi, setSayfaIlerlemesi] = useState<string | null>(null);
   const kareBekle = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => window.setTimeout(r, 80))));
-  const a4SayfalariniYakala = async (): Promise<A4SayfaGoruntusu[] | null> => {
+  /**
+   * Belge sayfalarını yakalar: A4 düzeninde her sayfa sırayla ekrana getirilir, değilse görünen alan tek sayfadır.
+   * `duzlem` verilirse ızgara ve eksenler yakalama süresince ona göre açılır / kapanır (önizlemedeki "Koordinat düzlemi");
+   * bitince görünüm (yakınlık, kaydırma, sayfa, ızgara, eksenler) eski hâline döner.
+   */
+  const belgeSayfalariniYakala = async (duzlem?: DuzlemSecenegi): Promise<A4SayfaGoruntusu[]> => {
     const ilk = viewport;
-    if (!ilk.a4Sayfa || studioDimension !== '2D') return null;
-    const hucreler = a4Sayfalari(ilk.a4Sayfa, nesneKutulari(objects));
+    const ilkStil = styleSettings;
+    const duzlemYamasi = duzlem ? { showGrid: duzlem.izgara, showAxes: duzlem.eksenler, blackWhite: duzlem.renksiz } : {};
     const sonuc: A4SayfaGoruntusu[] = [];
+    // Dolgusuz: yakalama süresince stilde dolgular kapanır
+    if (duzlem && duzlem.dolgusuz !== !!ilkStil.hideFills) setStyleSettings((prev) => ({ ...prev, hideFills: duzlem.dolgusuz }));
     try {
-      for (const h of hucreler) {
-        setSayfaIlerlemesi(hucreler.length > 1 ? `Sayfa ${h.no} / ${hucreler.length} hazırlanıyor…` : 'Sayfa hazırlanıyor…');
-        setViewport((prev) => ({ ...prev, ...sayfaDisaAktarimGorunumu(ilk, h.sayfa) }));
-        await kareBekle();
+      if (ilk.a4Sayfa && studioDimension === '2D') {
+        const hucreler = a4Sayfalari(ilk.a4Sayfa, nesneKutulari(objects));
+        for (const h of hucreler) {
+          setSayfaIlerlemesi(hucreler.length > 1 ? `Sayfa ${h.no} / ${hucreler.length} hazırlanıyor…` : 'Sayfa hazırlanıyor…');
+          setViewport((prev) => ({ ...prev, ...sayfaDisaAktarimGorunumu(ilk, h.sayfa), ...duzlemYamasi }));
+          await kareBekle();
+          const svg = getCanvasSvg();
+          const goruntu = svg ? await a4SayfasiniYakala(svg) : null;
+          if (goruntu) sonuc.push(goruntu);
+        }
+      } else {
+        if (duzlem) {
+          setViewport((prev) => ({ ...prev, ...duzlemYamasi }));
+          await kareBekle();
+        }
         const svg = getCanvasSvg();
-        const goruntu = svg ? await a4SayfasiniYakala(svg) : null;
-        if (goruntu) sonuc.push(goruntu);
+        if (svg) sonuc.push(await gorunenAlaniYakala(svg));
       }
     } finally {
-      setViewport((prev) => ({ ...prev, zoom: ilk.zoom, panX: ilk.panX, panY: ilk.panY, a4Sayfa: ilk.a4Sayfa }));
+      setViewport((prev) => ({ ...prev, zoom: ilk.zoom, panX: ilk.panX, panY: ilk.panY, a4Sayfa: ilk.a4Sayfa, showGrid: ilk.showGrid, showAxes: ilk.showAxes, blackWhite: ilk.blackWhite }));
+      if (duzlem && duzlem.dolgusuz !== !!ilkStil.hideFills) setStyleSettings((prev) => ({ ...prev, hideFills: ilkStil.hideFills }));
       setSayfaIlerlemesi(null);
     }
     return sonuc;
+  };
+  /** PNG, SVG ve yazdırma için: A4 düzeni açıksa sayfalar (tuvaldeki düzlemle), değilse null (eski tek görüntü yolu) */
+  const a4SayfalariniYakala = async (): Promise<A4SayfaGoruntusu[] | null> =>
+    viewport.a4Sayfa && studioDimension === '2D' ? belgeSayfalariniYakala() : null;
+
+  // Word ve PDF önce önizleme penceresini açar (BelgeOnizlemeModali)
+  const [belgeOnizleme, setBelgeOnizleme] = useState<BelgeBicimi | null>(null);
+  const belgeyiIndir = async (bicim: BelgeBicimi, sayfalar: A4SayfaGoruntusu[]) => {
+    if (bicim === 'pdf') await vektorPdfIndir(sayfalar, 'EBA Matematik Çizimi');
+    else await a4WordIndir(sayfalar, 'EBA Matematik Çizimi');
   };
 
   // Dışa aktarma eylemi
@@ -371,20 +401,21 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
       return;
     }
     const title = 'EBA Matematik Çizimi';
+    // Word ve PDF: önce önizleme (düzlem aç / kapa, sayfalar); indirme pencereden yapılır
+    if (format === 'word' || format === 'pdf') {
+      setBelgeOnizleme(format);
+      return;
+    }
     try {
-      // A4 sayfa görünümü açıksa her biçim sayfa sayfa (Word ve PDF tek belgede, PNG ve SVG sayfa başına bir dosya)
+      // A4 sayfa görünümü açıksa PNG ve SVG sayfa başına bir dosya
       const sayfalar = await a4SayfalariniYakala();
       if (sayfalar && sayfalar.length) {
         if (format === 'png') await a4PngIndir(sayfalar, title);
-        else if (format === 'svg') await a4SvgIndir(sayfalar, title);
-        else if (format === 'pdf') await a4PdfIndir(sayfalar, title);
-        else await a4WordIndir(sayfalar, title);
+        else await a4SvgIndir(sayfalar, title);
         return;
       }
       if (format === 'png') await exportPng(svg, title);
-      else if (format === 'svg') exportSvg(svg, title);
-      else if (format === 'pdf') await exportPdf(svg, title);
-      else await exportWord(svg, title);
+      else exportSvg(svg, title);
     } catch (err) {
       alert('Çizim dışa aktarılamadı. Lütfen tekrar deneyin.');
     }
@@ -1556,6 +1587,20 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
       </div>
 
       {/* İLETİŞİM KUTULARI: Atölye penceresinin köküne taşınır (PencereKatmani), karartma pencere düğmelerini de örter */}
+        {/* Word / PDF önizlemesi: koordinat düzlemi aç / kapa, sayfalar, vektör indirme */}
+        {/* Pencere köküne taşınır (PencereKatmani): başlık şeridinin pencere düğmeleri karartmanın üstünde kalmasın */}
+        <PencereKatmani kok={pencereKoku}>
+        <BelgeOnizlemeModali
+          acik={belgeOnizleme !== null}
+          bicim={belgeOnizleme ?? 'pdf'}
+          onBicim={(b) => setBelgeOnizleme(b)}
+          onKapat={() => setBelgeOnizleme(null)}
+          varsayilan={{ izgara: viewport.showGrid !== false, eksenler: viewport.showAxes !== false, renksiz: !!viewport.blackWhite, dolgusuz: !!styleSettings.hideFills }}
+          yakala={(secenek) => belgeSayfalariniYakala(secenek)}
+          indir={belgeyiIndir}
+          a4Bilgisi={viewport.a4Sayfa ? `A4 ${viewport.a4Sayfa.yon} · ${olcekYazisi(viewport.a4Sayfa)}` : null}
+        />
+        </PencereKatmani>
       <PencereKatmani kok={pencereKoku}>
       {/* Dosya > Yeni: kaydedilmemiş değişiklik onayı */}
       <YeniCalismaModal

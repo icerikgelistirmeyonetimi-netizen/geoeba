@@ -1,0 +1,214 @@
+'use client';
+
+/**
+ * BELGE ÖNİZLEME (kullanıcı, 2026-12-01: "Word / PDF indirde ilk modal olarak önizleme seçeneği açılmalı; koordinat
+ * düzlemi istendiğinde kaldırılabilmeli; şekiller vektörel olarak eklenmeli, resim olarak değil").
+ *
+ * Dosya > Word belgesi / Belge (PDF) önce bu pencereyi açar: sayfalar (A4 düzeninde sayfa sayfa, değilse görünen alan)
+ * küçük resim olarak gösterilir; "Izgara" ve "Eksenler" kapatılınca sayfalar düzlemsiz yeniden hazırlanır. İndir:
+ * PDF vektör (vektorPdf.ts), Word SVG vektör (Office 2016 öncesi için PNG kopyasıyla). Sayfalar hazırlanırken tuval
+ * arkada sayfadan sayfaya kayar; bitince eski hâline döner.
+ */
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Download, FileText, Loader2 } from 'lucide-react';
+import { Modal } from '@/components/ui/Modal';
+import type { A4SayfaGoruntusu } from '@/utils/exportCanvas';
+import { kucukResim } from '@/utils/exportCanvas';
+import { useIlkokulKipindeMi } from './ilkokulKipi';
+
+export type BelgeBicimi = 'word' | 'pdf';
+/** Önizleme seçenekleri: koordinat düzlemi (ızgara, eksenler), renksiz (siyah–beyaz), dolgusuz */
+export interface DuzlemSecenegi { izgara: boolean; eksenler: boolean; renksiz: boolean; dolgusuz: boolean }
+
+interface BelgeOnizlemeModaliProps {
+  acik: boolean;
+  bicim: BelgeBicimi;
+  onBicim: (b: BelgeBicimi) => void;
+  onKapat: () => void;
+  /** Açılıştaki düzlem (tuvaldeki ızgara ve eksenler) */
+  varsayilan: DuzlemSecenegi;
+  /** Seçilen düzlemle sayfaları yakalar (WorkspaceMenuBar) */
+  yakala: (secenek: DuzlemSecenegi) => Promise<A4SayfaGoruntusu[]>;
+  indir: (bicim: BelgeBicimi, sayfalar: A4SayfaGoruntusu[]) => Promise<void>;
+  /** "A4 dikey · 1 birim = 1 cm" gibi; A4 düzeni kapalıysa yok */
+  a4Bilgisi?: string | null;
+}
+
+export function BelgeOnizlemeModali({ acik, bicim, onBicim, onKapat, varsayilan, yakala, indir, a4Bilgisi }: BelgeOnizlemeModaliProps) {
+  const [secenek, setSecenek] = useState<DuzlemSecenegi>(varsayilan);
+  const [sayfalar, setSayfalar] = useState<A4SayfaGoruntusu[]>([]);
+  const [resimler, setResimler] = useState<string[]>([]);
+  const [hazirlaniyor, setHazirlaniyor] = useState(false);
+  const [iniyor, setIniyor] = useState(false);
+  const [hata, setHata] = useState<string | null>(null);
+  const sira = useRef(0);
+  const ilkokul = useIlkokulKipindeMi();
+  const indirRef = useRef<HTMLButtonElement>(null);
+
+  // Her açılışta tuvaldeki düzlemle başlar
+  useEffect(() => {
+    if (acik) setSecenek(varsayilan);
+    // varsayılan yalnız açılışta okunur
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [acik]);
+
+  const hazirla = useCallback(async (s: DuzlemSecenegi) => {
+    const no = ++sira.current;
+    setHazirlaniyor(true);
+    setHata(null);
+    try {
+      const yeni = await yakala(s);
+      const kucuk = await Promise.all(yeni.map((p) => kucukResim(p.png, 900)));
+      if (no !== sira.current) return;
+      setSayfalar(yeni);
+      setResimler(kucuk);
+    } catch {
+      if (no === sira.current) setHata('Sayfalar hazırlanamadı. Lütfen yeniden deneyin.');
+    } finally {
+      if (no === sira.current) setHazirlaniyor(false);
+    }
+  }, [yakala]);
+
+  useEffect(() => {
+    if (acik) void hazirla(secenek);
+    else { sira.current++; setSayfalar([]); setResimler([]); }
+    // secenek değişince yeniden hazırlanır
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [acik, secenek.izgara, secenek.eksenler, secenek.renksiz, secenek.dolgusuz]);
+
+  const indirTikla = async () => {
+    if (!sayfalar.length || hazirlaniyor) return;
+    setIniyor(true);
+    try {
+      await indir(bicim, sayfalar);
+      onKapat();
+    } catch {
+      setHata('Belge oluşturulamadı. Lütfen yeniden deneyin.');
+    } finally {
+      setIniyor(false);
+    }
+  };
+
+  const tamSayfa = sayfalar[0]?.tamSayfa !== false;
+  const yatay = sayfalar[0]?.yatay ?? false;
+  const kutu = (etiket: string, deger: boolean, anahtar: keyof DuzlemSecenegi) => (
+    <label className="flex min-h-[40px] cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-card px-3 text-[13px] font-semibold text-foreground hover:bg-muted/50">
+      <input
+        type="checkbox"
+        checked={deger}
+        disabled={hazirlaniyor}
+        onChange={(e) => setSecenek((s) => ({ ...s, [anahtar]: e.target.checked }))}
+        className="h-4 w-4 accent-[var(--primary,#0f766e)]"
+        data-belge-secenegi={anahtar}
+      />
+      {etiket}
+    </label>
+  );
+
+  return (
+    <Modal
+      isOpen={acik}
+      onClose={onKapat}
+      labelledBy="belge-onizleme-baslik"
+      initialFocusRef={indirRef}
+      overlayClassName="bg-ada-murekkep/50 backdrop-blur-sm p-2 sm:p-4 animate-in fade-in duration-150"
+      className="flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-border bg-card text-card-foreground shadow-2xl animate-in zoom-in-95 duration-150"
+    >
+      <div className="flex min-h-0 flex-1 flex-col" data-belge-onizleme>
+        <header className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-3 sm:px-5">
+          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+            <FileText className="h-5 w-5" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h2 id="belge-onizleme-baslik" className="text-base font-extrabold leading-tight text-foreground">Belge önizleme</h2>
+            <p className="truncate text-[12px] text-muted-foreground">
+              {hazirlaniyor ? 'Sayfalar hazırlanıyor…' : `${sayfalar.length} sayfa · ${tamSayfa ? (a4Bilgisi ?? 'A4') : `görünen alan, A4 ${yatay ? 'yatay' : 'dikey'} sayfaya sığdırılır`}`}
+            </p>
+          </div>
+          {/* Biçim */}
+          <div className="flex shrink-0 rounded-xl bg-muted/60 p-1" role="group" aria-label="Belge biçimi">
+            {(['word', 'pdf'] as const).map((b) => (
+              <button
+                key={b}
+                type="button"
+                aria-pressed={bicim === b}
+                data-belge-bicimi={b}
+                onClick={() => onBicim(b)}
+                className={`min-h-[32px] rounded-lg px-3 text-[12.5px] font-bold transition-colors ${bicim === b ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+              >
+                {b === 'word' ? 'Word' : 'PDF'}
+              </button>
+            ))}
+          </div>
+        </header>
+
+        <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto p-4 sm:grid-cols-[13rem_1fr] sm:p-5">
+          {/* Seçenekler */}
+          <div className="flex flex-col gap-2.5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{ilkokul ? 'Zemin' : 'Koordinat düzlemi'}</p>
+            {kutu('Izgara', secenek.izgara, 'izgara')}
+            {!ilkokul && kutu('Eksenler ve sayılar', secenek.eksenler, 'eksenler')}
+            {!ilkokul && (
+              <p className="text-[12px] leading-snug text-muted-foreground">
+                İkisini de kapatırsanız belgede yalnız şekiller, yazılar ve ölçüler kalır.
+              </p>
+            )}
+            <p className="mt-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Renk</p>
+            {kutu('Renksiz (siyah–beyaz)', secenek.renksiz, 'renksiz')}
+            {kutu('Dolguları kaldır', secenek.dolgusuz, 'dolgusuz')}
+            <p className="text-[12px] leading-snug text-muted-foreground">
+              Renksiz, siyah–beyaz yazıcı ve fotokopi içindir; dolgusuz şekillerin yalnız çizgileri kalır. Tuvaldeki görünüm değişmez.
+            </p>
+            <p className="mt-1 rounded-xl bg-muted/50 px-3 py-2 text-[12px] leading-snug text-muted-foreground">
+              {bicim === 'pdf'
+                ? 'Şekiller ve yazılar PDF’e vektör olarak eklenir: büyütünce bulanıklaşmaz, yazılar seçilebilir.'
+                : 'Çizim Word’e vektör (SVG) olarak eklenir: büyütünce bulanıklaşmaz. Microsoft 365 ve Office 2019 ve sonrasında çizime sağ tıklayıp «Şekle Dönüştür» ile parçaları ayrı ayrı düzenleyebilirsiniz.'}
+            </p>
+          </div>
+
+          {/* Sayfalar */}
+          <div className="min-h-[12rem] rounded-2xl bg-muted/40 p-3" aria-live="polite" aria-busy={hazirlaniyor}>
+            {hata ? (
+              <p className="p-4 text-center text-[13px] font-semibold text-destructive">{hata}</p>
+            ) : hazirlaniyor && !resimler.length ? (
+              <div className="flex h-full min-h-[10rem] items-center justify-center gap-2 text-[13px] font-semibold text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" /> Sayfalar hazırlanıyor…
+              </div>
+            ) : (
+              <ol className={`grid gap-3 ${resimler.length > 1 ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-1'} ${hazirlaniyor ? 'opacity-50' : ''}`}>
+                {resimler.map((r, i) => (
+                  <li key={i} className="flex flex-col items-center gap-1.5" data-belge-sayfasi={i + 1}>
+                    <div
+                      className="w-full overflow-hidden rounded-md border border-border bg-white shadow-sm"
+                      style={{ aspectRatio: tamSayfa ? (yatay ? '297 / 210' : '210 / 297') : `${sayfalar[i]?.genislik ?? 4} / ${sayfalar[i]?.yukseklik ?? 3}` }}
+                    >
+                      <img src={r} alt={`Sayfa ${i + 1}`} className="h-full w-full object-contain" />
+                    </div>
+                    <span className="text-[11px] font-semibold text-muted-foreground">Sayfa {i + 1}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+        </div>
+
+        <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-border px-4 py-3 sm:px-5">
+          <button type="button" onClick={onKapat} className="min-h-[40px] rounded-xl bg-muted px-4 text-[13px] font-bold text-foreground hover:bg-muted/80">
+            Vazgeç
+          </button>
+          <button
+            ref={indirRef}
+            type="button"
+            onClick={indirTikla}
+            disabled={hazirlaniyor || iniyor || !sayfalar.length}
+            data-belge-indir
+            className="flex min-h-[40px] items-center gap-2 rounded-xl bg-primary px-4 text-[13px] font-bold text-primary-foreground shadow-sm hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {iniyor ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+            {bicim === 'word' ? 'Word olarak indir' : 'PDF olarak indir'}
+          </button>
+        </footer>
+      </div>
+    </Modal>
+  );
+}
