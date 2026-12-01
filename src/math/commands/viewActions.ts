@@ -206,6 +206,12 @@ export function sanitizeViewportPatch(patch: Partial<ViewportTransform>): Partia
       (clean as Record<string, unknown>)[key] = key === 'zoom' ? clampZoom(value) : key === 'gridStep' ? Math.max(0.01, value) : value;
     } else if (typeof value === 'boolean' || value === undefined) {
       (clean as Record<string, unknown>)[key] = value;
+    } else if (key === 'a4Sayfa' && value && typeof value === 'object') {
+      // A4 sayfa görünümü (components/workspace/a4Sayfa.ts): yön ve dünya koordinatında sayfa
+      const a = value as NonNullable<ViewportTransform['a4Sayfa']>;
+      if ((a.yon === 'dikey' || a.yon === 'yatay') && [a.x, a.y, a.genislik].every(Number.isFinite) && a.genislik > 0) {
+        clean.a4Sayfa = { yon: a.yon, x: a.x, y: a.y, genislik: a.genislik };
+      }
     }
   }
   return clean;

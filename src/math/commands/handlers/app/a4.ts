@@ -1,0 +1,47 @@
+import type { CommandHandler } from '../../types';
+import { fold } from '../../text';
+import { fail } from '../../scene';
+import { gorunumeSigdir, olcekYazisi, santimetreOlcegi, sayfayaOdakla, yonuDegistir } from '@/components/workspace/a4Sayfa';
+
+/**
+ * A4 sayfa görünümü komutları (kullanıcı, Aralık 2026: Görünüm menüsünde A4 modu): aç / kapat, dikey / yatay,
+ * "1 birim = 1 cm" ve sayfayı görünüme sığdırma. Sayfa dünya koordinatındadır (components/workspace/a4Sayfa.ts).
+ */
+/** A4 ya da "1 birim = 1 cm" açıkça geçerse komut bu işleyicinindir (yakınlaştırmanın "sığdır"ından önce gelir) */
+const A4_ACIK = /\ba ?4\b|\b1 birim (?:= ?)?1 (?:cm|santim)\w*|\bbirim(?:i)? (?:bir )?santim\w*/;
+/** "sayfa" sözcükleri yalnız sayfa açıkken (ya da yön söylenince) bu işleyiciye gider; kapalıyken "sayfayı ortala" görünümü ortalar */
+const SAYFA = /\bsayfa (?:gorunum|duzen|modu)\w*|\bsayfayi (?:yatay|dikey|gorunume|ekrana)\w*|\b(?:yatay|dikey) sayfa\b|\bsayfayi (?:kapat|kaldir|gizle)\w*/;
+const KAPAT = /\b(?:kapat|kaldir|gizle|cik)\w*/;
+const SIGDIR = /\b(?:sigdir|ortala|ekrana|gorunume)\w*/;
+const SANTIM = /\b1 birim (?:= ?)?1 (?:cm|santim)|\bbirim(?:i)? (?:bir )?santim/;
+
+export const a4Page: CommandHandler = {
+  id: 'app.a4Page',
+  examples: ['A4 sayfa görünümünü aç', 'A4 görünümünü kapat', 'sayfayı yatay yap', 'A4 dikey sayfa', '1 birim 1 cm olsun', 'A4 sayfayı görünüme sığdır'],
+  match(c, scene) {
+    const t = fold(c.raw);
+    if (A4_ACIK.test(t)) return 95;
+    if (SAYFA.test(t) && (scene.options.viewport?.a4Sayfa || /\b(?:yatay|dikey)\b/.test(t))) return 95;
+    return 0;
+  },
+  run(c, scene) {
+    const t = fold(c.raw);
+    const viewport = scene.options.viewport ?? fail('Görünüm bilgisi yok; A4 sayfası tuvalde açılır.');
+    const simdiki = viewport.a4Sayfa;
+    if (KAPAT.test(t)) {
+      scene.act({ kind: 'viewport', patch: { a4Sayfa: undefined } });
+      scene.say('A4 sayfa görünümü kapatıldı.');
+      return;
+    }
+    const yon = /\byatay/.test(t) ? 'yatay' : /\bdikey/.test(t) ? 'dikey' : simdiki?.yon ?? 'dikey';
+    let sayfa = simdiki && !SIGDIR.test(t) ? yonuDegistir(simdiki, yon) : gorunumeSigdir(viewport, yon);
+    // "1 birim = 1 cm" sayfayı büyütür: görünüm sayfaya odaklanır ki sayfa ekrandan taşmasın
+    if (SANTIM.test(t)) {
+      sayfa = santimetreOlcegi(sayfa);
+      scene.act({ kind: 'viewport', patch: { a4Sayfa: sayfa, ...sayfayaOdakla(viewport, sayfa) } });
+    } else {
+      scene.act({ kind: 'viewport', patch: { a4Sayfa: sayfa } });
+    }
+    scene.say(`A4 ${sayfa.yon} sayfa görünümü açık (${olcekYazisi(sayfa)}). Sayfanın içi PNG, PDF ve yazdırmada kâğıda aynen çıkar; kesikli çizgi 1 cm baskı payıdır.`);
+  },
+};

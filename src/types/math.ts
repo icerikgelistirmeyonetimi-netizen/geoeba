@@ -284,6 +284,8 @@ export interface CircleObject extends BaseMathObject {
    * etikete tıklamak false yazar, sağ tık menüsü geri açar (cemberYaricapiGorunur).
    */
   showRadius?: boolean;
+  /** Denklemi tuvalde yazılır: (x − a)² + (y − b)² = r² (konikDenklemi.ts); denklemle çizilen çemberde açık gelir */
+  showEquation?: boolean;
 }
 
 /**
@@ -308,6 +310,8 @@ export interface EllipseObject extends BaseMathObject {
   fillOpacity?: number;
   showArea?: boolean;
   showPerimeter?: boolean;
+  /** Denklemi tuvalde yazılır (döndürülmemiş elipste): x²/a² + y²/b² = 1 (konikDenklemi.ts) */
+  showEquation?: boolean;
 }
 
 /**
@@ -472,6 +476,11 @@ export interface TextObject extends BaseMathObject {
   x: number;
   y: number;
   fontSize?: number;
+  /**
+   * Kartın yazı genişliği (ekran pikseli, yazı ölçeği 1'de): yazı bu genişlikte sözcük sınırından alt satıra geçer.
+   * Kartın sağ kenarındaki tutamakla ayarlanır; verilmezse NOT_VARSAYILAN_GENISLIGI (kullanıcı, Aralık 2026).
+   */
+  genislik?: number;
   /**
    * Canlı ilişki yazısı (math/canliIliski.ts): `text` her çözümde noktaların (ve varsa kaydırıcıların) o anki değerinden
    * yeniden yazılır: üçgen eşitsizliği, Pisagor, kosinüs / sinüs teoremi, açılar toplamı, dörtgenin türü. Başvurulan
@@ -659,4 +668,9 @@ export interface ViewportTransform {
   backgroundColor?: string;
   rightAngleStyle?: 'arc_dot' | 'square' | 'arc_fill' | 'l_shape';
   pointSnapMode?: 'automatic' | 'snapToGrid' | 'fixedToGrid' | 'off';
+  /**
+   * A4 sayfa görünümü (components/workspace/a4Sayfa.ts): sayfa dünya koordinatında, sol üst köşesi (x, y) ve dünya
+   * genişliği; yüksekliği yönden gelir. Açıkken dışa aktarım ve yazdırma yalnız sayfayı A4 olarak verir.
+   */
+  a4Sayfa?: { yon: 'dikey' | 'yatay'; x: number; y: number; genislik: number };
 }

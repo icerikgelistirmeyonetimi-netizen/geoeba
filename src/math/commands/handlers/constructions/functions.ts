@@ -13,7 +13,7 @@ import { helperName } from './build';
  */
 
 /** "fonksiyon", "grafik", "parabol", "eğri" (fonksiyonu gösteren adlar). */
-export const FUNCTION_NOUN = /\bfonksiyon|\bgrafi[gk]|\bparabol|\begri(?:si|sini|sinin|nin|yi|ye|ler|leri|lerin|lerini)?\b/;
+export const FUNCTION_NOUN = /\bfonksiyon|\bgrafi[gk]|\bparabol|\bpolinom|\begri(?:si|sini|sinin|nin|yi|ye|ler|leri|lerin|lerini)?\b/;
 /** "kökleri", "sıfırları": x ekseniyle kesişim. */
 export const ROOTS = /\bkok(?:u|unu|unun|leri|lerini|lerinin|ler)\b|\bsifir(?:lari|larini|yeri|yerleri|yerlerini)\b/;
 

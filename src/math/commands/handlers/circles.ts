@@ -7,7 +7,7 @@ import { COLORS, type CommandScene, colorIn, fail, skip, trNum } from '../scene'
 import { analyzeConic, extractEquation, prettyEquation, type ConicResult } from './circles/equation';
 import {
   type CenterSpec, type CircleClause, type Group, type NumRef, type RadiusSpec, type ShapeInfo, Used, after, assertNumericMeasures, at, centerList,
-  classify, findCenter, findDiameter, findEnds, findPlacement, findRadiusGroup, findThrough, groupPoint, groupPoints, implicitThrough,
+  classify, eksikUcNoktaAdlari, findCenter, findDiameter, findEnds, findPlacement, findRadiusGroup, findThrough, groupPoint, groupPoints, implicitThrough, ucNoktaYerlestir,
   isExcludedByVerbs, numMatch, numberList, pointAt, prepareClause, radiusNumber, refGroups, resolveCenter, sameSpot, take,
 } from './circles/parse';
 
@@ -106,12 +106,15 @@ const equation: CommandHandler = {
     const shown = prettyEquation(conic.source);
     if (conic.kind === 'circle') {
       const { point } = pointAt(scene, conic.center);
-      scene.addCircle({ centerId: point.id, radius: conic.radius }, { color });
+      // Denklem çemberin yanında yazılı kalır (kullanıcı, 2026-12-01: "o denklemi tekrar göremiyorum"); sağ tıkla gizlenir
+      const cember = scene.addCircle({ centerId: point.id, radius: conic.radius }, { color });
+      scene.update(cember.id, { showEquation: true });
       scene.say(`${shown} denklemli çember çizildi: merkezi ${point.label} ${at(point)}, yarıçapı ${trNum(conic.radius)}.`);
       return;
     }
     const { point } = pointAt(scene, conic.center, COLORS.ellipse);
-    scene.addEllipse(point.id, conic.radiusX, conic.radiusY, { color });
+    const elips = scene.addEllipse(point.id, conic.radiusX, conic.radiusY, { color });
+    scene.update(elips.id, { showEquation: true });
     scene.say(`${shown} denklemli elips çizildi: merkezi ${point.label} ${at(point)}, yatay yarıçapı ${trNum(conic.radiusX)}, dikey yarıçapı ${trNum(conic.radiusY)}.`);
   },
 };
@@ -191,7 +194,12 @@ function runCircle(c: Clause, scene: CommandScene) {
 
   // Geçtiği noktalar
   if (hasThrough) {
-    const pts = through.length ? [...new Map(through.flatMap(g => groupPoints(scene, c, g, pointColor)).map(p => [p.id, p])).values()] : selectedThrough;
+    // Adları yazılmış ama hiçbiri sahnede olmayan üç nokta: kendiliğinden yerleştirilir (kullanıcı, 2026-12-01)
+    const yeniAdlar = !centerSpec ? eksikUcNoktaAdlari(scene, c, through) : null;
+    const pts = yeniAdlar
+      ? ucNoktaYerlestir(scene, yeniAdlar, pointColor)
+      : through.length ? [...new Map(through.flatMap(g => groupPoints(scene, c, g, pointColor)).map(p => [p.id, p])).values()] : selectedThrough;
+    if (yeniAdlar) scene.say(`${joinTr(yeniAdlar)} noktaları yerleştirildi; sürükleyerek ${noun}i değiştirebilirsiniz.`);
     if (radius || radii || radiusGroup) fail(`${capitalize(noun)} hem bir noktadan geçip hem de ayrıca yarıçapla verilemez; yalnızca birini yazın (ör. “${example}”).`);
     if (centerSpec) {
       if (pts.length !== 1) fail('Merkezi belli çember için geçtiği tek bir nokta yazın (ör. “A merkezli, B’den geçen çember çiz”).');

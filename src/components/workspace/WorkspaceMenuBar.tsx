@@ -7,6 +7,7 @@ import { useTheme } from '@/state/ThemeContext';
 import { DEFAULT_STYLE_SETTINGS, ToolMode } from '@/types/workspace';
 import { LayoutMode } from './PropertiesPanel';
 import { exportPng, exportSvg, exportPdf, exportWord, printSvg } from '@/utils/exportCanvas';
+import { gorunumeSigdir, olcekYazisi, santimetreOlcegi, sayfayaOdakla, yonuDegistir } from './a4Sayfa';
 import { parseProjectFile } from '@/math/projectFile';
 import { formatTurkishNumber, visibleGridStep } from '@/math/coordinates';
 import { workspaceOwnsKeyboard, TOOL_SHORTCUTS } from './toolShortcuts';
@@ -20,6 +21,7 @@ import { PaylasimModal, type PaylasimIstegi } from './PaylasimModal';
 import { PAYLASIM_VARSAYILANLARI } from './paylasimVarsayilanlari';
 import { useOturum } from '@/state/OturumContext';
 import { kilavuzBolumleri } from './kullanimKilavuzu';
+import { kesfetiAc } from './yardim/yardimOlaylari';
 import { basligaGelince, basligaTiklayinca } from './menuGecisi';
 import { isAnyModalOpen, registerModalOpen, registerModalClose } from '@/components/ui/modalState';
 import { StylePanel } from './StylePanel';
@@ -82,6 +84,11 @@ import {
   PlusSquare,
   Menu as MenuSimgesi,
   Share2,
+  FileX,
+  RectangleVertical,
+  RectangleHorizontal,
+  Scan,
+  Maximize2,
 } from 'lucide-react';
 
 export interface WorkspaceMenuBarProps {
@@ -869,6 +876,81 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
                 </button>
                 )}
 
+                {/* A4 SAYFA GÖRÜNÜMÜ (kullanıcı, 2026-12-01; a4Sayfa.ts): sayfa dünya koordinatındadır, çizimle kayar ve
+                    yakınlaşır. Açıkken PNG, PDF, SVG ve yazdırma yalnız sayfayı A4 olarak verir; yazarak da açılır ("A4 sayfa aç"). */}
+                {studioDimension !== '3D' && (
+                  <>
+                    <div className="my-1 border-t border-border/60" />
+                    <div className="px-3 py-1 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+                      A4 Sayfa
+                    </div>
+                    {([
+                      { yon: null, ad: 'Kapalı', Simge: FileX },
+                      { yon: 'dikey', ad: 'Dikey sayfa', Simge: RectangleVertical },
+                      { yon: 'yatay', ad: 'Yatay sayfa', Simge: RectangleHorizontal },
+                    ] as const).map(({ yon, ad, Simge }) => (
+                      <button
+                        key={ad}
+                        data-a4-secenegi={yon ?? 'kapali'}
+                        onClick={() =>
+                          setViewport((prev) => ({
+                            ...prev,
+                            a4Sayfa: yon === null ? undefined : prev.a4Sayfa ? yonuDegistir(prev.a4Sayfa, yon) : gorunumeSigdir(prev, yon),
+                          }))
+                        }
+                        className="w-full min-h-[44px] px-3 py-1.5 flex items-center justify-between gap-3 text-left text-[13px] [&_svg]:shrink-0 text-foreground hover:bg-muted/70 transition-colors cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2">
+                          <Simge className="w-3.5 h-3.5 text-ada-deniz" />
+                          <span>{ad}</span>
+                        </div>
+                        {(viewport.a4Sayfa?.yon ?? null) === yon && <Check className="w-3.5 h-3.5 text-primary" />}
+                      </button>
+                    ))}
+                    {viewport.a4Sayfa && (
+                      <>
+                        <button
+                          data-a4-secenegi="santimetre"
+                          onClick={() =>
+                            setViewport((prev) => {
+                              if (!prev.a4Sayfa) return prev;
+                              const sayfa = santimetreOlcegi(prev.a4Sayfa);
+                              return { ...prev, a4Sayfa: sayfa, ...sayfayaOdakla(prev, sayfa) };
+                            })
+                          }
+                          className="w-full min-h-[44px] px-3 py-1.5 flex items-center justify-between gap-3 text-left text-[13px] [&_svg]:shrink-0 text-foreground hover:bg-muted/70 transition-colors cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2">
+                            <Ruler className="w-3.5 h-3.5 text-ada-vurgu" />
+                            <span>1 birim = 1 cm</span>
+                          </div>
+                          {olcekYazisi(viewport.a4Sayfa) === '1 birim = 1 cm' && <Check className="w-3.5 h-3.5 text-primary" />}
+                        </button>
+                        <button
+                          data-a4-secenegi="odaklan"
+                          onClick={() => setViewport((prev) => (prev.a4Sayfa ? { ...prev, ...sayfayaOdakla(prev, prev.a4Sayfa) } : prev))}
+                          className="w-full min-h-[44px] px-3 py-1.5 flex items-center justify-between gap-3 text-left text-[13px] [&_svg]:shrink-0 text-foreground hover:bg-muted/70 transition-colors cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2">
+                            <Scan className="w-3.5 h-3.5 text-muted-foreground" />
+                            <span>Sayfaya odaklan</span>
+                          </div>
+                        </button>
+                        <button
+                          data-a4-secenegi="yerlestir"
+                          onClick={() => setViewport((prev) => (prev.a4Sayfa ? { ...prev, a4Sayfa: gorunumeSigdir(prev, prev.a4Sayfa.yon) } : prev))}
+                          className="w-full min-h-[44px] px-3 py-1.5 flex items-center justify-between gap-3 text-left text-[13px] [&_svg]:shrink-0 text-foreground hover:bg-muted/70 transition-colors cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2">
+                            <Maximize2 className="w-3.5 h-3.5 text-muted-foreground" />
+                            <span>Sayfayı ekrana yerleştir</span>
+                          </div>
+                        </button>
+                      </>
+                    )}
+                  </>
+                )}
+
                 <div className="my-1 border-t border-border/60" />
 
                 <button
@@ -1340,6 +1422,20 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
             </button>
             {activeMenu === 'yardim' && (
               <div className="absolute top-full left-0 mt-1 w-52 bg-popover text-popover-foreground rounded-xl shadow-2xl border border-border/90 py-1.5 z-[999] animate-in fade-in-0 zoom-in-95 duration-100">
+                {/* Keşfet: bütün ayrıntılar kademeye göre süzülmüş, aranabilir (yardim/KesfetPaneli; pencere WorkspaceView'da) */}
+                <button
+                  onClick={() => {
+                    closeMenu();
+                    kesfetiAc();
+                  }}
+                  className="w-full min-h-[44px] px-3 py-1.5 flex items-center justify-between gap-3 text-left text-[13px] [&_svg]:shrink-0 text-foreground hover:bg-muted/70 transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center gap-2">
+                    <Compass className="w-3.5 h-3.5 text-ada-vurgu" />
+                    <span>Keşfet</span>
+                  </div>
+                </button>
+
                 <button
                   onClick={() => {
                     closeMenu();
@@ -1511,8 +1607,20 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
               </div>
             )}
 
-            {/* Modal Alt Buton */}
-            <div className="pt-2 flex justify-end">
+            {/* Modal Alt Buton (Kılavuz: ayrıntılı anlatım Keşfet'te) */}
+            <div className="pt-2 flex items-center justify-end gap-2">
+              {infoModalType === 'guide' && (
+                <button
+                  onClick={() => {
+                    setInfoModalType(null);
+                    kesfetiAc();
+                  }}
+                  className="mr-auto flex items-center gap-1.5 px-3 py-2 rounded-xl text-primary font-bold text-xs hover:bg-primary/10 transition-colors cursor-pointer"
+                >
+                  <Compass className="w-3.5 h-3.5" />
+                  Ayrıntılar için Keşfet
+                </button>
+              )}
               <button
                 onClick={() => setInfoModalType(null)}
                 className="px-4 py-2 rounded-xl bg-primary text-primary-foreground font-bold text-xs hover:bg-primary/90 transition-colors cursor-pointer"

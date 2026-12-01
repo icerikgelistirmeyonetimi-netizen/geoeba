@@ -65,6 +65,7 @@ import { projectSolidFor2D } from '@/math/solidProjection2D';
 import { useCisimIzdusumu } from './cisimIzdusumu';
 import { cisimIzdusumuYalnizAd, gizliSecimBirakilir, type AyrimDurumu } from './kademeDuzeyleri3B';
 import { aracGorunurMu } from './kademeDuzeyleri';
+import { cemberDenklemi, elipsDenklemi } from '@/math/konikDenklemi';
 import { cisimBilgiSatiri, cisimBilgiEtiketi, izdusumGovdesi, kenarEtiketKutulari, rozetleriYerlestir } from '@/math/cisimEtiketleri2B';
 
 /** Etiketi olmayan nesneler için menü başlığında gösterilecek tür adları. */
@@ -178,7 +179,9 @@ import { temaZemini, zeminTonu } from './zeminTonu';
 import { eksenSayilariniYerlestir, tuvalEngelleri, type EksenCentigi } from './eksenSayilari';
 import { bolgeRozetleri, eksenler, izgaraKonumlari, izometrikIzgara, kareliIzgara, noktaliIzgara } from './katmanlar/izgaraVeEksenler';
 import { izKatmani, noktaKatmani } from './katmanlar/noktalarVeIzler';
-import { gorselKatmani, kalemKatmani, kalemOnizlemesi, kesirKatmani, notKatmani, type SerbestKatmanBaglami } from './katmanlar/serbestNesneler';
+import { gorselKatmani, kalemKatmani, kalemOnizlemesi, kesirKatmani, notKatmani, NOT_EN_DAR, NOT_EN_GENIS, NOT_VARSAYILAN_GENISLIGI, type SerbestKatmanBaglami } from './katmanlar/serbestNesneler';
+import { tuvalNotDizgisi } from './FormulCizimi';
+import { A4_KENAR_MM, A4_MM, a4EkranDikdortgeni, olcekYazisi } from './a4Sayfa';
 import { canliOlcmeAraciMi, olcmeOnizlemesi, pergelOnizlemesi, secimKutusu, surukleOnizlemesi, tiklaOnizlemesi } from './katmanlar/onizlemeler';
 import { pergelIlerlet, type PergelDurumu } from './pergel';
 import { surguKapsami } from '@/math/surguKapsami';
@@ -189,7 +192,7 @@ import { oynatmaIstegi, surguOynatmasiDegisir, useIzKaydi } from './izKaydi';
 import { serbestDonusDerecesi } from './serbestDondurme';
 import { kutuyaDuserMi } from './kutuSecimi';
 import type { CisimSuruklemesi, KutuSecimi, NesneSuruklemesi, YansitmaEkseni } from './tuvalEtkilesimi';
-import { surguEngelleri, surguUzunlugu, yeniSurguYerleri } from './surguYerlesimi';
+import { surguEkranBoyu, surguEngelleri, surguUzunlugu, yeniSurguYerleri } from './surguYerlesimi';
 import { fonksiyonParcalari, parcalardanYol } from '@/math/fonksiyonCizimi';
 import { fonksiyonAdiYazimi, fonksiyonEtiketiYazimi } from '@/math/fonksiyonYazimi';
 import { fonksiyonEtiketiEngelleri, fonksiyonEtiketYeri, type FonksiyonEtiketYeri } from './fonksiyonEtiketi';
@@ -466,6 +469,27 @@ export function Canvas({
     setIsTextDialogOpen(false);
     setEditingTextObj(null);
   };
+  /**
+   * Nesneler panelinden "düzenle" isteği (window olayı 'geoeba:nesneyi-duzenle', detail: { id }; kullanıcı, Aralık 2026:
+   * "editör gerekenlerde direkt modal açılmalı"): yazı not penceresinde, fonksiyon fonksiyon penceresinde, kaydırıcı
+   * Kaydırıcı Ayarları'nda açılır. Olay işlendiyse detail.islendi = true yazılır (panel başka pencere açmasın diye).
+   */
+  useEffect(() => {
+    const dinle = (olay: Event) => {
+      const detay = (olay as CustomEvent<{ id?: string; islendi?: boolean }>).detail;
+      const nesne = detay?.id ? objects.find((o) => o.id === detay.id) : undefined;
+      if (!nesne) return;
+      if (nesne.type === 'text') notuDuzenle(nesne as TextObject);
+      else if (nesne.type === 'function' && onEditFunction) onEditFunction(nesne.id);
+      else if (nesne.type === 'slider') {
+        setSelectedObjectId(nesne.id);
+        setSliderSettingsId(nesne.id);
+      } else return;
+      detay.islendi = true;
+    };
+    window.addEventListener('geoeba:nesneyi-duzenle', dinle);
+    return () => window.removeEventListener('geoeba:nesneyi-duzenle', dinle);
+  });
   /**
    * Not penceresi kaydetti: düzenlenen not güncellenir ya da basılan yere yeni not eklenir. Yeni not eklenince araç
    * Seç ve Taşı'ya döner (alan uzmanı, 4. tur).
@@ -1137,10 +1161,10 @@ export function Canvas({
       const s = (latestObjectsRef.current.find((o) => o.id === drag.id) as SliderObject | undefined);
       if (!s || s.x === undefined || s.y === undefined) return;
       const rect = svgRef.current.getBoundingClientRect();
-      const world = screenToWorld({ x: e.clientX - rect.left, y: e.clientY - rect.top }, viewportRef.current);
-      const uzunluk = s.length ?? 4;
-      // Fare konumunu çubuk üzerinde [0, 1] orana çevir
-      const t = Math.max(0, Math.min(1, (world.x - s.x) / (uzunluk || 1)));
+      // Fare konumunu çubuk üzerinde [0, 1] orana çevir (çubuğun ekran boyu 160…400 px'e sıkıştırılmıştır: surguEkranBoyu)
+      const sol = worldToScreen({ x: s.x, y: s.y }, viewportRef.current);
+      const uzPx = surguEkranBoyu(s, viewportRef.current.zoom, viewportRef.current.width);
+      const t = Math.max(0, Math.min(1, (e.clientX - rect.left - sol.x) / uzPx));
       const deger = snapSliderValue(s.min + t * (s.max - s.min), s.min, s.max, s.step);
       handleSliderChange(s.id, deger);
     };
@@ -2953,8 +2977,9 @@ export function Canvas({
       });
     }
     // Nitel özellikler kartı: tanım / görüntü kümesi, artan / azalan, işaret, ekstremum, kökler, birebir / örten,
-    // tek / çift, periyot (fonksiyonAnalizi.ts). Kart × ile de kapanır.
-    if (hedef.type === 'function') {
+    // tek / çift, periyot (fonksiyonAnalizi.ts). Kart × ile de kapanır. Yalnız lise kapsamı (MAT.9.2…; ortaokulda
+    // yalnız doğrusal fonksiyon grafiği var): kademe kendi kapsamı dışını göstermez.
+    if (hedef.type === 'function' && (kademe === 'tum' || kademe === 'lise')) {
       const acik = !!(hedef as FunctionObject).nitelOzellikler;
       maddeler.splice(maddeler.findIndex((m) => m.id === 'kopyala'), 0, {
         id: 'nitel-ozellikler',
@@ -3200,14 +3225,15 @@ export function Canvas({
           label: 'Aralarındaki bağlantıları kaldır',
           onSelect: () => disconnectPoints(seciliNoktalar),
         });
-        // En sık kullanılan uydurma tek tıkla: derece sorulmadan doğrusal regresyon (en uygun doğru)
-        maddeler.push({
+        // En sık kullanılan uydurma tek tıkla: derece sorulmadan doğrusal regresyon (en uygun doğru). Kademe kapsamı:
+        // doğrusal fonksiyon ortaokulda da var (fonksiyon aracı), polinom uydurma yalnız lisede; ilkokulda ikisi de yok.
+        if (aracGorunurMu(kademe, 'function')) maddeler.push({
           id: 'dogrusal-uydur',
           label: 'Doğrusal fonksiyon uydur',
           separatorBefore: true,
           onSelect: () => fitPolynomialToPoints(seciliNoktalar, 1),
         });
-        maddeler.push({
+        if (kademe === 'tum' || kademe === 'lise') maddeler.push({
           id: 'polinom-uydur',
           label: `Noktalara polinom uydur… (${seciliNoktalar.length} nokta)`,
           prompt: {
@@ -3459,6 +3485,9 @@ export function Canvas({
       // Yarıçap etiketi ayrı bir etikettir: tıklayınca gizlenir, buradan geri açılır.
       const yaricapAcik = cemberYaricapiGorunur(circ);
       maddeler.push({ id: 'olc-yaricap', label: yaricapAcik ? 'Yarıçap uzunluğunu gizle' : 'Yarıçap uzunluğunu ölç', onSelect: () => updateObject(circ.id, { showRadius: !yaricapAcik } as Partial<MathObject>, true) });
+      // Çemberin denklemi analitik geometridir (lise); denklemle çizilen çemberde açık gelir
+      if (kademe === 'tum' || kademe === 'lise') maddeler.push({ id: 'denklem', label: circ.showEquation ? 'Denklemi gizle' : 'Denklemi göster',
+        onSelect: () => updateObject(circ.id, { showEquation: !circ.showEquation } as Partial<MathObject>, true) });
       const ustundeC = uzerindekiNoktalar(circ);
       if (ustundeC.length >= 2) {
         const secili = ustundeC.filter((o) => selectedObjectIds.includes(o.id));
@@ -3503,6 +3532,8 @@ export function Canvas({
       const elp = hedef as EllipseObject;
       maddeler.push({ id: 'olc-alan', label: 'Alanını ölç', onSelect: () => measureArea(elp.id) });
       maddeler.push({ id: 'olc-cevre', label: 'Çevresini ölç', onSelect: () => measurePerimeter(elp.id) });
+      if ((kademe === 'tum' || kademe === 'lise') && !elp.rotation) maddeler.push({ id: 'denklem', label: elp.showEquation ? 'Denklemi gizle' : 'Denklemi göster',
+        onSelect: () => updateObject(elp.id, { showEquation: !elp.showEquation } as Partial<MathObject>, true) });
       maddeler.push({
         id: 'elips-a',
         label: 'Yatay yarıçapı (a) ayarla…',
@@ -3769,7 +3800,7 @@ export function Canvas({
       },
     } : item);
   }, [
-    objectClipboard, viewport, addObjects, setSelectedObjectIds, setActiveTool, activeTool, commit, ilkokul,
+    objectClipboard, viewport, addObjects, setSelectedObjectIds, setActiveTool, activeTool, commit, ilkokul, kademe,
     onEditFunction,
     contextTarget,
     objects,
@@ -4991,6 +5022,9 @@ export function Canvas({
   });
   /** Belirli türdeki görünür nesneler (katman çizim işlevlerinin girdisi) */
   const gorunenler = <T extends MathObject>(tur: T['type']) => objects.filter((n): n is T => n.type === tur && n.visible);
+  /** A4 sayfa görünümünün ekran dikdörtgeni (kapalıysa null) */
+  const a4Dikdortgeni = viewport.a4Sayfa ? a4EkranDikdortgeni(viewport.a4Sayfa, viewport) : null;
+
   const serbestBaglam: SerbestKatmanBaglami = {
     viewport,
     seciliMi: (id) => selectedObjectIds.includes(id),
@@ -5004,6 +5038,24 @@ export function Canvas({
     olculerGorunur: showDetails,
     etiketDonusumu: etiketOlcekDonusumu,
     notuDuzenle,
+    notGenisliginiBaslat: (not, olay) => {
+      // Kart yazı ölçeğiyle büyütülüp küçültülür: ekrandaki kayma ölçeğe bölünür. Sürükleme tek geçmiş adımıdır.
+      const boy = not.fontSize || 14;
+      const ilk = not.genislik ?? Math.min(NOT_VARSAYILAN_GENISLIGI, Math.max(NOT_EN_DAR, tuvalNotDizgisi(not.text, boy, NOT_VARSAYILAN_GENISLIGI).w));
+      const basX = olay.clientX;
+      let son = ilk;
+      const tasi = (e: PointerEvent) => {
+        son = Math.round(Math.min(NOT_EN_GENIS, Math.max(NOT_EN_DAR, ilk + (e.clientX - basX) / (yaziOlcegi || 1))));
+        updateObject(not.id, { genislik: son } as Partial<MathObject>, false);
+      };
+      const birak = () => {
+        window.removeEventListener('pointermove', tasi);
+        window.removeEventListener('pointerup', birak);
+        if (son !== ilk) recordHistory('Yazının genişliği değişti');
+      };
+      window.addEventListener('pointermove', tasi);
+      window.addEventListener('pointerup', birak);
+    },
   };
 
   /**
@@ -5118,6 +5170,39 @@ export function Canvas({
       y: b.y - (8 + kutu.yukseklik / 2) * kutuOlcegi,
     };
     return <MatematikEtiketi olcek={yaziOlcegi} satirlar={satirlar} x={yer.x} y={yer.y} px={px} renk="on" kutu={null} hale olcu={kutu} sesli={metniSeslendir(denklem)} ipucu={denklem} />;
+  };
+
+  /**
+   * Çember ve elipsin denklemi (showEquation; konikDenklemi.ts): eğrinin 45°'lik noktasının sağ üstünde, doğrunun
+   * denklemiyle aynı yazım (kutusuz, hale). Merkez ya da yarıçap değişince her karede yeniden yazılır.
+   */
+  const konikDenklemEtiketi = (id: string, denklem: string, merkez: Point2D, rxPx: number, ryPx: number) => {
+    const satirlar = [metniCozumle(denklem, yazim)];
+    const px = fs(11, 'measure');
+    const kutu = kutuOlcusu(satirlar, px, { yatay: 0 });
+    const yariEn = (6 + kutu.genislik / 2) * kutuOlcegi;
+    // Sağ üst (45°) sığmazsa sol üst (135°); o da sığmazsa tuvalin içine kıstırılır (telefonda dar tuval)
+    let x = merkez.x + rxPx * Math.SQRT1_2 + yariEn;
+    if (x + yariEn > viewport.width - 8) x = merkez.x - rxPx * Math.SQRT1_2 - yariEn;
+    x = Math.min(Math.max(x, yariEn + 8), Math.max(yariEn + 8, viewport.width - yariEn - 8));
+    const y = merkez.y - ryPx * Math.SQRT1_2 - (4 + kutu.yukseklik / 2) * kutuOlcegi;
+    return (
+      <g data-konik-denklemi={id}>
+        <MatematikEtiketi
+          olcek={yaziOlcegi}
+          satirlar={satirlar}
+          x={x}
+          y={y}
+          px={px}
+          renk="on"
+          kutu={null}
+          hale
+          olcu={kutu}
+          sesli={metniSeslendir(denklem)}
+          ipucu={denklem}
+        />
+      </g>
+    );
   };
 
   /**
@@ -5283,6 +5368,8 @@ export function Canvas({
       <svg
         ref={svgRef}
         data-workspace-canvas="2d"
+        // A4 sayfa görünümü: dışa aktarım ve yazdırma yalnız sayfanın ekran dikdörtgenini verir (exportCanvas.a4Kirpimi)
+        data-a4-kirp={a4Dikdortgeni ? `${a4Dikdortgeni.x} ${a4Dikdortgeni.y} ${a4Dikdortgeni.w} ${a4Dikdortgeni.h}` : undefined}
         className="w-full h-full block transition-colors duration-200"
         // --etiket-hale: kutusuz ölçü yazılarının halesi tuvalin gerçek zemin rengiyle çizilir (MatematikEtiketi)
         style={{ backgroundColor: tuvalZemini || 'transparent', touchAction: 'none', ...(zeminTonuDegeri ? { '--etiket-hale': tuvalZemini } : {}) } as React.CSSProperties}
@@ -5834,9 +5921,9 @@ export function Canvas({
         {sliders
           .filter((s) => s.x !== undefined && s.y !== undefined)
           .map((s) => {
-            const uzunluk = s.length ?? 4;
             const sol = worldToScreen({ x: s.x as number, y: s.y as number }, viewport);
-            const sag = worldToScreen({ x: (s.x as number) + uzunluk, y: s.y as number }, viewport);
+            // Uzaklaşınca kullanılmaz olmasın: ekran boyu 160…400 px (surguYerlesimi.ts surguEkranBoyu)
+            const sag = { x: sol.x + surguEkranBoyu(s, viewport.zoom, viewport.width), y: sol.y };
             const aralik = s.max - s.min;
             // Canlandırmada tutamak akıcı kayar (sürekli konum), değer ise adıma oturur (useSliderPlayback)
             const gorunenDeger = sliderPlaying ? (sliderCanliKonumlari[s.id] ?? s.value) : s.value;
@@ -6400,6 +6487,7 @@ export function Canvas({
                 {...nesneOlaylari(elp)}
                 className={`select-none ${imlecSinifi(activeTool, 'nesne')}`}
               >
+                {elp.showEquation && showDetails && !elp.rotation && konikDenklemEtiketi(elp.id, elipsDenklemi(merkez, Math.abs(elp.radiusX), Math.abs(elp.radiusY)), cS, rxPx, ryPx)}
                 {/* Elipsin kendisi (ve döndürme paleti) döner; ÖLÇÜM KARTI dönmez:
                     yazı hep ekrana göre yatay durur ve sürükleme kayıklığı doğru yöne uygulanır. */}
                 <g transform={elp.rotation ? `rotate(${-elp.rotation}, ${cS.x}, ${cS.y})` : undefined}>
@@ -6510,6 +6598,7 @@ export function Canvas({
                   stroke={isSelected ? secimRengi : circ.color || NESNE_RENGI.mor}
                   strokeWidth={sw(isSelected ? 3 : 2)}
                 />
+                {circ.showEquation && showDetails && radius > 0 && konikDenklemEtiketi(circ.id, cemberDenklemi(center, radius), centerScreen, pixelRadius, pixelRadius)}
                 {(kartHaritasi.get(circ.id) ?? []).map((kart) => {
                   // MEB yazımı — her biri AYRI etiket: 'r = |OT| = 1,5 br', 'Alan = πr² ≈ 7,07 br²',
                   // 'Çevre = 2πr ≈ 9,42 br'. Eski 'r = … | A = …' satırındaki 'A =' tuvaldeki A noktasıyla
@@ -7069,6 +7158,27 @@ export function Canvas({
           </g>
         )}
         <InsaGosterimleri objects={objects} viewport={viewport} />
+        {/* A4 SAYFA GÖRÜNÜMÜ (a4Sayfa.ts): sayfanın dışı soluk, kenarı çizgili, içte 1 cm baskı güvenli alanı.
+            Çerçeve çıktıya girmez (data-a4-cerceve); tıklamaları engellemez. */}
+        {viewport.a4Sayfa && a4Dikdortgeni && (
+          <g data-a4-cerceve="" pointerEvents="none" aria-hidden="true">
+            <path
+              d={`M0 0 H${viewport.width} V${viewport.height} H0 Z M${a4Dikdortgeni.x} ${a4Dikdortgeni.y} h${a4Dikdortgeni.w} v${a4Dikdortgeni.h} h${-a4Dikdortgeni.w} Z`}
+              fillRule="evenodd"
+              className="fill-ada-murekkep/10 dark:fill-black/30"
+            />
+            <rect x={a4Dikdortgeni.x} y={a4Dikdortgeni.y} width={a4Dikdortgeni.w} height={a4Dikdortgeni.h} fill="none" className="stroke-ada-murekkep/45" strokeWidth={1.4} />
+            {(() => {
+              const pay = (a4Dikdortgeni.w * A4_KENAR_MM) / (viewport.a4Sayfa.yon === 'dikey' ? A4_MM.kisa : A4_MM.uzun);
+              return (
+                <rect x={a4Dikdortgeni.x + pay} y={a4Dikdortgeni.y + pay} width={Math.max(0, a4Dikdortgeni.w - 2 * pay)} height={Math.max(0, a4Dikdortgeni.h - 2 * pay)} fill="none" className="stroke-ada-murekkep/25" strokeWidth={1} strokeDasharray="5 4" />
+              );
+            })()}
+            <text x={a4Dikdortgeni.x + 2} y={a4Dikdortgeni.y - 7} fontSize={11} className="fill-muted-foreground font-sans font-semibold">
+              {`A4 ${viewport.a4Sayfa.yon} · ${olcekYazisi(viewport.a4Sayfa)}`}
+            </text>
+          </g>
+        )}
         </CanvasLayers>
 
         {/* 14. İNTERAKTİF ÖLÇME ARAÇLARI KATMANI (Açıölçer / İletki, Cetvel, Gönye, Alan Modeli) */}
@@ -7366,6 +7476,7 @@ export function Canvas({
         initialText={editingTextObj?.text || ''}
         initialColor={editingTextObj?.color || '#0f172a'}
         initialFontSize={editingTextObj?.fontSize || 14}
+        initialWidth={editingTextObj?.genislik}
         onSave={notuKaydet}
         onDelete={editingTextObj ? () => notuSil(editingTextObj) : undefined}
       />

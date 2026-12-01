@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formulAyristir, notDizgisi, notDuzMetni, notParcalari, zenginNotMu, type FormulOgesi } from '../formulDizgisi';
+import { dikeyImlec, formulAyristir, imlecYeri, notDizgisi, notDuzMetni, notParcalari, noktadanImlec, zenginNotMu, type FormulOgesi } from '../formulDizgisi';
 
 /* Formül dizgisi (TEGM, Aralık 2026: not düzenleyicide formül editörü). */
 
@@ -62,7 +62,8 @@ describe('formül dizgisi', () => {
     const metin = 'Oran: $\\frac{x+1}{}$ ve\n$\\sqrt[3]{a^2} + (b-1)/2 + \\left|y\\right|$';
     const alanlar = notDizgisi(metin, 20).ogeler.filter((o): o is Extract<FormulOgesi, { t: 'alan' }> => o.t === 'alan');
     const parcalar = alanlar.map((a) => `${a.tur}:${metin.slice(a.bas, a.son)}`);
-    for (const beklenen of ['metin:Oran: ', 'formul:\\frac{x+1}{}', 'kutu:x+1', 'kutu:', 'metin: ve', 'kutu:3', 'kutu:a^2', 'kutu:2', 'kutu:b-1', 'kutu:y']) {
+    // Düz yazı sözcük sözcük alandır (satır kaydırma ve imleç için): " ve" → " " ve "ve"
+    for (const beklenen of ['metin:Oran: ', 'formul:\\frac{x+1}{}', 'kutu:x+1', 'kutu:', 'metin:ve', 'kutu:3', 'kutu:a^2', 'kutu:2', 'kutu:b-1', 'kutu:y']) {
       expect(parcalar, beklenen).toContain(beklenen);
     }
     // Boş payda kutusu: aralığı boş, yeri `{}`nin içi
@@ -74,6 +75,28 @@ describe('formül dizgisi', () => {
     expect(pay.x).toBeGreaterThanOrEqual(butun.x - 1e-9);
     expect(pay.y).toBeGreaterThanOrEqual(butun.y - 1e-9);
     expect(pay.w * pay.h).toBeLessThan(butun.w * butun.h);
+  });
+
+  it('genişlik verilince sözcük sınırından alt satıra geçer; formül bölünmez; imleç ve tıklama konumları', () => {
+    const metin = 'bir iki üç dört beş altı yedi $\\frac{a}{b}$ sekiz';
+    const tek = notDizgisi(metin, 20);
+    expect(tek.satirlar).toHaveLength(1);
+    const dar = notDizgisi(metin, 20, undefined, 120);
+    expect(dar.satirlar.length).toBeGreaterThan(2);
+    for (const s of dar.satirlar) expect(metin.slice(s.bas, s.son).startsWith(' ')).toBe(false);
+    expect(dar.w).toBeLessThanOrEqual(120 + 1e-9);
+    // Formül tek parça: bir satırın içinde
+    const f = dar.ogeler.find((o) => o.t === 'alan' && o.tur === 'formul') as Extract<FormulOgesi, { t: 'alan' }>;
+    expect(dar.satirlar.some((s) => s.bas <= f.bas && f.son <= s.son)).toBe(true);
+    // İmleç: "iki"nin başı; tıklama aynı yere döner; boş paragraf satırı da imleç alır
+    const i = metin.indexOf('iki');
+    const yer = imlecYeri(dar, metin, i, 20);
+    expect(noktadanImlec(dar, metin, yer.x, yer.y + yer.h / 2, 20)).toBe(i);
+    const iki = notDizgisi('a\n\nb', 20);
+    expect(iki.satirlar).toHaveLength(3);
+    expect(imlecYeri(iki, 'a\n\nb', 2, 20).y).toBeGreaterThan(imlecYeri(iki, 'a\n\nb', 0, 20).y);
+    // Aşağı ok bir sonraki satıra geçer
+    expect(dikeyImlec(iki, 'a\n\nb', 0, 1, 20)).toBe(2);
   });
 
   it('boş grup yer tutucu kutudur; çok satırlı not alt alta dizilir', () => {

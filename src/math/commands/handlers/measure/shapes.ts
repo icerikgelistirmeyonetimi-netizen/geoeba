@@ -391,12 +391,14 @@ function equationOf(x: Ctx, o: MathObject) {
     }
     case 'circle': {
       const g = scene.circleOf(o)!;
+      if (o.type === 'circle') setFlags(scene, o, { showEquation: true });
       x.out.push(`${nameOf(o)}: ${squareTerm('x', g.center.x)} + ${squareTerm('y', g.center.y)} = ${trNum(g.radius * g.radius)}.`);
       return;
     }
     case 'ellipse': {
       if (o.rotation) fail('Döndürülmüş elipsin denklemini yazamıyorum; yalnızca eksenlere paralel elipsler için denklem verilir.');
       const c = scene.point(o.centerPointId);
+      setFlags(scene, o, { showEquation: true });
       x.out.push(`${nameOf(o)}: ${squareTerm('x', c.x)}/${trNum(o.radiusX * o.radiusX)} + ${squareTerm('y', c.y)}/${trNum(o.radiusY * o.radiusY)} = 1.`);
       return;
     }
@@ -812,7 +814,7 @@ export function hideMeasures(x: Ctx) {
       case 'radius': for (const o of targets(ARC_TYPES, 'yay')) hide(o, { showRadius: false }); break;
       case 'chord': for (const o of targets(ARC_TYPES, 'yay')) hide(o, { showChordLength: false }); break;
       case 'centralAngle': for (const o of targets(ARC_TYPES, 'yay')) hide(o, { showCentralAngle: false }); break;
-      case 'equation': for (const o of targets(['line'], 'doğru')) hide(o, { showEquation: false }); break;
+      case 'equation': for (const o of targets(['line', 'circle', 'ellipse'], 'doğru ya da çember')) hide(o, { showEquation: false }); break;
       case 'slope': case 'trig': {
         const measurement = kind === 'slope' ? 'slope' : 'trig';
         for (const o of pick(x.c, scene, { types: ['measurement'], noun: kind === 'slope' ? 'eğim ölçümü' : 'trigonometrik oran ölçümü', filter: m => m.type === 'measurement' && m.kind === measurement, many: many || !x.labels.length && scene.objects.filter(m => m.type === 'measurement' && m.kind === measurement).length > 0 && !hasContext(x, ['measurement']) })) hide(o, { showValue: false });

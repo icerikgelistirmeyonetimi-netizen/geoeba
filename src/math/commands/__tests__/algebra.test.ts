@@ -61,6 +61,9 @@ const boundTriangle = () => build(s => {
   s.addPolygon([A.id, B.id, C.id], { kind: 'triangle' });
 });
 
+/** Tek fonksiyonlu sahne: f(x) = x² − 4x + 1 (tepe noktası (2; −3)). */
+const parabolScene = () => build(s => { s.addFunction('x^2 - 4*x + 1', { label: 'f(x) = x^2 - 4*x + 1' }); });
+
 type Setup = { scene: () => MathObject[]; select?: (objects: MathObject[]) => string[] };
 const empty: Setup = { scene: () => [] };
 const inRich: Setup = { scene: rich };
@@ -106,6 +109,19 @@ const EXAMPLE_SCENES: Record<string, Setup> = {
   'DeğerAta[a, 10]': inRich, 'SetValue[b, 4]': inRich,
   'İzBırak[A, true]': inRich, 'ShowTrace[A, true]': inRich, 'İzBırak[A, false]': inRich, 'İziGöster[A]': inRich,
   'İzleriTemizle[]': inRich, 'ClearTrace[]': inRich, 'izleri temizle': inRich, 'A noktasının izini aç': inRich,
+  // Polinom ve fonksiyon çözümleme (TEGM, Aralık 2026)
+  'f nin tanım aralığını [-1; 3) yap': inRich, 'f yi -2 ile 2 arasında çiz': inRich, 'g nin tanım kümesini x >= 0 olarak kısıtla': inRich,
+  'f nin tanım aralığını kaldır': inRich, 'f nin tanım aralığı (0; 5] olsun': inRich, 'g yi 0 ile 6 arasında göster': inRich,
+  'f nin uç değerlerini işaretle': inRich, 'parabolün tepe noktasını bul': { scene: parabolScene }, 'f nin yerel maksimum ve minimum noktalarını göster': inRich,
+  'g nin minimum noktası': inRich, 'g nin maksimum noktalarını işaretle': inRich, 'f nin ekstremum noktalarını bul': inRich,
+  'f nin nitel özelliklerini göster': inRich, 'f yi incele': inRich, 'g nin özellik kartını gizle': inRich, 'f fonksiyonunu analiz et': inRich,
+  'g nin nitel özelliklerini aç': inRich, 'f nin özellik kartını kapat': inRich,
+  'f artan mı': inRich, 'f nin görüntü kümesi nedir': inRich, 'f birebir mi': inRich, 'f tek mi çift mi': inRich, 'g nin periyodu kaç': inRich,
+  'f nin en büyük değeri kaç': inRich,
+  'f üzerinde bir nokta koy': inRich, 'f nin grafiği üzerinde x = 2 olan P noktası oluştur': inRich, 'parabolün üzerinde bir nokta al': { scene: parabolScene },
+  'g grafiği üzerinde bir nokta ekle': inRich, 'f üzerine Q noktasını koy': inRich, 'g nin grafiğinde x = 1 olan nokta oluştur': inRich,
+  'sürgülü ikinci dereceden fonksiyon çiz': empty, 'sürgülü parabol oluştur': empty, 'sürgülü doğrusal fonksiyon': empty,
+  'sürgülü sinüs fonksiyonu çiz': empty, 'kaydırıcılı kübik polinom çiz': empty, 'sürgülü mutlak değer fonksiyonu çiz': empty,
 };
 
 describe('algebra examples', () => {

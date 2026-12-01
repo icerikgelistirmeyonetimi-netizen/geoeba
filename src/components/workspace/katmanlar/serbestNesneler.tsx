@@ -31,7 +31,15 @@ export interface SerbestKatmanBaglami {
   /** Yazıyı kendi çapası çevresinde yazı ölçeğine getiren dönüşüm (Canvas.etiketOlcekDonusumu) */
   etiketDonusumu: (x: number, y: number) => string;
   notuDuzenle: (not: TextObject) => void;
+  /** Notun sağ kenarındaki genişlik tutamağına basıldı (Canvas sürüklemeyi yürütür) */
+  notGenisliginiBaslat?: (not: TextObject, olay: React.PointerEvent) => void;
 }
+
+/** Genişliği ayarlanmamış notun kaydırma genişliği (ekran pikseli, yazı ölçeği 1'de) */
+export const NOT_VARSAYILAN_GENISLIGI = 420;
+/** Genişlik tutamağının sınırları */
+export const NOT_EN_DAR = 80;
+export const NOT_EN_GENIS = 1600;
 
 /** Ekran noktalarından kırık çizgi yolu: "M x y L x y …" */
 function kirikYol(noktalar: readonly Point2D[], viewport: ViewportTransform): string {
@@ -273,8 +281,11 @@ export function notKatmani(notlar: readonly TextObject[], b: SerbestKatmanBaglam
     const boy = not.fontSize || 14;
     // Formüllü ya da çok satırlı not (TEGM, Aralık 2026: formül editörü): dizgi kartın içine sol üstten çizilir;
     // düz tek satırlık not eskisi gibi tek yazıdır
-    const dizgi = zenginNotMu(not.text) ? tuvalNotDizgisi(not.text, boy) : null;
-    const genislik = dizgi ? Math.max(70, dizgi.w + NOT_SOL_BOSLUK + 34) : Math.max(70, not.text.length * (boy * 0.62) + 28);
+    // Genişliği ayarlanmış, formüllü, çok satırlı ya da varsayılan genişliğe sığmayan not kaydırmalı dizgiyle çizilir
+    const enGenislik = not.genislik ?? NOT_VARSAYILAN_GENISLIGI;
+    const zengin = zenginNotMu(not.text) || not.genislik !== undefined || not.text.length * boy * 0.62 > enGenislik;
+    const dizgi = zengin ? tuvalNotDizgisi(not.text, boy, enGenislik) : null;
+    const genislik = dizgi ? Math.max(70, (not.genislik ?? dizgi.w) + NOT_SOL_BOSLUK + 34) : Math.max(70, not.text.length * (boy * 0.62) + 28);
     const yukseklik = dizgi ? dizgi.h + 16 : boy + 16;
     const kartUstu = dizgi ? e.y - boy - 16 + NOT_ALT_BOSLUK : e.y - yukseklik + NOT_ALT_BOSLUK;
     const duzenle = (olay: React.SyntheticEvent) => {
@@ -310,6 +321,37 @@ export function notKatmani(notlar: readonly TextObject[], b: SerbestKatmanBaglam
           <text x={e.x} y={e.y} fill={not.color || '#1e293b'} fontSize={boy} className="font-bold font-sans dark:fill-foreground">
             {not.text}
           </text>
+        )}
+        {/* Genişlik tutamağı: kartın sağ kenarı; sürükleyince yazı yeni genişlikte alt satıra kayar */}
+        {b.notGenisliginiBaslat && (
+          <g data-not-genislik-tutamagi="" className={secili ? '' : 'opacity-0 group-hover/txt:opacity-100 transition-opacity'}>
+            <rect
+              x={e.x - NOT_SOL_BOSLUK + genislik - 5}
+              y={kartUstu + 4}
+              width={10}
+              height={Math.max(12, yukseklik - 8)}
+              rx={4}
+              fill="transparent"
+              className="cursor-ew-resize"
+              onPointerDown={(olay) => {
+                olay.stopPropagation();
+                olay.preventDefault();
+                b.notGenisliginiBaslat?.(not, olay);
+              }}
+            >
+              <title>Genişliği ayarlamak için sürükleyin</title>
+            </rect>
+            <line
+              x1={e.x - NOT_SOL_BOSLUK + genislik - 1}
+              y1={kartUstu + yukseklik / 2 - 7}
+              x2={e.x - NOT_SOL_BOSLUK + genislik - 1}
+              y2={kartUstu + yukseklik / 2 + 7}
+              stroke={b.secimRengi}
+              strokeWidth={3}
+              strokeLinecap="round"
+              pointerEvents="none"
+            />
+          </g>
         )}
         <g
           transform={`translate(${e.x + genislik - 24}, ${kartUstu + 10 - NOT_ALT_BOSLUK})`}

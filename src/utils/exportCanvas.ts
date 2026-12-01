@@ -13,6 +13,18 @@ function guvenliAd(ad: string): string {
 }
 
 /** Saydam SVG'nin ekranda görünen zeminini üst elemanlardan devral. */
+/**
+ * A4 sayfa görünümü açıksa tuval SVG'si sayfanın ekran dikdörtgenini taşır (data-a4-kirp="x y g y"): dışa aktarım ve
+ * yazdırma yalnız o dikdörtgeni verir, sayfa çerçevesi (data-a4-cerceve) çıktıya girmez.
+ */
+export function a4Kirpimi(svg: SVGSVGElement): { x: number; y: number; w: number; h: number; yatay: boolean } | null {
+  const ham = svg.getAttribute('data-a4-kirp');
+  if (!ham) return null;
+  const [x, y, w, h] = ham.split(/\s+/).map(Number);
+  if (![x, y, w, h].every(Number.isFinite) || w < 2 || h < 2) return null;
+  return { x, y, w, h, yatay: w > h };
+}
+
 export function canvasBackground(svg: SVGSVGElement): string {
   for (let el: Element | null = svg; el; el = el.parentElement) {
     const color = getComputedStyle(el).backgroundColor;
@@ -44,17 +56,19 @@ export async function svgToPngDataUrl(
   svg: SVGSVGElement,
   options: { olcek?: number; arkaPlan?: string } = {}
 ): Promise<{ dataUrl: string; genislik: number; yukseklik: number }> {
-  const olcek = options.olcek ?? 2;
   const rect = svg.getBoundingClientRect();
-  const genislik = Math.max(1, Math.round(rect.width));
-  const yukseklik = Math.max(1, Math.round(rect.height));
+  const kirp = a4Kirpimi(svg);
+  const genislik = Math.max(1, Math.round(kirp ? kirp.w : rect.width));
+  const yukseklik = Math.max(1, Math.round(kirp ? kirp.h : rect.height));
+  // A4 sayfası baskı çözünürlüğünde (uzun kenar ≈ 3508 piksel, 300 dpi)
+  const olcek = options.olcek ?? (kirp ? Math.max(2, 3508 / Math.max(genislik, yukseklik)) : 2);
 
   // Kopya üzerinde çalış: canlı tuvale dokunmadan boyut ve arka plan eklenir
   const kopya = svg.cloneNode(true) as SVGSVGElement;
   kopya.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
   kopya.setAttribute('width', String(genislik));
   kopya.setAttribute('height', String(yukseklik));
-  kopya.setAttribute('viewBox', `0 0 ${genislik} ${yukseklik}`);
+  kopya.setAttribute('viewBox', kirp ? `${kirp.x} ${kirp.y} ${kirp.w} ${kirp.h}` : `0 0 ${genislik} ${yukseklik}`);
 
   // Tailwind sınıflarıyla gelen renkler dışa aktarımda kaybolur; hesaplanmış
   // renkleri satır içi stile kopyalayarak çıktıyı ekrandakine eşitliyoruz.
@@ -78,6 +92,7 @@ export async function svgToPngDataUrl(
   // Açık ölçme aracı (cetvel, açıölçer, gönye, alan modeli) çizimin parçası değil: çıktıya girmesin.
   // Stil kopyalama döngüsünden SONRA silinir; yoksa kaynak/kopya dizinleri kayar.
   kopya.querySelectorAll('[data-olcme-araci]').forEach((el) => el.remove());
+  kopya.querySelectorAll('[data-a4-cerceve], [data-kaydirici-dugmesi]').forEach((el) => el.remove());
 
   const xml = new XMLSerializer().serializeToString(kopya);
   const svgUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
@@ -109,14 +124,15 @@ export async function svgToPngDataUrl(
  */
 export function svgToStandaloneXml(svg: SVGSVGElement): { xml: string; genislik: number; yukseklik: number } {
   const rect = svg.getBoundingClientRect();
-  const genislik = Math.max(1, Math.round(rect.width));
-  const yukseklik = Math.max(1, Math.round(rect.height));
+  const kirp = a4Kirpimi(svg);
+  const genislik = Math.max(1, Math.round(kirp ? kirp.w : rect.width));
+  const yukseklik = Math.max(1, Math.round(kirp ? kirp.h : rect.height));
 
   const kopya = svg.cloneNode(true) as SVGSVGElement;
   kopya.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
   kopya.setAttribute('width', String(genislik));
   kopya.setAttribute('height', String(yukseklik));
-  kopya.setAttribute('viewBox', `0 0 ${genislik} ${yukseklik}`);
+  kopya.setAttribute('viewBox', kirp ? `${kirp.x} ${kirp.y} ${kirp.w} ${kirp.h}` : `0 0 ${genislik} ${yukseklik}`);
 
   const kaynak = svg.querySelectorAll<SVGElement>('*');
   const hedefler = kopya.querySelectorAll<SVGElement>('*');
@@ -140,11 +156,12 @@ export function svgToStandaloneXml(svg: SVGSVGElement): { xml: string; genislik:
 
   // Açık ölçme aracı çizimin parçası değil (stil döngüsünden sonra silinir: dizinler kaymasın)
   kopya.querySelectorAll('[data-olcme-araci]').forEach((el) => el.remove());
+  kopya.querySelectorAll('[data-a4-cerceve], [data-kaydirici-dugmesi]').forEach((el) => el.remove());
 
   // Yazı ve zemin aynı temadan gelmeli; koyu temanın açık yazılarını beyaza basma.
   const zemin = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-  zemin.setAttribute('x', '0');
-  zemin.setAttribute('y', '0');
+  zemin.setAttribute('x', String(kirp ? kirp.x : 0));
+  zemin.setAttribute('y', String(kirp ? kirp.y : 0));
   zemin.setAttribute('width', String(genislik));
   zemin.setAttribute('height', String(yukseklik));
   zemin.setAttribute('fill', canvasBackground(svg));
@@ -156,6 +173,7 @@ export function svgToStandaloneXml(svg: SVGSVGElement): { xml: string; genislik:
 /** Uygulama kabuğu yerine bağımsız, sayfaya sığan çizimi yazdırır. */
 export function printSvg(svg: SVGSVGElement): void {
   const { xml, genislik, yukseklik } = svgToStandaloneXml(svg);
+  const kirp = a4Kirpimi(svg);
   const frame = document.createElement('iframe');
   frame.title = 'Çizimi yazdır';
   frame.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0';
@@ -167,7 +185,11 @@ export function printSvg(svg: SVGSVGElement): void {
     frame.contentWindow?.focus(); frame.contentWindow?.print();
   };
   doc.open();
-  doc.write(`<!doctype html><html lang="tr"><head><title>EBA Matematik Çizimi</title><style>@page{size:A4 ${genislik > yukseklik ? 'landscape' : 'portrait'};margin:10mm}body{margin:0}svg{display:block;width:100%;height:auto;max-height:95vh;print-color-adjust:exact;-webkit-print-color-adjust:exact}</style></head><body>${xml}</body></html>`);
+  // A4 sayfa görünümünde sayfa kâğıdın tamamıdır (kenar boşluğu sayfanın içindeki güvenli alandadır)
+  const sayfaStili = kirp
+    ? `@page{size:A4 ${kirp.yatay ? 'landscape' : 'portrait'};margin:0}body{margin:0}svg{display:block;width:100vw;height:100vh;print-color-adjust:exact;-webkit-print-color-adjust:exact}`
+    : `@page{size:A4 ${genislik > yukseklik ? 'landscape' : 'portrait'};margin:10mm}body{margin:0}svg{display:block;width:100%;height:auto;max-height:95vh;print-color-adjust:exact;-webkit-print-color-adjust:exact}`;
+  doc.write(`<!doctype html><html lang="tr"><head><title>EBA Matematik Çizimi</title><style>${sayfaStili}</style></head><body>${xml}</body></html>`);
   doc.close();
   window.setTimeout(() => frame.remove(), 120_000);
 }
@@ -189,11 +211,18 @@ export function exportSvg(svg: SVGSVGElement, baslik = 'geoeba-cizim') {
 
 /** Çizimi tek sayfalık PDF olarak indirir (yatay/dikey otomatik seçilir). */
 export async function exportPdf(svg: SVGSVGElement, baslik = 'geoeba-cizim') {
-  const { dataUrl, genislik, yukseklik } = await svgToPngDataUrl(svg, { olcek: 2 });
+  const kirp = a4Kirpimi(svg);
+  const { dataUrl, genislik, yukseklik } = await svgToPngDataUrl(svg, kirp ? {} : { olcek: 2 });
   // jsPDF yalnızca gerektiğinde yüklenir: ilk açılış paketini şişirmez
   const { jsPDF } = await import('jspdf');
-  const yatay = genislik >= yukseklik;
+  const yatay = kirp ? kirp.yatay : genislik >= yukseklik;
   const pdf = new jsPDF({ orientation: yatay ? 'landscape' : 'portrait', unit: 'mm', format: 'a4' });
+  if (kirp) {
+    // A4 sayfa görünümü: sayfa kâğıdın tamamına basılır, ölçek korunur (1 birim = 1 cm ise kâğıtta da 1 cm)
+    pdf.addImage(dataUrl, 'PNG', 0, 0, pdf.internal.pageSize.getWidth(), pdf.internal.pageSize.getHeight(), undefined, 'FAST');
+    pdf.save(`${guvenliAd(baslik)}.pdf`);
+    return;
+  }
 
   const sayfaG = pdf.internal.pageSize.getWidth();
   const sayfaY = pdf.internal.pageSize.getHeight();

@@ -41,7 +41,7 @@ export function surguEngelleri(objects: readonly MathObject[], vp: ViewportTrans
       const s = o as SliderObject;
       if (s.x === undefined || s.y === undefined) continue;
       const sol = worldToScreen({ x: s.x, y: s.y }, vp);
-      kutular.push(surguKutusu(sol, (s.length ?? 4) * vp.zoom));
+      kutular.push(surguKutusu(sol, surguEkranBoyu(s, vp.zoom, vp.width)));
     } else if (o.type === 'point') {
       const p = worldToScreen(o, vp);
       // Nokta ve sağ üstündeki adı
@@ -84,7 +84,7 @@ export function yeniSurguYerleri(vp: ViewportTransform, objects: readonly MathOb
   const mevcutSurgu = objects.filter((o) => o.type === 'slider').length;
   if (!(W > 0 && H > 0 && vp.zoom > 0)) return Array.from({ length: adet }, (_, i) => eskiYer(vp, mevcutSurgu + i));
 
-  const uzPx = uzunluk * vp.zoom;
+  const uzPx = surguEkranBoyu({ length: uzunluk }, vp.zoom, vp.width);
   const seritler: Dikdortgen[] = [
     ...tuvalEngelleri(W, H),
     { x: 0, y: 0, w: W, h: UST_SERIT },
@@ -124,6 +124,20 @@ export function yeniSurguYerleri(vp: ViewportTransform, objects: readonly MathOb
     sonuc.push({ x: Number(w.x.toFixed(2)), y: Number(w.y.toFixed(2)) });
   }
   return sonuc;
+}
+
+/**
+ * SÜRGÜ ÇUBUĞUNUN EKRAN BOYU (kullanıcı, 2026-12-01: "sürgü uzaklaştığımda çok küçük ve kullanılmaz görünüyor").
+ * Boy dünya biriminde saklanır (SliderObject.length) ama ekranda 160…400 piksele sıkıştırılır: uzaklaşınca tutamak ve
+ * uç değerleri üst üste binmez, yakınlaşınca çubuk ekranı kaplamaz. Yazılar zaten ekran ölçüsündedir.
+ */
+export const SURGU_EN_KISA_PX = 160;
+export const SURGU_EN_UZUN_PX = 400;
+export function surguEkranBoyu(s: Pick<SliderObject, 'length'>, zoom: number, tuvalGenisligi?: number): number {
+  const px = (s.length ?? 4) * zoom;
+  // Telefonda (dar tuval) çubuk, ayar ve oynat düğmeleriyle birlikte ekrana sığsın: en çok tuvalin %55'i
+  const enUzun = tuvalGenisligi && tuvalGenisligi > 0 ? Math.max(SURGU_EN_KISA_PX, Math.min(SURGU_EN_UZUN_PX, tuvalGenisligi * 0.55)) : SURGU_EN_UZUN_PX;
+  return Math.min(enUzun, Math.max(SURGU_EN_KISA_PX, Number.isFinite(px) ? px : SURGU_EN_KISA_PX));
 }
 
 /** Görünüme göre sürgü boyu (dünya birimi): eskisi gibi görünür genişliğin %22'si, 2…6 birim. */

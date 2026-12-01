@@ -206,6 +206,8 @@ const EKSEN_UZUNLUKLARI = {
 } as const;
 /** 2B nesneler için taşıma gizmosunun ok uzunluğu (dünya birimi) */
 const MATH_GIZMO_LEN = 1.8;
+/** Eksen rozetinin sahibi: seçili 2B nesnelerin ortak gizmosu (cisim gizmosunda sahip cismin kimliğidir) */
+const EKSEN_ROZETI_NESNE = 'nesne';
 const yuvarla2 = (n: number) => Number(n.toFixed(2));
 
 type Axis = 'x' | 'y' | 'z';
@@ -2763,6 +2765,99 @@ export function Canvas3D(props: Canvas3DProps) {
     if (secili) donelKaynaginiSec(secili.id);
   }, [donelAraci, selectedObjectIds, objects, donelKaynaginiSec]);
 
+  /* ---------------------- Taşıma gizmosu: sürükleme başlangıcı ---------------------- */
+  /**
+   * Taşıma gizmosunda sürüklemeyi başlatır. Okun ya da merkez tutamacının ışın isabeti (handleMouseDown) ve ok
+   * ucundaki X / Y / Z rozetine basma (eksenRozetineBas) AYNI yoldan geçer: hareket, mıknatıs, koordinat rozeti,
+   * geçmiş adımı, Esc ile iptal ve geri alma ikisinde de birdir. solidId null ise seçili 2B nesnelerin ortak gizmosudur.
+   */
+  const gizmoSuruklemesiniBaslat = (
+    g: { solidId: string | null; axis: Axis | 'free' },
+    ndc: THREE.Vector2,
+    istemci: { x: number; y: number },
+    shiftKey: boolean
+  ) => {
+    if (g.solidId === null) {
+      // Seçili 2B nesnelerin gizmosu: ok ekseni boyunca ya da merkez tutamacıyla yatay düzlemde taşıma
+      const movable = tasinabilir2B(objects, selectedObjectIds);
+      const merkez = nesnelerin3BMerkezi(objects, movable);
+      if (movable.length === 0 || !merkez) return;
+      const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -merkez.z);
+      const startHit = intersectPlane(ndc, plane);
+      setInteractionBoth({
+        type: 'moveMath',
+        axis: g.axis,
+        objectIds: movable,
+        startClient: istemci,
+        planeZ: merkez.z,
+        startHit: startHit ? { x: startHit.x, y: startHit.y } : { x: merkez.x, y: merkez.y },
+        origin: merkez,
+        moved: false,
+        applied: { x: 0, y: 0, z: 0 },
+        baslangicNesneleri: workspace.kaynakNesneler, // gerçek nesneler: iptal/geri yükleme ilkokul görünümünü yazmasın
+      });
+      return;
+    }
+    const gizmoSolidId = g.solidId;
+    const ids = effectiveSelectedIds.includes(gizmoSolidId) ? effectiveSelectedIds : [gizmoSolidId];
+    const startPositions: Record<string, Point3D> = {};
+    solids.forEach((s) => {
+      if (ids.includes(s.id)) startPositions[s.id] = { ...s.position };
+    });
+    const anchor = solids.find((s) => s.id === gizmoSolidId);
+    const startSolids: Record<string, Solid3DObject> = {};
+    solids.forEach((s) => {
+      if (ids.includes(s.id)) startSolids[s.id] = s;
+    });
+    baslangicCisimleriRef.current = startSolids;
+    const altBilgi = anchor ? seciliAltElemanBilgisi(anchor, selectionMode) : null;
+    const duzlemZ = altBilgi ? altBilgi.merkez.z : anchor ? anchor.position.z : 0;
+    const plane = anchor ? new THREE.Plane(new THREE.Vector3(0, 0, 1), -duzlemZ) : null;
+    const startHit = plane ? intersectPlane(ndc, plane) : null;
+    setInteractionBoth({
+      type: 'move',
+      axis: g.axis,
+      anchorId: gizmoSolidId,
+      solidIds: ids,
+      startPositions,
+      startClient: istemci,
+      startHit,
+      plane,
+      // Gizmonun merkez tutamacında Shift seçimi değiştirmez; dikey taşıma anlamındadır
+      vertical: shiftKey,
+      moved: false,
+      applied: { x: 0, y: 0, z: 0 },
+    });
+  };
+
+  /**
+   * Ok ucundaki X / Y / Z rozetine basma (fare, kalem ya da parmak): okun kendisine basmakla aynı eksen sürüklemesi.
+   * Hareket ve bırakma tuvalin pencere dinleyicilerine gider (mousemove / mouseup, touchmove / touchend).
+   * Orta / sağ tuş ve Alt + sol tuş burada başlamaz: kamera için tuvale geçer (eksenRozetiFareBasmasi).
+   */
+  const eksenRozetineBas = (e: React.PointerEvent, rozet: { id: string; axis: Axis }) => {
+    if (!e.isPrimary || e.button !== 0 || kameraEtkilesimi(e.button, e.shiftKey, e.altKey)) return;
+    // İki parmakla kamera hareketi sürerken yeni sürükleme başlamaz (tuvaldeki kural)
+    if (ikiParmakRef.current || activeTool !== 'select_move') return;
+    sagTikRef.current = null;
+    setCisimOlcumMenusu(null);
+    gizmoSuruklemesiniBaslat(
+      { solidId: rozet.id === EKSEN_ROZETI_NESNE ? null : rozet.id, axis: rozet.axis },
+      getPointerNdc(e.clientX, e.clientY),
+      { x: e.clientX, y: e.clientY },
+      e.shiftKey
+    );
+  };
+  /**
+   * Rozetteki sol tuş basması tuvale geçmez: geçerse kutu seçimi başlar ve seçim bırakılırdı (sürükleme rozetin
+   * pointerdown'unda başladı). Harfin metin seçimi de başlamasın. Kamera tuşları tuvale geçer: rozetin üstünde de döndürür / kaydırır.
+   */
+  const eksenRozetiFareBasmasi = (e: React.MouseEvent) => {
+    if (kameraEtkilesimi(e.button, e.shiftKey, e.altKey)) return;
+    e.stopPropagation();
+    e.preventDefault();
+  };
+
   /* -------------------------- Fare: basma ------------------------------ */
   const handleMouseDown = (e: React.MouseEvent) => {
     if (e.button !== 0 && e.button !== 1 && e.button !== 2) return;
@@ -2786,59 +2881,8 @@ export function Canvas3D(props: Canvas3DProps) {
     // 1. Gizmo (eksen okları / merkez tutamacı)
     if (tool === 'select_move') {
       const g = pickGizmo(ndc);
-      if (g && g.solidId === null) {
-        // Seçili 2B nesnelerin gizmosu: ok ekseni boyunca ya da merkez tutamacıyla yatay düzlemde taşıma
-        const movable = tasinabilir2B(objects, selectedObjectIds);
-        const merkez = nesnelerin3BMerkezi(objects, movable);
-        if (movable.length > 0 && merkez) {
-          const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -merkez.z);
-          const startHit = intersectPlane(ndc, plane);
-          setInteractionBoth({
-            type: 'moveMath',
-            axis: g.axis,
-            objectIds: movable,
-            startClient: { x: e.clientX, y: e.clientY },
-            planeZ: merkez.z,
-            startHit: startHit ? { x: startHit.x, y: startHit.y } : { x: merkez.x, y: merkez.y },
-            origin: merkez,
-            moved: false,
-            applied: { x: 0, y: 0, z: 0 },
-            baslangicNesneleri: workspace.kaynakNesneler, // gerçek nesneler: iptal/geri yükleme ilkokul görünümünü yazmasın
-          });
-        }
-        return;
-      }
-      if (g && g.solidId !== null) {
-        const gizmoSolidId = g.solidId;
-        const ids = effectiveSelectedIds.includes(gizmoSolidId) ? effectiveSelectedIds : [gizmoSolidId];
-        const startPositions: Record<string, Point3D> = {};
-        solids.forEach((s) => {
-          if (ids.includes(s.id)) startPositions[s.id] = { ...s.position };
-        });
-        const anchor = solids.find((s) => s.id === gizmoSolidId);
-        const startSolids: Record<string, Solid3DObject> = {};
-        solids.forEach((s) => {
-          if (ids.includes(s.id)) startSolids[s.id] = s;
-        });
-        baslangicCisimleriRef.current = startSolids;
-        const altBilgi = anchor ? seciliAltElemanBilgisi(anchor, selectionMode) : null;
-        const duzlemZ = altBilgi ? altBilgi.merkez.z : anchor ? anchor.position.z : 0;
-        const plane = anchor ? new THREE.Plane(new THREE.Vector3(0, 0, 1), -duzlemZ) : null;
-        const startHit = plane ? intersectPlane(ndc, plane) : null;
-        setInteractionBoth({
-          type: 'move',
-          axis: g.axis,
-          anchorId: gizmoSolidId,
-          solidIds: ids,
-          startPositions,
-          startClient: { x: e.clientX, y: e.clientY },
-          startHit,
-          plane,
-          // Gizmonun merkez tutamacında Shift seçimi değiştirmez; dikey taşıma anlamındadır
-          vertical: e.shiftKey,
-          moved: false,
-          applied: { x: 0, y: 0, z: 0 },
-        });
+      if (g) {
+        gizmoSuruklemesiniBaslat(g, ndc, { x: e.clientX, y: e.clientY }, e.shiftKey);
         return;
       }
     }
@@ -3165,7 +3209,9 @@ export function Canvas3D(props: Canvas3DProps) {
    * değil kendi öğelerine gider: yalnız WebGL tuvaline değen dokunmalar işlenir.
    */
   const handleTouchStart = (e: React.TouchEvent) => {
-    if (!(e.target instanceof HTMLCanvasElement)) return;
+    // Eksen rozeti (ok ucundaki X / Y / Z) de tuvalin parçasıdır: ikinci parmak oraya değse de iki parmak hareketi başlar
+    const rozeteDokundu = e.target instanceof Element && e.target.closest('[data-eksen-rozeti]') !== null;
+    if (!(e.target instanceof HTMLCanvasElement) && !rozeteDokundu) return;
     if (e.touches.length >= 2) {
       etkilesimiIptalEt();
       const [a, b] = [e.touches[0], e.touches[1]];
@@ -3173,6 +3219,7 @@ export function Canvas3D(props: Canvas3DProps) {
       return;
     }
     if (ikiParmakRef.current) return; // iki parmaktan biri kalktı: kalan parmak yeni işlem başlatmaz
+    if (rozeteDokundu) return; // tek parmak rozette: eksen sürüklemesini rozetin pointerdown'u başlattı
     const t = e.touches[0];
     dokunmaRef.current = true;
     try {
@@ -3648,7 +3695,7 @@ export function Canvas3D(props: Canvas3DProps) {
         const tip = center.clone();
         tip[axis] += MATH_GIZMO_LEN * 1.12;
         const p = projectToScreen(tip, cam, width, height);
-        if (!p.behind) gizmoLabels.push({ id: 'nesne', axis, x: p.x, y: p.y });
+        if (!p.behind) gizmoLabels.push({ id: EKSEN_ROZETI_NESNE, axis, x: p.x, y: p.y });
       });
       const c = projectToScreen(center, cam, width, height);
       const tek = selectedObjectIds.length === 1 ? objects.find((o) => o.id === selectedObjectIds[0]) : undefined;
@@ -4338,15 +4385,28 @@ export function Canvas3D(props: Canvas3DProps) {
       </div>
 
       {/* Gizmo eksen rozetleri ve koordinat etiketleri (HTML bindirme) */}
-      {/* Eksen harfleri: ok ucunda küçük, kenarlıksız yuvarlak (ekranı kapatmasın) */}
+      {/* Eksen harfleri: ok ucunda küçük, kenarlıksız yuvarlak (ekranı kapatmasın). Rozet de tutamaçtır: basıp
+          sürüklemek cismi / nesneyi o eksen boyunca taşır (okla aynı yol). Görünür daire 14 px; çevresindeki
+          görünmez dolgu yakalamayı kolaylaştırır (fare 28 px, dokunmatik 40 px). */}
       {/* İlkokulda eksen harfi ve koordinat rozeti yok (4. tur [180]) */}
       {eksenlerGorunur && overlays.gizmoLabels.map((g) => (
         <div
           key={`gl-${g.id}-${g.axis}`}
-          className="absolute z-10 w-3.5 h-3.5 -ml-[7px] -mt-[7px] rounded-full text-white text-[8px] font-bold font-mono leading-none flex items-center justify-center shadow-sm opacity-90 pointer-events-none"
-          style={{ left: g.x, top: g.y, backgroundColor: AXIS_COLORS[g.axis] }}
+          data-eksen-rozeti={g.axis}
+          data-gizmo-sahibi={g.id}
+          title={`${g.axis.toUpperCase()} ekseni boyunca taşımak için sürükleyin`}
+          onPointerDown={(e) => eksenRozetineBas(e, g)}
+          onMouseDown={eksenRozetiFareBasmasi}
+          className="group absolute z-10 w-7 h-7 [@media(pointer:coarse)]:w-10 [@media(pointer:coarse)]:h-10 -translate-x-1/2 -translate-y-1/2 rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing touch-none select-none"
+          style={{ left: g.x, top: g.y }}
         >
-          {g.axis.toUpperCase()}
+          <span
+            aria-hidden="true"
+            className="w-3.5 h-3.5 rounded-full text-white text-[8px] font-bold font-mono leading-none flex items-center justify-center shadow-sm opacity-90 transition-transform group-hover:scale-125 group-hover:opacity-100 group-active:scale-125"
+            style={{ backgroundColor: AXIS_COLORS[g.axis] }}
+          >
+            {g.axis.toUpperCase()}
+          </span>
         </div>
       ))}
       {/* Koordinat rozeti: yalnız sürüklerken, açık zeminli ve küçük */}

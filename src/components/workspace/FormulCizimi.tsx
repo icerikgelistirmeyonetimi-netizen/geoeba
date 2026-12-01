@@ -31,7 +31,7 @@ export const tarayiciOlcucu: Olcucu = (s, boy, italik, kalin) => {
 };
 
 /** Notun dizgisi tarayıcı ölçücüsüyle */
-export const tuvalNotDizgisi = (metin: string, boy: number): NotDizgisi => notDizgisi(metin, boy, tarayiciOlcucu);
+export const tuvalNotDizgisi = (metin: string, boy: number, enGenislik?: number): NotDizgisi => notDizgisi(metin, boy, tarayiciOlcucu, enGenislik);
 
 /** Dizgi öğelerini (x, y) sol üst köşesine çizer */
 export function FormulOgeleri({ ogeler, x, y, renk, sinif }: { ogeler: readonly FormulOgesi[]; x: number; y: number; renk: string; sinif?: string }) {

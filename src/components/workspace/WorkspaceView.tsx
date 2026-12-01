@@ -18,6 +18,8 @@ import { useOturum } from '@/state/OturumContext';
 import { oturumKaydiniOku, oturumKaydiniYaz, oturumKayitAnahtari } from '@/state/oturumDeposu';
 import type { LevelId } from '@/types/curriculum';
 import { CommandAssistant } from './CommandAssistant';
+import { AracYardimi } from './yardim/AracYardimi';
+import { KesfetPaneli } from './yardim/KesfetPaneli';
 import { KesirAraciCubugu } from './KesirAraciCubugu';
 import { useIlkokulAtolyesi } from './useIlkokulAtolyesi';
 import { Canvas } from './Canvas';
@@ -825,6 +827,8 @@ export function WorkspaceView() {
             onDragEnd={handleDragEnd}
           />
           <CommandAssistant onSelectTool={activateTool} />
+          {/* Araç yardımı: araç seçilince tuvalin sağ üstünde "?" düğmesi ve aracın yardım paneli (yardim/AracYardimi) */}
+          <AracYardimi />
           {/* Kesir Göster: pay, payda ve model seçimi (araç etkinken ya da kesir modeli seçiliyken) */}
           <KesirAraciCubugu />
         </div>
@@ -899,6 +903,8 @@ export function WorkspaceView() {
             onTransformSolids={handleTransformSolids}
             onDragSolidsTransform={handleDragSolidsTransform}
           />
+          {/* 3B araç yardımı: Taşı / Döndür ve İncele dışında bir araç seçilince aynı "?" düğmesi ve panel */}
+          <AracYardimi boyut="3D" arac3B={active3DTool} />
         </div>
       </div>
     </div>
@@ -1081,6 +1087,8 @@ export function WorkspaceView() {
         onClose={() => setIsCircleRadiusDialogOpen(false)}
         targetPos={circleRadiusPos}
       />
+      {/* Yardım > Keşfet: menüden, araç yardımından ve yazarak yardımdan (KESFET_AC_OLAYI) açılan tek pencere */}
+      <KesfetPaneli />
       <ConfirmClearModal
         isOpen={isConfirmClearOpen}
         onClose={() => setIsConfirmClearOpen(false)}

@@ -1,39 +1,31 @@
 'use client';
 import { NESNE_RENGI, NESNE_RENKLERI } from '@/utils/nesneRenkleri';
 
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useWorkspace } from '@/state/WorkspaceContext';
 import { ToolMode } from '@/types/workspace';
 import {
   MathObject,
   PointObject,
-  FunctionObject,
-  CircleObject,
-  EllipseObject,
   SegmentObject,
-  AngleObject,
   SliderObject,
-  MeasurementObject,
   PolygonObject,
 } from '@/types/math';
 import {
   generateNextPointLabel,
   calculateDistance,
-  calculateAngleDegrees,
   calculateSlope,
   rightTriangleRatios,
 } from '@/math/geometry';
 import { formatTurkishNumber } from '@/math/coordinates';
-import { arcDetachedText, resolveArc } from '@/math/arcMeasure';
 import { metniCozumle, olcuDugumleri, yazimAyari } from '@/math/matematikYazimi';
 import { nesnedenNokta } from '@/math/olcuYazimlari';
-import { type PanelSatiri, metinSatiri, nesneSatirlari, panelYazimi, satirMetni } from '@/math/panelYazimlari';
+import { nesneSatirlari, panelYazimi } from '@/math/panelYazimlari';
 import { PanelOlcusu } from './PanelOlcusu';
-import { MatematikMetni } from './MatematikMetni';
 import { YazimKopyala } from './YazimKopyala';
-import { validateMathExpression, extractVariableNames, compileMathExpression, evaluateNumericInput } from '@/math/parser';
-import { functionDefinitionCycle, functionNameOf, functionNameOwner, katsayilariAc, relabelFunction, undefinedFunctionCalls } from '@/math/functionNames';
+import { validateMathExpression, extractVariableNames, compileMathExpression } from '@/math/parser';
+import { functionDefinitionCycle, functionNameOwner, katsayilariAc, undefinedFunctionCalls } from '@/math/functionNames';
 import {
   Trash2,
   Search,
@@ -48,15 +40,12 @@ import {
   Eye,
   EyeOff,
   Plus,
-  Check,
   X,
   AlertCircle,
-  Keyboard,
   ChevronsUpDown,
   Layers,
   Sparkles,
   LayoutGrid,
-  Box,
   Columns2,
   Lock,
   Unlock,
@@ -72,13 +61,11 @@ import { gruplariSuz, grupAcikliklari } from './kademeDuzeyleri';
 import { gorunenKisayol } from './ilkokulKipi';
 import { KademeAramaBosNotu, KademeSuzgeciSeridi } from './KademeSuzgeci';
 import { useKademeDuzeyi } from '@/hooks/useKademeDuzeyi';
-import { ObjectFunctionEditor } from './ObjectFunctionEditor';
-import { trigonometriIpucuGosterilir } from './fonksiyonSablonlari';
 import { MathKeypad } from '@/components/workspace/MathKeypad';
 import { LayoutMode } from './PropertiesPanel';
 import { GorunumDuzeniPaneli } from './gorunumDuzenleri';
-import { DONUSUM_ADLARI, donusumTuru } from '@/math/insaYardimcilari';
-import { ayirtEdiciAdlar, fonksiyonSatiri, nesneGorunenAdi, nesneTuruAdi } from './nesneListesi';
+import { nesneGorunenAdi, nesneTuruAdi } from './nesneListesi';
+import { NesnelerPaneli } from './NesnelerPaneli';
 import { UST_PANEL_DUGMELERI, UstAracCubugu, type UstPanelSekmesi } from './UstAracCubugu';
 import type { AracCubuguKonumu } from './aracCubuguKonumu';
 import { isAnyModalOpen } from '@/components/ui/modalState';
@@ -165,12 +152,8 @@ export function Toolbar({
     deleteObject,
     addObject,
     addFunction,
-    updateFunction,
     assignSliderValue,
     setHintMessage,
-    setCircleRadius,
-    setSegmentLength,
-    setAngleDegrees,
     pendingPointIds,
     requestClearAll,
     openRegularPolygonDialog,
@@ -186,7 +169,6 @@ export function Toolbar({
   // (ortaokulda kısayolla / komutla araç seçimi de süzülür: kademeDuzeyleri.aracSecilebilirMi, WorkspaceView).
   const [kademeDuzeyi, setKademeDuzeyi] = useKademeDuzeyi();
   const aracGruplari = useMemo(() => gruplariSuz(TREE_TOOL_GROUPS, kademeDuzeyi), [kademeDuzeyi]);
-  const [objectSearch, setObjectSearch] = useState('');
   const [sidebarTab, setSidebarTab] = useState<SolSekme>(initialTab);
   // Sekme değişince: üst bileşene bildirilir; Ara sekmesinden çıkınca arama metni sıfırlanır (alan uzmanı, 4. tur:
   // Ara'da yazılan metin Araçlar sekmesinde de süzgeç olarak kalıyor, yalnız 4 araç görünüyordu)
@@ -245,221 +227,6 @@ export function Toolbar({
   const [klavyeAcik, setKlavyeAcik] = useState(false);
   const algebraInputRef = useRef<HTMLInputElement>(null);
   const [algebraError, setAlgebraError] = useState<string | null>(null);
-
-  // Cebir listesinde satır içi düzenleme (fonksiyon ifadesi / nokta koordinatı)
-  const [editingRowId, setEditingRowId] = useState<string | null>(null);
-  const [rowDraft, setRowDraft] = useState<{ a: string; b: string }>({ a: '', b: '' });
-  const [rowError, setRowError] = useState<string | null>(null);
-  const rowEditorId = useId();
-
-  const cancelRowEdit = () => {
-    setEditingRowId(null);
-    setRowError(null);
-  };
-
-  /**
-   * Cebir listesinde bir satırın hangi alanlarının düzenlenebileceğini tarif eder.
-   * Böylece nokta, çember, elips, doğru parçası ve açı aynı arayüzü paylaşır:
-   * kullanıcı değere tıklar, sayıyı yazar, Enter'a basar.
-   */
-  type SatirBicimi =
-    | { mod: 'ifade'; aEtiket: string }
-    | { mod: 'tekli'; aEtiket: string; birim: string }
-    | { mod: 'ikili'; aEtiket: string; bEtiket: string; ayirac: string };
-
-  const satirBicimi = (obj: MathObject): SatirBicimi | null => {
-    switch (obj.type) {
-      case 'function':
-        return { mod: 'ifade', aEtiket: 'Fonksiyon ifadesi' };
-      case 'point':
-        return { mod: 'ikili', aEtiket: 'x koordinatı', bEtiket: 'y koordinatı', ayirac: ';' };
-      case 'ellipse':
-        return { mod: 'ikili', aEtiket: 'Yatay yarıçap (a)', bEtiket: 'Dikey yarıçap (b)', ayirac: '×' };
-      case 'circle':
-        return { mod: 'tekli', aEtiket: 'Yarıçap', birim: 'br' };
-      case 'segment':
-        return { mod: 'tekli', aEtiket: 'Uzunluk', birim: 'br' };
-      case 'angle':
-        return { mod: 'tekli', aEtiket: 'Açı', birim: '°' };
-      case 'slider':
-        return { mod: 'tekli', aEtiket: 'Değer', birim: '' };
-      default:
-        return null;
-    }
-  };
-
-  /** Bir nesnenin çember/yay yarıçapı: merkez ile yarıçap noktası arasındaki uzaklık. */
-  const cemberYaricapi = (circ: CircleObject): number => {
-    if (typeof circ.fixedRadius === 'number') return circ.fixedRadius;
-    const merkez = objects.find((o) => o.id === circ.centerPointId && o.type === 'point') as
-      | PointObject
-      | undefined;
-    const yari = objects.find((o) => o.id === circ.radiusPointId && o.type === 'point') as
-      | PointObject
-      | undefined;
-    if (!merkez || !yari) return 0;
-    return Math.hypot(yari.x - merkez.x, yari.y - merkez.y);
-  };
-
-  const startRowEdit = (obj: MathObject) => {
-    setRowError(null);
-    const bicim = satirBicimi(obj);
-    if (!bicim) return;
-    if (obj.type === 'function') {
-      setRowDraft({ a: (obj as FunctionObject).expression, b: '' });
-    } else if (obj.type === 'point') {
-      const pt = obj as PointObject;
-      setRowDraft({ a: formatTurkishNumber(pt.x, 4), b: formatTurkishNumber(pt.y, 4) });
-    } else if (obj.type === 'ellipse') {
-      const e = obj as EllipseObject;
-      setRowDraft({ a: formatTurkishNumber(e.radiusX, 4), b: formatTurkishNumber(e.radiusY, 4) });
-    } else if (obj.type === 'circle') {
-      setRowDraft({ a: formatTurkishNumber(cemberYaricapi(obj as CircleObject), 4), b: '' });
-    } else if (obj.type === 'segment') {
-      const seg = obj as SegmentObject;
-      const p1 = objects.find((o) => o.id === seg.startPointId) as PointObject | undefined;
-      const p2 = objects.find((o) => o.id === seg.endPointId) as PointObject | undefined;
-      const uz = p1 && p2 ? Math.hypot(p2.x - p1.x, p2.y - p1.y) : 0;
-      setRowDraft({ a: formatTurkishNumber(uz, 4), b: '' });
-    } else if (obj.type === 'slider') {
-      setRowDraft({ a: formatTurkishNumber((obj as SliderObject).value, 4), b: '' });
-    } else if (obj.type === 'angle') {
-      const a = obj as AngleObject;
-      const p1 = objects.find((o) => o.id === a.point1Id) as PointObject | undefined;
-      const v = objects.find((o) => o.id === a.vertexPointId) as PointObject | undefined;
-      const p3 = objects.find((o) => o.id === a.point3Id) as PointObject | undefined;
-      const derece = p1 && v && p3 ? calculateAngleDegrees(p1, v, p3) : 0;
-      setRowDraft({ a: formatTurkishNumber(Math.round(derece), 4), b: '' });
-    }
-    setEditingRowId(obj.id);
-  };
-
-  /** Türkçe ondalık virgülü kabul eden sayı okuyucu. */
-  /** Sahnedeki kaydırıcıların o anki değerleri: "a", "2*a" gibi girişler için kapsam. */
-  const kaydiriciKapsami = (): Record<string, number> => {
-    const kapsam: Record<string, number> = {};
-    for (const o of objects) {
-      if (o.type === 'slider') kapsam[(o as SliderObject).variableName] = (o as SliderObject).value;
-    }
-    return kapsam;
-  };
-
-  /**
-   * Alana yazılanı sayıya çevirir. Düz sayı da olabilir ("3", "7,5"),
-   * kaydırıcı adı veya ifade de ("a", "2*a", "pi/2", "sqrt(2)").
-   * Hata varsa satırdaki uyarıya yazılır ve null döner.
-   */
-  const sayiOku = (raw: string): number | null => {
-    const kapsam = kaydiriciKapsami();
-    const sonuc = evaluateNumericInput(raw, kapsam);
-    if (!sonuc.ok) {
-      setRowError(sonuc.error);
-      return null;
-    }
-    // Kaydırıcıya dayalı bir ifade yazıldıysa değerin ANLIK olduğunu söyle:
-    // kaydırıcı sonradan oynatılınca bu değer kendiliğinden güncellenmez.
-    const kullanilan = Object.keys(kapsam).filter((ad) =>
-      new RegExp(`(^|[^a-zçğıöşü0-9])${ad}([^a-zçğıöşü0-9]|$)`, 'i').test(raw)
-    );
-    if (kullanilan.length > 0) {
-      setHintMessage(
-        `${raw.trim()} = ${formatTurkishNumber(sonuc.value)} olarak hesaplandı. ` +
-          `Bu bir anlık değerdir: ${kullanilan.join(', ')} kaydırıcısını oynatınca kendiliğinden güncellenmez.`
-      );
-    }
-    return sonuc.value;
-  };
-
-  const commitRowEdit = (obj: MathObject) => {
-    if (obj.type === 'function') {
-      // Katsayı yazımı açılır: "mx + n" → "m*x + n" (m, n kaydırıcıları)
-      const ifade = katsayilariAc(rowDraft.a.trim(), kaynakNesneler);
-      if (!ifade) {
-        setRowError('İfade boş olamaz.');
-        return;
-      }
-      const dogrulama = validateMathExpression(ifade);
-      if (!dogrulama.ok) {
-        setRowError(dogrulama.error);
-        return;
-      }
-      const ad = functionNameOf(obj);
-      const eksikCagrilar = undefinedFunctionCalls(kaynakNesneler, ifade, ad);
-      if (eksikCagrilar.length > 0) {
-        setRowError(`${eksikCagrilar[0]}(x) tanımlı değil. Önce bu fonksiyonu tanımlayalım; çarpma için ${eksikCagrilar[0]}*(…) yazalım.`);
-        return;
-      }
-      const dongu = ad ? functionDefinitionCycle(kaynakNesneler, ad, ifade) : null;
-      if (dongu) {
-        setRowError(`Bir fonksiyon kendisine bağlı olamaz: ${dongu.map((n) => `${n}(x)`).join(' → ')}.`);
-        return;
-      }
-      updateFunction(obj.id, ifade, relabelFunction(obj, ifade, kaynakNesneler));
-      cancelRowEdit();
-      return;
-    }
-    if (obj.type === 'point') {
-      const x = sayiOku(rowDraft.a);
-      const y = sayiOku(rowDraft.b);
-      if (x === null || y === null) return; // hata mesajını sayiOku yazdı
-      updateObject(obj.id, { x, y });
-      cancelRowEdit();
-      return;
-    }
-    if (obj.type === 'ellipse') {
-      const a = sayiOku(rowDraft.a);
-      const b = sayiOku(rowDraft.b);
-      if (a === null || b === null) return;
-      if (a <= 0 || b <= 0) {
-        setRowError('a ve b sıfırdan büyük olmalı.');
-        return;
-      }
-      updateObject(obj.id, { radiusX: a, radiusY: b } as Partial<MathObject>);
-      cancelRowEdit();
-      return;
-    }
-    if (obj.type === 'circle') {
-      const r = sayiOku(rowDraft.a);
-      if (r === null) return;
-      if (r <= 0) {
-        setRowError('Yarıçap sıfırdan büyük olmalı.');
-        return;
-      }
-      setCircleRadius(obj.id, r);
-      cancelRowEdit();
-      return;
-    }
-    if (obj.type === 'segment') {
-      const uz = sayiOku(rowDraft.a);
-      if (uz === null) return;
-      if (uz <= 0) {
-        setRowError('Uzunluk sıfırdan büyük olmalı.');
-        return;
-      }
-      setSegmentLength(obj.id, uz);
-      cancelRowEdit();
-      return;
-    }
-    if (obj.type === 'slider') {
-      const v = sayiOku(rowDraft.a);
-      if (v === null) return; // hata mesajını sayiOku yazdı
-      assignSliderValue((obj as SliderObject).variableName, v);
-      cancelRowEdit();
-      return;
-    }
-    if (obj.type === 'angle') {
-      const d = sayiOku(rowDraft.a);
-      if (d === null) return;
-      if (d <= 0 || d >= 360) {
-        setRowError('Açı 0 ile 360 arasında olmalı.');
-        return;
-      }
-      setAngleDegrees(obj.id, d);
-      cancelRowEdit();
-      return;
-    }
-    cancelRowEdit();
-  };
 
   // Spreadsheet Tablo Verileri: 10 Satır x 3 Sütun (A, B, C)
   const [tableData, setTableData] = useState<string[][]>(
@@ -780,51 +547,7 @@ export function Toolbar({
   const nokta = useMemo(() => nesnedenNokta(objects), [objects]);
   const yazim = useMemo(() => panelYazimi(styleSettings), [styleSettings]);
 
-  /** Tek satıra sığan özet: nesnenin en ayırt edici bir ya da iki ölçüsü. */
-  const nesneOzeti = (obj: MathObject): PanelSatiri[] => {
-    if (obj.type === 'measurement') {
-      const m = obj as MeasurementObject;
-      if (m.kind === 'arc') {
-        const y = m.circleId
-          ? resolveArc({ circleId: m.circleId, pointIds: m.pointIds, startPointId: m.startPointId, throughPointId: m.throughPointId, major: m.major }, objects)
-          : null;
-        const uyari = y ? arcDetachedText(y, objects) : null;
-        if (uyari) return [metinSatiri(uyari)];
-      }
-      return nesneSatirlari(obj, objects, nokta).slice(0, 2);
-    }
-    const satirlar = nesneSatirlari(obj, objects, nokta);
-    // Elipste a ve b (üçüncü satır) listede yarıçaplardan daha bilgilendirici.
-    if (obj.type === 'ellipse') return satirlar.slice(2, 3);
-    if (obj.type === 'arc' || obj.type === 'sector') return satirlar.slice(0, 2);
-    return satirlar.slice(0, 1);
-  };
-
-  /** Arama süzgeci ve başlık (title) için özetin düz metni. */
-  const getObjectDetails = (obj: MathObject): string => nesneOzeti(obj).map(satirMetni).join(' · ');
-
-  /** Özetin MEB yazımıyla çizilmiş hali (şapka, yay imi, mutlak değer çizgisi). */
-  const nesneOzetiYazimi = (obj: MathObject) =>
-    nesneOzeti(obj).map((s, i) => (
-      <React.Fragment key={i}>
-        {i > 0 && <span aria-hidden="true"> · </span>}
-        <PanelOlcusu satir={s} ayar={yazim} metinSinifi="font-mono" />
-      </React.Fragment>
-    ));
-
   const PRESET_COLORS = NESNE_RENKLERI;
-
-  // Aynı adı taşıyan nesneler listede "(2)", "(3)" ekiyle ayırt edilir (alan uzmanı, 4. tur; nesneListesi.ts)
-  const listeAdlari = useMemo(() => ayirtEdiciAdlar(objects), [objects]);
-
-  const filteredObjects = objects.filter((obj) => {
-    if (!objectSearch.trim()) return true;
-    const q = objectSearch.trim().toLocaleLowerCase('tr');
-    const label = (listeAdlari.get(obj.id) ?? obj.label ?? '').toLocaleLowerCase('tr');
-    const details = getObjectDetails(obj).toLocaleLowerCase('tr');
-    const type = `${obj.type} ${nesneTuruAdi(obj as MathObject & { pointIds?: string[] })}`.toLocaleLowerCase('tr');
-    return label.includes(q) || details.includes(q) || type.includes(q);
-  });
 
   const getExistingPointLabels = () => objects.map((o) => o.label || '').filter(Boolean);
 
@@ -1119,226 +842,10 @@ export function Toolbar({
         }
       >
 
-          {/* A. NESNELER GÖRÜNÜMÜ */}
+          {/* A. NESNELER GÖRÜNÜMÜ: satırda göz, renk, ad (tıkla: yerinde ad ya da düzenleme penceresi), özet, dişli
+              (ayar penceresi) ve çöp; Bağlamlar'a götüren yıldız yok (NesnelerPaneli.tsx; kullanıcı, Aralık 2026) */}
           {sidebarTab === 'nesneler' && (
-            <div className="flex-1 flex flex-col min-h-0 bg-card">
-              {/* Başlık */}
-              <div className="p-3.5 border-b border-border/80 flex items-center justify-between gap-2 shrink-0">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-bold text-foreground tracking-tight">Sahne Nesneleri</h3>
-                  <span className="text-[11px] font-bold text-muted-foreground px-2 py-0.5 rounded-full bg-muted">
-                    {objects.length}
-                  </span>
-                </div>
-                {objects.length > 0 && (
-                  <button
-                    onClick={() => requestClearAll('2D')}
-                    className="text-[11px] font-bold text-destructive hover:text-destructive flex items-center gap-1 hover:bg-destructive/10 px-2 py-1 rounded-lg transition-colors cursor-pointer"
-                    title="Tüm Girişleri ve Şekilleri Sil"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Tümünü Sil</span>
-                  </button>
-                )}
-              </div>
-
-              {/* Arama Kutusu */}
-              <div className="p-3 border-b border-border/60 shrink-0">
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                  <input
-                    type="text"
-                    value={objectSearch}
-                    onChange={(e) => setObjectSearch(e.target.value)}
-                    placeholder="Nesne ara (örn: A, doğru, çember)..."
-                    aria-label="Nesne ara"
-                    className="w-full pl-9 pr-3 py-2 rounded-xl bg-muted/40 border border-border/80 text-foreground text-[13px] placeholder:text-muted-foreground focus:bg-background focus:ring-2 focus:ring-primary/20 outline-none transition-all"
-                  />
-                </div>
-              </div>
-
-              {/* Nesne Listesi (Tek Tek Konum ve Ad Bilgisi) */}
-              <div className="flex-1 overflow-y-auto p-3 space-y-2 scrollbar-thin">
-                {objects.length === 0 ? (
-                  <div className="text-center py-12 px-4 text-muted-foreground text-[13px] space-y-3">
-                    <Box className="w-10 h-10 mx-auto text-muted-foreground/40" />
-                    <p className="font-medium">
-                      Sahnede henüz nesne yok.<br />Çizim araçlarını kullanarak şekiller ekleyin.
-                    </p>
-                    <button
-                      onClick={() => setSidebarTab('araclar')}
-                      className="px-3 py-1.5 rounded-xl bg-primary text-primary-foreground text-[13px] font-semibold hover:opacity-90 transition-all cursor-pointer inline-flex items-center gap-1.5"
-                    >
-                      <Shapes className="w-3.5 h-3.5" />
-                      <span>Araçlara Git</span>
-                    </button>
-                  </div>
-                ) : filteredObjects.length === 0 ? (
-                  <div className="text-center py-10 text-muted-foreground text-[13px] font-medium">
-                    Arama kriterine uygun nesne bulunamadı.
-                  </div>
-                ) : (
-                  filteredObjects.map((obj) => {
-                    const isSelected = selectedObjectId === obj.id;
-                    const bicim = satirBicimi(obj);
-                    const duzenleniyor = editingRowId === obj.id;
-                    const donusum = obj.type === 'point' ? donusumTuru(obj) : null;
-                    // Fonksiyon: "f(x) = 2x + 1" (ad + okunur ifade; ham 2*x, x^2 yazılmaz)
-                    const fnSatiri = obj.type === 'function' ? fonksiyonSatiri(obj as FunctionObject) : null;
-                    const gorunenAd = fnSatiri?.ad ?? listeAdlari.get(obj.id) ?? nesneGorunenAdi(obj);
-                    const tamAd = obj.type === 'function' ? nesneGorunenAdi(obj) : gorunenAd;
-
-                    return (
-                      <div
-                        key={obj.id}
-                        onClick={() => setSelectedObjectId(obj.id)}
-                        className={`p-2.5 rounded-xl border transition-all cursor-pointer select-none ${
-                          isSelected
-                            ? 'bg-primary/10 border-primary/40 shadow-xs ring-1 ring-primary/20'
-                            : 'bg-muted/30 border-border/60 hover:bg-muted/60'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
-                            {/* Görünürlük Düğmesi */}
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                // Gerçek bayrağı çevir (ilkokul görünümü çember merkezini gizlese de düğme ölü kalmasın)
-                                updateObject(obj.id, { visible: (kaynakNesneler.find((k) => k.id === obj.id) ?? obj).visible === false });
-                              }}
-                              className="text-muted-foreground hover:text-foreground shrink-0 cursor-pointer p-0.5"
-                              title={obj.visible !== false ? 'Gizle' : 'Göster'}
-                            >
-                              {obj.visible !== false ? (
-                                <Eye className="w-3.5 h-3.5 text-primary" />
-                              ) : (
-                                <EyeOff className="w-3.5 h-3.5 text-muted-foreground/60" />
-                              )}
-                            </button>
-
-                            {/* Renk Noktası */}
-                            <span
-                              className="w-2.5 h-2.5 rounded-full shrink-0 border border-foreground/15 shadow-xs"
-                              style={{ backgroundColor: obj.color || NESNE_RENGI.mavi }}
-                            />
-
-                            {/* Nesne Adı — alt indis ve üssü yazımla çizilir ("A_1" değil "A₁"). Uzun ad üç noktayla
-                                kısalır, tamamı ipucunda; sağdaki simgelerin alanı sabittir (alan uzmanı, 4. tur) */}
-                            <span
-                              data-nesne-adi
-                              title={tamAd}
-                              className="font-bold text-[13px] text-foreground min-w-0 max-w-[70%] shrink truncate yazim-payi"
-                            >
-                              <MatematikMetni metin={gorunenAd} ayar={yazim} />
-                              {/* Dönüşüm görüntüsünün noktası: hangi dönüşüme ait olduğu yazılır (alan uzmanı, 4. tur) */}
-                              {donusum && (
-                                <span data-donusum={donusum} className="font-semibold text-[11px] text-muted-foreground">
-                                  {' '}({DONUSUM_ADLARI[donusum]})
-                                </span>
-                              )}
-                              {fnSatiri && !fnSatiri.ayirac ? '' : ':'}
-                            </span>
-
-                            {/* Konum / Boyut / İfade Bilgisi */}
-                            {duzenleniyor && obj.type !== 'function' ? (
-                              <form
-                                className="flex items-center gap-1 min-w-0 flex-1"
-                                onSubmit={(e) => {
-                                  e.preventDefault();
-                                  commitRowEdit(obj);
-                                }}
-                                onClick={(e) => e.stopPropagation()}
-                              >
-                                <input
-                                  autoFocus
-                                  type="text"
-                                  value={rowDraft.a}
-                                  onChange={(e) => setRowDraft({ ...rowDraft, a: e.target.value })}
-                                  className="w-full px-1.5 py-0.5 rounded bg-background border text-[11px] font-mono outline-none focus:border-primary"
-                                />
-                                <button type="submit" className="p-1 rounded bg-primary text-primary-foreground text-[11px]">
-                                  <Check className="w-3 h-3" />
-                                </button>
-                                <button type="button" onClick={cancelRowEdit} className="p-1 rounded bg-muted text-[11px]">
-                                  <X className="w-3 h-3" />
-                                </button>
-                              </form>
-                            ) : (
-                              <span
-                                onDoubleClick={(e) => {
-                                  e.stopPropagation();
-                                  startRowEdit(obj);
-                                }}
-                                title="Değeri düzenlemek için çift tıklayın"
-                                className="min-w-0 flex-1 text-[11px] text-muted-foreground truncate yazim-payi hover:text-foreground leading-[1.45]"
-                              >
-                                {fnSatiri ? <MatematikMetni metin={fnSatiri.ozet} ayar={yazim} /> : nesneOzetiYazimi(obj)}
-                              </span>
-                            )}
-                          </div>
-
-                          {/* Aksiyon Butonları */}
-                          <div className="flex items-center gap-1 shrink-0">
-                            {obj.type === 'function' && (
-                              <button type="button"
-                                aria-label={`${gorunenAd} matematik editörünü ${duzenleniyor ? 'kapat' : 'aç'}`}
-                                title="Fonksiyonu matematik editörüyle düzenle"
-                                aria-expanded={duzenleniyor}
-                                aria-controls={duzenleniyor ? rowEditorId : undefined}
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  setSelectedObjectId(obj.id);
-                                  if (duzenleniyor) cancelRowEdit();
-                                  else startRowEdit(obj);
-                                }}
-                                className={`rounded-lg border p-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${duzenleniyor ? 'border-primary/30 bg-primary text-primary-foreground' : 'border-primary/20 bg-primary/5 text-primary hover:bg-primary/15'}`}>
-                                <Keyboard className="h-3.5 w-3.5" aria-hidden="true" />
-                              </button>
-                            )}
-                            {/* Bağlam sekmesine git */}
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setSelectedObjectId(obj.id);
-                                setSidebarTab('baglamlar');
-                              }}
-                              className="p-1 rounded-lg hover:bg-background text-muted-foreground hover:text-primary transition-colors cursor-pointer"
-                              title="Bu nesnenin bağlamsal işlemlerini aç"
-                            >
-                              <Sparkles className="w-3.5 h-3.5" />
-                            </button>
-
-                            {/* Silme Butonu */}
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                deleteObject(obj.id);
-                              }}
-                              className="p-1 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors cursor-pointer"
-                              title="Nesneyi Sil"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </div>
-                        {duzenleniyor && obj.type === 'function' && (
-                          <div id={rowEditorId}>
-                            <ObjectFunctionEditor key={obj.id}
-                              expression={rowDraft.a}
-                              onChange={(a) => { setRowDraft((draft) => ({ ...draft, a })); setRowError(null); }}
-                              onSave={() => commitRowEdit(obj)}
-                              onCancel={cancelRowEdit}
-                              error={rowError}
-                              ileriIslevler={trigonometriIpucuGosterilir(kademeDuzeyi)} />
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            </div>
+            <NesnelerPaneli onAraclaraGit={() => setSidebarTab('araclar')} onOpenFunctionDialog={onOpenFunctionDialog} />
           )}
 
           {/* B. BAĞLAMLAR GÖRÜNÜMÜ */}

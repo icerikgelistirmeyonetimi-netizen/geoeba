@@ -183,7 +183,10 @@ export function validateProjectObjects(input: unknown): MathObject[] {
         break;
       case 'fraction': numbers(o, ['numerator']); numbers(o, ['denominator', 'radius'], true); if (!['pie', 'bar', 'line'].includes(o.modelType)) fail('kesir modeli geçersiz'); break;
       case 'pen': if (!Array.isArray(o.points)) fail('kalem noktaları eksik'); for (const p of o.points) numbers(row(p), ['x', 'y']); numbers(o, ['thickness'], true); break;
-      case 'text': if (typeof o.text !== 'string') fail('yazı içeriği eksik'); break;
+      case 'text':
+        if (typeof o.text !== 'string') fail('yazı içeriği eksik');
+        if (o.genislik !== undefined && !(finite(o.genislik) && o.genislik >= 40 && o.genislik <= 4000)) fail('yazı genişliği geçersiz');
+        break;
       case 'curve':
         // Parametrik eğri (parametrikEgri.ts): dört ifade metni
         for (const k of ['xIfade', 'yIfade', 'tAlt', 'tUst']) if (!str(o[k]) || o[k].length > 300) fail('parametrik eğrinin ifadeleri geçersiz');
@@ -411,6 +414,12 @@ export function parseProjectFile(input: unknown): ProjectFile {
     const patch: Row = {};
     for (const key of ['zoom', 'panX', 'panY', 'width', 'height', 'gridStep']) if (v[key] !== undefined) { numbers(v, [key], !['panX', 'panY'].includes(key)); patch[key] = v[key]; }
     for (const key of ['showGrid', 'showAxes', 'showCoordinates', 'showMeasurements', 'showQuadrants', 'blackWhite', 'snapToGrid', 'gridStepAuto', 'showEqualityMarks']) if (v[key] !== undefined) { if (typeof v[key] !== 'boolean') fail('düzlem görünümü geçersiz'); patch[key] = v[key]; }
+    // A4 sayfa görünümü (a4Sayfa.ts): yön ve dünya koordinatında sayfa
+    if (v.a4Sayfa !== undefined && v.a4Sayfa !== null) {
+      const a = row(v.a4Sayfa);
+      if (!['dikey', 'yatay'].includes(a.yon) || !finite(a.x) || !finite(a.y) || !(finite(a.genislik) && a.genislik > 0)) fail('A4 sayfa görünümü geçersiz');
+      patch.a4Sayfa = { yon: a.yon, x: a.x, y: a.y, genislik: a.genislik };
+    }
     if (v.backgroundColor !== undefined) { if (!str(v.backgroundColor)) fail('zemin rengi geçersiz'); patch.backgroundColor = v.backgroundColor; }
     if (v.gridOpacity !== undefined) { if (typeof v.gridOpacity !== 'number' || !(v.gridOpacity > 0 && v.gridOpacity <= 1)) fail('ızgara saydamlığı geçersiz'); patch.gridOpacity = v.gridOpacity; }
     for (const [key, allowed] of [['rightAngleStyle', ['arc_dot', 'square', 'arc_fill', 'l_shape']], ['pointSnapMode', ['automatic', 'snapToGrid', 'fixedToGrid', 'off']], ['gridStyle', ['kareli', 'noktali', 'izometrik']]] as const) if (v[key] !== undefined) { if (!(allowed as readonly string[]).includes(v[key])) fail('düzlem seçeneği geçersiz'); patch[key] = v[key]; }

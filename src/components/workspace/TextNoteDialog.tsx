@@ -5,7 +5,8 @@ import { Modal } from '@/components/ui/Modal';
 import { Type, Sigma, Check, Trash2, X, Code2 } from 'lucide-react';
 import type { Kaynak } from '@/math/formulDizgisi';
 import { FormulOnizleme } from './FormulCizimi';
-import { NotOnizlemeDuzenleyici } from './NotOnizlemeDuzenleyici';
+import { DOLGU, NotOnizlemeDuzenleyici } from './NotOnizlemeDuzenleyici';
+import { NOT_VARSAYILAN_GENISLIGI } from './katmanlar/serbestNesneler';
 
 interface TextNoteDialogProps {
   isOpen: boolean;
@@ -15,6 +16,8 @@ interface TextNoteDialogProps {
   initialText?: string;
   initialColor?: string;
   initialFontSize?: number;
+  /** Notun tuvaldeki kaydırma genişliği (ayarlandıysa): görünüm aynı satır kırılımıyla çizilir */
+  initialWidth?: number;
 }
 
 /**
@@ -34,7 +37,8 @@ const FORMUL_KALIPLARI: { ad: string; ikon: string; ekle: string; disinda?: stri
   { ad: 'Limit', ikon: '\\lim_{x\\to a}', ekle: '\\lim_{x \\to {}}' },
   { ad: 'Vektör', ikon: '\\vec{AB}', ekle: '\\vec{}' },
   { ad: 'Doğru parçası', ikon: '\\overline{AB}', ekle: '\\overline{}' },
-  { ad: 'Açının ölçüsü', ikon: 'm(\\widehat{ABC})', ekle: 'm(\\widehat{})' },
+  // Simge kısa: dar düğmede (telefon) "m(ABC)" kesiliyordu
+  { ad: 'Açının ölçüsü', ikon: 'm(\\widehat{A})', ekle: 'm(\\widehat{})' },
   { ad: 'Yay', ikon: '\\overarc{AB}', ekle: '\\overarc{}' },
   { ad: 'Kombinasyon', ikon: '\\binom{n}{r}', ekle: '\\binom{}{}' },
   { ad: 'Logaritma', ikon: '\\log_{a}x', ekle: '\\log_{}' },
@@ -82,50 +86,59 @@ export function TextNoteDialog({
   initialText = '',
   initialColor = '#0f172a',
   initialFontSize = 14,
+  initialWidth,
 }: TextNoteDialogProps) {
   const [text, setText] = useState(initialText);
   const [selectedColor, setSelectedColor] = useState(initialColor);
   const [fontSize, setFontSize] = useState(initialFontSize);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
-  /** Önizlemede düzenlenen parça (notun metnindeki aralık) ve o parçaya girilirken metin (Esc geri alır) */
+  /** Ana yazının imleci / seçimi (görsel düzenleyicide) */
+  const [secim, setSecim] = useState<[number, number]>([initialText.length, initialText.length]);
+  /** Düzenlenen formül parçası (notun metnindeki aralık) ve o parçaya girilirken metin (Esc geri alır) */
   const [secili, setSecili] = useState<Kaynak | null>(null);
+  // Önizleme kabının iç genişliği (px-3 iki yan): ölçek ve satır genişliği buna göre (telefonda taşmasın)
+  const kapRef = useRef<HTMLDivElement>(null);
+  const [kapGenisligi, setKapGenisligi] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    const el = kapRef.current;
+    if (!el) return;
+    const olc = () => setKapGenisligi(Math.max(120, el.clientWidth - 26 - 2 * DOLGU));
+    olc();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(olc);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [isOpen]);
   const alanaGirerkenMetin = useRef('');
-  const girdiRef = useRef<HTMLInputElement | null>(null);
+  const girdiRef = useRef<HTMLInputElement>(null);
+  const yaziRef = useRef<HTMLTextAreaElement>(null);
+  const kodRef = useRef<HTMLTextAreaElement>(null);
   const bekleyenGirdiImleci = useRef<number | null>(null);
-  const [kodGorunur, setKodGorunur] = useState(true);
+  /** Kod (LaTeX benzeri $ … $) görünümü: isteğe bağlı, varsayılan kapalı (kullanıcı: "düzenlede yalnız görünüm olsun") */
+  const [kodGorunur, setKodGorunur] = useState(false);
 
-  // Açılışta başlangıç değerlerini yükle ve metni seç (odak Modal tarafından verilir)
+  // Açılışta başlangıç değerleri; imleç yazının sonunda, odak görsel düzenleyicide
   useEffect(() => {
     if (!isOpen) return;
     setText(initialText);
+    setSecim([initialText.length, initialText.length]);
     setSecili(null);
     setSelectedColor(initialColor || '#0f172a');
     setFontSize(initialFontSize || 14);
-    const timer = window.setTimeout(() => {
-      inputRef.current?.focus();
-      inputRef.current?.select();
-    }, 50);
+    const timer = window.setTimeout(() => yaziRef.current?.focus(), 50);
     return () => window.clearTimeout(timer);
   }, [isOpen, initialText, initialColor, initialFontSize]);
 
-  // Yazı değişince imleç, yeni metin çizilir çizilmez (aynı karede) yerine konur: hemen ardından basılan tuş doğru
-  // kutuya gider (requestAnimationFrame ile bir sonraki kareye kalınca hızlı yazımda harfler eski yere düşüyordu)
-  const bekleyenImlec = useRef<number | null>(null);
+  // Simge bir formül parçasına eklenince parçanın yazma alanındaki imleç, yeni metin çizilir çizilmez yerine konur
   useLayoutEffect(() => {
-    if (bekleyenGirdiImleci.current !== null) {
-      const konum = bekleyenGirdiImleci.current;
-      bekleyenGirdiImleci.current = null;
-      girdiRef.current?.focus();
-      girdiRef.current?.setSelectionRange(konum, konum);
-    }
-    if (bekleyenImlec.current === null) return;
-    const konum = bekleyenImlec.current;
-    bekleyenImlec.current = null;
-    inputRef.current?.focus();
-    inputRef.current?.setSelectionRange(konum, konum);
+    if (bekleyenGirdiImleci.current === null) return;
+    const konum = bekleyenGirdiImleci.current;
+    bekleyenGirdiImleci.current = null;
+    girdiRef.current?.focus();
+    girdiRef.current?.setSelectionRange(konum, konum);
   }, [text]);
 
-  /** Önizlemede parça seçimi: yeni parçaya girilirken metin saklanır (Esc o parçadaki değişikliği geri alır) */
+  /** Formül parçası seçimi: yeni parçaya girilirken metin saklanır (Esc o parçadaki değişikliği geri alır) */
   const alanSec = (k: Kaynak | null) => {
     if (k && (!secili || k.bas !== secili.bas || k.son !== secili.son)) alanaGirerkenMetin.current = text;
     setSecili(k);
@@ -138,78 +151,41 @@ export function TextNoteDialog({
     setSecili({ bas: secili.bas, son: secili.bas + deger.length });
   };
 
-  /** Seçili parçada imlecin (ya da seçimin) notun metnindeki yeri */
-  const girdiAraligi = (): [number, number] | null => {
-    if (!secili) return null;
-    const g = girdiRef.current;
-    const uzunluk = secili.son - secili.bas;
-    const a = Math.min(uzunluk, g?.selectionStart ?? uzunluk);
-    const b = Math.min(uzunluk, g?.selectionEnd ?? a);
-    return [secili.bas + a, secili.bas + b];
-  };
-  const imleciKoy = (konum: number) => {
-    bekleyenImlec.current = konum;
+  /** Ekleme yeri: seçili formül parçasındaki imleç; yoksa ana yazının imleci / seçimi */
+  const eklemeAraligi = (): { parca: boolean; a: number; b: number } => {
+    if (secili) {
+      const g = girdiRef.current;
+      const uzunluk = secili.son - secili.bas;
+      const a = Math.min(uzunluk, g?.selectionStart ?? uzunluk);
+      const b = Math.min(uzunluk, g?.selectionEnd ?? a);
+      return { parca: true, a: secili.bas + a, b: secili.bas + b };
+    }
+    if (kodGorunur && document.activeElement === kodRef.current && kodRef.current) {
+      return { parca: false, a: kodRef.current.selectionStart, b: kodRef.current.selectionEnd };
+    }
+    return { parca: false, a: secim[0], b: secim[1] };
   };
 
   const handleInsertSymbol = (sym: string) => {
-    // Önizlemede bir parça seçiliyse simge o parçanın içine, imlecin yerine girer
-    const aralik = girdiAraligi();
-    if (aralik && secili) {
-      const [a, b] = aralik;
-      const yeni = text.slice(secili.bas, a) + sym + text.slice(b, secili.son);
+    const { parca, a, b } = eklemeAraligi();
+    if (parca && secili) {
       bekleyenGirdiImleci.current = a - secili.bas + sym.length;
-      alaniDegistir(yeni);
+      alaniDegistir(text.slice(secili.bas, a) + sym + text.slice(b, secili.son));
       return;
     }
-    const el = inputRef.current;
-    if (el && typeof el.selectionStart === 'number') {
-      const start = el.selectionStart;
-      const end = el.selectionEnd ?? start;
-      imleciKoy(start + sym.length);
-      setText(text.slice(0, start) + sym + text.slice(end));
-    } else {
-      setText((prev) => prev + sym);
-      inputRef.current?.focus();
-    }
+    setText(text.slice(0, a) + sym + text.slice(b));
+    setSecim([a + sym.length, a + sym.length]);
+    requestAnimationFrame(() => yaziRef.current?.focus());
   };
 
+  /** Kalıp imlecin yerine girer (formül dışındaysa $ … $ ile sarılır) ve kalıbın ilk boş kutusu yazmaya açılır */
   const kalipEkle = (kalip: (typeof FORMUL_KALIPLARI)[number]) => {
-    // Önizlemede bir parça seçiliyse kalıp o parçanın içine girer ve kalıbın ilk boş kutusu seçilir
-    const aralik = girdiAraligi();
-    if (aralik) {
-      const sonuc = kalibiEkle(text, aralik[0], aralik[1], kalip);
-      setText(sonuc.metin);
-      alanaGirerkenMetin.current = sonuc.metin;
-      setSecili({ bas: sonuc.imlec, son: sonuc.imlec });
-      return;
-    }
-    const el = inputRef.current;
-    const bas = el?.selectionStart ?? text.length;
-    const son = el?.selectionEnd ?? bas;
-    const sonuc = kalibiEkle(text, bas, son, kalip);
-    imleciKoy(sonuc.imlec);
+    const { a, b } = eklemeAraligi();
+    const sonuc = kalibiEkle(text, a, b, kalip);
     setText(sonuc.metin);
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    // Tab: bir sonraki boş kutuya ({}) geç; yoksa olağan odak geçişi
-    if (e.key === 'Tab' && !e.shiftKey) {
-      const konum = e.currentTarget.selectionEnd ?? 0;
-      const sonraki = text.indexOf('{}', konum);
-      if (sonraki >= 0) {
-        e.preventDefault();
-        e.stopPropagation();
-        e.currentTarget.setSelectionRange(sonraki + 1, sonraki + 1);
-        return;
-      }
-    }
-    // Enter kaydeder; Shift+Enter yeni satır ekler (Escape Modal tarafından işlenir)
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || !e.shiftKey)) {
-      e.preventDefault();
-      if (text.trim()) {
-        onSave(text.trim(), selectedColor, fontSize);
-      }
-    }
+    alanaGirerkenMetin.current = sonuc.metin;
+    setSecim([sonuc.imlec, sonuc.imlec]);
+    setSecili(sonuc.metin.slice(sonuc.imlec - 1, sonuc.imlec + 1) === '{}' ? { bas: sonuc.imlec, son: sonuc.imlec } : null);
   };
 
   const handleSave = () => {
@@ -218,14 +194,21 @@ export function TextNoteDialog({
     }
   };
 
+  // Görünüm tuvaldekinin 1,25 katı; satır kaydırma genişliği de aynı oranda (tuvaldeki satırlar aynı kırılır). Dar
+  // pencerede (telefon) kap sığmıyorsa ölçek küçülür ama okunurluk için 0,85'in altına inmez; o zaman satırlar kabın
+  // genişliğinde kırılır (kullanıcı, 2026-12-01: "mobil uyumluluk göz ardı etme").
+  const notGenisligi = initialWidth ?? NOT_VARSAYILAN_GENISLIGI;
+  const olcek = kapGenisligi ? Math.max(0.85, Math.min(1.25, kapGenisligi / notGenisligi)) : 1.25;
+  const enGenislik = kapGenisligi ? Math.min(notGenisligi * olcek, kapGenisligi) : notGenisligi * olcek;
+
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
       labelledBy="text-note-dialog-title"
-      initialFocusRef={inputRef}
+      initialFocusRef={yaziRef}
       overlayClassName="bg-ada-murekkep/45 backdrop-blur-sm animate-in fade-in duration-150"
-      className="w-full max-w-xl bg-card border border-border shadow-2xl rounded-3xl p-5 space-y-3.5 select-none animate-in zoom-in-95 duration-150 max-h-[92vh] overflow-y-auto"
+      className="w-full max-w-2xl bg-card border border-border shadow-2xl rounded-3xl p-5 space-y-3.5 select-none animate-in zoom-in-95 duration-150 max-h-[92vh] overflow-y-auto"
     >
       {/* Başlık ve Kapat Butonu */}
       <div className="flex items-center justify-between pb-2 border-b border-border/80">
@@ -238,7 +221,7 @@ export function TextNoteDialog({
               {initialText ? 'Yazı / Notu Düzenle' : 'Yeni Yazı / Matematik Notu Ekle'}
             </h3>
             <p className="text-[11px] text-muted-foreground font-medium">
-              Formül, tanım, soru veya özel açıklamalarınızı yazın.
+              Doğrudan aşağıya yazın; Enter yeni paragraf, Ctrl+Enter kaydeder. Formül için kalıplara tıklayın.
             </p>
           </div>
         </div>
@@ -254,30 +237,51 @@ export function TextNoteDialog({
         </button>
       </div>
 
-      {/* Metin Giriş Alanı (kod): önizlemeden düzenleyen kullanıcı gizleyebilir; not boşken hep görünür */}
-      <div className={kodGorunur || !text.trim() ? '' : 'hidden'}>
-        <textarea
-          ref={inputRef}
-          value={text}
-          onChange={(e) => {
-            setSecili(null);
-            setText(e.target.value);
+      {/* Görsel düzenleyici: notun tuvaldeki görünümü; imleç burada, düz yazı ve paragraf burada yazılır */}
+      <div ref={kapRef} className="rounded-2xl border border-border/80 bg-white dark:bg-card px-3 py-2.5 overflow-x-auto min-h-[110px]" data-not-onizleme>
+        <NotOnizlemeDuzenleyici
+          metin={text}
+          boy={Math.round(fontSize * olcek)}
+          renk={selectedColor}
+          enGenislik={enGenislik}
+          secim={secim}
+          onSecim={setSecim}
+          onMetin={(m, s) => {
+            setText(m);
+            setSecim(s);
           }}
-          onKeyDown={handleKeyDown}
-          rows={3}
-          placeholder="Örnek: Pisagor Teoremi: $a^2 + b^2 = c^2$"
-          className="w-full p-3.5 rounded-2xl bg-muted/50 border border-border focus:border-primary focus:ring-2 focus:ring-ring/25 text-sm font-bold placeholder:text-muted-foreground/60 resize-none outline-none transition-all text-foreground font-mono"
-          style={{ color: selectedColor, fontSize: `${Math.min(fontSize, 16)}px` }}
-          aria-label="Not metni"
+          secili={secili}
+          onSec={alanSec}
+          onAlanDegisti={alaniDegistir}
+          onVazgec={() => {
+            setText(alanaGirerkenMetin.current);
+            setSecili(null);
+          }}
+          onKaydet={handleSave}
+          girdiRef={girdiRef}
+          yaziRef={yaziRef}
+          davet="Yazmaya başlayın… (ör. Pisagor bağıntısı, sonra Üs kalıbıyla a² + b² = c²)"
         />
       </div>
 
       {/* Formül editörü: kalıplar (dizgiyle çizilmiş simgeler) ve simgeler */}
       <div className="space-y-1.5" data-formul-editoru>
-        <div className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
-          <Sigma className="w-3 h-3 text-ada-altin" />
-          <span>Formül:</span>
-          <span className="font-medium">kalıba tıklayın, boş kutuları doldurun (Tab sonraki kutu). Formül $ … $ arasında durur.</span>
+        <div className="flex items-center justify-between gap-2">
+          <div className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+            <Sigma className="w-3 h-3 text-ada-altin" />
+            <span>Formül:</span>
+            <span className="font-medium">kalıba tıklayın, kutulara yazın (Tab sonraki kutu, Enter tamam).</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setKodGorunur((v) => !v)}
+            className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-0.5 text-[10px] font-bold text-muted-foreground hover:bg-muted hover:text-foreground"
+            aria-pressed={kodGorunur}
+            data-kod-dugmesi
+          >
+            <Code2 className="w-3 h-3" />
+            {kodGorunur ? 'Kodu gizle' : 'Kodu göster'}
+          </button>
         </div>
         <div className="grid grid-cols-8 gap-1 p-1.5 rounded-2xl bg-muted/40 border border-border/70" role="group" aria-label="Formül kalıpları">
           {FORMUL_KALIPLARI.map((k) => (
@@ -310,50 +314,39 @@ export function TextNoteDialog({
         </div>
       </div>
 
-      {/* Önizleme: not tuvalde böyle görünür; parçalarına tıklanıp yerinde düzenlenir (NotOnizlemeDuzenleyici) */}
-      {text.trim() && (
-        <div className="rounded-2xl border border-border/80 bg-white dark:bg-card px-3 py-2 overflow-x-auto" data-not-onizleme>
-          <div className="flex items-center justify-between gap-2 mb-1">
-            <div className="text-[10px] font-bold text-muted-foreground" title="Tab sonraki kutu, Shift+Tab önceki kutu, Enter tamam, Esc vazgeç">
-              <span className="uppercase tracking-wide">Önizleme</span>
-              <span className="font-medium"> · düzeltmek için bir parçaya tıklayın (Tab sonraki kutu, Esc vazgeç)</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setKodGorunur((v) => !v)}
-              className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-0.5 text-[10px] font-bold text-muted-foreground hover:bg-muted hover:text-foreground"
-              aria-pressed={!kodGorunur}
-              data-kod-dugmesi
-            >
-              <Code2 className="w-3 h-3" />
-              {kodGorunur ? 'Kodu gizle' : 'Kodu göster'}
-            </button>
-          </div>
-          {/* Düzenleme kolay olsun diye önizleme tuvaldekinin 1,5 katı büyüklükte */}
-          <NotOnizlemeDuzenleyici
-            metin={text}
-            boy={Math.round(fontSize * 1.5)}
-            renk={selectedColor}
-            secili={secili}
-            onSec={alanSec}
-            onAlanDegisti={alaniDegistir}
-            onVazgec={() => {
-              setText(alanaGirerkenMetin.current);
-              setSecili(null);
-            }}
-            girdiRef={girdiRef}
-          />
-        </div>
+      {/* Kod görünümü (isteğe bağlı): formüller $ … $ arasında LaTeX benzeri yazılır */}
+      {kodGorunur && (
+        <textarea
+          ref={kodRef}
+          value={text}
+          onChange={(e) => {
+            setSecili(null);
+            setText(e.target.value);
+            setSecim([e.target.selectionStart, e.target.selectionEnd]);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+              e.preventDefault();
+              handleSave();
+            }
+          }}
+          rows={3}
+          placeholder="Örnek: Pisagor Teoremi: $a^2 + b^2 = c^2$"
+          className="w-full p-3 rounded-2xl bg-muted/50 border border-border focus:border-primary focus:ring-2 focus:ring-ring/25 text-sm placeholder:text-muted-foreground/60 resize-y outline-none transition-all text-foreground font-mono"
+          aria-label="Notun kodu"
+          data-not-kodu
+        />
       )}
 
       {/* Renk ve Boyut Seçimi */}
-      <div className="flex items-center justify-between gap-3 pt-1">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
         {/* Renk Paleti */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           {COLOR_PALETTE.map((c) => (
             <button
               key={c.id}
               type="button"
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => setSelectedColor(c.text)}
               className={`w-6 h-6 rounded-full border-2 transition-all cursor-pointer ${
                 selectedColor === c.text ? 'ring-2 ring-primary ring-offset-2 scale-110' : 'opacity-80 hover:opacity-100'
@@ -375,6 +368,7 @@ export function TextNoteDialog({
             <button
               key={opt.size}
               type="button"
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => setFontSize(opt.size)}
               className={`px-2 py-1 rounded-lg transition-all ${fontSize === opt.size ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground'}`}
             >

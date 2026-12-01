@@ -476,9 +476,16 @@ describe('equations and slopes', () => {
     expect(unchanged(pointsOnly(), 'BC doğrusunun denklemi nedir').message).toContain('x = 4');
   });
 
-  it('writes circle and ellipse equations', () => {
-    expect(unchanged(circle(), 'Çemberin denklemi nedir').message).toContain('(x − 1)² + (y + 2)² = 9');
-    expect(unchanged(ellipse(), 'elipsin denklemini yaz').message).toContain('x²/9 + y²/4 = 1');
+  it('writes circle and ellipse equations and keeps them on the canvas', () => {
+    // Kullanıcı, 2026-12-01: denklem iletiyle kaybolmasın, doğrudaki gibi tuvalde yazılı kalsın (showEquation)
+    const c = expectOk(handlers, 'Çemberin denklemi nedir', circle());
+    expect(c.message).toContain('(x − 1)² + (y + 2)² = 9');
+    expect((byType(c.objects, 'circle')[0] as CircleObject).showEquation).toBe(true);
+    const e = expectOk(handlers, 'elipsin denklemini yaz', ellipse());
+    expect(e.message).toContain('x²/9 + y²/4 = 1');
+    expect((byType(e.objects, 'ellipse')[0] as MathObject & { showEquation?: boolean }).showEquation).toBe(true);
+    const gizli = expectOk(handlers, 'çemberin denklemini gizle', c.objects);
+    expect((byType(gizli.objects, 'circle')[0] as CircleObject).showEquation).toBe(false);
   });
 
   it('creates one slope measurement like the tool', () => {

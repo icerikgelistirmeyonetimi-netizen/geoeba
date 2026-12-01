@@ -630,11 +630,22 @@ function siraDizgisi(ogeler: Dugum[], boy: number, o: Ortam): Kutu {
 
 // ---------------------------------------------------------------------------------------------------- not
 
+/** Görsel satır: taban çizgisi y, üst/alt uzunluk ve notun metnindeki [bas, son] aralığı */
+export interface NotSatiri {
+  y: number;
+  ust: number;
+  alt: number;
+  bas: number;
+  son: number;
+}
+
 export interface NotDizgisi {
   w: number;
   h: number;
   /** Öğeler (0, 0) sol üst köşeye göre */
   ogeler: FormulOgesi[];
+  /** Görsel satırlar (paragraflar ve kaydırılmış satırlar), yukarıdan aşağı */
+  satirlar: NotSatiri[];
 }
 
 /** Metin `$ … $` bölümlerine ayrılır; kapanmamış `$` düz yazıdır */
@@ -657,40 +668,130 @@ export function notParcalari(satir: string): { formul: boolean; s: string; bas: 
 export const zenginNotMu = (metin: string): boolean => metin.includes('\n') || notParcalari(metin).some((p) => p.formul);
 
 /**
- * Notun dizgisi: satırlar alt alta, her satırda düz yazı (kalın) ve formüller (normal ağırlık, biraz büyük) yan yana.
- * Satır aralığı içeriğe göre büyür (kesirli satır daha yüksektir).
+ * Notun dizgisi: paragraflar (\n) alt alta; her paragrafta düz yazı (kalın, sözcük sözcük) ve formüller (normal ağırlık,
+ * biraz büyük, bölünmez) yan yana. `enGenislik` verilirse satır o genişliği aşınca sözcük sınırından alt satıra geçer
+ * (TEGM, Aralık 2026: "yazı ekle genişliği ayarlanabilir olmalı, alt satıra yazı geçebilmeli"). Satır aralığı içeriğe
+ * göre büyür (kesirli satır daha yüksektir). Her sözcük ve formül bir 'alan' öğesi de taşır: düzenleyici imleci ve
+ * tıklamayı bunlarla yerleştirir.
  */
-export function notDizgisi(metin: string, boy: number, olc: Olcucu = yaklasikOlcucu): NotDizgisi {
-  let satirBasi = 0;
-  const satirlar = metin.split('\n').map((satir) => {
-    const bas0 = satirBasi;
-    satirBasi += satir.length + 1;
-    const kutular = notParcalari(satir).map((p): Kutu => {
+export function notDizgisi(metin: string, boy: number, olc: Olcucu = yaklasikOlcucu, enGenislik = Infinity): NotDizgisi {
+  type Parca = { kutu: Kutu; bas: number; son: number; tur: 'formul' | 'metin'; dolu: number };
+  type Gorsel = { parcalar: { p: Parca; x: number }[]; w: number; h: number; d: number; bas: number; son: number };
+  const gorseller: Gorsel[] = [];
+  let paragrafBasi = 0;
+  for (const paragraf of metin.split('\n')) {
+    const bas0 = paragrafBasi;
+    paragrafBasi += paragraf.length + 1;
+    const parcalar: Parca[] = [];
+    for (const p of notParcalari(paragraf)) {
       const ofset = bas0 + p.bas;
-      // Bütün formül ve düz yazı bölümü de düzenlenebilir alandır (iç parçalar onların üstünde, daha küçük alanlar)
-      const kok: Dugum = p.formul ? formulAyristir(p.s) : { k: 'sembol', s: p.s, tur: 'metin' };
-      const kutu = p.formul ? dizgi(kok, boy * 1.08, { olc, kalin: false, ofset }) : yaziKutusu(p.s, boy, { olc, kalin: true }, false, true);
-      return {
-        ...kutu,
-        ciz: (x, y, out) => {
-          out.push({ t: 'alan', x, y: y - kutu.h, w: kutu.w, h: kutu.h + kutu.d, bas: ofset, son: ofset + p.s.length, tur: p.formul ? 'formul' : 'metin' });
-          kutu.ciz(x, y, out);
-        },
-      };
-    });
-    const k = yatay(kutular);
-    return { ...k, h: Math.max(k.h, boy * UST), d: Math.max(k.d, boy * ALT) };
-  });
+      if (p.formul) {
+        const kutu = dizgi(formulAyristir(p.s), boy * 1.08, { olc, kalin: false, ofset });
+        parcalar.push({ kutu, bas: ofset, son: ofset + p.s.length, tur: 'formul', dolu: kutu.w });
+        continue;
+      }
+      // Düz yazı sözcük sözcük (sondaki boşluk sözcüğe aittir; satır sonunda taşsa da sayılmaz)
+      for (const m of p.s.matchAll(/\S+\s*|\s+/g)) {
+        const parca = m[0];
+        const b = ofset + (m.index ?? 0);
+        const kutu = yaziKutusu(parca, boy, { olc, kalin: true }, false, true);
+        const dolu = /\s$/.test(parca) ? olc(parca.trimEnd(), boy, false, true) : kutu.w;
+        parcalar.push({ kutu, bas: b, son: b + parca.length, tur: 'metin', dolu });
+      }
+    }
+    const yeni = (b: number): Gorsel => ({ parcalar: [], w: 0, h: boy * UST, d: boy * ALT, bas: b, son: b });
+    let g = yeni(bas0);
+    for (const p of parcalar) {
+      if (g.parcalar.length && g.w + p.dolu > enGenislik) {
+        gorseller.push(g);
+        g = yeni(p.bas);
+      }
+      g.parcalar.push({ p, x: g.w });
+      g.w += p.kutu.w;
+      g.h = Math.max(g.h, p.kutu.h);
+      g.d = Math.max(g.d, p.kutu.d);
+      g.son = p.son;
+    }
+    if (!parcalar.length) g.son = bas0 + paragraf.length;
+    gorseller.push(g);
+  }
   const ogeler: FormulOgesi[] = [];
+  const satirlar: NotSatiri[] = [];
   let y = 0;
   let w = 0;
-  satirlar.forEach((s, i) => {
-    y += s.h + (i ? boy * 0.3 : 0);
-    s.ciz(0, y, ogeler);
-    y += s.d;
-    w = Math.max(w, s.w);
+  gorseller.forEach((g, i) => {
+    y += g.h + (i ? boy * 0.3 : 0);
+    if (!g.parcalar.length) ogeler.push({ t: 'alan', x: 0, y: y - g.h, w: 0, h: g.h + g.d, bas: g.bas, son: g.son, tur: 'metin' });
+    for (const { p, x } of g.parcalar) {
+      // Bütün formül ve düz yazı sözcüğü de düzenlenebilir alandır (iç parçalar onların üstünde, daha küçük alanlar)
+      ogeler.push({ t: 'alan', x, y: y - p.kutu.h, w: p.kutu.w, h: p.kutu.h + p.kutu.d, bas: p.bas, son: p.son, tur: p.tur });
+      p.kutu.ciz(x, y, ogeler);
+    }
+    satirlar.push({ y, ust: g.h, alt: g.d, bas: g.bas, son: g.son });
+    y += g.d;
+    w = Math.max(w, ...g.parcalar.map(({ p, x }) => x + p.dolu), g.w > 0 ? 0 : 0);
   });
-  return { w, h: y, ogeler };
+  return { w, h: y, ogeler, satirlar };
+}
+
+type MetinAlani = Extract<FormulOgesi, { t: 'alan' }>;
+const ustAlanlar = (d: NotDizgisi) => d.ogeler.filter((o): o is MetinAlani => o.t === 'alan' && o.tur !== 'kutu');
+
+/** İmlecin (metindeki konum) satırı: konumu içeren ilk satır; sınırdaysa sonraki satırın başı değil öncekinin sonu */
+function imlecSatiri(d: NotDizgisi, i: number): NotSatiri {
+  return d.satirlar.find((s) => s.bas <= i && i <= s.son) ?? d.satirlar[d.satirlar.length - 1];
+}
+
+/**
+ * İmlecin çizileceği yer (dizgi koordinatı): düz yazıda harf arası, formülün önü ya da arkası. Formülün içindeki konum
+ * formülün arkasına çizilir (formül bir bütündür; parçaları tıklanarak düzenlenir).
+ */
+export function imlecYeri(d: NotDizgisi, metin: string, i: number, boy: number, olc: Olcucu = yaklasikOlcucu): { x: number; y: number; h: number } {
+  const satir = imlecSatiri(d, i);
+  const ust = { y: satir.y - satir.ust, h: satir.ust + satir.alt };
+  const alanlar = ustAlanlar(d).filter((a) => a.bas >= satir.bas && a.son <= satir.son && !(a.tur === 'metin' && a.bas === a.son && a.w === 0 && satir.son > satir.bas));
+  for (const a of alanlar) {
+    if (a.tur === 'metin' && a.bas <= i && i <= a.son) return { x: a.x + (i > a.bas ? olc(metin.slice(a.bas, i), boy, false, true) : 0), ...ust };
+    if (a.tur === 'formul') {
+      if (i === a.bas - 1) return { x: a.x, ...ust };
+      if (i >= a.bas && i <= a.son + 1) return { x: a.x + a.w, ...ust };
+    }
+  }
+  const son = alanlar[alanlar.length - 1];
+  return { x: son && i > son.son ? son.x + son.w : 0, ...ust };
+}
+
+/** Tıklanan noktaya (dizgi koordinatı) en yakın imleç konumu */
+export function noktadanImlec(d: NotDizgisi, metin: string, x: number, y: number, boy: number, olc: Olcucu = yaklasikOlcucu): number {
+  if (!d.satirlar.length) return 0;
+  const satir = d.satirlar.reduce((en, s) => (Math.abs(y - (s.y - (s.ust - s.alt) / 2)) < Math.abs(y - (en.y - (en.ust - en.alt) / 2)) ? s : en));
+  const alanlar = ustAlanlar(d).filter((a) => a.bas >= satir.bas && a.son <= satir.son && a.w > 0);
+  if (!alanlar.length) return satir.bas;
+  if (x <= alanlar[0].x) return alanlar[0].tur === 'formul' ? alanlar[0].bas - 1 : alanlar[0].bas;
+  for (const a of alanlar) {
+    if (x > a.x + a.w) continue;
+    if (a.tur === 'formul') return x < a.x + a.w / 2 ? a.bas - 1 : a.son + 1;
+    let enIyi = a.bas;
+    let fark = Infinity;
+    for (let k = a.bas; k <= a.son; k++) {
+      const kx = a.x + (k > a.bas ? olc(metin.slice(a.bas, k), boy, false, true) : 0);
+      if (Math.abs(kx - x) < fark) { fark = Math.abs(kx - x); enIyi = k; }
+    }
+    // Sözcüğün sondaki boşluğunun arkası bir sonraki satırın başıdır; satır sonunda imleç boşluktan önce kalır
+    return enIyi === a.son && a.son === satir.son && satir.son < metin.length && metin[a.son - 1] === ' ' && metin[a.son] !== '\n' ? a.son - 1 : enIyi;
+  }
+  const son = alanlar[alanlar.length - 1];
+  return son.tur === 'formul' ? son.son + 1 : satir.son;
+}
+
+/** Yukarı / aşağı ok: aynı yatay konumda bir önceki / sonraki görsel satır */
+export function dikeyImlec(d: NotDizgisi, metin: string, i: number, yon: -1 | 1, boy: number, olc: Olcucu = yaklasikOlcucu): number {
+  const satir = imlecSatiri(d, i);
+  const sira = d.satirlar.indexOf(satir);
+  const hedef = d.satirlar[sira + yon];
+  if (!hedef) return yon < 0 ? 0 : metin.length;
+  const { x } = imlecYeri(d, metin, i, boy, olc);
+  return noktadanImlec(d, metin, x, hedef.y - (hedef.ust - hedef.alt) / 2, boy, olc);
 }
 
 /** Ekran okuyucu ve nesne listesi için okunur düz metin: $ işaretleri ve komutlar sadeleşir */

@@ -1,6 +1,7 @@
 import type { CommandHandler } from '../types';
 import { evaluateHandlers } from './algebra/evaluate';
 import { functionHandlers } from './algebra/functions';
+import { analysisHandlers } from './algebra/analysis';
 import { sliderHandlers } from './algebra/sliders';
 import { widgetHandlers } from './algebra/widgets';
 import { scriptAnimationHandler, scriptSetValueHandler, scriptTraceHandler } from './algebra/scripting';
@@ -18,6 +19,7 @@ export const handlers: CommandHandler[] = [
   scriptSetValueHandler,
   scriptTraceHandler,
   ...functionHandlers,
+  ...analysisHandlers,
   ...evaluateHandlers,
   ...sliderHandlers,
   ...widgetHandlers,

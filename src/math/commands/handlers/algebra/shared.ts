@@ -12,7 +12,7 @@ import { type CommandScene, fail } from '../../scene';
 // ---------------------------------------------------------------------------
 
 export const SLIDER_NOUN = /\b(?:kaydirici|surgu|parametre)/;
-export const FUNCTION_NOUN = /\b(?:fonksiyon|grafi[gk]|parabol|egri(?!\s*uydur))/;
+export const FUNCTION_NOUN = /\b(?:fonksiyon|grafi[gk]|parabol|polinom|egri(?!\s*uydur))/;
 export const TEXT_NOUN = /\b(?:yazi(?!m|l\b|lim)|metin|metn|not(?:u|unu|unun|lar\w*)?\b|baslig|baslik)/;
 export const FRACTION_NOUN = /\bkes(?:ir|ri)/;
 export const CHECKBOX_NOUN = /\b(?:onay|isaret|secim) kutu/;
@@ -512,7 +512,7 @@ export const mentionsX = (expression: string) => /(?<![\p{L}])x(?![\p{L}])/iu.te
 
 /**
  * Fonksiyonu çizer ya da aynı adlı fonksiyonu yeniden tanımlar. Eksik parametreler için kaydırıcı ekler
- * (Fonksiyon penceresiyle aynı: −5…5, adım 0,1, değer 1).
+ * (−5…5, adım 1, değer 1).
  */
 export function defineFunction(scene: CommandScene, o: { name?: string; expression: string; color?: string }): FunctionObject {
   const name = o.name ?? nextFunctionName(scene);
@@ -538,7 +538,7 @@ export function defineFunction(scene: CommandScene, o: { name?: string; expressi
     scene.say(`${label} çizildi.`);
   }
   if (created.length) {
-    scene.say(`${created.map(s => s.variableName).join(', ')} için kaydırıcı eklendi (−5 ile 5 arası, adım 0,1, değer 1).`);
+    scene.say(`${created.map(s => s.variableName).join(', ')} için kaydırıcı eklendi (−5 ile 5 arası, adım 1, değer 1).`);
   }
   return fn;
 }

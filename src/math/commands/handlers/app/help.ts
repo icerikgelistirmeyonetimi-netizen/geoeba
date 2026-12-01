@@ -5,6 +5,19 @@ import { plainOf } from './shared';
 
 const HELP = /\byardim\w*|\bneler yapabil\w*|\bne(?:ler)? yapabil\w*|\bhangi komut\w*|\bkomut(?:lar|lari|larin|larini)?\b|\bornek(?:ler|leri)?\b.*\bkomut\w*|\bnasil kullan\w*|\b(?:ne|neler|nasil) (?:yazabil|soyleyebil|diyebil|sorabil)\w*|\bhelp\b|\bkullanim kilavuz\w*/;
 const CREATE = /\b(?:ciz|olustur|yap|ekle|koy)\w*/;
+/** "nasıl" ile sorulan eylemin fiil kökleri (katlanmış) */
+const SORU_EYLEMI = String.raw`(?:ciz|yaz|olustur|yap|kaydet|kayded|indir|paylas|olc|hesapla|bul|ekle|sec|sil|goster|kullan|tanimla|gir|kapat|tasi|dondur|yansit|otele|uydur|cevir|degistir|bagla|koy|aktar|yazdir|gizle|kur|ayarla|isaretle)\w*`;
+/**
+ * "polinom nasıl çizilir", "tanım aralığı nasıl yazılır", "PNG nasıl kaydedilir", "nasıl paylaşırım": "nasıl" ile
+ * sorulan bir eylem yardım isteğidir; çizim ailelerinin önüne geçer (arayüz Yardım > Keşfet'i bu aramayla açar:
+ * CommandPanel.kesfetYardimSorgusu). Eylemsiz "bugün hava nasıl" yardım değildir.
+ */
+const NASIL_SORUSU = new RegExp(String.raw`\bnasil\b.*\b${SORU_EYLEMI}|\b${SORU_EYLEMI}\s+nasil\b`);
+/**
+ * "polinom çizme yardım", "çember çizme hakkında yardım": ad-fiil + yardım sözü bir konu hakkında yardım istemektir.
+ * "üçgen çizmeme yardım et" ("çizmeme": bana çizdir) ise çizim isteğidir; oluşturma aileleri önce gelir.
+ */
+const KONU_YARDIMI = /\b(?:ciz|olustur|yap|ekle|koy|yaz|olc|kaydet|indir|paylas)m[ae] (?:yardim|hakkinda|konusunda|ile ilgili|kilavuz|rehber)/;
 
 /** Konu başlıkları: komut ailesi kimlikleri (handlers/index.ts) ve örnekleri. */
 const TOPICS: { id: string; title: string; re: RegExp; examples: string[] }[] = [
@@ -23,7 +36,7 @@ const TOPICS: { id: string; title: string; re: RegExp; examples: string[] }[] = 
 
 const UNSUPPORTED: { re: RegExp; message: string }[] = [
   { re: /\bdisa aktar\w*|\b(?:png|pdf|svg|jpg|jpeg|docx)\b|\b(?:cizimi|tuvali|calismayi|sayfayi|dosyayi) (?:kaydet|indir|yazdir|disa aktar|paylas)\w*|^yazdir\w*$/,
-    message: 'Dışa aktarma, kaydetme ve yazdırma yazılı komutla yapılamıyor. Tuvalin üst çubuğundaki dışa aktarma menüsünü kullanın; çizim bu tarayıcıda kendiliğinden saklanır.' },
+    message: 'Dışa aktarma, kaydetme ve yazdırma yazılı komutla yapılamıyor. Dosya menüsünü kullanın: Dışa Aktar (Görsel PNG, Vektör SVG, Belge PDF), Kaydet (Ctrl+S) ve Yazdır (Ctrl+P); çizim bu tarayıcıda kendiliğinden saklanır.' },
   { re: /\b3 ?d(?:ye|e|ya)?\b.*\b(?:gec|ac|don)\w*|\b(?:uc|3) ?boyut\w*.*\b(?:gec|ac|don)\w*/,
     message: '3D stüdyoya yazılı komutla geçilemiyor. Tuvaldeki 3D geçiş düğmesini kullanın; yazılı komutlar 2D çizimde çalışır.' },
   { re: /\barac cubug\w*|\bmenuyu (?:gizle|kapat|ac)\w*/,
@@ -42,16 +55,24 @@ export const help: CommandHandler = {
   examples: ['yardım', 'neler yapabilirsin?', 'komut örnekleri', 'hangi komutları yazabilirim', 'üçgen komutları neler', 'çember için yardım'],
   match(c) {
     const text = plainOf(c);
+    // "polinom nasıl çizilir": soru, çizim ya da polinom uydurma ailesine düşmeden yardım olur
+    if (NASIL_SORUSU.test(text)) return 99;
     // "PDF", "PNG", "3D" ayrıştırıcıda etiket gibi okunur; bu kalıplar yine de nesneye değil uygulamaya yöneliktir.
     if (UNSUPPORTED.some(u => u.re.test(text))) return 86;
     if (!HELP.test(text)) return 0;
     // "üçgen çizmeme yardım et": asıl istek çizimdir, oluşturma aileleri önce gelsin.
-    if (CREATE.test(text.replace(/\bne(?:ler)? yapabil\w*/, ' ')) && topicOf(c, text)) return 10;
+    if (!KONU_YARDIMI.test(text) && CREATE.test(text.replace(/\bne(?:ler)? yapabil\w*/, ' ')) && topicOf(c, text)) return 10;
     return 86;
   },
   run(c, scene) {
     const text = plainOf(c);
     const unsupported = UNSUPPORTED.find(u => u.re.test(text));
+    if (unsupported && NASIL_SORUSU.test(text)) {
+      // "PNG nasıl kaydedilir": yazılı komutla yapılamaz ama soru bir yardım isteğidir; nerede yapılacağı söylenir
+      scene.act({ kind: 'help' });
+      scene.say(unsupported.message);
+      return;
+    }
     if (unsupported && !HELP.test(text)) fail(unsupported.message);
     const topic = topicOf(c, text);
     if (topic) {

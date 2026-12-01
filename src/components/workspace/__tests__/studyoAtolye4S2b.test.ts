@@ -304,11 +304,13 @@ describe('[161] Nesneler: uzun ad kısalır, aynı adlar ayırt edilir', () => {
   });
 
   it('satırda ad üç noktayla kısalır (shrink-0 değil), simge öbeği sabit', () => {
-    const arac = oku('Toolbar.tsx');
-    expect(arac).toMatch(/className="font-bold text-\[13px\] text-foreground min-w-0 max-w-\[70%\] shrink truncate yazim-payi"/);
-    expect(arac).not.toMatch(/<span className="font-bold text-\[13px\] text-foreground shrink-0 yazim-payi">/);
-    expect(arac).toMatch(/<div className="flex items-center gap-1 shrink-0">/);
-    expect(arac).toMatch(/const listeAdlari = useMemo\(\(\) => ayirtEdiciAdlar\(objects\), \[objects\]\);/);
+    // Nesneler sekmesi Aralık 2026'da kendi bileşenine taşındı (NesnelerPaneli.tsx; Toolbar onu çizer)
+    expect(oku('Toolbar.tsx')).toMatch(/<NesnelerPaneli onAraclaraGit=\{\(\) => setSidebarTab\('araclar'\)\} onOpenFunctionDialog=\{onOpenFunctionDialog\} \/>/);
+    const panel = oku('NesnelerPaneli.tsx');
+    expect(panel).toMatch(/className="font-bold text-\[13px\] text-foreground min-w-0 max-w-\[70%\] shrink truncate yazim-payi [^"]*"/);
+    expect(panel).not.toMatch(/className="font-bold text-\[13px\] text-foreground shrink-0 yazim-payi"/);
+    expect(panel).toMatch(/<div className="flex items-center gap-1 shrink-0">/);
+    expect(panel).toMatch(/const listeAdlari = useMemo\(\(\) => ayirtEdiciAdlar\(objects\), \[objects\]\);/);
   });
 });
 

@@ -3,6 +3,7 @@ import { extractVariableNames } from '@/math/parser';
 import { coefficientOfDetermination, fitPolynomial, noktalardanTamGeciyor, polynomialToExpression } from '@/math/regression';
 import { uydurmaBagi } from '@/math/polinomUydurma';
 import type { CommandHandler } from '../../types';
+import { tanimAraligiUygula, tanimEkiniAyir } from './analysis';
 import { type Clause, type VerbKind, fold, parseClause } from '../../text';
 import { type CommandScene, colorIn, fail, skip, trNum } from '../../scene';
 import {
@@ -21,9 +22,11 @@ const PARSER_FUNCTION_NAMES = /^(?:sin|cos|tan|cot|sec|csc|cosec|ctg|cotg|asin|a
 function definitionParts(c: Clause, scene: CommandScene) {
   const d = c.definition;
   if (!d || HAS_QUOTE.test(c.raw) || (d.name !== 'y' && PARSER_FUNCTION_NAMES.test(d.name))) return null;
-  const prepared = prepareExpression(d.body, scene);
+  // "g(x) = x^2 - 4, x ∈ [-1; 3)", "f(x) = 2x + 1, -1 <= x < 3": tanım aralığı gövdeden ayrılır
+  const { govde, ek } = tanimEkiniAyir(d.body);
+  const prepared = prepareExpression(govde, scene);
   const tail = parseClause(prepared.trailing.join(' '), scene.known());
-  return { name: d.name, prepared, tail };
+  return { name: d.name, prepared, tail, aralik: ek };
 }
 
 export const defineHandler: CommandHandler = {
@@ -56,7 +59,8 @@ export const defineHandler: CommandHandler = {
     const display = parts.name === 'y' ? 'y' : `${parts.name}(x)`;
     if (!parts.prepared.ok) fail(`${display} = … ifadesi anlaşılamadı: ${parts.prepared.error} Örnek: “f(x) = 2x + 1”.`);
     const color = parts.prepared.trailing.length ? colorIn(parts.tail) : undefined;
-    defineFunction(scene, { name: parts.name, expression: parts.prepared.expression, color });
+    const fn = defineFunction(scene, { name: parts.name, expression: parts.prepared.expression, color });
+    if (parts.aralik) tanimAraligiUygula(scene, fn, parts.aralik);
   },
 };
 

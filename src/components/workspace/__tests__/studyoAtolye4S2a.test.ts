@@ -311,7 +311,8 @@ describe('[156] her dönüşüm kendi adını alır; Nesneler listesi türü yaz
     expect(donusumTuru(nokta('x', 'A', 0, 0))).toBeNull();
     expect(DONUSUM_ADLARI.yansima).toBe('yansıma');
     expect(DONUSUM_ADLARI.oteleme).toBe('öteleme');
-    const toolbar = oku('Toolbar.tsx');
+    // Nesneler listesi Aralık 2026'dan beri NesnelerPaneli.tsx'tedir (Toolbar onu çizer)
+    const toolbar = oku('NesnelerPaneli.tsx');
     expect(toolbar).toMatch(/DONUSUM_ADLARI\[donusum\]/);
     const ctx = readFileSync(path.resolve(KOK, '../../state/WorkspaceContext.tsx'), 'utf8');
     expect(ctx).toMatch(/yeni\.donusum = 'oteleme'/);

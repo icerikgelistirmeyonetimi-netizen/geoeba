@@ -202,7 +202,9 @@ describe('circles phrases (full engine): through points, diameter and compass', 
     const ids = ['A', 'B', 'C'].map(l => (scene.find(o => o.type === 'point' && o.label === l) as PointObject).id);
     const { circle } = oneCircle('üç noktadan geçen çember çiz', scene, ids);
     expect(circle.throughPointIds).toEqual(ids);
-    expect(failWith('üç noktadan geçen çember çiz', scene)).toContain('adlarıyla');
+    // Seçim yoksa üç yeni nokta kendiliğinden yerleştirilir (kullanıcı, 2026-12-01); var olan A, B, C kullanılmaz
+    const yeni = oneCircle('üç noktadan geçen çember çiz', scene);
+    expect(yeni.circle.throughPointIds?.some(id => ids.includes(id))).toBe(false);
   });
 
   it.each([

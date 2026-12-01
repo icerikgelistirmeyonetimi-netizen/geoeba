@@ -427,6 +427,8 @@ describe('circles: equations', () => {
     expect(c.fixedRadius).toBeCloseTo(radius, 9);
     near(pt(r.objects, c.centerPointId), center);
     expect(r.message).toContain('denklemli çember');
+    // Kullanıcı, 2026-12-01: denklem tuvalde yazılı kalır (Canvas konikDenklemEtiketi)
+    expect(c.showEquation).toBe(true);
   });
   it('pretty prints the equation in the message', () => {
     expect(ok('(x-1)^2 + (y-2)^2 = 9').message).toBe('(x − 1)² + (y − 2)² = 9 denklemli çember çizildi: merkezi A (1; 2), yarıçapı 3.');
@@ -447,6 +449,7 @@ describe('circles: equations', () => {
     expect(e.radiusX).toBeCloseTo(rx, 9);
     expect(e.radiusY).toBeCloseTo(ry, 9);
     near(pt(r.objects, e.centerPointId), center);
+    expect(e.showEquation).toBe(true);
   });
   it.each([
     ['x^2 - y^2 = 4', 'hiperbol'],
@@ -768,6 +771,31 @@ describe('circles: sweep regressions (isolated handlers)', () => {
     const ids = ['A', 'B', 'C'].map(l => point(scene, l).id);
     expect(onlyOne(ok('üç noktadan geçen çember çiz', scene, ids).objects, 'circle').throughPointIds).toEqual(ids);
     expect(bad('üç noktadan geçen çember çiz', scene, ids.slice(0, 2))).toContain('seçili');
+  });
+  it('places three points itself when none are given (kullanıcı, 2026-12-01)', () => {
+    for (const text of ['3 noktalı çember çiz', 'üç noktalı çember', 'üç noktadan geçen çember çiz', '3 noktadan geçen daire çiz']) {
+      const r = ok(text);
+      const pts = r.objects.filter(o => o.type === 'point') as PointObject[];
+      expect(pts.map(p => p.label)).toEqual(['A', 'B', 'C']);
+      expect(onlyOne(r.objects, 'circle').throughPointIds).toEqual(pts.map(p => p.id));
+      expect(r.message).toContain('noktaları yerleştirildi');
+      for (const p of pts) expect(Number.isInteger(p.x) && Number.isInteger(p.y)).toBe(true);
+    }
+    // Sahnede A, B, C varsa sıradaki adlar kullanılır, var olanlar taşınmaz
+    const scene = S3();
+    const r = ok('3 noktalı çember çiz', scene);
+    expect(r.objects.filter(o => o.type === 'point').length).toBe(scene.filter(o => o.type === 'point').length + 3);
+  });
+  it('creates named through-points that do not exist yet', () => {
+    for (const text of ['A, B ve C noktalarından geçen çember çiz', 'ABC noktalarından geçen çember çiz']) {
+      const r = ok(text);
+      const pts = r.objects.filter(o => o.type === 'point') as PointObject[];
+      expect(pts.map(p => p.label)).toEqual(['A', 'B', 'C']);
+      expect(onlyOne(r.objects, 'circle').throughPointIds).toEqual(pts.map(p => p.id));
+    }
+    // Biri varsa eksik olan yine sorulur (yerini bilemeyiz)
+    const scene = build(s => { s.addPoint({ x: 0, y: 0 }, { label: 'A' }); });
+    expect(bad('A, B ve C noktalarından geçen çember çiz', scene)).toContain('B noktası bulunamadı');
   });
   it('compass placement anchors the next clause', () => {
     const scene = S3();

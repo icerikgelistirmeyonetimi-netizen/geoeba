@@ -66,8 +66,11 @@ export const VERB_PATTERNS: [VerbKind, RegExp][] = [
 ];
 
 export const NEGATION = /\b(?:ciz|olustur|yap|ekle|bagla|sil|gizle|koy|goster|tasi|dondur|yansit|boya|doldur|gec|batir)m(?:a|e)(?:yin|yiniz|sin|yalim)?\b|\bistemiyorum\b|\bistemem\b|\bdegil\b|\bolmasin\b/g;
-/** "döndürme aracı", "çizme penceresi" gibi -me/-ma ile biten adlar olumsuzluk değildir. */
-const VERBAL_NOUN_AFTER = /^\s*(?:arac|pencere|islem|modu|mod\b|dugme|buton|sekme|ozelli|komut)/;
+/**
+ * "döndürme aracı", "çizme penceresi" gibi -me/-ma ile biten adlar olumsuzluk değildir. "polinom çizme yardım",
+ * "çember çizme hakkında" da yardım isteğidir (handlers/app/help.ts Keşfet'i açar), olumsuz emir değil.
+ */
+const VERBAL_NOUN_AFTER = /^\s*(?:arac|pencere|islem|modu|mod\b|dugme|buton|sekme|ozelli|komut|yardim|kilavuz|rehber|hakkinda|nasil\b)/;
 /**
  * Olumsuz fiille söylenmiş görünüm ve seçim ayarları bir işlem isteğidir, olumsuz emir değil:
  * "ızgara olmasın", "ızgara çizgileri olmasın", "eksenleri görmek istemiyorum", "koordinatlar olmasın", "hiçbir şey seçili olmasın".
@@ -645,6 +648,11 @@ export function splitClauses(raw: string): string[] {
   const unmask = (value: string): string => value.replace(new RegExp(`${MASK_OPEN}(\\d+)${MASK_CLOSE}`, 'g'), (_, i) => unmask(masks[Number(i)]));
   // Parametrik çift "x = 2cos(θ); y = 2sin(θ)": noktalı virgül işlem ayırıcı değil.
   let text = raw.replace(/(\bx\s*(?:\(\s*t\s*\))?\s*=[^;\n=]*(?:\bt\b|θ|\dt\b)[^;\n=]*);(\s*y\s*(?:\(\s*t\s*\))?\s*=)/giu, '$1,$2');
+  // Tanım aralıklı fonksiyon tanımı tek işlemdir: "g(x) = x^2 - 4, x ∈ [-1; 3)", "f(x) = 2x + 1, -1 <= x < 3", "f(x) = √x, x >= 0"
+  text = text.replace(
+    /((?:^|\s)(?:[a-zA-Z]\s*\(\s*x\s*\)|y)\s*=[^\n;=]*?)(\s*,\s*(?:x\s*(?:∈|\bin\b)\s*[[(\]][^\n]*?[\])[]|[-+−]?[^,\n<>≤≥=]*?(?:<=|≤|<)\s*x\s*(?:<=|≤|<)\s*[^,\n]+|x\s*(?:<=|≤|<|>=|≥|>)\s*[^,\n]+))(?=\s*$|\s*\n)/gu,
+    (_, tanim: string, ek: string) => tanim + mask(ek),
+  );
   text = text
     .replace(/"[^"\n]*"|“[^”\n]*”|«[^»\n]*»|‘[^’\n]*’|(?<![\p{L}\p{N}])'[^'\n]{1,120}'(?![\p{L}\p{N}])/gu, mask)
     .replace(/\([^()\n]*\)/g, mask)

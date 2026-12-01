@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { registerModalClose, registerModalOpen } from './modalState';
 
 interface ModalProps {
@@ -33,6 +33,22 @@ export function arkaPlanEylemi(karartmaninKendisi: boolean, closeOnBackdrop: boo
   return closeOnBackdrop ? 'kapat' : 'uyar';
 }
 
+/**
+ * Masaüstü kabuğunun görev çubuğu (sinif/Masaustu.tsx, nav[aria-label="Görev çubuğu"]) ekranın altında pencerelerin
+ * ÜSTÜNDE durur: tam ekran karartmada ortalanan uzun bir diyaloğun alt kısmı onun arkasında kalıyordu (kullanıcı,
+ * 2026-12-01: "keşfet modal ekrana sığmıyor"). Karartmanın alt kenarı çubuğun üst kenarına çekilir; çubuk yoksa 0.
+ */
+export function gorevCubuguPayi(): number {
+  if (typeof document === 'undefined') return 0;
+  const cubuk = document.querySelector('nav[aria-label="Görev çubuğu"]');
+  if (!cubuk) return 0;
+  const r = cubuk.getBoundingClientRect();
+  if (r.height <= 0 || r.top >= window.innerHeight || r.top <= 0) return 0;
+  return Math.max(0, Math.round(window.innerHeight - r.top));
+}
+
+const useTarayiciEtkisi = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -55,6 +71,15 @@ export function Modal({
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  // Görev çubuğunun arkasında kalmasın: karartmanın altı çubuğun üstünde biter (gorevCubuguPayi)
+  const [altPay, setAltPay] = useState(0);
+  useTarayiciEtkisi(() => {
+    if (!isOpen) return;
+    const guncelle = () => setAltPay(gorevCubuguPayi());
+    guncelle();
+    window.addEventListener('resize', guncelle);
+    return () => window.removeEventListener('resize', guncelle);
+  }, [isOpen]);
 
   // Klavye yönetimi: Escape ile kapatma, Tab ile odak tuzağı ve arka plan
   // kısayollarının (Delete, Ctrl+Z ...) yalıtımı.
@@ -148,6 +173,7 @@ export function Modal({
   return (
     <div
       className={`fixed inset-0 z-50 flex items-center justify-center p-4 ${overlayClassName}`}
+      style={altPay ? { bottom: altPay } : undefined}
       onMouseDown={(e) => {
         const eylem = arkaPlanEylemi(e.target === e.currentTarget, closeOnBackdrop);
         if (eylem === 'kapat') onClose();

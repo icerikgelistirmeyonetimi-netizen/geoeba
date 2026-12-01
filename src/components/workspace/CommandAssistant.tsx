@@ -9,6 +9,7 @@ import { SpeechEngine, useSpeechInput } from '@/hooks/useSpeechInput';
 import { chooseSpokenCommand, looksIncomplete } from '@/math/commands/speechChoice';
 import { executeTurkishCommand } from '@/math/turkishCommands';
 import { useWorkspace } from '@/state/WorkspaceContext';
+import { KOMUT_DENE_OLAYI, type KomutDenemesi } from './yardim/yardimOlaylari';
 
 const AUTO_RUN_KEY = 'geoeba_ses_otomatik_uygula_v1';
 const ENGINE_NAME: Record<SpeechEngine, string> = { browser: 'Tarayıcı ses tanıma', device: 'Cihaz üstü ses tanıma' };
@@ -91,11 +92,22 @@ export function CommandAssistant({ onSelectTool }: { onSelectTool: (tool: ToolMo
       }
     };
     const onToggle = () => setOpen(value => !value);
+    // Yardımdaki komut örneğinin "Dene" düğmesi (yardim/yardimOlaylari.komutuDene): kutu açılır, örnek yazılır ve uygulanır
+    const onTry = (event: Event) => {
+      const detail = (event as CustomEvent<KomutDenemesi>).detail;
+      const text = detail?.metin?.trim();
+      if (!text) return;
+      detail.alindi = true;
+      setOpen(true);
+      setQueue(list => [...list, { text, nonce: ++nonce.current, run: true, yerlestir: true }]);
+    };
     window.addEventListener('keydown', onKey);
     window.addEventListener('geoeba:toggle-command-palette', onToggle);
+    window.addEventListener(KOMUT_DENE_OLAYI, onTry);
     return () => {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('geoeba:toggle-command-palette', onToggle);
+      window.removeEventListener(KOMUT_DENE_OLAYI, onTry);
     };
   }, []);
 

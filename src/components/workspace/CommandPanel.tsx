@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowUp, ChevronDown, MessageSquareText, Search, X } from 'lucide-react';
+import { ArrowUp, ChevronDown, Compass, MessageSquareText, Search, X } from 'lucide-react';
 import { useWorkspace } from '@/state/WorkspaceContext';
 import { ToolMode } from '@/types/workspace';
 import { COMMAND_CATALOG, COMMAND_EXAMPLES, executeTurkishCommand, normalizeCommand } from '@/math/turkishCommands';
@@ -11,7 +11,9 @@ import {
   yeniNesneleriGoster, zoomViewport,
 } from '@/math/commands/viewActions';
 import { TOOL_GROUPS, aracAdi } from './toolDefinitions';
-import { aracSecilebilirMi, kapaliAracBildirimi } from './kademeDuzeyleri';
+import { aracSecilebilirMi, kapaliAracBildirimi, type KademeDuzeyi } from './kademeDuzeyleri';
+import { yardimAra, yardimSorgusu } from './yardim/yardimSecimi';
+import { kesfetiAc } from './yardim/yardimOlaylari';
 import { useKademeDuzeyi } from '@/hooks/useKademeDuzeyi';
 import { CommandSuggestion, searchCommands } from '@/math/commandSearch';
 import { interpretSemanticMatch } from '@/math/semanticCommands';
@@ -46,8 +48,21 @@ function kutununOrtusu(kutu: HTMLElement | null): { x: number; y: number; w: num
 const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((id, i) => id === b[i]);
 const MAX_INPUT_HEIGHT = 160;
 
-/** Dışarıdan (ör. mikrofondan) gelen komut metni. nonce her yeni metinde değişir. */
-export interface IncomingCommand { text: string; nonce: number; run: boolean }
+/**
+ * Dışarıdan (ör. mikrofondan) gelen komut metni. nonce her yeni metinde değişir. `yerlestir`: yardımdaki "Dene"
+ * düğmesinden gelir; kutuda elle yazılmış taslak olsa da metin kutuya yazılır.
+ */
+export interface IncomingCommand { text: string; nonce: number; run: boolean; yerlestir?: boolean }
+
+/**
+ * Yazarak yardım (ör. "polinom çizme yardım", "polinom nasıl çizilir", "yardım: tanım aralığı"): isteğin konusu
+ * Keşfet'te bu kademede en az bir konu buluyorsa Keşfet o aramayla açılır; yoksa (ya da "komut örnekleri" gibi genel
+ * istekte) komut kutusunun kendi örnek listesi açılır. Döner: Keşfet'te aranan metin ya da null.
+ */
+export function kesfetYardimSorgusu(komut: string, kademe: KademeDuzeyi): string | null {
+  const sorgu = yardimSorgusu(komut);
+  return sorgu && yardimAra(sorgu, kademe).length > 0 ? sorgu : null;
+}
 
 interface CommandPanelProps {
   onSelectTool: (tool: ToolMode) => void;
@@ -217,7 +232,18 @@ export function CommandPanel({ onSelectTool, variant = 'bar', visible = true, in
         case 'styleSettings': setStyleSettings(prev => ({ ...prev, ...action.patch })); break;
         case 'playback': window.dispatchEvent(new CustomEvent('geoeba:animation-playback', { detail: action })); break;
         case 'clearTraces': window.dispatchEvent(new CustomEvent('geoeba:clear-traces')); break;
-        case 'help': setHelp(true); setHelpFilter(action.topic ?? ''); break;
+        case 'help': {
+          // "polinom nasıl çizilir", "yardım: tanım aralığı": konusu Keşfet'te bulunan istek Keşfet'i o aramayla açar
+          const kesfetSorgusu = kesfetYardimSorgusu(raw, kademeDuzeyi);
+          if (kesfetSorgusu) {
+            kesfetiAc({ sorgu: kesfetSorgusu });
+            message = `«${kesfetSorgusu}» için yardım konuları Keşfet'te açıldı.`;
+          } else {
+            setHelp(true);
+            setHelpFilter(action.topic ?? '');
+          }
+          break;
+        }
       }
     }
 
@@ -245,6 +271,8 @@ export function CommandPanel({ onSelectTool, variant = 'bar', visible = true, in
     lastIncoming.current = incoming.nonce;
     if (incoming.run) executeRef.current(incoming.text, true);
     // Son algılanan metin düzeltmeye hazır kalır; ses sonucu odağı ya da elle yazılan taslağı almaz.
+    // Yardımdaki "Dene" örneği ise taslağın yerine yazılır (kullanıcı onu görmek için bastı).
+    if (incoming.yerlestir) manuallyEdited.current = false;
     if (!manuallyEdited.current) {
       setText(incoming.text);
       setActiveSuggestion(-1);
@@ -286,6 +314,12 @@ export function CommandPanel({ onSelectTool, variant = 'bar', visible = true, in
         {helpGroups.length === 0 && <p className="text-xs text-muted-foreground">“{helpFilter}” için örnek bulunamadı. Yine de cümlenizi yazıp deneyebilirsiniz.</p>}
       </div>
       <p className="mt-2 text-[11px] text-muted-foreground">Araç kutusundaki işlerin hepsi yazarak ya da konuşarak da yapılabilir: çizim, inşa, dönüşüm, ölçüm, düzenleme, görünüm, kaydırıcı ve fonksiyonlar; ayrıca teoremler: Öklid, Pisagor, Tales, üçgen ve çember teoremleri (“Öklid üçgeni çiz”, “kesenler teoremini göster”).</p>
+      {/* Ayrıntılı anlatım (adımlar, sağ tık menüsü, görseller) Yardım > Keşfet'te; arama metni oraya taşınır */}
+      <button type="button" data-kesfete-git
+        onClick={() => { setHelp(false); kesfetiAc({ sorgu: helpGroups.some(group => group.id === helpFilter) ? '' : helpFilter.trim() }); }}
+        className="mt-2 flex items-center gap-1.5 self-start rounded-lg px-1.5 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10">
+        <Compass className="h-3.5 w-3.5" />Ayrıntılı anlatım için Keşfet
+      </button>
     </div>}
     {showSuggestions && <div className={`${popoverClass} z-40 rounded-xl border border-border bg-card shadow-xl overflow-hidden`}>
       <p className="px-3 py-2 text-[11px] text-muted-foreground border-b border-border">Komut önerileri · ↑ ↓ ile gezin, Enter ile metne alın; tekrar Enter ile uygulayın.</p>

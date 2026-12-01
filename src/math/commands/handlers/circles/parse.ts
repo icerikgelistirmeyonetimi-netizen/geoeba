@@ -530,9 +530,43 @@ const ABL = /^n?[dt][ae]n$/;
  * Adı yazılmadan verilen geçiş noktaları: "seçili noktalardan geçen", "üç noktadan geçen".
  * Sayı tüketilir; seçim yoksa noktaların adını ya da seçilmesini isteyen açıklamayla reddedilir.
  */
+/**
+ * ÖRNEK ÜÇ NOKTA (kullanıcı, 2026-12-01: "3 noktalı çember … noktalar yoksa kendisinin yerleştirmesi gerekmez mi"):
+ * boş bir yerde, tam sayı koordinatlı, çeşitkenar bir üçgenin köşeleri; üçü de merkezden √10 uzakta. Adlar verilmezse
+ * sıradaki boş adlar (A, B, C …) kullanılır. Noktalar serbesttir: sürüklenince çember yeniden kurulur.
+ */
+export function ucNoktaYerlestir(scene: CommandScene, adlar?: readonly string[], color?: string): PointObject[] {
+  const yer = scene.placeShape(7, 5);
+  const m = { x: Math.round(yer.x), y: Math.round(yer.y) };
+  return [{ x: -3, y: -1 }, { x: 3, y: -1 }, { x: 1, y: 3 }].map((o, i) =>
+    scene.addPoint({ x: m.x + o.x, y: m.y + o.y }, { ...(adlar?.[i] ? { label: adlar[i] } : {}), color }));
+}
+
+/**
+ * "A, B ve C noktalarından geçen çember" ya da "ABC noktalarından geçen çember": üç adın HİÇBİRİ sahnede yoksa adlar
+ * (yerleştirilmek üzere) döner; biri bile varsa ya da koordinat yazılmışsa null (eski akış: var olanı kullan, eksiği sor).
+ */
+export function eksikUcNoktaAdlari(scene: CommandScene, c: Clause, groups: readonly Group[]): string[] | null {
+  if (!groups.length || groups.some(g => g.coord !== undefined || g.origin)) return null;
+  const adlar: string[] = [];
+  for (const g of groups) {
+    const l = labelOf(c, g);
+    if (!l || l.bracket) return null;
+    const metin = l.text.trim();
+    const parcalar = /^[A-ZÇĞİÖŞÜ]['′]?\d*$/u.test(metin) ? [metin] : /^[A-ZÇĞİÖŞÜ]{3}$/u.test(metin) ? [...metin] : null;
+    if (!parcalar) return null;
+    adlar.push(...parcalar);
+  }
+  if (adlar.length !== 3 || new Set(adlar).size !== 3) return null;
+  if (adlar.some(a => scene.findPoint(a))) return null;
+  return adlar;
+}
+
 export function implicitThrough(c: Clause, scene: CommandScene, used: Used, explicit: Group[], shape: string): PointObject[] {
-  if (explicit.length || !/\b(?:gecen|gecsin|gececek|gecmesi|uzerinden)\b/.test(c.text)) return [];
-  const count = take(used, numMatch(c, used, /#(\d+)\s+(?:farkli\s+|tane\s+)?nokta(?:dan|lardan|sindan)\b/));
+  // "3 noktalı çember çiz": "üç noktadan geçen çember" ile aynı
+  const noktali = /#\d+\s+noktali\s+(?:cember|daire)/.test(c.text);
+  if (explicit.length || (!noktali && !/\b(?:gecen|gecsin|gececek|gecmesi|uzerinden)\b/.test(c.text))) return [];
+  const count = take(used, numMatch(c, used, /#(\d+)\s+(?:farkli\s+|tane\s+)?nokta(?:dan|lardan|sindan|li)\b/));
   const selected = /\b(?:secili|secilen|secilmis|sectigim|sectigin|sectiginiz|sectiklerim|isaretli|bu|su)\s+(?:#\d+\s+)?(?:farkli\s+)?nokta(?:dan|lardan|sindan)\b/.test(c.text);
   if (!count && !selected) return [];
   let points: PointObject[] = [];
@@ -553,6 +587,13 @@ export function implicitThrough(c: Clause, scene: CommandScene, used: Used, expl
   }
   if (count) {
     const n = count.value;
+    // Kullanıcı nokta seçmişse (sayı tutmasa da) seçim düzeltilsin diye eski uyarı kalır
+    const seciliNoktaVar = scene.selection.some(id => scene.get(id)?.type === 'point');
+    if (!points.length && n === 3 && !seciliNoktaVar && /cember|daire/.test(fold(shape))) {
+      // Seçili ya da adı yazılmış nokta yok: üç nokta kendiliğinden yerleştirilir (aracın üç tıklamasıyla aynı sonuç)
+      points = ucNoktaYerlestir(scene);
+      scene.say(`${points[0].label}, ${points[1].label} ve ${points[2].label} noktaları yerleştirildi; sürükleyerek ${shape}i değiştirebilirsiniz.`);
+    }
     if (!points.length) {
       if (n === 2 && /cember|daire/.test(fold(shape))) fail(`İki noktadan sonsuz sayıda ${shape} geçer. Merkezi de yazın (ör. “A merkezli, B noktasından geçen ${shape}”) ya da üç nokta verin (ör. “A, B ve C noktalarından geçen ${shape}”).`);
       fail(`Hangi ${trNum(n)} noktadan geçeceğini adlarıyla yazın (ör. “A, B ve C noktalarından geçen ${shape} çiz”) ya da noktaları seçip “seçili noktalardan geçen ${shape} çiz” yazın.`);

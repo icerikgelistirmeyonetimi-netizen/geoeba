@@ -32,6 +32,12 @@ const EMOJISIZ_DOSYALAR = [
   'kademeDuzeyleri3B.ts',
   'yapisma3BDurumu.ts',
   'yapismaKilavuzu3B.ts',
+  // Sol araç paneli ve Nesneler sekmesi (satır içi düzenleme ve ayar penceresi; Aralık 2026)
+  'Toolbar.tsx',
+  'NesnelerPaneli.tsx',
+  'NesneAyarlariModali.tsx',
+  'nesneAyarlari.ts',
+  'nesneListesi.ts',
 ];
 
 /**
