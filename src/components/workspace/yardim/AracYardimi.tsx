@@ -21,7 +21,7 @@ import { isAnyModalOpen } from '@/components/ui/modalState';
 import { ARAC_SECILDI_OLAYI } from '../olcmeAraclari';
 import { YARDIM_KONULARI } from './konular';
 import type { YardimKonusu } from './yardimTurleri';
-import { arac3BKonusu, aracKonusu, gorunurKonular, konuBasligi, konuBul } from './yardimSecimi';
+import { arac3BKonusu, etkinAracKonusu, gorunurKonular, konuBasligi, konuBul } from './yardimSecimi';
 import { ARAC_YARDIMI_AC_OLAYI, kesfetiAc, komutuDene, panoyaYaz, type AracYardimIstegi } from './yardimOlaylari';
 import { KonuSimgesi } from './KonuSimgesi';
 import { YardimKonuGovdesi, type DenemeSonucu } from './YardimKonuGovdesi';
@@ -103,7 +103,7 @@ export function AracYardimi({ konular = YARDIM_KONULARI, boyut = '2D', arac3B }:
       const arac = istenen3B ?? arac3B;
       return arac && (istenen3B || !VARSAYILAN_3B_ARACLARI.has(arac)) ? arac3BKonusu(arac, kademe, konular) : null;
     }
-    return baglam ? aracKonusu(baglam, kademe, konular) : null;
+    return baglam ? etkinAracKonusu(baglam, kademe, konular) : null;
   }, [boyut, arac3B, istenen3B, baglam, kademe, konular]);
   useEffect(() => {
     if (konu) setSonKonuId(konu.id);

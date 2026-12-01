@@ -176,7 +176,11 @@ export interface SayiHalesi {
  * Eksenler: x ve y eksen çizgileri (her iki uçta ok), ±x / ±y rozetleri, çentikler ve sayılar (yerleşim
  * eksenSayilari.ts'ten gelir) ve orijin rozeti "(0; 0)". Ekran dışına çok uzaklaşan eksen çizilmez.
  */
-export function eksenler(viewport: ViewportTransform, orijin: Point2D, yerlesim: EksenSayilariSonucu | null, yaziBoyu: YaziBoyu, sayiHalesi: SayiHalesi) {
+/**
+ * `orijinYazisiGizli`: "(0; 0)" kutusu bir nesnenin yazısıyla (ölçü, nokta adı, eğim …) çakışıyor (Canvas ölçer):
+ * kutu çizilmez, orijin noktası ve halkası kalır. Şekil orijine değince ölçü etiketleri rozetin altında kalıyordu.
+ */
+export function eksenler(viewport: ViewportTransform, orijin: Point2D, yerlesim: EksenSayilariSonucu | null, yaziBoyu: YaziBoyu, sayiHalesi: SayiHalesi, orijinYazisiGizli = false) {
   const { width: w, height: h } = viewport;
   const alt = Math.max(h, 2000) + UZAK;
   const sag = Math.max(w, 3000) + UZAK;
@@ -226,12 +230,12 @@ export function eksenler(viewport: ViewportTransform, orijin: Point2D, yerlesim:
         <g transform={`translate(${orijin.x}, ${orijin.y})`}>
           <circle cx="0" cy="0" r="14" fill={EKSEN_RENGI} fillOpacity="0.15" stroke={EKSEN_RENGI} strokeWidth="1.5" strokeDasharray="3,2" />
           <circle cx="0" cy="0" r="4" fill={EKSEN_RENGI} stroke="#ffffff" strokeWidth="1.5" />
-          <g data-canvas-label="" transform="translate(8, 8)">
+          {!orijinYazisiGizli && <g data-canvas-label="" data-orijin-rozeti="" transform="translate(8, 8)">
             <rect width="48" height="20" rx="6" fill="#ffffff" stroke={EKSEN_RENGI} strokeWidth="1.5" className="shadow-sm" />
             <text x="24" y="14" textAnchor="middle" fill={EKSEN_RENGI} fontSize={yaziBoyu(11, 'axis')} className="font-mono font-black">
               (0; 0)
             </text>
-          </g>
+          </g>}
         </g>
       )}
     </g>

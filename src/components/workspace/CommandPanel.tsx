@@ -1,5 +1,7 @@
 'use client';
 
+import { etkinAracKonusu } from './yardim/yardimSecimi';
+import { aracYardiminiAc } from './yardim/yardimOlaylari';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowUp, ChevronDown, Compass, MessageSquareText, Search, X } from 'lucide-react';
 import { useWorkspace } from '@/state/WorkspaceContext';
@@ -87,7 +89,7 @@ export function CommandPanel({ onSelectTool, variant = 'bar', visible = true, in
   const [text, setText] = useState('');
   const [help, setHelp] = useState(false);
   const [helpFilter, setHelpFilter] = useState('');
-  const [result, setResult] = useState<{ ok: boolean; message: string; suggestions?: string[] } | null>(null);
+  const [result, setResult] = useState<{ ok: boolean; message: string; suggestions?: string[]; yardimAraci?: ToolMode } | null>(null);
   const [lastCommands, setLastCommands] = useState<string[]>([]);
   const [focused, setFocused] = useState(false);
   const [dismissed, setDismissed] = useState(false);
@@ -198,6 +200,7 @@ export function CommandPanel({ onSelectTool, variant = 'bar', visible = true, in
     let historyMoved = false;
     let toolChosen = false;
 
+    let acilanArac: ToolMode | undefined;
     for (const action of plan.actions) {
       switch (action.kind) {
         case 'undo':
@@ -212,7 +215,7 @@ export function CommandPanel({ onSelectTool, variant = 'bar', visible = true, in
           break;
         }
         case 'clearAll': requestClearAll('2D'); break;
-        case 'selectTool': onSelectTool(action.tool); toolChosen = true; break;
+        case 'selectTool': onSelectTool(action.tool); toolChosen = true; acilanArac = action.tool; break;
         case 'openDialog':
           toolChosen = true;
           if (action.dialog === 'function' || action.dialog === 'slider') onSelectTool(action.dialog);
@@ -253,7 +256,7 @@ export function CommandPanel({ onSelectTool, variant = 'bar', visible = true, in
       setSelectedObjectIds(plan.selectedIds);
       if (!toolChosen && (plan.sceneChanged || (selectionChanged && plan.selectedIds.length > 0))) setActiveTool('select');
     }
-    setResult({ ok: true, message });
+    setResult({ ok: true, message, yardimAraci: acilanArac && etkinAracKonusu(acilanArac, kademeDuzeyi) ? acilanArac : undefined });
     if (!preserveDraft) { setText(''); manuallyEdited.current = false; }
     setLastCommands(prev => [raw, ...prev.filter(v => v !== raw)].slice(0, 8));
   };
@@ -363,7 +366,23 @@ export function CommandPanel({ onSelectTool, variant = 'bar', visible = true, in
     {(result || constraintError) && <p role="status" className={`mt-1.5 text-xs leading-[1.45] ${constraintError || !result?.ok ? 'text-destructive' : 'text-muted-foreground'}`}>
       {constraintError ? `${constraintError} Son geçerli çizim korundu.` : <MatematikMetni metin={result?.message ?? ''} ayar={yazim} />}
     </p>}
-    {!constraintError && result?.ok && result.message && <div className="mt-1 flex items-center"><YazimKopyala metin={result.message} ayar={yazim} /></div>}
+    {!constraintError && result?.ok && result.message && (
+      <div className="mt-1 flex items-center gap-2">
+        <YazimKopyala metin={result.message} ayar={yazim} />
+        {/* Komutla açılan aracın yardımı (panelde satırı olmayan araçlar dahil; AracYardimi açar) */}
+        {result.yardimAraci && (
+          <button
+            type="button"
+            data-komut-arac-yardimi={result.yardimAraci}
+            onClick={(e) => aracYardiminiAc({ arac: result.yardimAraci!, boyut: '2D', tetikleyen: e.currentTarget })}
+            className="flex min-h-[28px] items-center gap-1 rounded-lg border border-border px-2 text-[11px] font-bold text-primary hover:bg-primary/10"
+          >
+            <span aria-hidden="true" className="grid h-4 w-4 place-items-center rounded-full border border-current text-[10px] leading-none">?</span>
+            Aracın yardımı
+          </button>
+        )}
+      </div>
+    )}
     {result && !result.ok && result.suggestions && result.suggestions.length > 0 && <div className="flex gap-2 overflow-x-auto mt-1">{result.suggestions.slice(0, 3).map(s => <button type="button" key={s} onClick={() => chooseSuggestion(s)} className="text-[11px] shrink-0 text-primary underline">{s}</button>)}</div>}
   </section>;
 }

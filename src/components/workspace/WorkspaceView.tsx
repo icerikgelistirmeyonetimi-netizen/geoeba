@@ -1,5 +1,6 @@
 'use client';
 
+import { PROJE_YUKLENDI_OLAYI } from '@/state/WorkspaceContext';
 import React, { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { ToolMode } from '@/types/workspace';
 import { isAnyModalOpen } from '@/components/ui/modalState';
@@ -404,6 +405,12 @@ export function WorkspaceView() {
   const [showGlobalVertices, setShowGlobalVertices] = useState(true);
   const [showGlobalEdges, setShowGlobalEdges] = useState(true);
   const [showGlobalFaces, setShowGlobalFaces] = useState(true);
+  // Proje yüklenince köşe / ayrıt / yüz gösterimi varsayılana (açık) döner: önceki sahneden kalmasın
+  useEffect(() => {
+    const sifirla = () => { setShowGlobalVertices(true); setShowGlobalEdges(true); setShowGlobalFaces(true); };
+    window.addEventListener(PROJE_YUKLENDI_OLAYI, sifirla);
+    return () => window.removeEventListener(PROJE_YUKLENDI_OLAYI, sifirla);
+  }, []);
 
   useEffect(() => {
     setSceneBridge({

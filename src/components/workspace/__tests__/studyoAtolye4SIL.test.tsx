@@ -227,7 +227,9 @@ describe('[178] Simetri Keşfet ilkokulda sınama aracı: aday doğru → Katla 
     expect(kesfet.baslik).toBe('Simetri Keşfet');
     expect(kesfet.aciklama).toContain('Katla');
     expect(yansit.aciklama).not.toBe(kesfet.aciklama);
-    expect(aracYonergesi('symmetry', 0)!.baslik).toBe('Yansıma');
+    // Ortaokul ve lisede de başlık panel adıyla aynı (2026-12-01: lisede "Yansıma" yazıyordu)
+    expect(aracYonergesi('symmetry', 0)!.baslik).toBe('Simetri Keşfet');
+    expect(aracYonergesi('reflect', 0)!.baslik).toBe('Yansıma');
   });
 
   it('tuval: ilkokul Simetri Keşfet kendi akışında; katman ve çubuk yalnız ilkokulda (kaynak)', () => {

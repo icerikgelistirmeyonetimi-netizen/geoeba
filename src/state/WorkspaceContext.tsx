@@ -122,6 +122,9 @@ import {
 } from '@/components/workspace/cizimNesneleri';
 import { olcmeAraciMi } from '@/components/workspace/olcmeAraclari';
 
+/** Proje dosyası (ya da paylaşım bağlantısı) yüklenince yayınlanır: 3B tuval ve çalışma alanı geçici görünüm ayarlarını sıfırlar */
+export const PROJE_YUKLENDI_OLAYI = 'geoeba:proje-yuklendi';
+
 export { createId } from './ids';
 
 export type ObjectsUpdater = MathObject[] | ((prev: MathObject[]) => MathObject[]);
@@ -4496,6 +4499,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     const before = getProject();
     dispatch({ type: 'project', before, after });
     applyProjectMetadata(after);
+    // 3B görünüm ayarları (seçim kipi, köşe/ayrıt/yüz gösterimi) projeye ait değil, önceki sahneden kalmasın
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(PROJE_YUKLENDI_OLAYI));
   }, [getProject, applyProjectMetadata]);
 
   const copySelection = useCallback(() => {

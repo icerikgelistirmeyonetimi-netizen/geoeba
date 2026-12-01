@@ -65,7 +65,8 @@ describe('etiketStandardi: yazı boyu (Stil > Yazı Boyutları)', () => {
     expect(zemin2B).toContain("fontSize={yaziBoyu(11, 'axis')} className=\"fill-foreground/80 select-none font-bold\"");
     expect(zemin2B).toContain('<text x="18" y="14" textAnchor="middle" fill="#ffffff" fontSize={yaziBoyu(12, \'axis\')} className="font-black font-sans">');
     expect(zemin2B).toContain('<text x="24" y="14" textAnchor="middle" fill={EKSEN_RENGI} fontSize={yaziBoyu(11, \'axis\')} className="font-mono font-black">');
-    expect(canvas2B).toContain('eksenler(viewport, originScreen, eksenYerlesimi, fs, eksenSayiHalesi)');
+    // Son parametre: "(0; 0)" yazısı nesne yazılarıyla çakışınca gizlenir (2026-12-01)
+    expect(canvas2B).toContain('eksenler(viewport, originScreen, eksenYerlesimi, fs, eksenSayiHalesi, orijinYazisiGizli)');
     expect(canvas2B).toContain("px={fs(11, 'measure')}");
   });
 
@@ -74,7 +75,7 @@ describe('etiketStandardi: yazı boyu (Stil > Yazı Boyutları)', () => {
     expect(zemin2B).toContain('<rect width="36" height="20" rx="6" fill={EKSEN_RENGI} className="shadow-sm" />');
     expect(ORIJIN_ROZETI).toMatchObject({ genislik: 48, yukseklik: 20, rx: 6, cizgi: 1.5, kayma: 8 });
     expect(zemin2B).toContain('<rect width="48" height="20" rx="6" fill="#ffffff" stroke={EKSEN_RENGI} strokeWidth="1.5" className="shadow-sm" />');
-    expect(zemin2B).toContain('<g data-canvas-label="" transform="translate(8, 8)">');
+    expect(zemin2B).toContain('<g data-canvas-label="" data-orijin-rozeti="" transform="translate(8, 8)">');
   });
 
   it('hale kalınlıkları: ölçü px · 0,32 (MatematikEtiketi), eksen sayısı fs(3) 2,5–6 px', () => {

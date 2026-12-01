@@ -241,8 +241,13 @@ export function aracYonergesi(
         baslik: 'Döndürme',
         aciklama: 'Önce bir şekil seçin. Döndürme merkezini (kırmızı nokta) sürükleyerek ya da bir noktaya tıklayarak taşıyın; sonra tutamacı çevirin, hazır derecelere (30°, 45°, 60°, 90°…) tıklayın ya da «Açı yaz» ile açıyı girin. Merkeze çift tıklayınca şeklin kendi merkezine döner.',
       };
-    case 'reflect':
     case 'symmetry':
+      // Panelde adı "Simetri Keşfet": çubuk başlığı araçla aynı (lisede "Yansıma" yazıyordu; denetim 2026-12-01)
+      return {
+        baslik: 'Simetri Keşfet',
+        aciklama: 'Önce bir şekle tıklayın, sonra simetri doğrusu olarak denemek istediğiniz aynayı seçin: bir doğru, doğru parçası ya da ışın; ya da yukarıdaki eksen düğmeleri. Şeklin yansıması çizilir: yansıma şekille tam çakışıyorsa seçtiğiniz doğru bir simetri doğrusudur.',
+      };
+    case 'reflect':
       return {
         baslik: 'Yansıma',
         aciklama: 'Önce yansıtılacak nesneye (nokta, doğru parçası, doğru, çokgen, çember, yay, görsel…), sonra aynaya tıklayın: bir doğru, doğru parçası ya da ışın, bir nokta ya da çember; ya da yukarıdaki eksen düğmeleri. Görüntü aynaya bağlıdır: ayna sürüklenince görüntü de değişir.',

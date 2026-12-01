@@ -1,4 +1,5 @@
 import { NESNE_RENGI } from '@/utils/nesneRenkleri';
+import { yeniSurguYerleri } from '@/components/workspace/surguYerlesimi';
 import type {
   AngleObject, ArcObject, ButtonObject, CheckboxObject, CircleObject, EllipseObject, FractionObject, FunctionObject, InputBoxObject,
   LineObject, MathObject, MeasurementObject, ObjectType, Point2D, PointObject, PolygonObject, RayObject, SectorObject, SegmentObject,
@@ -642,10 +643,17 @@ export class CommandScene {
     if (!(min < max)) fail('Kaydırıcının en küçük değeri en büyük değerinden küçük olmalı.');
     if (!(step > 0)) fail('Kaydırıcı adımı 0’dan büyük olmalı.');
     const spot = this.widgetSpot(), b = this.viewBounds();
+    const uzunluk = o.length ?? (b ? Number(Math.max(2, Math.min(6, (b.maxX - b.minX) * 0.22)).toFixed(2)) : 4);
+    // Tuval boyutu biliniyorsa tuvalin kendi yerleştiricisi: araç şeritlerinin ve diğer nesnelerin altına düşmez
+    // (yardım görseli denetimi, 2026-12-01: komutla açılan m, n, a … sürgüleri sol üstteki araç satırının altındaydı)
+    const vp = this.options.viewport;
+    const yer = (o.x === undefined || o.y === undefined) && vp && vp.width > 0 && vp.height > 0 && vp.zoom > 0
+      ? yeniSurguYerleri(vp, this.objects, uzunluk)[0]
+      : null;
     return this.add({
       id: createId('slider'), type: 'slider', label: o.label ?? `${name} Parametresi`, showLabel: true, variableName: name, min, max, step,
-      value: Math.min(max, Math.max(min, value)), x: o.x ?? spot.x, y: o.y ?? spot.y,
-      length: o.length ?? (b ? Number(Math.max(2, Math.min(6, (b.maxX - b.minX) * 0.22)).toFixed(2)) : 4),
+      value: Math.min(max, Math.max(min, value)), x: o.x ?? yer?.x ?? spot.x, y: o.y ?? yer?.y ?? spot.y,
+      length: uzunluk,
       color: o.color ?? COLORS.slider, visible: true, createdAt: Date.now(),
     } as SliderObject);
   }

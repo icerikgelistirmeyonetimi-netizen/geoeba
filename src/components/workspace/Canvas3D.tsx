@@ -1,5 +1,6 @@
 'use client';
 
+import { PROJE_YUKLENDI_OLAYI } from '@/state/WorkspaceContext';
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
 import * as THREE from 'three';
 import { Line2 } from 'three/addons/lines/Line2.js';
@@ -1735,6 +1736,12 @@ export function Canvas3D(props: Canvas3DProps) {
   // Yeni cisimler sonuç göstermeden başlar. Ölçme isteği yalnız seçilen cisme aittir.
   const [cisimOlcumleri, setCisimOlcumleri] = useState<Record<string, { hacim?: boolean; alan?: boolean }>>({});
   const [selectionMode, setSelectionMode] = useState<SelectionMode3D>('object');
+  // Yeni proje yüklenince seçim kipi "Nesne"ye döner (Yüzey kipinde kalınca yeni sahnede cisme tıklamak yüz seçiyordu)
+  useEffect(() => {
+    const sifirla = () => setSelectionMode('object');
+    window.addEventListener(PROJE_YUKLENDI_OLAYI, sifirla);
+    return () => window.removeEventListener(PROJE_YUKLENDI_OLAYI, sifirla);
+  }, []);
   const [cisimOlcumMenusu, setCisimOlcumMenusu] = useState<{
     solidId?: string | null;
     faceIndex?: number | null;
@@ -3886,7 +3893,9 @@ export function Canvas3D(props: Canvas3DProps) {
   // Üst çubuk (açınım, döndürme açısı): geniş tuvalde düğme satırında, dar tuvalde altında ve kısa
   const genisUst = dimensions.width >= UST_SATIR_EN_AZ;
   // Dar tuvalde görünüm küpünün (sol üst, 90 px) yanından geçsin diye biraz sağa kayar
-  const ustCubukSinifi = `${UST_CUBUK_SINIFI} ${genisUst ? '!top-3' : '!top-[6.25rem] !left-[calc(50%+3rem)]'}`;
+  // Sağa 3rem kaydığı için genişliği de iki yandan 3rem daralır: 2D + 3D düzeninde dar 3B bölmede sağdan taşıyordu
+  // (Dönel Cisim açı çubuğu; denetim 2026-12-01). Sığmayan öğeler alt satıra geçer (KayanCubuk flex-wrap).
+  const ustCubukSinifi = `${UST_CUBUK_SINIFI} ${genisUst ? '!top-3' : '!top-[6.25rem] !left-[calc(50%+3rem)] !max-w-[calc(100%-8rem)]'}`;
 
   // Şeritlerin ortak açıklaması: cisim seçili değilse yönerge
   const secimYok = seciliCisimler.length === 0;

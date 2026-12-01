@@ -17,6 +17,15 @@ const SEMBOL = /[|∠≈=°²³̂͡△⌢π]/u;
 const OLCU_ONEKI = /\bm\(/;
 const KISALTMA = /(?<!\p{L})(br|cm)(?!\p{L})/u;
 
+describe('yazılı komut biçimi sesli okunur (2026-12-01: "x^2" "x şapka iki" diye okunuyordu)', () => {
+  it('üs ve çarpma yıldızı sözcüğe çevrilir', () => {
+    const s1 = metniSeslendir('f(x) = x^2 - 4 çizildi.');
+    expect(s1).toContain('x kare');
+    expect(s1).not.toMatch(/[\^*]/);
+    expect(metniSeslendir('g(x) = 2*x^3 + x^n')).toMatch(/iki x küp artı x üssü n/);
+  });
+});
+
 describe('yanıt yazımı: sesli okunuş', () => {
   it.each(CEVAP_ORNEKLERI)('sembolsüz okunur: %s', (metin) => {
     const sesli = metniSeslendir(metin);

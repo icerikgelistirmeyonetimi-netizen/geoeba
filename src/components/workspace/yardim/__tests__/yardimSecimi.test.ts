@@ -178,3 +178,15 @@ describe('yazarak yardım isteğinden Keşfet araması', () => {
     },
   );
 });
+
+describe('panelde olmayan ama seçilebilen aracın yardımı (2026-12-01)', () => {
+  it('lisede yazarak açılan Elips, İşaret Kutusu ve Düğme "Tüm araçlar" konusunu gösterir; ortaokulda araç kapalıdır', async () => {
+    const { etkinAracKonusu } = await import('../yardimSecimi');
+    expect(etkinAracKonusu('ellipse', 'lise')?.id).toBe('arac-ellipse');
+    expect(etkinAracKonusu('checkbox', 'lise')?.id).toBe('arac-checkbox');
+    expect(etkinAracKonusu('button', 'lise')?.id).toBe('arac-button');
+    expect(etkinAracKonusu('ellipse', 'ortaokul')).toBeNull();
+    // Kademede konusu olan araç kendi konusunu kullanır
+    expect(etkinAracKonusu('point', 'lise')?.id).toBe('arac-point');
+  });
+});

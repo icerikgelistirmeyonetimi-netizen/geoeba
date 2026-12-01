@@ -11,7 +11,7 @@
  * ağırlıklıdır (başlık ve anahtar sözcükler en güçlü), çok konuda geçen sözcüklerin ("çiz") ağırlığı düşüktür.
  */
 import type { ToolMode } from '@/types/workspace';
-import { KADEME_ARAC_ADLARI, aracGorunurMu, type KademeDuzeyi } from '../kademeDuzeyleri';
+import { KADEME_ARAC_ADLARI, aracGorunurMu, aracSecilebilirMi, type KademeDuzeyi } from '../kademeDuzeyleri';
 import { aracAdi } from '../toolDefinitions';
 import type { Tool3DTreeId } from '../treeToolDefinitions3D';
 import { YARDIM_KONULARI } from './konular';
@@ -95,6 +95,14 @@ export function konuBul(id: string, kademe: KademeDuzeyi, konular: readonly Yard
 }
 
 /** Aracın yardım konusu (araç yardım düğmesi bunu açar); kademede görünmüyorsa null */
+/**
+ * Etkin aracın yardımı: önce kademenin konusu; yoksa ve araç bu kademede yazarak / kısayolla seçilebiliyorsa
+ * (lisede panel dışı Elips, İşaret Kutusu, Düğme; kademeDuzeyleri.aracSecilebilirMi) "Tüm araçlar" konusu.
+ */
+export function etkinAracKonusu(arac: ToolMode, kademe: KademeDuzeyi, konular: readonly YardimKonusu[] = YARDIM_KONULARI): YardimKonusu | null {
+  return aracKonusu(arac, kademe, konular) ?? (kademe !== 'tum' && aracSecilebilirMi(kademe, arac) ? aracKonusu(arac, 'tum', konular) : null);
+}
+
 export function aracKonusu(arac: ToolMode, kademe: KademeDuzeyi, konular: readonly YardimKonusu[] = YARDIM_KONULARI): YardimKonusu | null {
   const gorunen = gorunurKonular(kademe, konular);
   // Panel dışı araçların (tuval şeridindeki El) konusu `arac` taşımaz; kimliğiyle bulunur ('arac-pan')

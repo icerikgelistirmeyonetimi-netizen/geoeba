@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useEffect, useState, useMemo, useCallback, useDeferredValue } from 'react';
+import React, { useRef, useEffect, useLayoutEffect, useState, useMemo, useCallback, useDeferredValue } from 'react';
 import { flushSync } from 'react-dom';
 import { useWorkspace, createId, DEFAULT_ZOOM } from '@/state/WorkspaceContext';
 import {
@@ -2314,6 +2314,8 @@ export function Canvas({
         };
         addObject(imgObj, `"${label}" görseli eklendi`);
         setSelectedObjectId(imgObj.id);
+        // Dosya seçiciyle de, Ctrl+V ile de ne olduğu ipucu çubuğunda söylenir (yapıştırmada sessiz kalıyordu)
+        setHintMessage(`"${label}" görseli eklendi. Sürükleyerek taşıyabilir, Döndürme ve Yansıma araçlarıyla çevirebilirsiniz.`);
       };
       img.onerror = () => setHintMessage('Görsel okunamadı');
       img.src = src;
@@ -5024,10 +5026,14 @@ export function Canvas({
     const cizimler = [...fonksiyonCizimleri.values()];
     const cizgiler = cizimler.flatMap((c) => c.parcalar.flat());
     // Düğmeler, eksen çizgisi / sayıları / rozetleri ve nesnelerin kutuları (noktalar adlarıyla, sürgüler, yazılar…)
+    // Açık nitel özellikler kartları sağ üstte (top-16 right-3, 19rem genişlik) durur: etiket altlarında kalmasın
+    const kartSutunu = objects.some((o) => o.type === 'function' && o.visible !== false && (o as FunctionObject).nitelOzellikler)
+      ? [{ x: viewport.width - 12 - 304 - 8, y: 64 - 8, w: 304 + 16, h: Math.max(0, viewport.height - 144) + 16 }]
+      : [];
     const engeller = fonksiyonEtiketiEngelleri(
       { genislik: viewport.width, yukseklik: viewport.height },
       eksenYerlesimi,
-      tuvalEngelleri(viewport.width, viewport.height, { cisimSecici: toplamCisim > 0 }),
+      [...tuvalEngelleri(viewport.width, viewport.height, { cisimSecici: toplamCisim > 0 }), ...kartSutunu],
       surguEngelleri(objects, viewport)
     );
     const px = fs(13, 'label') * yaziOlcegi;
@@ -5072,6 +5078,36 @@ export function Canvas({
   const gorunenler = <T extends MathObject>(tur: T['type']) => objects.filter((n): n is T => n.type === tur && n.visible);
   /** A4 sayfa görünümünün ekran dikdörtgeni (kapalıysa null) */
   const a4Dikdortgeni = viewport.a4Sayfa ? a4EkranDikdortgeni(viewport.a4Sayfa, viewport) : null;
+
+  /**
+   * "(0; 0)" ROZETİ ÇAKIŞMASI: şekil orijine değince alan, çevre, eğim ya da nokta adı yazıları rozetin altında
+   * kalıyordu (yardım görseli denetimi, 2026-12-01). Çizimden sonra rozet kutusu (orijin + 8, 48 x 20) nesnelerin
+   * yazılarıyla karşılaştırılır; çakışırsa yalnız rozetin yazı kutusu gizlenir. Yalnız sahne ya da görünüm değişince.
+   */
+  const [orijinYazisiGizli, setOrijinYazisiGizli] = useState(false);
+  // Sunucu çiziminde useLayoutEffect uyarı verir; ölçüm yalnız tarayıcıda
+  (typeof window === 'undefined' ? useEffect : useLayoutEffect)(() => {
+    const olc = () => {
+      const svg = svgRef.current;
+      if (!svg || !viewport.showAxes) return;
+      const tuval = svg.getBoundingClientRect();
+      const r = { x: tuval.left + originScreen.x + 8, y: tuval.top + originScreen.y + 8, w: 48, h: 20 };
+      let cakisir = false;
+      svg.querySelectorAll('[data-object-id] text, [data-measurement] text, [data-konik-denklemi] text').forEach((el) => {
+        if (cakisir || el.closest('[data-orijin-rozeti]')) return;
+        const b = el.getBoundingClientRect();
+        if (b.width <= 0 || b.height <= 0) return;
+        if (b.left < r.x + r.w && r.x < b.right && b.top < r.y + r.h && r.y < b.bottom) cakisir = true;
+      });
+      setOrijinYazisiGizli((eski) => (eski === cakisir ? eski : cakisir));
+    };
+    olc();
+    // Ölçü etiketleri yazı tipi ve ikinci yerleşim geçişinden sonra yerine oturur: kısa süre sonra yeniden ölçülür
+    const zaman = window.setTimeout(olc, 250);
+    return () => window.clearTimeout(zaman);
+    // Yazılar sahneden ve görünümden gelir
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [objects, viewport, styleSettings, showDetails, originScreen.x, originScreen.y]);
   // Excel gibi sayfa düzeni: çizimin taştığı komşu A4 sayfaları (a4Sayfalari); dışa aktarım bu sırayla sayfa sayfa iner
   const a4Hucreleri = useMemo(() => (viewport.a4Sayfa ? a4Sayfalari(viewport.a4Sayfa, nesneKutulari(objects)) : []), [viewport.a4Sayfa, objects]);
 
@@ -5486,7 +5522,7 @@ export function Canvas({
         {viewport.showGrid && viewport.gridStyle === 'izometrik' && izometrikIzgara(viewport, gridInfo.step, originScreen)}
         {viewport.showGrid && (viewport.gridStyle ?? 'kareli') === 'kareli' && kareliIzgara(viewport, gridLines)}
         {viewport.showQuadrants && viewport.showAxes && !isSade && bolgeRozetleri(viewport, originScreen, fs)}
-        {viewport.showAxes && eksenler(viewport, originScreen, eksenYerlesimi, fs, eksenSayiHalesi)}
+        {viewport.showAxes && eksenler(viewport, originScreen, eksenYerlesimi, fs, eksenSayiHalesi, orijinYazisiGizli)}
 
         {/* 2.5 İZLER KATMANI (İzi Göster; katmanlar/noktalarVeIzler.tsx): ize sağ tık "Bu izi sil" menüsünü açar */}
         {izKatmani(traces, viewport, (e, izId) => setContextTarget({ obj: null, x: e.clientX, y: e.clientY, edgeIndex: null, izId }))}
@@ -7317,7 +7353,7 @@ export function Canvas({
             <CubukMetni
               vurgu="lavanta"
               simge={<FlipHorizontal2 className="w-4 h-4" />}
-              baslik="Yansıma"
+              baslik={activeTool === 'symmetry' ? 'Simetri Keşfet' : 'Yansıma'}
               aciklama={hedefNesne ? `“${hedefAdi}” için ayna seçin: eksen, doğru, doğru parçası, nokta${hedefNesne.type === 'polygon' ? ' ya da çember' : ''}` : targetImage ? `“${hedefAdi}” için bir eksen, doğru ya da nokta seçin` : 'Önce yansıtılacak nesneyi, sonra aynayı seçin'}
             />
             <CubukAyirici />
