@@ -97,6 +97,7 @@ import { araligiCoz, ifadeliNoktalariGuncelle, kisitliFonksiyon, nesneDegiskenle
 import { egriDegiskenleri } from '@/math/parametrikEgri';
 import { surguKapsami } from '@/math/surguKapsami';
 import { withUserFunctions } from '@/math/functionNames';
+import { nesneyeGoreDonusturulebilir, nesneyeGoreGoruntu } from '@/math/nesneyeGoreDonusum';
 import type { HostShape } from '@/math/geometry';
 import type { ValuePromptRequest } from '@/components/workspace/ValuePromptDialog';
 import confetti from 'canvas-confetti';
@@ -3822,7 +3823,11 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      /** Öteleme: seçili şekil, tıklanan iki noktanın belirlediği vektör kadar kopyalanır */
+      /**
+       * Öteleme: seçili şekil, tıklanan iki noktanın belirlediği vektörle ötelenir. Görüntü vektörün uçlarına BAĞLIDIR
+       * (TEGM, Aralık 2026: "nesneye göre"; nesneyeGoreDonusum.ts): uçlar sürüklenince görüntü de kayar. Görsel ve
+       * kalem çizgisi gibi noktasız nesneler kopyalanır (oteleSekil).
+       */
       if (tool === 'translate') {
         const nextPending = noktaTopla(2, () => 'Şimdi vektörün BİTİŞ noktasına tıklayın.');
         if (!nextPending) return;
@@ -3838,8 +3843,19 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         const secili = latest.current.selectedObjectIds;
         const hedef = objs.find((o) => secili.includes(o.id) && o.type !== 'point');
         if (!hedef) {
-          setHintMessage('Önce ötelenecek şekli "Seç ve Taşı" ile seçin, sonra vektörün iki noktasına tıklayın.');
+          setHintMessage('Önce ötelenecek şekle tıklayın, sonra vektörün başlangıç ve bitiş noktalarına (ya da bir doğru parçasına) tıklayın.');
           commitPendingOnly();
+          return;
+        }
+        if (nesneyeGoreDonusturulebilir(hedef)) {
+          try {
+            const sonuc = nesneyeGoreGoruntu(objs, [hedef.id], { tur: 'otele', vektorNoktalari: [a.id, b.id] });
+            commit(() => sonuc.nesneler, sonuc.ileti);
+            setHintMessage(`${sonuc.ileti} Vektörün uçları sürüklenince görüntü de kayar.`);
+          } catch (hata) {
+            setHintMessage(hata instanceof Error ? hata.message : 'Öteleme yapılamadı.');
+            commitPendingOnly();
+          }
           return;
         }
         const vektor = { x: b.x - a.x, y: b.y - a.y };

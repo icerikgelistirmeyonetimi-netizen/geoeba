@@ -8,9 +8,16 @@
  * ★ ilk dünyada doğru · ★★ bütün dünyalarda doğru · ★★★ ayrıca en çok N blok.
  * Dünya başına kodlu atölyede (Atolye.dunyaBasinaKod, Ayna atölyesi) her sahanın kodu ayrıdır: saha değişince kod
  * alanı o sahanın koduna (ilk açılışta boş) geçer; "Hepsini sına" her sahayı kendi koduyla çalıştırır (sinaAyri).
+ *
+ * Lise (hazırlık, 9, 10; Aralık 2026): tuval robotsuz tezgâhtır (TezgahAlani, görev ekranındaki gibi); tezgâh bütün
+ * tuvali kullanır, sahne çipleri oynatma satırında "Hepsini sına"nın yanında durur. Her dünyanın kendi hedefi vardır (Atolye.hedefler): veri değişince beklenen çıktı
+ * da değişir. Kod paneli lise görevleri gibi sözde kod ve Python'dur. "Hepsini sına"da başarısız sahnenin iletisi
+ * o sahnenin verisini söyler ("L = 3, 8, −2 için: …").
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SahneAlani, type SahneTutamaci } from './SahneAlani';
+import { TezgahAlani } from './TezgahAlani';
+import { PythonGorunumu } from './PythonGorunumu';
 import { IpucuKarti } from './IpucuKarti';
 import { BlokDuzenleyici } from './BlokDuzenleyici';
 import { AkisSemasi } from './AkisSemasi';
@@ -28,11 +35,36 @@ import { calismaBasariMetni, olcutMetinleri, sinamaMetni } from './atolyeMetinle
 import { sahneAdi } from './sahneAdi';
 import { ekranKonumu, useOynatici } from './useOynatici';
 import { adimAnlatimi, baslangicAnlatimi } from './anlatici';
-import { izgara, koordinatlar } from './dunya';
-import { kodGorunumleri, type Atolye, type KodGorunumu } from './gorev';
+import { izgara, koordinatlar, type DunyaTanimi } from './dunya';
+import { atolyeHedefi, atolyeHedefleri, kodGorunumleri, liseMi, sinifAdi, tezgahAtolyesiMi, type Atolye, type KodGorunumu } from './gorev';
 
 function Yildiz({ dolu }: { dolu: boolean }) {
   return <SIMGE.yildiz dolu={dolu} className={`h-4 w-4 ${dolu ? 'text-ada-fener' : 'text-muted-foreground/60'}`} />;
+}
+
+/** Tezgâhın verilerinin kısa yazımı: "L = 3, 8, −2; n = 5" (görev ekranının gizli sınama iletisindeki gibi) */
+export function tezgahOzeti(d: DunyaTanimi): string {
+  const listeler = (d.tezgah?.listeler ?? []).map((l) => `${l.ad} = ${l.harfler ?? (l.sayilar ?? []).map(sayiMetni).join(', ')}`);
+  const degiskenler = Object.entries(d.degiskenler ?? {}).map(([a, v]) => `${a} = ${sayiMetni(v)}`);
+  return [...listeler, ...degiskenler].join('; ');
+}
+
+/**
+ * "Hepsini sına": kod bütün dünyalarda, her dünyanın kendi hedefiyle (Atolye.hedefler) çalıştırılır. Dünya başına
+ * kodlu atölyede `kodlar` sahaların kodlarıdır (dünya sırasıyla); öbürlerinde ilk eleman tek koddur. Tezgâh
+ * atölyesinde başarısız dünyanın iletisi o dünyanın verisini söyler: veri sahneden sahneye değişir.
+ */
+export function atolyeyiSina(a: Atolye, kodlar: readonly Program[]): SinamaSonucu {
+  const ayar = { gorunen: a.dunyalar[0], sinama: a.dunyalar.slice(1), hedef: a.hedef, hedefler: atolyeHedefleri(a), enFazlaBlok: a.enCokBlok, bitkiAdi: a.bitkiAdi };
+  const s = a.dunyaBasinaKod ? sinaAyri(kodlar, ayar) : sina(kodlar[0] ?? [], ayar, 1);
+  if (!tezgahAtolyesiMi(a)) return s;
+  return {
+    ...s,
+    dunyalar: s.dunyalar.map((d) => {
+      const ozet = tezgahOzeti(d.dunya);
+      return d.basarili || !ozet ? d : { ...d, ileti: `${ozet} için: ${d.ileti}` };
+    }),
+  };
 }
 
 export function AtolyeEkrani({
@@ -56,6 +88,9 @@ export function AtolyeEkrani({
   const gizli = boyut.en === 0 || boyut.boy === 0;
   const kart = atolye.gorunum === 'kart';
   const ifadeBirimi = atolye.gorunum === 'ifade' || atolye.sinif === 5;
+  /** Lise: sözde kod + Python, bağlaçlar; tezgâh atölyesinde tuval robotsuz veri tezgâhıdır */
+  const lise = liseMi(atolye.sinif);
+  const tezgahli = tezgahAtolyesiMi(atolye);
   const [cozumAcik, setCozumAcik] = useState(false);
   useEffect(() => setCozumAcik(false), [atolye.id]);
 
@@ -65,8 +100,11 @@ export function AtolyeEkrani({
 
   const [dunyaSira, setDunyaSira] = useState(0);
   useEffect(() => setDunyaSira(0), [atolye.id]);
-  const dunya = atolye.dunyalar[Math.min(dunyaSira, atolye.dunyalar.length - 1)];
+  const sira = Math.min(dunyaSira, atolye.dunyalar.length - 1);
+  const dunya = atolye.dunyalar[sira];
   const dunyaId = dunya.id;
+  /** Seçili dünyanın hedefi (dünya başına hedef yoksa ortak hedef) */
+  const hedef = atolyeHedefi(atolye, sira);
 
   const program = useMemo<Program>(() => (ayriKod ? ak.programlar?.[dunyaId] : ak.program) ?? [], [ayriKod, ak.programlar, ak.program, dunyaId]);
   const programDegis = useCallback(
@@ -79,7 +117,7 @@ export function AtolyeEkrani({
   /** Sahaların kodları (dünya sırasıyla); tek kodlu atölyede hepsi aynı kod */
   const sahaKodlari = atolye.dunyalar.map((d) => (ayriKod ? ak.programlar?.[d.id] : ak.program) ?? []);
   const kodVar = sahaKodlari.some((p) => p.length > 0);
-  const iz = useMemo(() => calistir(program, dunya, atolye.hedef), [program, dunya, atolye.hedef]);
+  const iz = useMemo(() => calistir(program, dunya, hedef), [program, dunya, hedef]);
   const izRef = useRef(iz);
   izRef.current = iz;
 
@@ -98,7 +136,7 @@ export function AtolyeEkrani({
   /** Açılan ipucu sayısı (en az 1): "Bir ipucu daha" sıradakini açar; başka atölyeye geçince başa döner */
   const [acilanIpucu, setAcilanIpucu] = useState(1);
   useEffect(() => setAcilanIpucu(1), [atolye.id]);
-  // Atölye sözde kodla açılır; bloklar üçüncü seçenektir (kodGorunumleri)
+  // Atölye sözde kodla açılır; bloklar üçüncü seçenektir (kodGorunumleri); lisede sözde kod ve Python
   const [gorunum, setGorunum] = useState<KodGorunumu>('sozde');
   const gorunumler = kodGorunumleri(atolye.sinif, ifadeBirimi);
   const etkinGorunum = gorunumler.includes(gorunum) ? gorunum : 'sozde';
@@ -129,8 +167,7 @@ export function AtolyeEkrani({
     oynatici.basa();
     setSonuc(null);
     setIpucuAcik(false);
-    const ayar = { gorunen: atolye.dunyalar[0], sinama: atolye.dunyalar.slice(1), hedef: atolye.hedef, enFazlaBlok: atolye.enCokBlok, bitkiAdi: atolye.bitkiAdi };
-    const s = ayriKod ? sinaAyri(sahaKodlari, ayar) : sina(program, ayar, 1);
+    const s = atolyeyiSina(atolye, ayriKod ? sahaKodlari : [program]);
     setSinama(s);
     setKayit((k) => atolyeGuncelle(k, atolye.id, (a) => ({ ...a, yildiz: Math.max(a.yildiz, s.yildiz) })));
     const n = ayriKod ? s.blokSayisi : blokSayisi(program);
@@ -153,34 +190,45 @@ export function AtolyeEkrani({
   const donanim = { tank: kullanir('sula'), sepet: kullanir('topla'), gubre: kullanir('gubreVer') };
   const zg = izgara(dunya);
   const degiskenAdlari = [...new Set([...Object.keys(dunya.degiskenler ?? {}), ...(atolye.degiskenler ?? [])])];
+  // Lise: tezgâh listeleri (UZUNLUK), harf değişkenleri (SIRA: harf listesini dolaşan döngünün değişkeni)
+  const tezgahListeleri = dunya.tezgah?.listeler?.map((l) => l.ad);
+  const harfDegiskenleri = useMemo(() => {
+    const harfListe = new Set((dunya.tezgah?.listeler ?? []).filter((l) => l.harfler !== undefined).map((l) => l.ad));
+    const s = new Set<string>();
+    for (const b of [...atolye.aracKutusu, ...bloklar(program)]) if (b.tur === 'icin' && b.liste && harfListe.has(b.liste)) s.add(b.degisken);
+    return [...s];
+  }, [atolye.aracKutusu, dunya, program]);
   const konum = dunya.koordinat ? koordinatlar(zg, durum.x, durum.y) : null;
   const bitti = oynatici.bitti && !oynatici.calisiyor;
   const mesaj = bitti && sonuc ? sonuc : oynatici.konum < 0 ? sinamaIletisi : null;
 
+  /** Sahne çipleri: seçili sahne, "Hepsini sına"dan sonra her sahnenin sonucu */
+  const sahneSecici = atolye.dunyalar.length > 1 && (
+    <span className="inline-flex min-h-[44px] items-center gap-1 rounded-full bg-card/95 p-1 shadow-sm ring-1 ring-border backdrop-blur" role="tablist" aria-label={`Sınanacak ${sahneAdi(atolye).cogul}`} data-dunya-cipleri>
+      {atolye.dunyalar.map((d, i) => {
+        const s = sinama?.dunyalar[i];
+        return (
+          <button
+            key={d.id}
+            type="button"
+            role="tab"
+            aria-selected={i === dunyaSira}
+            onClick={() => setDunyaSira(i)}
+            className={`inline-flex h-9 min-w-9 items-center justify-center gap-1 rounded-full px-2.5 text-[14px] font-extrabold ${i === dunyaSira ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted'}`}
+            title={d.ad}
+            data-dunya={i + 1}
+          >
+            {i + 1}
+            {s && (s.basarili ? <SIMGE.onay className="h-4 w-4 text-ada-vurgu" /> : <SIMGE.carpi className="h-4 w-4 text-ada-mercan" />)}
+          </button>
+        );
+      })}
+    </span>
+  );
+
   const dunyaCipleri = (
     <div className="flex flex-wrap items-center gap-2">
-      {atolye.dunyalar.length > 1 && (
-        <span className="inline-flex min-h-[44px] items-center gap-1 rounded-full bg-card/95 p-1 shadow-sm ring-1 ring-border backdrop-blur" role="tablist" aria-label={`Sınanacak ${sahneAdi(atolye).cogul}`} data-dunya-cipleri>
-          {atolye.dunyalar.map((d, i) => {
-            const s = sinama?.dunyalar[i];
-            return (
-              <button
-                key={d.id}
-                type="button"
-                role="tab"
-                aria-selected={i === dunyaSira}
-                onClick={() => setDunyaSira(i)}
-                className={`inline-flex h-9 min-w-9 items-center justify-center gap-1 rounded-full px-2.5 text-[14px] font-extrabold ${i === dunyaSira ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted'}`}
-                title={d.ad}
-                data-dunya={i + 1}
-              >
-                {i + 1}
-                {s && (s.basarili ? <SIMGE.onay className="h-4 w-4 text-ada-vurgu" /> : <SIMGE.carpi className="h-4 w-4 text-ada-mercan" />)}
-              </button>
-            );
-          })}
-        </span>
-      )}
+      {sahneSecici}
       {konum && (
         <span className={GOSTERGE}>
           <SIMGE.isaretle className="h-5 w-5 text-[#216a78]" />
@@ -227,11 +275,19 @@ export function AtolyeEkrani({
   const olcutler = olcutMetinleri(atolye);
   /** İpuçları: ilki genel (kalıp kartının adıyla), sonrakiler "Bir ipucu daha" ile sırayla daha somut */
   const ipuclari = [kalip ? `${atolye.ipucu} (Kalıp: ${kalip.ad})` : atolye.ipucu, ...(atolye.ipuclari ?? [])];
+  const ipucuKarti = ipucuAcik ? (
+    <IpucuKarti
+      ipuclari={ipuclari}
+      acilan={Math.min(acilanIpucu, ipuclari.length)}
+      onDaha={acilanIpucu < ipuclari.length ? () => setAcilanIpucu((a) => Math.min(ipuclari.length, a + 1)) : undefined}
+      onKapat={() => setIpucuAcik(false)}
+    />
+  ) : null;
 
   const yonerge = (
     <header className={`flex flex-wrap items-center gap-x-4 border-b border-border bg-card ${basik ? 'gap-y-1 px-3 py-1.5' : 'gap-y-2 px-4 py-3'}`} data-atolye-yonergesi>
       <button type="button" onClick={onGeri} className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3 text-[14px] font-bold text-muted-foreground hover:bg-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" data-atolyeden-don>
-        <SIMGE.ok className="h-4 w-4 rotate-180" /> {atolye.sinif}. sınıf
+        <SIMGE.ok className="h-4 w-4 rotate-180" /> {sinifAdi(atolye.sinif)}
       </button>
       <div className="min-w-0 flex-1 basis-[420px]">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-extrabold text-muted-foreground">
@@ -270,20 +326,16 @@ export function AtolyeEkrani({
 
   const tuval = (
     <section className={`flex min-w-0 flex-col ${dar ? '' : 'min-h-0 flex-1'} ${basik ? 'p-2' : 'p-3'}`} aria-label="Tuval">
-      <div className={dar ? 'h-[320px]' : 'min-h-0 flex-1'}>
-        <SahneAlani ref={sahneRef} dunya={dunya} donanim={donanim} koyu={koyu} azHareket={azHareket} gizli={gizli} durum={durum} ustBilgi={dunyaCipleri}
-          ipucu={
-            ipucuAcik ? (
-              <IpucuKarti
-                ipuclari={ipuclari}
-                acilan={Math.min(acilanIpucu, ipuclari.length)}
-                onDaha={acilanIpucu < ipuclari.length ? () => setAcilanIpucu((a) => Math.min(ipuclari.length, a + 1)) : undefined}
-                onKapat={() => setIpucuAcik(false)}
-              />
-            ) : null
-          }
-          altBilgi={altSatir}
-        />
+      <div className={dar ? (tezgahli ? 'h-[460px]' : 'h-[320px]') : 'min-h-0 flex-1'}>
+        {tezgahli ? (
+          // Tezgâh bütün tuvali kullanır (veri, çark, izleme tablosu, çıktı); sahne çipleri oynatma satırında,
+          // "Hepsini sına"nın yanındadır (sınama sonucunu da onlar gösterir)
+          <div className="h-full min-h-0" data-tezgah-atolyesi>
+            <TezgahAlani ref={sahneRef} dunya={dunya} hedef={hedef} iz={iz} konum={izKonumu} azHareket={azHareket} ipucu={ipucuKarti} altBilgi={altSatir} />
+          </div>
+        ) : (
+          <SahneAlani ref={sahneRef} dunya={dunya} donanim={donanim} koyu={koyu} azHareket={azHareket} gizli={gizli} durum={durum} ustBilgi={dunyaCipleri} ipucu={ipucuKarti} altBilgi={altSatir} />
+        )}
       </div>
       <div className="mt-2.5 flex flex-wrap items-center gap-2" data-oynatma>
         {oynatici.calisiyor ? (
@@ -301,7 +353,13 @@ export function AtolyeEkrani({
         <button type="button" onClick={oynatici.basa} disabled={oynatici.konum < 0 && !oynatici.calisiyor} className={`${DUGME} w-11 bg-muted px-0 text-foreground hover:bg-muted/70`} aria-label="Başa sar" title="Başa sar">
           <SIMGE.basa className="h-5 w-5" />
         </button>
-        <button type="button" onClick={hepsiniSina} disabled={!kodVar} className={`${DUGME} ml-auto bg-ada-fener/20 text-foreground hover:bg-ada-fener/30`} data-hepsini-sina>
+        {tezgahli && sahneSecici && (
+          <div className="ml-auto flex items-center gap-2" data-sahne-secici>
+            <span className="sr-only">Seçili: {dunya.ad}</span>
+            {sahneSecici}
+          </div>
+        )}
+        <button type="button" onClick={hepsiniSina} disabled={!kodVar} className={`${DUGME} ${tezgahli && sahneSecici ? '' : 'ml-auto'} bg-ada-fener/20 text-foreground hover:bg-ada-fener/30`} data-hepsini-sina>
           <SIMGE.sina className="h-5 w-5 text-[#8a6a2a] dark:text-ada-fener" /> Hepsini sına
         </button>
       </div>
@@ -339,9 +397,11 @@ export function AtolyeEkrani({
           );
         })}
       </div>
-      {etkinGorunum === 'bloklar' || etkinGorunum === 'sozde' ? (
+      {etkinGorunum === 'python' ? (
+        <PythonGorunumu program={program} dunya={dunya} aktif={aktif} />
+      ) : etkinGorunum === 'bloklar' || etkinGorunum === 'sozde' ? (
         <div className="flex min-h-0 flex-1 flex-col">
-          {etkinGorunum === 'sozde' && ifadeBirimi && <div className="shrink-0 px-3 pt-3"><GosterimAnahtari acik={false} /></div>}
+          {etkinGorunum === 'sozde' && ifadeBirimi && <div className="shrink-0 px-3 pt-3"><GosterimAnahtari acik={false} lise={lise} /></div>}
           <div className="min-h-0 flex-1">
             <BlokDuzenleyici
               key={ayriKod ? `${atolye.id}:${dunyaId}` : atolye.id}
@@ -358,6 +418,9 @@ export function AtolyeEkrani({
               olcumler={atolye.olcumler}
               temel={atolye.sinif === 5}
               sozde={etkinGorunum === 'sozde'}
+              listeler={tezgahListeleri}
+              harfDegiskenler={lise ? harfDegiskenleri : undefined}
+              mantik={lise}
             />
           </div>
         </div>

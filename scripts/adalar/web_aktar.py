@@ -13,10 +13,9 @@ sayfa_id: ana-sayfa | ilkokul | ortaokul | lise
 Kaynak .blend dosyası değiştirilmez; tüm işlemler kaydedilmeyen oturumda yapılır.
 
 Ana sayfanın kaynağı ../matematik-atolye-adasi/takimadalar-atolye.blend: ilkokul adası
-matematik parkı, deniz fenerinin yeri ise ATOLYE_ADASI kökündeki Dinamik Matematik adasıdır
-(eski adı Matematik Atölyesi). Ada sahnenin içinde hazır gelir; başka .blend eklenmez.
-landmark:atolye grubuna girer, tabelası dışa aktarımda "DİNAMİK MATEMATİK" yapılır
-(kaynakta "ATÖLYE") ve denizine sığlık halkası eklenir (fener ışığı/huzmesi yoktur).
+matematik parkı, deniz fenerinin yeri ise ATOLYE_ADASI kökündeki Matematik Atölyesi'dir.
+Atölye sahnenin içinde hazır gelir; başka .blend eklenmez. Atölye landmark:atolye grubuna
+girer, tabelası "ATÖLYE"dir ve denizine sığlık halkası eklenir (fener ışığı/huzmesi yoktur).
 """
 
 import bpy
@@ -80,17 +79,10 @@ def layer_collection_map(lc, acc):
 LC = layer_collection_map(view_layer.layer_collection, {})
 
 # ---------------------------------------------------------------------------
-# Dinamik Matematik adası (eski Matematik Atölyesi; yalnız ana sayfa): sahnede hazır gelir,
-# ek dosya yüklenmez. Kimlikler (ATOLYE_ADASI, landmark:atolye) değişmedi.
+# Matematik Atölyesi (yalnız ana sayfa): sahnede hazır gelir, ek dosya yüklenmez
 # ---------------------------------------------------------------------------
 ATOLYE_KOKLERI = ("ATOLYE_ADASI",)
-# TEGM geri bildirimi (Kasım 2026): "Atölye" adı, uygulamanın dinamik geometri ve matematik
-# yazılımı olduğunu ilk bakışta göstermiyordu. Kaynak .blend'deki tabela hâlâ "ATÖLYE" yazar;
-# yazı ve tabelanın eni dışa aktarımda atolye_tabelasini_hazirla() ile değiştirilir.
-ATOLYE_ETIKETI = "Dinamik Matematik"
-ATOLYE_TABELA_YAZISI = "DİNAMİK MATEMATİK"
-ATOLYE_TABELA_PAYI = 0.95      # yazının iki ucundan koyu tabelanın kenarına kalan boşluk (m, dünya)
-ATOLYE_TASIYICI_PAYI = 0.32    # taşıyıcı ekseninin yazının ucundan dışarıdaki uzaklığı (m, dünya)
+ATOLYE_TABELA_YAZISI = "ATÖLYE"
 
 # Dönen atölye aletleri: landmark:atolye grubundan ayrılır, kendi pivotunda döner.
 # yerel_eksen ATOLYE_ADASI'nın YEREL uzayında; dünya eksenine kök matrisiyle çevrilir.
@@ -309,55 +301,6 @@ if IS_HOME:
             dunya_olcegi = ob.matrix_world.to_scale()
             ob.scale.x *= 1.35 / dunya_olcegi.x
             ob.scale.y *= 1.35 / dunya_olcegi.y
-
-
-def atolye_tabelasini_hazirla():
-    """Atölye tabelasına ATOLYE_TABELA_YAZISI'nı yazar; yazı sığmazsa tabelayı iki yandan uzatır.
-
-    Harf boyu dört tabelada aynı kalsın diye (yukarıdaki 1.35 dünya ölçeği) uzun yazı küçültülmez.
-    Koyu tabela ile renkli arkalık sekiz köşeli kutulardır; köşeleri x'te dışa kaydırılır. Pah
-    değiştiricisi sonradan uygulandığı için pahlar ve altın kenar şeridinin kalınlığı korunur.
-    İki taşıyıcı yazının uçlarının dışına alınır. Döndürülen yazı nesnesi etiket çapası olur.
-    """
-    parcalar = [o for o in atolye_kok.children_recursive if o.name.startswith("Atölye adı")]
-    yazi = next((o for o in parcalar if o.type == "FONT"), None)
-    tabela = next((o for o in parcalar if o.type == "MESH" and "koyu taş tabela" in o.name), None)
-    arkalik = next((o for o in parcalar if o.type == "MESH" and "renkli arkalık" in o.name), None)
-    if yazi is None or tabela is None or arkalik is None:
-        raise RuntimeError("Atölye tabelasının yazısı, tabelası ya da arkalığı bulunamadı")
-    yazi.data = yazi.data.copy()
-    yazi.data.body = ATOLYE_TABELA_YAZISI
-    yazi.name = "Atölye adı • " + ATOLYE_TABELA_YAZISI
-
-    bpy.context.view_layer.update()
-    dg = bpy.context.evaluated_depsgraph_get()
-    me = bpy.data.meshes.new_from_object(yazi.evaluated_get(dg), depsgraph=dg)
-    orta = yazi.matrix_world.translation.x
-    yari = max(abs((yazi.matrix_world @ v.co).x - orta) for v in me.vertices)   # dünya, m
-    bpy.data.meshes.remove(me)
-
-    # Tabela yalnız x'te döndürülmüş, ada kökü döndürülmemiş: yerel x dünya x'ine paraleldir
-    olcek = tabela.matrix_world.to_scale().x
-    simdiki = max(abs(v.co.x) for v in tabela.data.vertices)   # yerel yarı genişlik
-    ek = max(0.0, (yari + ATOLYE_TABELA_PAYI) / olcek - simdiki)
-    for ob in (tabela, arkalik):
-        ob.data = ob.data.copy()
-        for v in ob.data.vertices:
-            if abs(v.co.x) > 1e-6:
-                v.co.x += math.copysign(ek, v.co.x)
-        ob.data.update()
-    for ob in parcalar:
-        if ob.type == "MESH" and "taşıyıcı" in ob.name:
-            m = ob.matrix_world.copy()
-            x = m.translation.x - orta
-            m.translation.x = orta + math.copysign(max(abs(x), yari + ATOLYE_TASIYICI_PAYI), x)
-            ob.matrix_world = m
-    log("atölye tabelası:", ATOLYE_TABELA_YAZISI, "yazı eni", round(2 * yari, 3),
-        "tabela eni", round(2 * (simdiki + ek) * olcek, 3), "m")
-    return yazi
-
-
-ATOLYE_TABELA_NESNESI = atolye_tabelasini_hazirla() if atolye is not None else None
 
 bpy.context.view_layer.update()
 dg = bpy.context.evaluated_depsgraph_get()
@@ -781,12 +724,15 @@ if IS_HOME:
                 })
     if atolye is not None:
         # Etiket atölye tabelasının hemen üstünde durur; fener lambası/huzmesi yoktur.
-        capa = ATOLYE_TABELA_NESNESI.matrix_world.translation
+        tabela_nesnesi = next((o for o in atolye_kok.children_recursive
+                               if o.type == "FONT" and o.data.body.strip().upper().replace("Ö", "O") == "ATOLYE"), None)
+        capa = (tabela_nesnesi.matrix_world.translation if tabela_nesnesi
+                else atolye_kok.matrix_world.translation + Vector((0.0, -3.25, 2.35)))
         for e in group_meta:
             if e["key"] == "landmark:atolye":
                 e.update({
-                    "label": ATOLYE_ETIKETI,
-                    "short": ATOLYE_ETIKETI,
+                    "label": "Matematik Atölyesi",
+                    "short": "Atölye",
                     "anchor": to_three(capa + Vector((0.0, 0.0, 0.6))),
                     "center": to_three(atolye_kok.matrix_world.translation),
                     "tabela": atolye.get("tabela"),

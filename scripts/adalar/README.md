@@ -8,15 +8,12 @@
 - `src/components/adalar/adaEslemeleri.ts` — kademe/sınıf eşlemeleri (Hazırlık = `hazirlik` ↔ 0)
 
 Akış: ana sayfa → adaya tıkla (`selectLevel`) → kademe adası → sınıf binası (`selectGrade`)
-→ ünite listesi (TeachingPortal). Dinamik Matematik → uygulamaların 3B sınıfı (`startFreeSandbox`).
+→ ünite listesi (TeachingPortal). Matematik Atölyesi → Serbest Çizim Stüdyosu (`startFreeSandbox`).
 
 Ana sayfanın kaynağı `matematik-atolye-adasi/takimadalar-atolye.blend`: ilkokul adası matematik
 parkı (`matematik-cocuk-parki/`), eski deniz fenerinin yerinde ise ATOLYE_ADASI kökündeki
-Dinamik Matematik adası (eski adı Matematik Atölyesi) durur. Ada sahnenin içinde hazır gelir
-(dışa aktarımda başka .blend eklenmez), `landmark:atolye` grubuna girer; fener ışığı/huzmesi yoktur.
-Kaynaktaki tabela "ATÖLYE" yazar; `web_aktar.py` dışa aktarımda yazıyı "DİNAMİK MATEMATİK" yapar
-(TEGM geri bildirimi, Kasım 2026) ve harf boyu öteki tabelalarla aynı kalsın diye tabelayı iki
-yandan uzatır (`ATOLYE_TABELA_YAZISI`, `ATOLYE_TABELA_PAYI`, `atolye_tabelasini_hazirla`).
+Matematik Atölyesi durur. Atölye sahnenin içinde hazır gelir (dışa aktarımda başka .blend
+eklenmez), `landmark:atolye` grubuna girer ve tabelası "ATÖLYE"dir; fener ışığı/huzmesi yoktur.
 Tabela yazıları `data/ana-sayfa.json` içinde her grubun `tabela` alanına yazılır.
 
 Atölyenin dönen aletleri (pergel ve iletki ibresi) ayrı gruplara çıkar: `arac:pergel`,

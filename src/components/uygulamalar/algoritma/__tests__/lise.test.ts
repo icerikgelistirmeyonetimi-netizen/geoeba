@@ -33,15 +33,16 @@ describe('lise kazanımları (güncel numaralandırma)', () => {
     expect(KAZANIM_LISTESI['MAT.8.7.1']).toBeTruthy();
   });
 
-  it('her çıktıyı en az bir ünite karşılar; her ünitede 5–7 görev', () => {
-    for (const kod of TEGM_KODLARI) expect(LISE.some((u) => u.kazanimlar.includes(kod)), kod).toBe(true);
+  it('her çıktıyı farklı bağlamlarda iki ünite karşılar; her ünitede 5–7 görev', () => {
+    // TEGM, Aralık 2026: "tek örnek yeterli değil"; her lise çıktısına ikinci bir ünite eklendi
+    for (const kod of TEGM_KODLARI) expect(LISE.filter((u) => u.kazanimlar.includes(kod)).length, kod).toBe(2);
     for (const u of LISE) {
       expect(u.gorevler.length, u.id).toBeGreaterThanOrEqual(5);
       expect(u.gorevler.length, u.id).toBeLessThanOrEqual(7);
       expect(liseMi(u.sinif), u.id).toBe(true);
       for (const g of u.gorevler) expect(g.dunya.tezgah, g.id).toBeTruthy();
     }
-    expect(LISE).toHaveLength(8);
+    expect(LISE).toHaveLength(16);
   });
 
   it('ortak denetim: çözümler çalışır, hazır kodlar hatalıdır, önceki çözüm bozulur, gizli sınamalar geçer', () => uniteleriDenetle(LISE));
@@ -171,7 +172,7 @@ describe('HER … İÇİN, YAZDIR ve Python görünümü', () => {
   });
 
   it('gizli sınama: sonucu ezbere yazan kod başka listede yanlış çıkar', () => {
-    const g = SINIF9[1].gorevler.find((x) => x.id === 's9-baglac-5')!;
+    const g = SINIF9.find((u) => u.id === 's9-baglac')!.gorevler.find((x) => x.id === 's9-baglac-5')!;
     const ezber = programKur([['ata', 'var', 1]]);
     expect(calistir(ezber, g.dunya, g.hedef).sonuc.basarili).toBe(true);
     expect(g.ekSinamalar!.some((s) => !calistir(ezber, s.dunya, s.hedef).sonuc.basarili)).toBe(true);

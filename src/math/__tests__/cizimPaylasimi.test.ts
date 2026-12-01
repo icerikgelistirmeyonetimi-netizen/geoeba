@@ -86,6 +86,27 @@ function acilacak(proje: ProjectFile) {
   });
 }
 
+describe('eski tarayıcı (akıllı tahta): deflate-raw yok', () => {
+  it('DecompressionStream olmadan da sıkıştırılmış bağlantı açılır; deflate-raw tanımayan tarayıcı j biçimine düşer', async () => {
+    const proje = ornekProje();
+    const veri = await paylasimVerisiOlustur({ boyut: '2D', proje });
+    const g = globalThis as Record<string, unknown>;
+    const { DecompressionStream: acici, CompressionStream: sikistirici } = g;
+    try {
+      g.DecompressionStream = undefined;
+      expect(acilacak((await paylasimVerisiniCoz(veri)).proje)).toEqual(acilacak(proje));
+      // Chrome 80–102: CompressionStream var, 'deflate-raw' yok (yapıcı TypeError atar)
+      g.CompressionStream = class { constructor() { throw new TypeError('Unsupported compression format'); } };
+      const eski = await paylasimVerisiOlustur({ boyut: '2D', proje });
+      expect(eski).toMatch(/^j/);
+      expect(acilacak((await paylasimVerisiniCoz(eski)).proje)).toEqual(acilacak(proje));
+    } finally {
+      g.DecompressionStream = acici;
+      g.CompressionStream = sikistirici;
+    }
+  });
+});
+
 describe('paylaşım verisi', () => {
   it('2B çizim sıkıştırılıp açılınca aynı çizim, aynı boyut çıkar', async () => {
     const proje = ornekProje();

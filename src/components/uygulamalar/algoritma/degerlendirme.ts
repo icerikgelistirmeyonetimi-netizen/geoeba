@@ -14,6 +14,11 @@ export interface SinamaAyari {
   sinama: DunyaTanimi[];
   surpriz?: SurprizAyari;
   hedef: Hedef;
+  /**
+   * Dünya başına hedef (görünen dünya, sonra sınama dünyaları sırasıyla; lise tezgâh atölyeleri). Eksik olan
+   * dünyada (ve sürpriz dünyada) `hedef` geçerlidir.
+   */
+  hedefler?: Hedef[];
   /** ★★★ ölçütü */
   enFazlaBlok?: number;
   /** Bitkinin adı iletilerde: "saksı" ya da "bitki" */
@@ -242,8 +247,8 @@ export function sina(program: Program, a: SinamaAyari, tohum: number): SinamaSon
     ...a.sinama.map((d) => ({ dunya: d, gorunen: false })),
   ];
   if (a.surpriz) liste.push({ dunya: surprizDunya(a.surpriz, tohum), gorunen: false });
-  const dunyalar = liste.map(({ dunya, gorunen }) => {
-    const iz = calistir(program, dunya, a.hedef);
+  const dunyalar = liste.map(({ dunya, gorunen }, i) => {
+    const iz = calistir(program, dunya, a.hedefler?.[i] ?? a.hedef);
     return { dunya, gorunen, iz, basarili: iz.sonuc.basarili, ileti: sonucIletisi(iz.sonuc, dunya, a.bitkiAdi) };
   });
   const n = blokSayisi(program);
@@ -267,7 +272,7 @@ export function sina(program: Program, a: SinamaAyari, tohum: number): SinamaSon
 export function sinaAyri(programlar: readonly Program[], a: SinamaAyari): SinamaSonucu {
   const liste = [a.gorunen, ...a.sinama];
   const dunyalar = liste.map((dunya, i) => {
-    const iz = calistir(programlar[i] ?? [], dunya, a.hedef);
+    const iz = calistir(programlar[i] ?? [], dunya, a.hedefler?.[i] ?? a.hedef);
     return { dunya, gorunen: i === 0, iz, basarili: iz.sonuc.basarili, ileti: sonucIletisi(iz.sonuc, dunya, a.bitkiAdi) };
   });
   const sayilar = liste.map((_, i) => blokSayisi(programlar[i] ?? []));

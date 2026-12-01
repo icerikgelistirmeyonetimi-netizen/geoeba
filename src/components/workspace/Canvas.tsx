@@ -53,6 +53,7 @@ import { gorseliKucult } from './gorselKucultme';
 import { aciyiDuzelt, gorseliDogruyaGoreYansit, gorseliNoktayaGoreYansit } from '@/math/gorselDonusumu';
 import { kenarGoruntusu, noktayiCembereGoreYansit } from '@/math/cemberYansimasi';
 import { surguluDonusumGoruntusu } from '@/math/surguluDonusum';
+import { nesneyeGoreDonusturulebilir, nesneyeGoreGoruntu, type NesneyeGoreDonusum } from '@/math/nesneyeGoreDonusum';
 import { ADIMLARI_GIZLENEN_INSALAR, INSA_ADIMLARI } from '@/math/insaGosterimi';
 import { parcalardanKapaliBolge } from '@/math/kapaliBolge';
 import { ToolCursor } from './ToolCursor';
@@ -3891,6 +3892,115 @@ export function Canvas({
     }
   };
 
+  /**
+   * NESNEYE GÖRE DÖNÜŞÜM (TEGM, Aralık 2026: "yansıtma vb. nesneye göre yapılmamış"): görüntü sahnedeki ayna doğrusuna,
+   * merkez noktasına ya da vektöre BAĞLI kurulur (nesneyeGoreDonusum.ts); onlar ya da kaynak sürüklenince görüntü de
+   * değişir. Başarıda seçim temizlenir ve ileti gösterilir; hata Türkçe iletiyle ipucuna yazılır.
+   */
+  const nesneyeGoreUygula = (hedefIds: string[], donusum: NesneyeGoreDonusum, sonra?: () => void): boolean => {
+    try {
+      const sonuc = nesneyeGoreGoruntu(objects, hedefIds, donusum, { viewport });
+      // Sahne bu arada değiştiyse (art arda iki işlem, eski kapanış) görüntü güncel sahneye yeniden kurulur
+      if (!sonuc.zatenVardi) {
+        commit((prev) => {
+          if (prev === objects) return sonuc.nesneler;
+          try {
+            return nesneyeGoreGoruntu(prev, hedefIds, donusum, { viewport }).nesneler;
+          } catch {
+            return prev;
+          }
+        }, sonuc.ileti);
+      }
+      setHintMessage(sonuc.zatenVardi ? sonuc.ileti : `${sonuc.ileti} Ayna, merkez ya da vektör sürüklenince görüntü de değişir.`);
+      sonra?.();
+      return true;
+    } catch (hata) {
+      setHintMessage(hata instanceof Error ? hata.message : 'Dönüşüm yapılamadı.');
+      return false;
+    }
+  };
+
+  /** Ayna nesnesinin yönelme hâlinde adı: "d doğrusuna", "[AB] doğru parçasına", "[AB ışınına" */
+  const aynaAdi = (ayna: DogrusalNesne): string => {
+    const [a, b] = tanimNoktalari(ayna).map((id) => pointsById.get(id)?.label ?? '');
+    if (ayna.type === 'segment') return `[${a}${b}] doğru parçasına`;
+    if (ayna.type === 'ray') return `[${a}${b} ışınına`;
+    return `${ayna.label || `${a}${b}`} doğrusuna`;
+  };
+
+  /** Yansıma aracı seçimini (hedef, önce seçilen ayna) bitirir */
+  const yansitmaSeciminiBitir = () => {
+    setReflectAxisLine(null);
+    setReflectTargetPolyId(null);
+  };
+
+  /** Hedefi aynaya göre yansıtır: doğrusal ayna ve nokta canlı, çember (evirtim) çokgende; görsel kendi yoluyla */
+  const aynayaGoreYansit = (hedef: MathObject, ayna: MathObject) => {
+    if (hedef.type === 'image') {
+      const g = hedef as ImageObject;
+      if (dogrusalMi(ayna)) {
+        const [a, b] = tanimNoktalari(ayna).map((id) => pointsById.get(id));
+        if (a && b) gorselYansimasiEkle(g, gorseliDogruyaGoreYansit(g, a, b), aynaAdi(ayna).replace(/na$/, ''));
+      } else if (ayna.type === 'point') {
+        gorselYansimasiEkle(g, gorseliNoktayaGoreYansit(g, ayna as PointObject), `${ayna.label || 'seçilen'} noktasına`);
+      } else {
+        setHintMessage('Görsel bir doğruya ya da noktaya göre yansıtılabilir.');
+        return;
+      }
+      yansitmaSeciminiBitir();
+      return;
+    }
+    if (ayna.type === 'circle') {
+      if (hedef.type === 'polygon') {
+        cembereGoreYansit(hedef as PolygonObject, ayna);
+        yansitmaSeciminiBitir();
+      } else {
+        setHintMessage('Çembere göre yansıma (evirtim) çokgende yapılır. Bu nesne için bir doğru ya da nokta seçin.');
+      }
+      return;
+    }
+    if (dogrusalMi(ayna)) {
+      nesneyeGoreUygula([hedef.id], { tur: 'yansitDogru', noktaIds: tanimNoktalari(ayna), ad: aynaAdi(ayna) }, yansitmaSeciminiBitir);
+    } else if (ayna.type === 'point') {
+      nesneyeGoreUygula([hedef.id], { tur: 'yansitNokta', merkezId: ayna.id }, yansitmaSeciminiBitir);
+    }
+  };
+
+  /**
+   * Yansıma aracında (ortaokul, lise) nesneye basış. Önce yansıtılacak nesne (nokta, parça, doğru, ışın, çokgen, çember,
+   * elips, yay, dilim, açı ya da görsel), sonra ayna (doğru, doğru parçası, ışın, nokta ya da çember) seçilir; ayna önce
+   * seçildiyse ve ikinci nesne ayna olamıyorsa sıra kendiliğinden çevrilir (eski "önce eksen, sonra çokgen" akışı).
+   */
+  const nesneyeGoreYansitmaTiklamasi = (obj: MathObject) => {
+    const hedef = objects.find((o) => o.id === (reflectTargetPolyId || selectedObjectId));
+    const yansitilabilir = (o: MathObject | undefined): o is MathObject => !!o && (nesneyeGoreDonusturulebilir(o) || o.type === 'image');
+    const aynaOlabilir = dogrusalMi(obj) || obj.type === 'point' || obj.type === 'circle';
+    if (yansitilabilir(hedef) && hedef.id !== obj.id && aynaOlabilir) {
+      aynayaGoreYansit(hedef, obj);
+      return;
+    }
+    // Ayna önce seçildi (doğrusal nesne), şimdi ayna olamayan bir şekil seçiliyor: o şekil ayna doğrusuna göre yansır
+    const oncekiAyna = reflectAxisLine ? objects.find((o) => o.id === reflectAxisLine.id) : undefined;
+    if (oncekiAyna && oncekiAyna.id !== obj.id && yansitilabilir(obj)) {
+      aynayaGoreYansit(obj, oncekiAyna);
+      return;
+    }
+    if (!yansitilabilir(obj)) {
+      setHintMessage('Bu nesne yansıtılamıyor. Nokta, doğru parçası, doğru, ışın, çokgen, çember, elips, yay, açı ya da görsel seçin.');
+      return;
+    }
+    setReflectTargetPolyId(obj.id);
+    setSelectedObjectId(obj.id);
+    setSelectedObjectIds([obj.id]);
+    if (dogrusalMi(obj)) {
+      const [a, b] = tanimNoktalari(obj).map((id) => pointsById.get(id));
+      setReflectAxisLine(a && b ? { id: obj.id, p1: { x: a.x, y: a.y }, p2: { x: b.x, y: b.y }, name: obj.label || `${a.label}${b.label} Doğrusu` } : null);
+    } else {
+      setReflectAxisLine(null);
+    }
+    setHintMessage(`${obj.label || 'Nesne'} seçildi. Şimdi aynayı seçin: bir doğru, doğru parçası, ışın, nokta ya da çember; ya da üstteki eksen düğmeleri.`);
+  };
+
   /** Çokgeni eksene göre yansıtır ve yansıtma seçimini (eksen, hedef çokgen) bitirir */
   const yansit = (cokgen: PolygonObject, eksen: { p1: Point2D; p2: Point2D; name: string }) => {
     reflectPolygonAcrossSymmetryLine(cokgen, eksen.p1, eksen.p2, eksen.name);
@@ -4141,6 +4251,27 @@ export function Canvas({
     }
 
     if (activeTool === 'rotate') {
+      // Şekil seçiliyken bir NOKTAYA tıklamak döndürme merkezini o noktaya taşır (şeklin köşesi de olabilir)
+      const seciliSekil = !ilkokul && obj.type === 'point' ? objects.find((o) => o.id === selectedObjectId) : undefined;
+      // Merkez zaten bu noktadaysa: sürükleyince merkez noktadan ayrılır, çift tıklayınca şeklin kendi merkezine döner
+      // (nokta merkez tutamağının üstünde çizildiği için tutamağa basılamaz)
+      if (seciliSekil && donmeMerkezi?.hedefId === seciliSekil.id && donmeMerkezi.noktaId === obj.id) {
+        // pointerdown'da `detail` 0'dır: çift basış zamanla anlaşılır
+        const simdi = Date.now();
+        if (simdi - sonMerkezBasisiRef.current < 400) {
+          sonMerkezBasisiRef.current = 0;
+          donmeMerkeziniSifirla();
+        } else {
+          sonMerkezBasisiRef.current = simdi;
+          handleStartPivotDrag(e, seciliSekil);
+        }
+        return;
+      }
+      if (seciliSekil && seciliSekil.id !== obj.id && dondurulebilir(seciliSekil)) {
+        setDonmeMerkezi({ hedefId: seciliSekil.id, noktaId: obj.id });
+        setHintMessage(`Döndürme merkezi ${obj.label} noktası. Kolu çevirin, bir açı seçin ya da «Açı yaz»a basın.`);
+        return;
+      }
       // Hem tekil hem çoklu seçim güncellenmeli: döndürme paleti `selectedObjectIds`e bakıyor
       setSelectedObjectId(obj.id);
       setSelectedObjectIds([obj.id]);
@@ -4160,7 +4291,29 @@ export function Canvas({
       return;
     }
 
-    // Yansıt / Simetri: eksen (doğru parçası, doğru ya da ışın) ve yansıtılacak çokgen herhangi bir sırayla seçilir;
+    // Öteleme: şekil seçiliyken bir DOĞRU PARÇASINA ya da IŞINA tıklamak şekli o vektörle öteler (başlangıç → bitiş);
+    // görüntü vektörün uçlarına bağlıdır. Vektör iki noktaya tıklanarak da verilebilir (WorkspaceContext).
+    // Vektör başlamadan basılan şekil (nokta değil) ötelenecek şekil olarak seçilir; vektörün uçları noktalara ya da
+    // boşluğa tıklanarak verilir (şeklin kenarına tıklamak artık uç koymaz, şekli seçer).
+    if (activeTool === 'translate' && obj.type !== 'point' && pendingPointIds.length === 0) {
+      const hedef = objects.find((o) => o.id === selectedObjectId);
+      if ((obj.type === 'segment' || obj.type === 'ray') && hedef && hedef.id !== obj.id && hedef.type !== 'point' && nesneyeGoreDonusturulebilir(hedef)) {
+        nesneyeGoreUygula([hedef.id], { tur: 'otele', vektorNoktalari: tanimNoktalari(obj) });
+        return;
+      }
+      setSelectedObjectId(obj.id);
+      setSelectedObjectIds([obj.id]);
+      setHintMessage(`${obj.label || TYPE_LABELS[obj.type] || 'Şekil'} seçildi. Şimdi vektörün başlangıç ve bitiş noktasına ya da vektör olacak bir doğru parçasına tıklayın.`);
+      return;
+    }
+
+    // Yansıma (ortaokul, lise): önce yansıtılacak nesne, sonra ayna nesnesi; görüntü aynaya bağlıdır (nesneyeGoreDonusum.ts)
+    if ((activeTool === 'reflect' || activeTool === 'symmetry') && !ilkokul) {
+      nesneyeGoreYansitmaTiklamasi(obj);
+      return;
+    }
+
+    // İlkokul Yansıt: eksen (doğru parçası, doğru ya da ışın) ve yansıtılacak çokgen herhangi bir sırayla seçilir;
     // ikisi de seçilince yansıma çizilir. İlkokulda yalnız çokgen seçilir, simetri doğrusu seçili yöndedir.
     if (activeTool === 'reflect' || activeTool === 'symmetry') {
       if (dogrusalMi(obj)) {
@@ -4169,11 +4322,8 @@ export function Canvas({
           const eksen = { id: obj.id, p1: { x: a.x, y: a.y }, p2: { x: b.x, y: b.y }, name: obj.label || `${a.label}${b.label} Doğrusu` };
           const hedefKimligi = reflectTargetPolyId || selectedObjectId;
           const hedefCokgen = objects.find((o): o is PolygonObject => o.id === hedefKimligi && o.type === 'polygon');
-          const hedefGorsel = !ilkokul ? objects.find((o): o is ImageObject => o.id === hedefKimligi && o.type === 'image') : undefined;
           if (hedefCokgen) {
             yansit(hedefCokgen, eksen);
-          } else if (hedefGorsel) {
-            gorselYansimasiEkle(hedefGorsel, gorseliDogruyaGoreYansit(hedefGorsel, eksen.p1, eksen.p2), eksen.name);
           } else {
             setReflectAxisLine(eksen);
             setHintMessage('Önce bir şekil seçin');
@@ -4183,33 +4333,7 @@ export function Canvas({
       } else if (obj.type === 'polygon') {
         setReflectTargetPolyId(obj.id);
         setSelectedObjectId(obj.id);
-        if (ilkokul) ilkokulSimetrisiniCiz(obj, ilkokulSimetriYonu);
-        else if (reflectAxisLine) yansit(obj, reflectAxisLine);
-        return;
-      } else if (obj.type === 'image' && !ilkokul) {
-        // Görsel de yansıtılabilir (öteleme / yansıma / örüntü çalışmaları)
-        setReflectTargetPolyId(obj.id);
-        setSelectedObjectId(obj.id);
-        if (reflectAxisLine) {
-          gorselYansimasiEkle(obj as ImageObject, gorseliDogruyaGoreYansit(obj as ImageObject, reflectAxisLine.p1, reflectAxisLine.p2), reflectAxisLine.name);
-          setReflectAxisLine(null);
-        }
-        return;
-      } else if (obj.type === 'point' && !ilkokul) {
-        // Noktaya göre yansıma: şekil seçiliyken bir NOKTAYA tıklanır (ilkokulda nokta simetrisi yok)
-        const hedefKimligi = reflectTargetPolyId || selectedObjectId;
-        const hedefCokgen = objects.find((o): o is PolygonObject => o.id === hedefKimligi && o.type === 'polygon');
-        const hedefGorsel = objects.find((o): o is ImageObject => o.id === hedefKimligi && o.type === 'image');
-        if (hedefCokgen) reflectPolygonAcrossPoint(hedefCokgen, { x: obj.x, y: obj.y }, obj.label || 'seçilen');
-        else if (hedefGorsel) gorselYansimasiEkle(hedefGorsel, gorseliNoktayaGoreYansit(hedefGorsel, obj), `${obj.label || 'seçilen'} noktasına`);
-        else setHintMessage('Önce yansıtılacak şekli seçin, sonra merkez noktasına tıklayın.');
-        return;
-      } else if (obj.type === 'circle' && !ilkokul) {
-        // Çembere göre yansıma (evirtim): şekil seçiliyken bir ÇEMBERE tıklanır
-        const hedefKimligi = reflectTargetPolyId || selectedObjectId;
-        const hedefCokgen = objects.find((o): o is PolygonObject => o.id === hedefKimligi && o.type === 'polygon');
-        if (hedefCokgen) cembereGoreYansit(hedefCokgen, obj);
-        else setHintMessage('Önce yansıtılacak çokgeni seçin, sonra çembere tıklayın.');
+        ilkokulSimetrisiniCiz(obj, ilkokulSimetriYonu);
         return;
       }
     }
@@ -4323,6 +4447,107 @@ export function Canvas({
   const dondurulebilir = (obj: MathObject) => donusVerisi(obj) !== null;
 
   /**
+   * TAŞINABİLİR DÖNDÜRME MERKEZİ (TEGM, Aralık 2026: "dönme merkezi (pivot) taşınabilir olmalı"; ortaokul, lise): paletin
+   * merkezi sürüklenir ya da bir noktaya tıklanır. Bir noktaya bırakılınca merkez o noktaya BAĞLANIR (nokta taşınırsa
+   * merkez de gider); boşluğa bırakılınca sabit konumdur. Merkeze çift tıklamak şeklin kendi merkezine döndürür.
+   */
+  const [donmeMerkezi, setDonmeMerkezi] = useState<{ hedefId: string; noktaId?: string; konum?: Point2D } | null>(null);
+  /** Merkezin bağlı olduğu noktaya son basışın zamanı (çift basışla merkez sıfırlanır) */
+  const sonMerkezBasisiRef = useRef(0);
+  const ozelDonmeMerkezi = (obj: MathObject): { konum: Point2D; ad: string } | null => {
+    if (ilkokul || !donmeMerkezi || donmeMerkezi.hedefId !== obj.id) return null;
+    if (donmeMerkezi.noktaId) {
+      const p = pointsById.get(donmeMerkezi.noktaId);
+      return p ? { konum: { x: p.x, y: p.y }, ad: p.label } : null;
+    }
+    return donmeMerkezi.konum ? { konum: donmeMerkezi.konum, ad: '' } : null;
+  };
+  /**
+   * Döndürme verisi, seçilen merkezle: merkez taşındıysa yay, dilim ve elipsin merkez noktası da döner (yalnız kendi
+   * merkezi etrafında dönerken yerinde kalır); görsel konumuyla birlikte döner (`gorselDe`).
+   */
+  const merkezliDonusVerisi = (obj: MathObject): (NonNullable<ReturnType<typeof donusVerisi>> & { ozel: boolean }) | null => {
+    const veri = donusVerisi(obj);
+    if (!veri) return null;
+    const ozel = ozelDonmeMerkezi(obj);
+    if (!ozel) return { ...veri, ozel: false };
+    const merkezId = obj.type === 'arc' || obj.type === 'sector' ? (obj as ArcObject | SectorObject).centerPointId : obj.type === 'ellipse' ? (obj as EllipseObject).centerPointId : null;
+    const merkezNoktasi = merkezId ? pointsById.get(merkezId) : undefined;
+    const points = merkezNoktasi && !veri.points.some((p) => p.id === merkezNoktasi.id) ? [...veri.points, merkezNoktasi] : veri.points;
+    return { points, pivot: ozel.konum, ozel: true };
+  };
+  /** Görsel özel merkez etrafında dönerken konumu da döner */
+  const gorselKonumu = (g: ImageObject, merkez: Point2D, derece: number) => dondurulmusKonum({ x: g.x, y: g.y }, merkez, derece);
+
+  // Seçim ya da araç değişince taşınmış merkez unutulur (başka şekil kendi merkeziyle başlar)
+  useEffect(() => {
+    if (donmeMerkezi && (activeTool !== 'rotate' || donmeMerkezi.hedefId !== selectedObjectId)) setDonmeMerkezi(null);
+  }, [activeTool, selectedObjectId, donmeMerkezi]);
+
+  /** Paletin merkez tutamağı sürüklenir: yakındaki noktaya (12 px) yapışır, ızgara açıksa ızgaraya oturur */
+  const handleStartPivotDrag = (e: React.PointerEvent | React.MouseEvent, obj: MathObject) => {
+    if (!nesneBasisiIslenmeli(activeTool, e) || ilkokul) return;
+    e.stopPropagation();
+    e.preventDefault();
+    const svg = svgRef.current;
+    if (!svg) return;
+    const yeri = (olay: { clientX: number; clientY: number }) => {
+      const { ekran, world } = fareKonumu(olay, svg, viewport);
+      let enYakin: PointObject | null = null;
+      let enKisa = 12;
+      for (const p of pointsById.values()) {
+        if (!p.visible) continue;
+        const s = worldToScreen(p, viewport);
+        const d = Math.hypot(s.x - ekran.x, s.y - ekran.y);
+        if (d < enKisa) { enKisa = d; enYakin = p; }
+      }
+      if (enYakin) return { hedefId: obj.id, noktaId: enYakin.id };
+      const konum = viewport.snapToGrid ? { x: Math.round(world.x), y: Math.round(world.y) } : { x: Number(world.x.toFixed(2)), y: Number(world.y.toFixed(2)) };
+      return { hedefId: obj.id, konum };
+    };
+    let son: ReturnType<typeof yeri> | null = null;
+    const tasi = (olay: PointerEvent) => {
+      son = yeri(olay);
+      setDonmeMerkezi(son);
+    };
+    const birak = () => {
+      window.removeEventListener('pointermove', tasi);
+      window.removeEventListener('pointerup', birak);
+      if (!son) return;
+      const nokta = son.noktaId ? pointsById.get(son.noktaId) : undefined;
+      setHintMessage(
+        nokta
+          ? `Döndürme merkezi ${nokta.label} noktası. Şekil artık ${nokta.label} etrafında döner; nokta taşınınca merkez de gider.`
+          : `Döndürme merkezi (${formatTurkishNumber(son.konum!.x)}; ${formatTurkishNumber(son.konum!.y)}) oldu. Merkeze çift tıklayınca şeklin kendi merkezine döner.`
+      );
+    };
+    window.addEventListener('pointermove', tasi);
+    window.addEventListener('pointerup', birak);
+  };
+
+  /** Merkeze çift tıklama: şeklin kendi merkezi */
+  const donmeMerkeziniSifirla = () => {
+    setDonmeMerkezi(null);
+    setHintMessage('Döndürme merkezi şeklin kendi merkezine döndü.');
+  };
+
+  /** Palet merkezi: taşınmışsa o konum, değilse katmanın verdiği varsayılan merkez (ekran pikseli) */
+  const paletMerkezi = (obj: MathObject, varsayilan: { x: number; y: number }) => {
+    const ozel = ozelDonmeMerkezi(obj);
+    return ozel ? worldToScreen(ozel.konum, viewport) : varsayilan;
+  };
+  /** RotateGizmo'nun merkez tutamağı özellikleri (ilkokulda merkez taşınmaz) */
+  const merkezTutamagi = (obj: MathObject) =>
+    ilkokul
+      ? {}
+      : {
+          onMerkezBasis: (e: React.PointerEvent) => handleStartPivotDrag(e, obj),
+          onMerkezSifirla: donmeMerkeziniSifirla,
+          merkezOzel: !!ozelDonmeMerkezi(obj),
+          merkezAdi: ozelDonmeMerkezi(obj)?.ad || undefined,
+        };
+
+  /**
    * İlkokulda çeyrek / yarım / tam dönüş düğmeleri şekli CANLANDIRARAK döndürür (uzman 4. tur [179]: açı bir dönme
    * miktarıdır, MAT.4.3.5): tam dönüşte şeklin bir tur dönüp aynı yere geldiği görülür. Bir dönüş sürerken yenisi
    * başlamaz; geçmişe tek kayıt yazılır.
@@ -4372,7 +4597,7 @@ export function Canvas({
   };
 
   const rotateShapeByAngle = (obj: MathObject, deg: number) => {
-    const veri = donusVerisi(obj);
+    const veri = merkezliDonusVerisi(obj);
     if (!veri) {
       setHintMessage('Bu şekil döndürülemiyor.');
       return;
@@ -4381,22 +4606,20 @@ export function Canvas({
       donusuCanlandir(obj, veri, deg);
       return;
     }
+    const { points, pivot } = veri;
     if (obj.type === 'ellipse') {
       const elp = obj as EllipseObject;
       updateObject(elp.id, { rotation: elipsDonusAcisi(elp.rotation ?? 0, deg) } as Partial<MathObject>, false);
-      recordHistory(`${obj.label || 'Şekil'} ${formatTurkishNumber(deg)}° döndürüldü`);
-      return;
     }
     if (obj.type === 'image') {
-      updateObject(obj.id, { donme: aciyiDuzelt(((obj as ImageObject).donme ?? 0) + deg) } as Partial<MathObject>, false);
-      recordHistory(`${obj.label || 'Görsel'} ${formatTurkishNumber(deg)}° döndürüldü`);
-      return;
+      const g = obj as ImageObject;
+      updateObject(g.id, { donme: aciyiDuzelt((g.donme ?? 0) + deg), ...(veri.ozel ? gorselKonumu(g, pivot, deg) : {}) } as Partial<MathObject>, false);
     }
-
-    const { points, pivot } = veri;
+    // Merkez taşındıysa elipsin, yayın ve dilimin merkez noktası da döner (merkezliDonusVerisi)
     points.forEach((pt) => updateObject(pt.id, dondurulmusKonum(pt, pivot, deg), false));
 
-    recordHistory(`${obj.label || 'Şekil'} ${formatTurkishNumber(deg)}° döndürüldü`);
+    const merkezYazisi = veri.ozel ? ` (merkez: ${ozelDonmeMerkezi(obj)?.ad || `(${formatTurkishNumber(pivot.x)}; ${formatTurkishNumber(pivot.y)})`})` : '';
+    recordHistory(`${obj.label || (obj.type === 'image' ? 'Görsel' : 'Şekil')} ${formatTurkishNumber(deg)}° döndürüldü${merkezYazisi}`);
   };
 
   /**
@@ -4417,11 +4640,13 @@ export function Canvas({
         const ad = raw.replace(/[°º]/g, '').trim();
         if (/^[a-zçğıöşüα-ω][a-zçğıöşüα-ω0-9]?$/i.test(ad) && ad.toLowerCase() !== 'e' && !ad.toLowerCase().startsWith('pi')) {
           if (obj.type === 'image' || obj.type === 'ellipse') return 'Sürgüye bağlı döndürme çokgen, doğru parçası, yay ve daire diliminde yapılabilir; bu şekle sayı yazın.';
-          const veri = donusVerisi(obj);
+          const veri = merkezliDonusVerisi(obj);
           if (!veri) return 'Bu şekil döndürülemiyor.';
           const surgu = objects.find((o) => o.type === 'slider' && (o as SliderObject).variableName === ad.toLowerCase());
+          // Merkez bir noktaya taşındıysa döndürme o noktaya BAĞLI kurulur (nokta taşınınca görüntü de döner)
+          const merkezNoktasi = donmeMerkezi?.hedefId === obj.id ? donmeMerkezi.noktaId : undefined;
           try {
-            const sonuc = surguluDonusumGoruntusu(objects, [obj.id], { tur: 'dondur', merkez: veri.pivot, aci: surgu ? { sliderId: surgu.id } : { ad: ad.toLowerCase() } }, { viewport });
+            const sonuc = surguluDonusumGoruntusu(objects, [obj.id], { tur: 'dondur', ...(merkezNoktasi ? { merkezId: merkezNoktasi } : { merkez: veri.pivot }), aci: surgu ? { sliderId: surgu.id } : { ad: ad.toLowerCase() } }, { viewport });
             commit(() => sonuc.nesneler, sonuc.ileti || `${obj.label || 'Şekil'} ${ad} kadar döndürüldü (sürgüye bağlı)`);
             setHintMessage(`${sonuc.ileti || 'Sürgüye bağlı döndürülmüş kopya çizildi.'} Sürgüyü oynatın ya da sağ tıklayıp «Animasyonu Aç»ı seçin.`);
             return null;
@@ -4449,13 +4674,14 @@ export function Canvas({
     if (!nesneBasisiIslenmeli(activeTool, e)) return;
     e.stopPropagation();
     e.preventDefault();
-    const veri = donusVerisi(obj);
+    const veri = merkezliDonusVerisi(obj);
     if (!veri) return;
     const elipsMi = obj.type === 'ellipse';
     const gorselMi = obj.type === 'image';
     const ilkAci = elipsMi ? (obj as EllipseObject).rotation ?? 0 : gorselMi ? (obj as ImageObject).donme ?? 0 : 0;
     const ilkKonumlar = veri.points.map((p) => ({ id: p.id, x: p.x, y: p.y }));
     const merkez = { x: veri.pivot.x, y: veri.pivot.y };
+    const gorselIlk = gorselMi ? { ...(obj as ImageObject) } : null;
     const merkezEkran = worldToScreen(merkez, viewport);
     const kutu = svgRef.current?.getBoundingClientRect() || { left: 0, top: 0 };
     const ekranda = (olay: { clientX: number; clientY: number }) => ({ x: olay.clientX - kutu.left, y: olay.clientY - kutu.top });
@@ -4467,8 +4693,9 @@ export function Canvas({
       sonDerece = derece;
       setRotatingFeedback({ shapeId: obj.id, deg: derece });
       if (elipsMi) updateObject(obj.id, { rotation: elipsDonusAcisi(ilkAci, derece) } as Partial<MathObject>, false);
-      else if (gorselMi) updateObject(obj.id, { donme: aciyiDuzelt(ilkAci + derece) } as Partial<MathObject>, false);
-      else ilkKonumlar.forEach((k) => updateObject(k.id, dondurulmusKonum(k, merkez, derece), false));
+      if (gorselIlk) updateObject(obj.id, { donme: aciyiDuzelt(ilkAci + derece), ...(veri.ozel ? gorselKonumu(gorselIlk, merkez, derece) : {}) } as Partial<MathObject>, false);
+      // Merkez taşındıysa elipsin (ve yayın, dilimin) merkez noktası da listededir
+      ilkKonumlar.forEach((k) => updateObject(k.id, dondurulmusKonum(k, merkez, derece), false));
     };
     const birak = () => {
       setRotatingFeedback(null);
@@ -4542,24 +4769,6 @@ export function Canvas({
       .map((noktalar) => ({ ...kalemCizgisi(noktalar), label: `${cokgen.label || 'Çokgen'} (çembere göre yansıma)`, color: NESNE_RENGI.mor, thickness: 2.5 }));
     addObjects([...yeniler, ...egriler], `${cokgen.label || 'Çokgen'}, ${cember.label || 'çembere'} göre yansıtıldı (evirtim)`);
     setHintMessage('Çembere göre yansıma: her köşe merkezden geçen ışın üzerinde, |OA| · |OA\'| = r² olacak yerde. Kenarların görüntüsü eğridir.');
-  };
-
-  /**
-   * NOKTAYA GÖRE YANSIMA (nokta simetrisi): her köşe P için P' = 2·M − P (TEGM geri bildirimi, Kasım 2026: "bir
-   * noktaya göre yansıtma"). Merkez noktası tuvalde tıklanır ya da çubuktaki "Orijin" düğmesiyle seçilir.
-   */
-  const reflectPolygonAcrossPoint = (targetPoly: PolygonObject, merkez: Point2D, merkezAdi: string) => {
-    const polyPoints = targetPoly.pointIds.map((id) => pointsById.get(id)).filter(Boolean) as PointObject[];
-    if (polyPoints.length < 3) return;
-    const adlar = goruntuNoktaAdlari(polyPoints.map((p) => p.label), existingPointLabels());
-    const newPts: PointObject[] = polyPoints.map((p, i) => ({
-      ...makePoint(adlar[i], 2 * merkez.x - p.x, 2 * merkez.y - p.y, NESNE_RENGI.mor),
-      donusum: 'yansima',
-    }));
-    addObjects(
-      [...newPts, yansimaCokgeni(newPts.map((p) => p.id), targetPoly.label)],
-      `${targetPoly.label || 'Çokgen'}, ${merkezAdi} noktasına göre yansıtıldı`
-    );
   };
 
   /**
@@ -5250,11 +5459,12 @@ export function Canvas({
                 {kartlar.map((kart) => cokgenKarti(cokgen, kart))}
                 {activeTool === 'rotate' && secili && (
                   <RotateGizmo
-                    center={merkez}
+                    center={paletMerkezi(cokgen, merkez)}
                     feedbackDeg={rotatingFeedback?.shapeId === cokgen.id ? rotatingFeedback.deg : null}
                     onFreeRotateStart={(e) => handleStartRotateShape(e, cokgen)}
                     onRotate={(deg) => rotateShapeByAngle(cokgen, deg)}
                     onAciYaz={ilkokul ? undefined : () => donmeAcisiSor(cokgen)}
+                    {...merkezTutamagi(cokgen)}
                     ilkokul={ilkokul}
                     stil={styleSettings}
                     olcek={yaziOlcegi}
@@ -6154,11 +6364,12 @@ export function Canvas({
                     Merkez yerinde kalır; başlangıç ve bitiş noktaları merkez etrafında döner. */}
                 {activeTool === 'rotate' && isSelected && (
                   <RotateGizmo
-                    center={cS}
+                    center={paletMerkezi(shape, cS)}
                     feedbackDeg={rotatingFeedback?.shapeId === shape.id ? rotatingFeedback.deg : null}
                     onFreeRotateStart={(e) => handleStartRotateShape(e, shape)}
                     onRotate={(deg) => rotateShapeByAngle(shape, deg)}
                     onAciYaz={ilkokul ? undefined : () => donmeAcisiSor(shape)}
+                    {...merkezTutamagi(shape)}
                     ilkokul={ilkokul}
                     stil={styleSettings}
                     olcek={yaziOlcegi}
@@ -6205,11 +6416,12 @@ export function Canvas({
                   {/* 🔄 DÖNDÜRME PALETİ — elips kendi merkezi etrafında döner */}
                   {activeTool === 'rotate' && isSelected && (
                     <RotateGizmo
-                      center={cS}
+                      center={paletMerkezi(elp, cS)}
                       feedbackDeg={rotatingFeedback?.shapeId === elp.id ? rotatingFeedback.deg : null}
                       onFreeRotateStart={(e) => handleStartRotateShape(e, elp)}
                       onRotate={(deg) => rotateShapeByAngle(elp, deg)}
                       onAciYaz={ilkokul ? undefined : () => donmeAcisiSor(elp)}
+                      {...merkezTutamagi(elp)}
                       ilkokul={ilkokul}
                       stil={styleSettings}
                       olcek={yaziOlcegi}
@@ -6405,11 +6617,12 @@ export function Canvas({
                 {nesne.type === 'segment'
                   ? activeTool === 'rotate' && secili && (
                       <RotateGizmo
-                        center={{ x: (s1.x + s2.x) / 2, y: (s1.y + s2.y) / 2 }}
+                        center={paletMerkezi(nesne, { x: (s1.x + s2.x) / 2, y: (s1.y + s2.y) / 2 })}
                         feedbackDeg={rotatingFeedback?.shapeId === nesne.id ? rotatingFeedback.deg : null}
                         onFreeRotateStart={(e) => handleStartRotateShape(e, nesne)}
                         onRotate={(deg) => rotateShapeByAngle(nesne, deg)}
                         onAciYaz={ilkokul ? undefined : () => donmeAcisiSor(nesne)}
+                        {...merkezTutamagi(nesne)}
                         ilkokul={ilkokul}
                         stil={styleSettings}
                         olcek={yaziOlcegi}
@@ -6823,11 +7036,12 @@ export function Canvas({
           if (!gorsel) return null;
           return (
             <RotateGizmo
-              center={worldToScreen(gorsel, viewport)}
+              center={paletMerkezi(gorsel, worldToScreen(gorsel, viewport))}
               feedbackDeg={rotatingFeedback?.shapeId === gorsel.id ? rotatingFeedback.deg : null}
               onFreeRotateStart={(e) => handleStartRotateShape(e, gorsel)}
               onRotate={(deg) => rotateShapeByAngle(gorsel, deg)}
               onAciYaz={ilkokul ? undefined : () => donmeAcisiSor(gorsel)}
+              {...merkezTutamagi(gorsel)}
               ilkokul={ilkokul}
               stil={styleSettings}
               olcek={yaziOlcegi}
@@ -6916,19 +7130,19 @@ export function Canvas({
       {/* YANSITMA VE SİMETRİ EKSENİ SEÇİM ÇUBUĞU */}
       {['reflect', 'symmetry'].includes(activeTool) && !ilkokul && (() => {
         const reflectTargetId = reflectTargetPolyId || selectedObjectId;
-        const targetPoly = objects.find((o) => o.id === reflectTargetId && o.type === 'polygon') as
-          | PolygonObject
-          | undefined;
+        const hedefNesne = objects.find((o) => o.id === reflectTargetId && nesneyeGoreDonusturulebilir(o));
         const targetImage = objects.find((o): o is ImageObject => o.id === reflectTargetId && o.type === 'image');
-        const reflectWithAxis = (p1: Point2D, p2: Point2D, axisName: string) => {
-          if (targetPoly) {
-            reflectPolygonAcrossSymmetryLine(targetPoly, p1, p2, axisName);
+        // Eksenler ve y = ±x sahnede nesne değildir: görüntü eksene bağlı kurulur (reflect, axis); görsel kendi yoluyla
+        const reflectWithAxis = (p1: Point2D, p2: Point2D, axisName: string, eksen: 'x' | 'y' | 'y=x' | 'y=-x') => {
+          if (hedefNesne) {
+            nesneyeGoreUygula([hedefNesne.id], { tur: 'yansitEksen', eksen }, yansitmaSeciminiBitir);
           } else if (targetImage) {
             gorselYansimasiEkle(targetImage, gorseliDogruyaGoreYansit(targetImage, p1, p2), axisName);
           } else {
-            setHintMessage('Önce bir şekil seçin');
+            setHintMessage('Önce yansıtılacak nesneyi seçin');
           }
         };
+        const hedefAdi = hedefNesne ? hedefNesne.label || TYPE_LABELS[hedefNesne.type] || 'Nesne' : targetImage ? targetImage.label || 'Görsel' : '';
 
         return (
           <KayanCubuk konum="ust" data-yansitma-cubugu>
@@ -6936,16 +7150,16 @@ export function Canvas({
               vurgu="lavanta"
               simge={<FlipHorizontal2 className="w-4 h-4" />}
               baslik="Yansıma"
-              aciklama={targetPoly ? `“${targetPoly.label || 'Çokgen'}” için bir eksen, doğru, nokta ya da çember seçin` : targetImage ? `“${targetImage.label || 'Görsel'}” için bir eksen, doğru ya da nokta seçin` : 'Şekli ya da ekseni seçin'}
+              aciklama={hedefNesne ? `“${hedefAdi}” için ayna seçin: eksen, doğru, doğru parçası, nokta${hedefNesne.type === 'polygon' ? ' ya da çember' : ''}` : targetImage ? `“${hedefAdi}” için bir eksen, doğru ya da nokta seçin` : 'Önce yansıtılacak nesneyi, sonra aynayı seçin'}
             />
             <CubukAyirici />
             {/* Hızlı eksen seçimi */}
-            <CubukDugmesi onClick={() => reflectWithAxis({ x: 0, y: 0 }, { x: 1, y: 0 }, 'x Ekseni')}>x ekseni</CubukDugmesi>
-            <CubukDugmesi onClick={() => reflectWithAxis({ x: 0, y: 0 }, { x: 0, y: 1 }, 'y Ekseni')}>y ekseni</CubukDugmesi>
-            <CubukDugmesi onClick={() => reflectWithAxis({ x: 0, y: 0 }, { x: 1, y: 1 }, 'y = x Doğrusu')}>y = x</CubukDugmesi>
-            <CubukDugmesi onClick={() => reflectWithAxis({ x: 0, y: 0 }, { x: 1, y: -1 }, 'y = -x Doğrusu')}>y = −x</CubukDugmesi>
+            <CubukDugmesi onClick={() => reflectWithAxis({ x: 0, y: 0 }, { x: 1, y: 0 }, 'x Ekseni', 'x')}>x ekseni</CubukDugmesi>
+            <CubukDugmesi onClick={() => reflectWithAxis({ x: 0, y: 0 }, { x: 0, y: 1 }, 'y Ekseni', 'y')}>y ekseni</CubukDugmesi>
+            <CubukDugmesi onClick={() => reflectWithAxis({ x: 0, y: 0 }, { x: 1, y: 1 }, 'y = x Doğrusu', 'y=x')}>y = x</CubukDugmesi>
+            <CubukDugmesi onClick={() => reflectWithAxis({ x: 0, y: 0 }, { x: 1, y: -1 }, 'y = -x Doğrusu', 'y=-x')}>y = −x</CubukDugmesi>
             {/* Noktaya göre yansıma: orijin (başka bir nokta için tuvalde noktaya tıklanır) */}
-            <CubukDugmesi onClick={() => (targetPoly ? reflectPolygonAcrossPoint(targetPoly, { x: 0, y: 0 }, 'orijin (O)') : targetImage ? gorselYansimasiEkle(targetImage, gorseliNoktayaGoreYansit(targetImage, { x: 0, y: 0 }), 'orijine (O)') : setHintMessage('Önce bir şekil seçin'))}>
+            <CubukDugmesi onClick={() => (hedefNesne ? nesneyeGoreUygula([hedefNesne.id], { tur: 'yansitNokta', merkez: { x: 0, y: 0 } }, yansitmaSeciminiBitir) : targetImage ? gorselYansimasiEkle(targetImage, gorseliNoktayaGoreYansit(targetImage, { x: 0, y: 0 }), 'orijine (O)') : setHintMessage('Önce yansıtılacak nesneyi seçin'))}>
               Orijin
             </CubukDugmesi>
           </KayanCubuk>

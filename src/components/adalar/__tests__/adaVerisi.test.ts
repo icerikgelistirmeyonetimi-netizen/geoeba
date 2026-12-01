@@ -24,16 +24,12 @@ describe('ana sayfa sahne verisi', () => {
     }
   });
 
-  // TEGM geri bildirimi, Kasım 2026: "Atölye" adı uygulamanın dinamik geometri/matematik yazılımı
-  // olduğunu ilk bakışta göstermiyordu; ada "Dinamik Matematik" oldu (kimlik 'atolye' kaldı).
-  it('Dinamik Matematik adasının tabelası "DİNAMİK MATEMATİK" yazar ve grubu etiketiyle dışa aktarılmış', () => {
+  it('atölyenin önündeki tabela "ATÖLYE" yazar ve grubu etiketiyle dışa aktarılmış', () => {
     const atolye = grup(`landmark:${ATOLYE.id}`);
     expect(atolye).toBeDefined();
-    expect(ATOLYE.ad).toBe('Dinamik Matematik');
     expect(atolye?.label).toBe(ATOLYE.ad);
     expect(atolye?.tabela).toBe(ATOLYE.tabela);
-    expect(atolye?.tabela).toBe('DİNAMİK MATEMATİK');
-    expect(atolye?.tabela).toBe(ATOLYE.ad.toLocaleUpperCase('tr'));
+    expect(atolye?.tabela).toBe('ATÖLYE');
     expect(atolye?.anchor).toHaveLength(3);
   });
 

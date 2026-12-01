@@ -31,6 +31,17 @@ interface RotateGizmoProps {
    * yazabilmeli"). Verilmezse düğme çizilmez; ilkokulda derece olmadığı için hiç gösterilmez.
    */
   onAciYaz?: () => void;
+  /**
+   * Taşınabilir merkez (TEGM, Aralık 2026; ortaokul, lise): merkez tutamağına basınca sürükleme başlar. Verilmezse
+   * (ilkokul) merkez yalnız bir işarettir.
+   */
+  onMerkezBasis?: (e: React.PointerEvent) => void;
+  /** Merkeze çift tıklama: şeklin kendi merkezine dön */
+  onMerkezSifirla?: () => void;
+  /** Merkez şeklin kendi merkezinden başka bir yere taşındı */
+  merkezOzel?: boolean;
+  /** Merkez bir noktaya bağlıysa noktanın adı (tutamağın erişilebilir adında; nokta zaten adıyla çizilir) */
+  merkezAdi?: string;
 }
 
 const HAZIR_DERECELER = [30, 45, 60, 90, 120, 135, 180, 270];
@@ -44,7 +55,7 @@ const HAZIR_DERECELER = [30, 45, 60, 90, 120, 135, 180, 270];
  * Çokgen, yay ve daire dilimi katmanlarının hepsi bu bileşeni kullanır; böylece
  * palet her şekilde aynı görünür ve tek yerden değişir.
  */
-export function RotateGizmo({ center, feedbackDeg, onFreeRotateStart, onRotate, ilkokul = false, stil = DEFAULT_STYLE_SETTINGS, olcek = 1, onAciYaz }: RotateGizmoProps) {
+export function RotateGizmo({ center, feedbackDeg, onFreeRotateStart, onRotate, ilkokul = false, stil = DEFAULT_STYLE_SETTINGS, olcek = 1, onAciYaz, onMerkezBasis, onMerkezSifirla, merkezOzel = false, merkezAdi }: RotateGizmoProps) {
   const seritGenisligi = onAciYaz ? 398 : 340;
   const [yon, setYon] = useState<DonusYonu>('saat');
   const ilkokulOkumasi = ilkokul && feedbackDeg !== null ? ilkokulDonusAdi(feedbackDeg) : '';
@@ -54,7 +65,14 @@ export function RotateGizmo({ center, feedbackDeg, onFreeRotateStart, onRotate, 
   const dereceOlcusu = kutuOlcusu(dereceSatirlari, derecePx);
   return (
     <g className="rotate-gizmo-layer select-none">
-      {/* A) Merkez Döndürme Noktası (Pivot) */}
+      {/* A) Merkez Döndürme Noktası (Pivot): ortaokul ve lisede sürüklenir (bir noktaya bırakılınca ona bağlanır) */}
+      {merkezOzel && (
+        <g className="pointer-events-none" data-donme-merkezi-ozel>
+          <line x1={center.x - 13} y1={center.y} x2={center.x + 13} y2={center.y} strokeWidth={1.5} className="stroke-ada-mercan" />
+          <line x1={center.x} y1={center.y - 13} x2={center.x} y2={center.y + 13} strokeWidth={1.5} className="stroke-ada-mercan" />
+          <circle cx={center.x} cy={center.y} r={10} fill="none" strokeWidth={1.5} strokeDasharray="3,2" className="stroke-ada-mercan" />
+        </g>
+      )}
       <circle
         cx={center.x}
         cy={center.y}
@@ -63,6 +81,25 @@ export function RotateGizmo({ center, feedbackDeg, onFreeRotateStart, onRotate, 
         className="fill-ada-mercan stroke-ada-fildisi shadow-sm"
       />
       <circle cx={center.x} cy={center.y} r={2} className="fill-ada-fildisi" />
+      {onMerkezBasis && (
+        <circle
+          cx={center.x}
+          cy={center.y}
+          r={11}
+          fill="transparent"
+          className="cursor-move"
+          role="button"
+          aria-label={`Döndürme merkezi${merkezAdi ? `: ${merkezAdi} noktası` : ''}. Sürükleyin; bir noktaya bırakırsanız merkez o nokta olur; çift tıklayınca şeklin merkezine döner`}
+          data-donme-merkezi={merkezAdi ?? (merkezOzel ? 'serbest' : 'sekil')}
+          onPointerDown={onMerkezBasis}
+          onDoubleClick={(e) => {
+            e.stopPropagation();
+            onMerkezSifirla?.();
+          }}
+        >
+          <title>Merkezi sürükleyin ya da bir noktaya tıklayın; çift tıklayınca şeklin merkezine döner</title>
+        </circle>
+      )}
 
       {/* B) Bağlantı Kolu */}
       <line
@@ -72,7 +109,7 @@ export function RotateGizmo({ center, feedbackDeg, onFreeRotateStart, onRotate, 
         y2={center.y - 48}
         strokeWidth={2}
         strokeDasharray="3,3"
-        className="stroke-ada-mercan"
+        className="stroke-ada-mercan pointer-events-none"
       />
 
       {/* C) Serbest Döndür İkonu (basılı tutup sürükleyin; Shift 15°'ye yuvarlar) */}

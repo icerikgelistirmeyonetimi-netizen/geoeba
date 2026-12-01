@@ -3,6 +3,8 @@ import type { FractionObject, ImageObject, MathObject, PenStrokeObject, Point2D,
 import { worldToScreen } from '@/math/coordinates';
 import { metinDugumleri } from '@/math/matematikYazimi';
 import { kutuOlcusu } from '@/math/yazimDuzeni';
+import { notDuzMetni, zenginNotMu } from '@/math/formulDizgisi';
+import { FormulOgeleri, tuvalNotDizgisi } from '../FormulCizimi';
 import { NESNE_RENGI } from '@/utils/nesneRenkleri';
 import type { YaziBoyu } from './izgaraVeEksenler';
 
@@ -269,9 +271,12 @@ export function notKatmani(notlar: readonly TextObject[], b: SerbestKatmanBaglam
     const e = worldToScreen({ x: not.x, y: not.y }, b.viewport);
     const secili = b.seciliMi(not.id);
     const boy = not.fontSize || 14;
-    const genislik = Math.max(70, not.text.length * (boy * 0.62) + 28);
-    const yukseklik = boy + 16;
-    const kartUstu = e.y - yukseklik + NOT_ALT_BOSLUK;
+    // Formüllü ya da çok satırlı not (TEGM, Aralık 2026: formül editörü): dizgi kartın içine sol üstten çizilir;
+    // düz tek satırlık not eskisi gibi tek yazıdır
+    const dizgi = zenginNotMu(not.text) ? tuvalNotDizgisi(not.text, boy) : null;
+    const genislik = dizgi ? Math.max(70, dizgi.w + NOT_SOL_BOSLUK + 34) : Math.max(70, not.text.length * (boy * 0.62) + 28);
+    const yukseklik = dizgi ? dizgi.h + 16 : boy + 16;
+    const kartUstu = dizgi ? e.y - boy - 16 + NOT_ALT_BOSLUK : e.y - yukseklik + NOT_ALT_BOSLUK;
     const duzenle = (olay: React.SyntheticEvent) => {
       olay.stopPropagation();
       b.notuDuzenle(not);
@@ -296,11 +301,18 @@ export function notKatmani(notlar: readonly TextObject[], b: SerbestKatmanBaglam
           strokeWidth={secili ? 2 : 1.2}
           className="shadow-sm transition-colors group-hover/txt:stroke-primary dark:fill-card dark:stroke-border"
         />
-        <text x={e.x} y={e.y} fill={not.color || '#1e293b'} fontSize={boy} className="font-bold font-sans dark:fill-foreground">
-          {not.text}
-        </text>
+        {dizgi ? (
+          <>
+            <title>{notDuzMetni(not.text)}</title>
+            <FormulOgeleri ogeler={dizgi.ogeler} x={e.x} y={kartUstu + 8} renk={not.color || '#1e293b'} sinif="dark:[&_text]:fill-foreground dark:[&_line]:stroke-foreground dark:[&_path]:stroke-foreground" />
+          </>
+        ) : (
+          <text x={e.x} y={e.y} fill={not.color || '#1e293b'} fontSize={boy} className="font-bold font-sans dark:fill-foreground">
+            {not.text}
+          </text>
+        )}
         <g
-          transform={`translate(${e.x + genislik - 24}, ${e.y - yukseklik + 10})`}
+          transform={`translate(${e.x + genislik - 24}, ${kartUstu + 10 - NOT_ALT_BOSLUK})`}
           className="opacity-0 group-hover/txt:opacity-100 transition-opacity"
           onClick={duzenle}
         >

@@ -13,7 +13,7 @@ import { KAZANIM_LISTESI } from '../kazanimlar';
 import { kalipBul } from '../kaliplar';
 import { FISSIZ_KOMUTLARI } from '../yazdir';
 import { sina, sinaAyri } from '../degerlendirme';
-import { kazanimOneki, type Atolye, type Gorev, type Unite } from '../gorev';
+import { atolyeHedefleri, kazanimOneki, liseMi, type Atolye, type Gorev, type Unite } from '../gorev';
 
 /**
  * Koşul şablona uyuyor mu: duyu koşulu aynı olmalı; karşılaştırma ya da bileşik koşul (VE, VEYA, DEĞİL, niceleyici)
@@ -172,7 +172,11 @@ export function uniteleriDenetle(uniteler: readonly Unite[]) {
   }
 }
 
-/** Atölye projelerinin denetimi: çözüm bütün dünyalarda çalışır ve ★★★ alır; boş kod ★ almaz; kurallar sınıfa uygun. */
+/**
+ * Atölye projelerinin denetimi: çözüm bütün dünyalarda (her dünya kendi hedefiyle) çalışır ve ★★★ alır; boş kod ★
+ * almaz; kurallar sınıfa uygun. Tezgâh atölyesinde (lise) bütün dünyalar tezgâhtır, kodun kullandığı listeler her
+ * tezgâhta vardır ve her dünyanın hedefi bir çıktı ya da değişken değeri sınar.
+ */
 export function atolyeleriDenetle(atolyeler: readonly Atolye[]) {
   const ids = atolyeler.map((a) => a.id);
   expect(new Set(ids).size, 'atölye kimlikleri tek').toBe(ids.length);
@@ -188,7 +192,20 @@ export function atolyeleriDenetle(atolyeler: readonly Atolye[]) {
       expect(KAZANIM_LISTESI[kod], `${ad}: ${kod}`).toBeTruthy();
       expect(kod.startsWith(kazanimOneki(a.sinif)), `${ad}: ${kod} bu sınıfın değil`).toBe(true);
     }
-    const ayar = { gorunen: a.dunyalar[0], sinama: a.dunyalar.slice(1), hedef: a.hedef, enFazlaBlok: a.enCokBlok, bitkiAdi: a.bitkiAdi };
+    // Dünya başına hedef: dünyalarla aynı sayıda; 1. dünyanınki ortak hedefle aynı (eski okuyucular `hedef`i okur)
+    if (a.hedefler) {
+      expect(a.hedefler.length, `${ad}: her dünyaya bir hedef`).toBe(a.dunyalar.length);
+      expect(a.hedefler[0], `${ad}: hedef 1. dünyanınki`).toEqual(a.hedef);
+    }
+    const hedefler = atolyeHedefleri(a);
+    // Tezgâh: ya bütün dünyalar tezgâh ya hiçbiri; lise atölyesi tezgâhtadır; hedef bir şey sınar
+    const tezgahli = a.dunyalar.filter((d) => !!d.tezgah).length;
+    expect(tezgahli === 0 || tezgahli === a.dunyalar.length, `${ad}: tezgâh ve robot dünyaları karışık`).toBe(true);
+    expect(tezgahli > 0, `${ad}: lisede tezgâh, 1–8. sınıfta robot dünyası`).toBe(liseMi(a.sinif));
+    if (tezgahli) {
+      hedefler.forEach((h, i) => expect(!!h.cikti?.length || !!Object.keys(h.degiskenler ?? {}).length, `${ad} ${i + 1}. dünya: tezgâh hedefi (çıktı ya da değişken) yok`).toBe(true));
+    }
+    const ayar = { gorunen: a.dunyalar[0], sinama: a.dunyalar.slice(1), hedef: a.hedef, hedefler, enFazlaBlok: a.enCokBlok, bitkiAdi: a.bitkiAdi };
     // Dünya başına kodlu atölye: her dünyanın kendi çözümü var; çözümlerin her biri yalnız kendi dünyasında sınanır
     const cozumler = a.dunyaBasinaKod ? a.cozumler ?? [] : [a.cozum];
     if (a.dunyaBasinaKod) {
@@ -202,6 +219,7 @@ export function atolyeleriDenetle(atolyeler: readonly Atolye[]) {
     for (const cozum of cozumler) {
       for (const b of bloklar(cozum)) expect(sablonVarMi(a.aracKutusu, b), `${ad}: araç kutusunda ${b.tur} yok`).toBe(true);
       for (const v of kullanilanlar(cozum).degiskenler) expect(bilinen.has(v), `${ad}: ${v} bildirilmemiş`).toBe(true);
+      if (tezgahli) for (const l of kullanilanlar(cozum).listeler) for (const d of a.dunyalar) expect(listeDegerleri(d, l), `${ad}: ${l} listesi ${d.id} tezgâhında yok`).toBeTruthy();
     }
     for (const d of a.dunyalar) {
       const z = izgara(d);
@@ -213,8 +231,10 @@ export function atolyeleriDenetle(atolyeler: readonly Atolye[]) {
     }
     // Genellik: 3. sınıftan itibaren bir dünyaya ezberlenmiş kod bütün dünyalarda çalışmamalı (dünyalar gerçekten farklı)
     if (a.dunyalar.length >= 2) {
-      const anahtarlar = a.dunyalar.map((d) => JSON.stringify([d.harita ?? null, d.cizim ?? null, d.bitkiler, d.degiskenler ?? null, d.depo ?? null]));
+      const anahtarlar = a.dunyalar.map((d) => JSON.stringify([d.harita ?? null, d.cizim ?? null, d.bitkiler, d.degiskenler ?? null, d.depo ?? null, d.tezgah ?? null]));
       expect(new Set(anahtarlar).size, `${ad}: dünyalar birbirinin aynısı`).toBe(a.dunyalar.length);
+      // Tezgâhta veri değişince beklenen sonuç da değişir: bir dünyanın sonucunu ezberleyen kod öbüründe tutmaz
+      if (tezgahli) expect(new Set(hedefler.map((h) => JSON.stringify(h))).size, `${ad}: dünyaların hedefleri aynı`).toBe(a.dunyalar.length);
     }
   }
 }

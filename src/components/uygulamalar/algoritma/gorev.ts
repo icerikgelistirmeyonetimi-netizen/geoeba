@@ -182,7 +182,14 @@ export interface Atolye {
   yonerge: string;
   /** Sınama dünyaları; ilki ekranda açılan. 3. sınıftan itibaren en az 3 */
   dunyalar: DunyaTanimi[];
+  /** Bütün dünyalarda ortak hedef (dünya başına hedef verilmişse 1. dünyanınki; bkz. `hedefler`) */
   hedef: Hedef;
+  /**
+   * Dünya başına hedef, `dunyalar` ile aynı sırada (lise tezgâh atölyeleri, Aralık 2026). Tezgâh dünyalarının verisi
+   * farklıdır (liste, anahtar, n), beklenen çıktı ya da değişken değeri de her dünyada başkadır. Yoksa (ya da bir
+   * dünyanınki eksikse) o dünyada `hedef` geçerlidir: 1–8. sınıf atölyeleri değişmez. Okuma: `atolyeHedefi`.
+   */
+  hedefler?: Hedef[];
   bitkiAdi: 'saksı' | 'bitki';
   aracKutusu: BlokSablonu[];
   /** ★★★ ölçütü */
@@ -217,4 +224,19 @@ export interface Atolye {
   sahne?: SahneAdi;
   /** Kutu ve ekran görünümü: sınıfın görünümüyle aynı (kart · blok · ifade) */
   gorunum: 'kart' | 'blok' | 'ifade';
+}
+
+/** Atölyenin i. dünyasının hedefi: dünya başına hedef varsa o, yoksa ortak hedef */
+export function atolyeHedefi(a: Pick<Atolye, 'hedef' | 'hedefler'>, i: number): Hedef {
+  return a.hedefler?.[i] ?? a.hedef;
+}
+
+/** Atölyenin bütün dünyalarının hedefleri, dünya sırasıyla */
+export function atolyeHedefleri(a: Pick<Atolye, 'hedef' | 'hedefler' | 'dunyalar'>): Hedef[] {
+  return a.dunyalar.map((_, i) => atolyeHedefi(a, i));
+}
+
+/** Tezgâh atölyesi mi (lise): dünyaları robotsuz veri tezgâhıdır */
+export function tezgahAtolyesiMi(a: Pick<Atolye, 'dunyalar'>): boolean {
+  return a.dunyalar.length > 0 && a.dunyalar.every((d) => !!d.tezgah);
 }

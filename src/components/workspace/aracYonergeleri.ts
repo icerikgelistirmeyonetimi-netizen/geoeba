@@ -217,7 +217,7 @@ export function aracYonergesi(
     case 'translate':
       return {
         baslik: 'Öteleme',
-        aciklama: 'Önce şekli “Seç ve Taşı” ile seçin; sonra öteleme vektörünün başlangıç ve bitiş noktasına tıklayın.',
+        aciklama: 'Önce ötelenecek şekle tıklayın; sonra vektörün başlangıç ve bitiş noktasına ya da vektör olacak bir doğru parçasına tıklayın. Görüntü vektöre bağlıdır: uçlar sürüklenince görüntü de kayar.',
       };
     case 'measure_slope':
       return { baslik: 'Eğim', aciklama: `İki noktaya tıklayın; aradaki doğrunun eğimi m = Δy/Δx olarak gösterilir${sayac(secilen, 2)}.` };
@@ -239,13 +239,13 @@ export function aracYonergesi(
     case 'rotate':
       return {
         baslik: 'Döndürme',
-        aciklama: 'Önce bir şekil seçin; üzerindeki döndürme tutamacını sürükleyin, hazır derecelere (30°, 45°, 60°, 90°…) tıklayın ya da «Açı yaz» ile istediğiniz açıyı girin.',
+        aciklama: 'Önce bir şekil seçin. Döndürme merkezini (kırmızı nokta) sürükleyerek ya da bir noktaya tıklayarak taşıyın; sonra tutamacı çevirin, hazır derecelere (30°, 45°, 60°, 90°…) tıklayın ya da «Açı yaz» ile açıyı girin. Merkeze çift tıklayınca şeklin kendi merkezine döner.',
       };
     case 'reflect':
     case 'symmetry':
       return {
         baslik: 'Yansıma',
-        aciklama: 'Yansıtılacak şekli ya da görseli seçin, ardından tuvaldeki bir doğruya ya da yukarıdaki eksen düğmelerine tıklayın. Noktaya göre yansıma için bir noktaya ya da «Orijin»e, çembere göre yansıma için bir çembere tıklayın.',
+        aciklama: 'Önce yansıtılacak nesneye (nokta, doğru parçası, doğru, çokgen, çember, yay, görsel…), sonra aynaya tıklayın: bir doğru, doğru parçası ya da ışın, bir nokta ya da çember; ya da yukarıdaki eksen düğmeleri. Görüntü aynaya bağlıdır: ayna sürüklenince görüntü de değişir.',
       };
     default:
       return null;

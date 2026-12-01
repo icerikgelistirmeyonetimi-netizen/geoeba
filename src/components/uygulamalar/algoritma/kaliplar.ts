@@ -6,6 +6,9 @@
  * sınıflar boyunca geri gelir (sıra 1. sınıftan 8. sınıfa, ardından hazırlık, 9 ve 10).
  */
 import { programKur, type Program } from './program';
+import { KALIPLAR_LISE_H } from './kaliplarH';
+import { KALIPLAR_LISE_9 } from './kaliplar9';
+import { KALIPLAR_LISE_10 } from './kaliplar10';
 
 export interface KalipKarti {
   id: string;
@@ -432,6 +435,9 @@ export const KALIPLAR: readonly KalipKarti[] = [
     bicimselAd: 'Fonksiyonun algoritmik yapılandırılması (girdi → işlem → çıktı)',
     kazanildigiYer: '10. sınıf · Fonksiyonu algoritmayla kur',
   },
+  ...KALIPLAR_LISE_H,
+  ...KALIPLAR_LISE_9,
+  ...KALIPLAR_LISE_10,
 ];
 
 export function kalipBul(id: string): KalipKarti | undefined {

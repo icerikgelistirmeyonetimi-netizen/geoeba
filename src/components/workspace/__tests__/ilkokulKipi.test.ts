@@ -96,8 +96,8 @@ describe('yansıtma (not 4): yalnız şekil, simetri doğrusu ilkokul diliyle', 
       const y = aracYonergesi(arac, 0, { ilkokul: true })!;
       expect(y.aciklama).toContain('simetri doğrusu');
       expect(`${y.baslik} ${y.aciklama}`).not.toMatch(/eksen|x ekseni|y ekseni|doğru parçası/i);
-      // Ortaokul ve lisede yönerge değişmez
-      expect(aracYonergesi(arac, 0)!.aciklama).toContain('eksen düğmelerine');
+      // Ortaokul ve lisede eksen düğmeleri ve ayna nesnesi anlatılır (TEGM, Aralık 2026: nesneye göre yansıma)
+      expect(aracYonergesi(arac, 0)!.aciklama).toContain('eksen düğmeleri');
     }
   });
 

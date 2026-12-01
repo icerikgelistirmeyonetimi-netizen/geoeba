@@ -8,7 +8,7 @@ import { SINIF1, CICEK } from '../sinif1';
 import { GOREVLER as SINIF3_GOREVLERI, SULAMA_PROGRAMI, HASAT_COZUMU } from '../unite';
 import { atolyeGuncelle, bosKayit, eskiKaydiAktar, gorevGuncelle, gorevKodu, ilkEksikGorev, kaydiCoz, uniteIlerlemesi } from '../kayit';
 import { kalipBul } from '../kaliplar';
-import type { Gorev, Unite } from '../gorev';
+import { HAZIRLIK, sinifAdi, type Gorev, type Unite } from '../gorev';
 import { atolyeleriDenetle, uniteleriDenetle } from './uniteDenetimi';
 import { ATOLYELER, sinifAtolyeleri } from '../atolyeler';
 
@@ -211,10 +211,17 @@ describe('ilerleme kaydı (v3)', () => {
 });
 
 describe('atölyeler', () => {
-  it('bütün atölyeler denetimden geçer; her sınıfta üç proje, kimlikler ünite kimlikleriyle çakışmaz', () => {
+  it('bütün atölyeler denetimden geçer; her sınıfta (hazırlık, 9 ve 10 dahil) üç proje, kimlikler ünite kimlikleriyle çakışmaz', () => {
     atolyeleriDenetle(ATOLYELER);
-    for (let s = 1; s <= 8; s++) expect(sinifAtolyeleri(s).length, `${s}. sınıf`).toBe(3);
+    const siniflar = [1, 2, 3, 4, 5, 6, 7, 8, HAZIRLIK, 9, 10];
+    for (const s of siniflar) expect(sinifAtolyeleri(s).length, sinifAdi(s)).toBe(3);
+    // Her atölye müfredattaki bir sınıfın sayfasında görünür
+    for (const a of ATOLYELER) expect(siniflar, a.id).toContain(a.sinif);
+    expect(ATOLYELER).toHaveLength(siniflar.length * 3);
     const uniteler = new Set(UNITELER.map((u) => u.id));
     for (const a of ATOLYELER) expect(uniteler.has(a.id), a.id).toBe(false);
+    // Görev kimlikleriyle de çakışmaz (kayıtta ayrı tutulsa da)
+    const gorevler = new Set(UNITELER.flatMap((u) => u.gorevler.map((g) => g.id)));
+    for (const a of ATOLYELER) expect(gorevler.has(a.id), a.id).toBe(false);
   });
 });

@@ -83,6 +83,10 @@ describe('lise oturumu', () => {
     expect(oturumaUygunSinif(10, 'lise')).toBe(true);
     expect(oturumaUygunSinif(HAZIRLIK, 'ortaokul')).toBe(false);
     expect(oturumKaydi(bosKayit(), 'lise').unite).toBe('sh-oruntu');
-    expect(UNITELER.filter((u) => liseMi(u.sinif)).map((u) => u.id)).toEqual(['sh-oruntu', 'sh-sifre-coz', 'sh-sifre-kur', 's9-problem', 's9-baglac', 's9-yansit', 's10-sayma', 's10-fonksiyon']);
+    expect(UNITELER.filter((u) => liseMi(u.sinif)).map((u) => u.id)).toEqual([
+      'sh-oruntu', 'sh-sani', 'sh-sifre-coz', 'sh-gizli-not', 'sh-sifre-kur', 'sh-yer-degistir',
+      's9-problem', 's9-gezi', 's9-baglac', 's9-ev', 's9-yansit', 's9-ucgen',
+      's10-sayma', 's10-secim', 's10-fonksiyon', 's10-cebir',
+    ]);
   });
 });

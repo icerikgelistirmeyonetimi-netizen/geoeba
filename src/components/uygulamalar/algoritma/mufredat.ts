@@ -43,9 +43,9 @@ export const KADEMELER = [
 
 /** Sınıfa özgü kısa tanıtım (kutudaki ikinci satır) */
 const SINIF_ACIKLAMASI: Record<number, string> = {
-  [HAZIRLIK]: 'Örüntüden kurala var, şifreyi çöz, kendi şifreni kur.',
-  9: 'Algoritmayla problem çöz; VE, VEYA, DEĞİL; her ve en az bir.',
-  10: 'Saymayı iç içe döngüyle yap, fonksiyonu algoritmayla kur.',
+  [HAZIRLIK]: 'Örüntüden kurala var, sanıyı sına; şifre çöz ve kur.',
+  9: 'Problem çöz, gezi planla; VE, VEYA, DEĞİL; üçgen kur.',
+  10: 'İç içe döngüyle say, seç; fonksiyonu ve cebiri kodla kur.',
   1: 'Robotu bahçede adım adım yürüt, döndür, saksıları sula.',
   2: 'Tekrarla, en kısa yolu bul, dronla küp kuleler kur.',
   3: 'Yönergeyi izle, simetriyi tamamla, bak ve karar ver.',

@@ -2,6 +2,7 @@ import type { LevelId } from '@/types/curriculum';
 import type { ViewportTransform } from '@/types/math';
 import { DEFAULT_STYLE_SETTINGS } from '@/types/workspace';
 import type { Camera3D } from '@/types/workspace3d';
+import { deflateRawAc } from './deflateAc';
 import { parseProjectFile, type ProjectFile } from './projectFile';
 
 /**
@@ -14,6 +15,8 @@ import { parseProjectFile, type ProjectFile } from './projectFile';
  *   (çözme eşzamansızdır) açabilsin, oturum ekranı hiç görünmesin.
  * - veri: biçim harfi + base64url. 'z' = deflate-raw ile sıkıştırılmış JSON (CompressionStream),
  *   'j' = sıkıştırılmamış JSON (CompressionStream olmayan tarayıcı; bağlantı uzar ama açılır).
+ * Açılış tarayıcıdan bağımsızdır: 'z' verisi kendi açıcımızla (deflateAc.ts) açılır; 'deflate-raw'ı tanımayan eski tarayıcı
+ *   (akıllı tahtaların eski Chromium'u) da bağlantıyı açar. Böyle bir tarayıcı bağlantı oluştururken 'j' biçimine düşer.
  * JSON: { s: 1, boyut: '2D' | '3D', proje } — proje Dosya > Kaydet ile aynı biçimdir (projectFile.ts) ve
  * açılırken parseProjectFile ile baştan doğrulanır; bozuk bağlantı canlı belgeye kısmen uygulanmaz.
  */
@@ -187,7 +190,12 @@ export async function paylasimVerisiOlustur(
   const json = JSON.stringify({ s: PAYLASIM_SURUMU, boyut: cizim.boyut, proje: paylasimIcinKucult(cizim.proje, cizim.varsayilanlar) });
   const bytes = new TextEncoder().encode(json);
   if (!sikistir) return `j${base64url(bytes)}`;
-  return `z${base64url(await akisiOku(akisla(bytes, new CompressionStream('deflate-raw'))))}`;
+  try {
+    return `z${base64url(await akisiOku(akisla(bytes, new CompressionStream('deflate-raw'))))}`;
+  } catch {
+    // CompressionStream var ama 'deflate-raw'ı tanımıyor (Chrome 80–102 gibi): sıkıştırmasız bağlantı da açılır
+    return `j${base64url(bytes)}`;
+  }
 }
 
 /** Paylaşım hash'i: '#/studyo/paylas/<kademe>/<veri>' (adres çubuğu da çizim değiştikçe bununla güncellenir). */
@@ -244,10 +252,9 @@ export async function paylasimVerisiniCoz(veri: string): Promise<Omit<Paylasilan
   let json: string;
   try {
     let bytes = base64urlCoz(veri.slice(1));
-    if (bicim === 'z') {
-      if (!sikistirmaVar()) throw new PaylasimHatasi('Paylaşılan çizim bu tarayıcıda açılamıyor: tarayıcı sıkıştırılmış veriyi desteklemiyor. Tarayıcınızı güncelleyip yeniden deneyin.');
-      bytes = await akisiOku(akisla(bytes, new DecompressionStream('deflate-raw')), ACIK_VERI_SINIRI);
-    } else if (bytes.length > ACIK_VERI_SINIRI) throw new PaylasimHatasi(BOZUK);
+    // Kendi açıcımız: tarayıcının DecompressionStream desteğine bağlı değil (eski tarayıcıda da açılır)
+    if (bicim === 'z') bytes = deflateRawAc(bytes, ACIK_VERI_SINIRI);
+    else if (bytes.length > ACIK_VERI_SINIRI) throw new PaylasimHatasi(BOZUK);
     json = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   } catch (hata) {
     throw hata instanceof PaylasimHatasi ? hata : new PaylasimHatasi(BOZUK);
