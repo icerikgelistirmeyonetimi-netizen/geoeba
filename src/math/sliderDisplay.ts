@@ -144,7 +144,7 @@ export function sliderDisplay(objects: readonly MathObject[], slider: SliderObje
   let selected: Name | null = null;
   // 3B cisim bağı: kaydırıcıda saklanan ad ("Küp 1: kenar uzunluğu")
   const cisimAdi = slider.cisimBagi
-    ? { nameNodes: [kelime(slider.cisimBagi.ad)], unit: (slider.cisimBagi.ozellik === 'donme' ? '°' : slider.cisimBagi.ozellik === 'acinim' ? '' : 'br') as SliderDisplay['unit'] }
+    ? { nameNodes: [kelime(slider.cisimBagi.ad)], unit: (slider.cisimBagi.ozellik === 'donme' || slider.cisimBagi.ozellik === 'donelAci' ? '°' : slider.cisimBagi.ozellik === 'acinim' ? '' : 'br') as SliderDisplay['unit'] }
     : null;
   if (cisimAdi && !slider.cisimBagi!.askida) selected = cisimAdi;
   const binding = slider.bindingTarget;
@@ -180,6 +180,19 @@ export function sliderDisplay(objects: readonly MathObject[], slider: SliderObje
       else selected = forTarget(object, rule.mode);
     } else if (rule?.kind === 'rotate' && rule.sliderId === slider.id) {
       selected = fromMeasure(aci(point(rule.sourceId), point(rule.centerId), point(object.id), slider.value), 'Dönme açısı');
+    } else if (rule?.kind === 'polar' && rule.distanceSliderId === slider.id) {
+      // Sürgülü üçgen / dörtgen kenarı ve açısı (commands/handlers/polygons/surgulu.ts)
+      selected = fromMeasure(uzunluk(point(rule.anchorId), point(object.id), slider.value), 'Uzunluk');
+    } else if (rule?.kind === 'polar' && rule.angleSliderId === slider.id) {
+      selected = rule.referenceId ? fromMeasure(aci(point(rule.referenceId), point(rule.anchorId), point(object.id), slider.value), 'Açı') : { nameNodes: [kelime('Açı')], unit: '°' };
+    } else if (rule?.kind === 'asaVertex' && (rule.firstSliderId === slider.id || rule.secondSliderId === slider.id)) {
+      const [kose, diger] = rule.firstSliderId === slider.id ? [rule.firstId, rule.secondId] : [rule.secondId, rule.firstId];
+      selected = fromMeasure(aci(point(diger), point(kose), point(object.id), slider.value), 'Açı');
+    } else if (rule?.kind === 'dilate' && rule.sliderId === slider.id) {
+      selected = { nameNodes: [kelime('Benzerlik oranı')], unit: '' };
+    } else if (rule?.kind === 'translate' && (rule.xSliderId === slider.id || rule.ySliderId === slider.id || rule.lengthSliderId === slider.id)) {
+      selected = rule.lengthSliderId === slider.id ? { nameNodes: [kelime('Öteleme uzunluğu')], unit: 'br' }
+        : { nameNodes: [kelime(`Öteleme vektörünün ${rule.xSliderId === slider.id ? 'x' : 'y'} bileşeni`)], unit: '' };
     }
     if (selected) break;
   }

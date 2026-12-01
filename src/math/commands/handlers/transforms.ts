@@ -1,13 +1,14 @@
-import type { FunctionObject, MathObject, ObjectType, Point2D, PointObject } from '@/types/math';
+import type { FunctionObject, MathObject, ObjectType, Point2D, PointObject, SliderObject } from '@/types/math';
 import type { CommandHandler } from '../types';
 import { shiftFunction } from './edit/geometry';
 import { COLORS, type CommandScene, colorIn, fail, tidy, trNum } from '../scene';
 import { type LabelRef, labelKey } from '../text';
 import {
-  type Anchor, Ctx, type Equation, type PointMap, ORIGIN, anchorFromLabel, createImages, defaultAnchor, describe, describeAll, dilateMap, dist,
+  type Anchor, Ctx, type Equation, type PointMap, ORIGIN, anchorFromLabel, createImages, defaultAnchor, describe, describeAll, dilateMap, dilateSliderMap, dist,
   ensureLabeledPoint, equationText, findCenter, findTargets, fmt, imageNames, isEditSentence, nameImage, prepare, primeNote, reflectAxisMap, reflectLineMap,
-  reflectPointMap, reuseNote, rotateMap, sentence, soft, takeImageName, transformInPlace, translateMap,
+  reflectPointMap, reuseNote, rotateMap, rotateSliderMap, sentence, soft, takeImageName, transformInPlace, translateMap, translateSliderMap,
 } from './transforms/core';
+import { SURGU_ADI, surguAdiCoz, surguIletisi, surguyuBulVeyaOlustur } from './transforms/surgu';
 
 export const family = { id: 'transforms', title: 'Dönüşümler' };
 
@@ -27,6 +28,9 @@ function emitImages(ctx: Ctx, targets: MathObject[], map: PointMap, imageName: s
 
 /** Görüntü yerine asıl şeklin değişmesi istendi mi? */
 const IN_PLACE = /\b(?:yerinde|kendisini|kendini|kendilerini|asil\s+sekl[a-z]*|orijinal(?:i|ini|in)?\b|ozgun\s+sekl[a-z]*|kopya\s*(?:olusturmadan|olmadan|yapmadan|cikarmadan)|kopyalamadan|kopyasiz|goruntu\s+olusturmadan)/;
+
+/** "yerinde" + kaydırıcı: kaydırıcıyla canlı değişen şey ancak görüntü olabilir. */
+const SLIDER_IN_PLACE = 'Kaydırıcıya bağlı dönüşüm şeklin kendisine uygulanamaz. “yerinde” sözcüğünü kaldırın; kaydırıcıyla canlı değişen görüntüsü oluşturulur.';
 
 function finishNotes(ctx: Ctx) {
   for (const note of ctx.notes) ctx.scene.say(note);
@@ -219,6 +223,26 @@ const reflect: CommandHandler = {
 // Döndürme
 // ===========================================================================
 
+/** Dönme yönü sözcükleri: 1 saat yönünün tersi, -1 saat yönü, 0 yazılmamış. */
+function findSign(ctx: Ctx): 0 | 1 | -1 {
+  if (ctx.take(/\bsaat(?:in)?\s+(?:yon[a-z]*\s+)?(?:ters|aksi|zit)[a-z]*(?:\s+yon[a-z]*)?|\bpozitif\s+yon[a-z]*|\bsola\b/)) return 1;
+  if (ctx.take(/\bsaat\s+yon[a-z]*(?:\s+dogru)?|\bnegatif\s+yon[a-z]*|\bsaga\b/)) return -1;
+  return 0;
+}
+
+/**
+ * Kaydırıcı adıyla verilen dönme açısı: "α kadar", "θ derece", "α°", "α açısı kadar", "α açısıyla", "a kaydırıcısı kadar".
+ * Ad bir kaydırıcıysa ya da küçük harfle yazılmış tek harfse (yoksa oluşturulur) adı döndürür ve ifadeyi tüketir.
+ */
+const SLIDER_ANGLE = new RegExp(String.raw`(?:^|\s)(${SURGU_ADI})(?:\s*°|(?:\s+(?:aci[a-z]*|surgu[a-z]*|kaydirici[a-z]*))?\s+(?:kadar|derece[a-z]*|aci(?:si)?(?:yla|ile)\b))`);
+function findSliderAngle(ctx: Ctx): string | null {
+  for (const m of ctx.findAll(SLIDER_ANGLE)) {
+    const name = surguAdiCoz(ctx.scene, m[1], i => ctx.label(i));
+    if (name) { ctx.consume(m); return name; }
+  }
+  return null;
+}
+
 function findAngle(ctx: Ctx): { degrees: number; defaulted: boolean } {
   const neg = (s?: string) => (s ? -1 : 1);
   let deg: number | undefined;
@@ -235,9 +259,7 @@ function findAngle(ctx: Ctx): { degrees: number; defaulted: boolean } {
     if (bare.length > 1) fail('Dönme açısını tek bir sayıyla yazın. Örneğin: “ABC\'yi A etrafında 90 derece döndür”.');
     if (bare.length === 1) { ctx.consume(bare[0]); deg = neg(bare[0][1]) * ctx.num(bare[0][2]); }
   }
-  let sign = 0;
-  if (ctx.take(/\bsaat(?:in)?\s+(?:yon[a-z]*\s+)?(?:ters|aksi|zit)[a-z]*(?:\s+yon[a-z]*)?|\bpozitif\s+yon[a-z]*|\bsola\b/)) sign = 1;
-  else if (ctx.take(/\bsaat\s+yon[a-z]*(?:\s+dogru)?|\bnegatif\s+yon[a-z]*|\bsaga\b/)) sign = -1;
+  const sign = findSign(ctx);
   const defaulted = deg === undefined;
   let degrees = deg ?? 90;
   if (sign) degrees = sign * Math.abs(degrees);
@@ -260,6 +282,8 @@ const rotate: CommandHandler = {
     'elipsi merkezi etrafında 30 derece döndür',
     'seçili şekli kendi merkezi etrafında yarım tur döndür',
     "ABC'yi yerinde 90 derece döndür",
+    'ABC üçgenini A etrafında α kadar döndür',
+    "ABC'yi O merkezli saat yönünde θ derece döndür",
   ],
   match(clause, scene) {
     const p = prepare(clause, scene);
@@ -270,7 +294,8 @@ const rotate: CommandHandler = {
     const imperative = /\bdondur/;
     const hint = /derece|radyan|\btur[a-z]*\b|saat\s+yon|etraf|merkez|\bpi\b|π/;
     if (!imperative.test(t) && !hint.test(t)) return 0;
-    if (/\b(?:gorunum|ekran|tuval|kamera|sayfa|kaydirici)/.test(t)) return 0;
+    // "kaydırıcıyı döndür" dönüşüm değildir; "α kaydırıcısı kadar döndür" sürgülü döndürmedir.
+    if (/\b(?:gorunum|ekran|tuval|kamera|sayfa)/.test(t) || (/\bkaydirici/.test(t) && !SLIDER_ANGLE.test(t))) return 0;
     if (/simetri/.test(t) && !imperative.test(t)) return 0;
     if (isEditSentence(p, /\bdondur|\bcevir/, !!colorIn(p.c))) return 0;
     return 80;
@@ -278,7 +303,10 @@ const rotate: CommandHandler = {
   run(clause, scene) {
     const ctx = new Ctx(prepare(clause, scene), scene);
     const center = findCenter(ctx);
-    const angle = findAngle(ctx);
+    // "α kadar döndür": açı kaydırıcıdan okunur (kaydırıcı yoksa 0–360° oluşturulur), görüntü kaydırıcıyla canlı döner
+    const sliderName = findSliderAngle(ctx);
+    const sliderSign: 1 | -1 = sliderName && findSign(ctx) === -1 ? -1 : 1;
+    const angle = sliderName ? { degrees: 0, defaulted: false } : findAngle(ctx);
     if (ctx.find(/#\d+/)) fail('Dönme açısını tek bir sayıyla yazın. Örneğin: “ABC\'yi A etrafında 90 derece döndür”.');
     const inPlace = IN_PLACE.test(ctx.t);
     const imageName = inPlace ? undefined : takeImageName(ctx);
@@ -291,15 +319,29 @@ const rotate: CommandHandler = {
       if (!center.own) ctx.notes.push('Dönme merkezi yazılmadığı için şeklin merkezi alındı.');
     }
     if (angle.defaulted) ctx.notes.push('Açı yazılmadığı için 90° kullanıldı.');
-    const map = rotateMap(scene, anchor, angle.degrees);
-    const how = `${anchor.phrase} etrafında ${angle.degrees > 0 ? 'saat yönünün tersine' : 'saat yönünde'} ${trNum(Math.abs(angle.degrees))}°`;
+    let map: PointMap, how: string;
+    let slider: SliderObject | undefined;
+    const created: SliderObject[] = [];
+    if (sliderName) {
+      if (inPlace) fail(SLIDER_IN_PLACE);
+      const found = surguyuBulVeyaOlustur(scene, { ad: sliderName, min: 0, max: 360, step: 1, value: 45, aci: true });
+      slider = found.slider;
+      if (found.olusturuldu) created.push(slider);
+      map = rotateSliderMap(scene, anchor, slider, sliderSign);
+      how = `${anchor.phrase} etrafında ${sliderSign > 0 ? 'saat yönünün tersine' : 'saat yönünde'} ${slider.variableName} kadar (şu an ${slider.variableName} = ${trNum(slider.value)}°)`;
+    } else {
+      map = rotateMap(scene, anchor, angle.degrees);
+      how = `${anchor.phrase} etrafında ${angle.degrees > 0 ? 'saat yönünün tersine' : 'saat yönünde'} ${trNum(Math.abs(angle.degrees))}°`;
+    }
     if (inPlace) {
       const before = describeAll(targets);
       transformInPlace(scene, targets, map, 'döndürülemez');
       sayInPlace(scene, targets, before, `${how} yerinde döndürüldü`);
     } else {
-      emitImages(ctx, targets, map, imageName, images => `${sentence(describeAll(targets), `${how} döndürüldü`)}: ${imageNames(images)}.`);
+      emitImages(ctx, targets, map, imageName, images => `${sentence(describeAll(targets), `${how} döndürüldü`)}: ${imageNames(images)}.`
+        + (slider ? ` ${slider.variableName} kaydırıcısını değiştirdikçe ya da oynattıkça görüntü adım adım döner.` : ''));
     }
+    scene.say(surguIletisi(created));
     finishNotes(ctx);
   },
 };
@@ -308,7 +350,11 @@ const rotate: CommandHandler = {
 // Öteleme
 // ===========================================================================
 
-interface Vector { map?: PointMap; phrase: string; exclude: string[]; destination?: Point2D; destinationPoint?: PointObject }
+/** Kaydırıcıdan okunan öteleme bileşeni: ad ve işaret ("a birim sola" → a, -1). */
+interface SliderComponent { name: string; sign: 1 | -1 }
+/** Sürgülü öteleme isteği: bileşen kaydırıcıları (+ sabit bileşenler) ya da AB doğrultusunda uzunluk kaydırıcısı. */
+interface SliderVectorRequest { x?: SliderComponent; y?: SliderComponent; fixed: Point2D; along?: { ids: [string, string]; name: string } }
+interface Vector { map?: PointMap; phrase: string; exclude: string[]; destination?: Point2D; destinationPoint?: PointObject; slider?: SliderVectorRequest }
 
 const DIRECTIONS: Record<string, Point2D> = {
   saga: { x: 1, y: 0 }, sola: { x: -1, y: 0 }, yukari: { x: 0, y: 1 }, asagi: { x: 0, y: -1 },
@@ -352,8 +398,70 @@ function directionPhrase(v: Point2D): string {
   return parts.join(' ve ');
 }
 
+const VEC_COMPONENT = String.raw`(?:(-|eksi)\s*)?(${SURGU_ADI}|#\d+)`;
+/** "(a; b) vektörüyle", "(a, 2) kadar", "(eksi a; b)" */
+const SLIDER_PAIR = new RegExp(String.raw`\(\s*${VEC_COMPONENT}\s*[;,]\s*${VEC_COMPONENT}\s*\)(?:\s+(?:vektor[a-z]*|kadar|ile|yle|boyunca|oteleme[a-z]*))*`);
+/** "a birim sağa", "b br yukarı" */
+const SLIDER_DIRECTION = new RegExp(String.raw`(?:^|\s)(${SURGU_ADI})\s+(?:(?:birim|br)[a-z]*\s+)?(?:kadar\s+)?${DIR_WORD}`);
+/** "AB yönünde t birim", "AB vektörü doğrultusunda t birim kadar" */
+const SLIDER_ALONG = new RegExp(String.raw`\$(\d+)(?!\d)[a-z]*(?:\s+vektor[a-z]*)?\s+(?:yonunde|dogrultusunda|boyunca)\s+(${SURGU_ADI})(?=\s|$)(?:\s+(?:birim|br)[a-z]*)?(?:\s+kadar)?`);
+
+/** Kaydırıcı adlarıyla yazılmış öteleme vektörü; yoksa null (sayılı biçimlere findVector bakar). */
+function findSliderVector(ctx: Ctx): Vector | null {
+  const { scene } = ctx;
+  const name = (token: string) => surguAdiCoz(scene, token, i => ctx.label(i));
+  for (const m of ctx.findAll(SLIDER_ALONG)) {
+    const n = name(m[2]);
+    const pts = n ? scene.pointsFromLabel(ctx.label(m[1]).text) : null;
+    const line = n && !pts ? scene.resolveLabel(ctx.label(m[1]), ['segment', 'ray', 'line']) : [];
+    const pair = pts?.length === 2 ? pts : line.length === 1 ? scene.lineOf(line[0]) : null;
+    if (!n || !pair || pair[0].id === pair[1].id) continue;
+    ctx.consume(m);
+    return { phrase: `${pair[0].label}${pair[1].label} doğrultusunda ${n} birim`, exclude: [pair[0].id, pair[1].id], slider: { fixed: { x: 0, y: 0 }, along: { ids: [pair[0].id, pair[1].id], name: n } } };
+  }
+  const pair = ctx.find(SLIDER_PAIR);
+  if (pair) {
+    const parts = [[pair[1], pair[2]], [pair[3], pair[4]]].map(([minus, token]): SliderComponent | number | null => {
+      if (token.startsWith('#')) return (minus ? -1 : 1) * ctx.num(token.slice(1));
+      const n = name(token);
+      return n ? { name: n, sign: minus ? -1 : 1 } : null;
+    });
+    if (parts.every(p => p !== null) && parts.some(p => typeof p === 'object')) {
+      ctx.consume(pair);
+      const [px, py] = parts as (SliderComponent | number)[];
+      const text = (p: SliderComponent | number) => typeof p === 'number' ? trNum(p) : `${p.sign < 0 ? '-' : ''}${p.name}`;
+      return {
+        phrase: `(${text(px)}; ${text(py)}) vektörüyle`, exclude: [],
+        slider: { fixed: { x: typeof px === 'number' ? px : 0, y: typeof py === 'number' ? py : 0 }, ...(typeof px === 'object' ? { x: px } : {}), ...(typeof py === 'object' ? { y: py } : {}) },
+      };
+    }
+  }
+  const dirs = ctx.findAll(SLIDER_DIRECTION).map(m => ({ m, n: name(m[1]) })).filter((d): d is { m: RegExpExecArray; n: string } => !!d.n);
+  if (!dirs.length) return null;
+  const request: SliderVectorRequest = { fixed: { x: 0, y: 0 } };
+  const words: string[] = [];
+  for (const { m, n } of dirs) {
+    ctx.consume(m);
+    const dir = DIRECTIONS[m[2]];
+    const axis = dir.x ? 'x' : 'y';
+    if (request[axis]) fail(`Aynı doğrultuya iki kaydırıcı yazdınız (${request[axis]!.name} ve ${n}). Her doğrultu için bir kaydırıcı yazın (ör. “a birim sağa b birim yukarı ötele”).`);
+    request[axis] = { name: n, sign: (dir.x || dir.y) < 0 ? -1 : 1 };
+    words.push(`${n} birim ${{ x: dir.x > 0 ? 'sağa' : 'sola', y: dir.y > 0 ? 'yukarı' : 'aşağı' }[axis]}`);
+  }
+  // Sayıyla yazılmış öteki doğrultu: "3 birim sağa b birim yukarı"
+  const numeric = directionVector(ctx);
+  if (numeric) {
+    if ((numeric.x && request.x) || (numeric.y && request.y)) fail('Aynı doğrultuya hem sayı hem kaydırıcı yazdınız. Her doğrultuyu bir kez yazın (ör. “3 birim sağa b birim yukarı ötele”).');
+    request.fixed = numeric;
+    words.unshift(directionPhrase(numeric));
+  }
+  return { phrase: words.join(' ve '), exclude: [], slider: request };
+}
+
 function findVector(ctx: Ctx): Vector {
   const { scene } = ctx;
+  const sliderVector = findSliderVector(ctx);
+  if (sliderVector) return sliderVector;
   // "ABC'yi vektör (3, 2) ile": belirtme/yönelme ekli etiket hedeftir, vektör adı değil.
   // ("da/de": prepare() durak sözcüğüne benzeyen etiketi "DE'da" yazımıyla korur.)
   const byLabel = ctx.take(/\$(\d+)(?!\d)(?:nin|nun|in|un|da|de)?\s+vektor[a-z]*(?:\s+(?:kadar|boyunca|ile|yonunde|dogrultusunda))?/)
@@ -426,6 +534,33 @@ function takeFunctionRefs(ctx: Ctx): FunctionObject[] {
   return found;
 }
 
+/** "(a; b) vektörüyle ötele": bileşenler (ya da AB doğrultusundaki uzunluk) kaydırıcıdan okunur; yoksa −10…10 oluşturulur. */
+function translateWithSliders(ctx: Ctx, targets: MathObject[], vector: Vector, functions: FunctionObject[], inPlace: boolean, imageName: string | undefined) {
+  const { scene } = ctx;
+  const request = vector.slider!;
+  if (inPlace) fail(SLIDER_IN_PLACE);
+  if (functions.length) fail('Fonksiyonun grafiği kaydırıcıyla canlı ötelenemez; fonksiyonu kaydırmak için sayı yazın (ör. “f fonksiyonunu 2 birim sağa ötele”) ya da ifadesinde kaydırıcı kullanın (ör. “f(x) = (x - a)^2”).');
+  const created: SliderObject[] = [];
+  const slider = (name: string, value: number, min: number) => {
+    const found = surguyuBulVeyaOlustur(scene, { ad: name, min, max: 10, step: 1, value });
+    if (found.olusturuldu) created.push(found.slider);
+    return found.slider;
+  };
+  const map = request.along
+    ? translateSliderMap(scene, { vectorPointIds: request.along.ids, lengthSliderId: slider(request.along.name, 3, 0).id })
+    : translateSliderMap(scene, {
+      vector: { x: request.x ? request.x.sign : request.fixed.x, y: request.y ? request.y.sign : request.fixed.y },
+      ...(request.x ? { xSliderId: slider(request.x.name, 3, -10).id } : {}),
+      ...(request.y ? { ySliderId: slider(request.y.name, 2, -10).id } : {}),
+    });
+  const now = map.apply({ x: 0, y: 0 });
+  const names = [...new Set([request.along?.name, request.x?.name, request.y?.name].filter((n): n is string => !!n))];
+  emitImages(ctx, targets, map, imageName, images => `${sentence(describeAll(targets), `${vector.phrase} ötelendi (şu an ${fmt({ x: tidy(now.x), y: tidy(now.y) })} vektörü)`)}: ${imageNames(images)}. `
+    + `${names.join(' ve ')} ${names.length > 1 ? 'kaydırıcılarını' : 'kaydırıcısını'} değiştirdikçe ya da oynattıkça görüntü adım adım kayar.`);
+  scene.say(surguIletisi(created));
+  finishNotes(ctx);
+}
+
 const translate: CommandHandler = {
   id: 'transforms.translate',
   examples: [
@@ -438,6 +573,8 @@ const translate: CommandHandler = {
     "A'yı (5, 5) noktasına ötele",
     "[AB]'nin (1, 1) ötelemesini çiz",
     "ABC'yi kendisini 2 birim aşağı ötele",
+    "ABC'yi (a; b) vektörüyle ötele",
+    'ABC üçgenini a birim sağa b birim yukarı ötele',
   ],
   match(clause, scene) {
     const p = prepare(clause, scene);
@@ -458,6 +595,7 @@ const translate: CommandHandler = {
     const inPlace = IN_PLACE.test(ctx.t);
     const imageName = inPlace ? undefined : takeImageName(ctx);
     const targets = findTargets(ctx, { exclude: vector.exclude, action: 'ötelenecek', example: '“ABC üçgenini (3, 2) vektörüyle ötele”' });
+    if (vector.slider) return translateWithSliders(ctx, targets, vector, functions, inPlace, imageName);
     let map = vector.map, phrase = vector.phrase;
     if (vector.destination || vector.destinationPoint) {
       const target = targets[0];
@@ -525,12 +663,52 @@ function findFactor(ctx: Ctx): number | undefined {
   return undefined;
 }
 
+/**
+ * Kaydırıcı adıyla verilen homotete oranı (benzerlik oranı): "k oranında", "k katı", "k homotetisi", "oranı k olan",
+ * "benzerlik oranı k". Adı döndürür ve ifadeyi tüketir; "k = 3" (sayı) findFactor'ındır.
+ */
+const SLIDER_FACTOR = [
+  new RegExp(String.raw`(?:^|\s)(${SURGU_ADI})\s+(?:oran[a-z]*|kat[a-z]*|olcek[a-z]*|carpan[a-z]*|homotet[a-z]*)`),
+  new RegExp(String.raw`\b(?:benzerlik\s+)?(?:oran[a-z]*|olcek(?:\s+(?:carpan|katsayi))?[a-z]*|carpan[a-z]*|katsayi[a-z]*)(?:\s*[=:]\s*|\s+)(?:olarak\s+|ise\s+)?(${SURGU_ADI})(?=\s|$)`),
+];
+function findSliderFactor(ctx: Ctx): string | null {
+  for (const re of SLIDER_FACTOR) for (const m of ctx.findAll(re)) {
+    const name = surguAdiCoz(ctx.scene, m[1], i => ctx.label(i));
+    if (name) { ctx.consume(m); return name; }
+  }
+  return null;
+}
+
 function factorText(k: number): string {
   const t = soft(k);
   if (Number.isInteger(t)) return String(t);
   const inverse = soft(1 / t);
   if (Number.isInteger(inverse)) return `${inverse < 0 ? '-' : ''}1/${Math.abs(inverse)}`;
   return trNum(t, 3);
+}
+
+/** Sürgülü homotete: görüntü k kaydırıcısıyla canlı büyür/küçülür; k < 0 merkezin öbür yanına, k = 0 merkeze düşer. */
+function dilateWithSlider(ctx: Ctx, center: ReturnType<typeof findCenter>, sliderName: string) {
+  const { scene } = ctx;
+  if (ctx.find(/#\d+/)) fail(`Oran ${sliderName} kaydırıcısından okunur; ayrıca sayı yazmayın. Örneğin: “ABC'yi O merkezli ${sliderName} oranında büyüt”.`);
+  const inPlace = IN_PLACE.test(ctx.t);
+  if (inPlace) fail(SLIDER_IN_PLACE);
+  const imageName = takeImageName(ctx);
+  const targets = findTargets(ctx, { exclude: center.anchor?.id ? [center.anchor.id] : [], action: 'büyütülecek', example: '“ABC üçgenini O merkezli k oranında büyüt”' });
+  let anchor = center.anchor;
+  if (!anchor) {
+    const fallback = defaultAnchor(scene, targets);
+    if (!fallback) fail(`Bir noktayı büyütmek için homotete merkezini yazın. Örneğin: “A noktasını O merkezli ${sliderName} oranında büyüt”.`);
+    anchor = fallback;
+    if (!center.own) ctx.notes.push('Merkez yazılmadığı için şeklin merkezi alındı.');
+  }
+  const found = surguyuBulVeyaOlustur(scene, { ad: sliderName, min: -3, max: 3, step: 0.1, value: /\bkucult/.test(ctx.t) ? 0.5 : 2 });
+  const slider = found.slider;
+  const map = dilateSliderMap(scene, anchor, slider);
+  emitImages(ctx, targets, map, imageName, images => `${sentence(describeAll(targets), `${slider.variableName} oranında homotetiyle dönüştürüldü (merkez: ${anchor!.phrase}; şu an ${slider.variableName} = ${trNum(slider.value)})`)}: ${imageNames(images)}. `
+    + `Benzerlik oranı ${slider.variableName} kaydırıcısıdır: ${slider.variableName} 1'den büyükken büyütür, 0 ile 1 arasında küçültür, eksi değerde görüntüyü merkezin öbür yanına geçirir.`);
+  scene.say(surguIletisi(found.olusturuldu ? [slider] : []));
+  finishNotes(ctx);
 }
 
 const dilate: CommandHandler = {
@@ -545,6 +723,8 @@ const dilate: CommandHandler = {
     'çemberi merkezine göre 3 kat büyüt',
     "ABC'yi yarıya küçült",
     "ABC'yi yerinde 2 kat büyüt",
+    'ABC üçgenini O merkezli k oranında büyüt',
+    "ABC'ye A merkezli benzerlik oranı m olan homotetiyi uygula",
   ],
   match(clause, scene) {
     const p = prepare(clause, scene);
@@ -561,6 +741,9 @@ const dilate: CommandHandler = {
   run(clause, scene) {
     const ctx = new Ctx(prepare(clause, scene), scene);
     const center = findCenter(ctx);
+    // "k oranında büyüt": benzerlik oranı kaydırıcıdan okunur (yoksa −3…3, adım 0,1 oluşturulur)
+    const sliderName = findSliderFactor(ctx);
+    if (sliderName) return dilateWithSlider(ctx, center, sliderName);
     let k = findFactor(ctx);
     if (ctx.find(/#\d+/)) fail('Homotetinin oranını tek bir sayıyla yazın. Örneğin: “ABC\'yi A merkezli 2 kat büyüt”.');
     const shrink = /\bkucult/.test(ctx.t), grow = /\bbuyut/.test(ctx.t);

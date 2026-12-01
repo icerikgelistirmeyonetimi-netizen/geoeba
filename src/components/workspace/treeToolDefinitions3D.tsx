@@ -17,7 +17,7 @@ import {
   Magnet,
 } from 'lucide-react';
 import { GorunumSimgesi3D } from './GorunumSimgesi3D';
-import type { Solid3DType, Tool3DMode } from '@/types/workspace3d';
+import type { Cisim3DTuru, Solid3DType, Tool3DMode } from '@/types/workspace3d';
 import { GeometryToolIcon } from './GeometryToolIcon';
 import { ARAC_KATEGORI_RENKLERI } from './toolDefinitions';
 
@@ -34,6 +34,19 @@ import { ARAC_KATEGORI_RENKLERI } from './toolDefinitions';
  */
 
 const R = ARAC_KATEGORI_RENKLERI;
+
+/** Dönel Cisim simgesi (GeometryToolIcon dilinde): kesikli eksen, eksenin üstünde dolu bölge, altında süpürülen yarı, eksen çevresinde dönme oku */
+function DonelCisimSimgesi() {
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 w-4 h-4" aria-hidden="true" focusable="false">
+      <path d="M1.5 12h21" strokeWidth="1.3" strokeDasharray="2 2.4" />
+      <path d="M6 12V6.5c4-3 8.5 2 13-.5V12" fill="currentColor" fillOpacity=".22" />
+      <path d="M6 12v5.5c4 3 8.5-2 13 .5V12" strokeDasharray="2 2.6" />
+      <path d="M3.4 8.2a1.6 3.8 0 0 0 0 7.6" />
+      <path d="m2 14.6 1.4 1.3 1.4-1.4" />
+    </svg>
+  );
+}
 
 /** Hazır kamera açıları (WorkspaceView.handleSetCameraPreset ile aynı birlik) */
 export type CameraPreset3D = 'isometric' | 'front' | 'back' | 'top' | 'bottom' | 'right' | 'left' | 'side';
@@ -86,7 +99,7 @@ export interface TreeTool3DGroup {
 }
 
 /** Cisim türünün Türkçe adı (Nesneler ve Bağlamlar sekmeleri, komut yanıtları) */
-export const CISIM_ADLARI: Record<Solid3DType, string> = {
+export const CISIM_ADLARI: Record<Cisim3DTuru, string> = {
   cube: 'Küp',
   sphere: 'Küre',
   cylinder: 'Silindir',
@@ -94,6 +107,7 @@ export const CISIM_ADLARI: Record<Solid3DType, string> = {
   triangular_prism: 'Üçgen Prizma',
   cone: 'Koni',
   pyramid: 'Kare Piramit',
+  donel: 'Dönel Cisim',
 };
 
 export const TREE_TOOL_GROUPS_3D: TreeTool3DGroup[] = [
@@ -125,6 +139,8 @@ export const TREE_TOOL_GROUPS_3D: TreeTool3DGroup[] = [
       { id: 'create_triangular_prism', kind: 'solid', solidType: 'triangular_prism', name: 'Üçgen Prizma', description: 'İki üçgen taban ve üç dikdörtgen yan yüz.', icon: <GeometryToolIcon kind="triangularPrism" />, iconColor: R.cember },
       { id: 'create_cone', kind: 'solid', solidType: 'cone', name: 'Koni', description: 'Daire taban ve bir tepe noktası.', icon: <GeometryToolIcon kind="cone" />, iconColor: R.cember },
       { id: 'create_pyramid', kind: 'solid', solidType: 'pyramid', name: 'Kare Piramit', description: 'Kare taban ve tepede birleşen dört üçgen yüz.', icon: <GeometryToolIcon kind="pyramid" />, iconColor: R.cember },
+      // Lise (kademeDuzeyleri3B.YALNIZ_LISE_3B_ARACLARI): 2B çizimdeki bölge eksen etrafında döner (math/donelCisim.ts)
+      { id: 'donel_cisim', kind: 'tool', name: 'Dönel Cisim', description: 'Düzlemdeki bir bölgeyi (çokgen ya da fonksiyon grafiğinin altı) x ya da y ekseni etrafında döndürerek cisim oluşturun; 0°’den 360°’ye dönerken hacmin oluşumunu izleyin.', icon: <DonelCisimSimgesi />, iconColor: R.cember },
     ],
   },
 

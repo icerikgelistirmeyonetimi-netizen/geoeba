@@ -4,6 +4,7 @@ import { triangleCoordinates } from '../../commandBindings';
 import type { CommandHandler } from '../types';
 import type { Clause } from '../text';
 import { areaModel } from './areaModel';
+import { surguluSekil } from './polygons/surgulu';
 import { type CommandScene, colorIn, fail, skip, tidy, trNum } from '../scene';
 import { type Analysis, type ShapeKind, Reader, analyze, isTriangle, ngonWord } from './polygons/analyze';
 import { type TriangleFlags, readTriangle, triangleFlags, triangleLocal, validateType } from './polygons/triangle';
@@ -650,4 +651,5 @@ const general: CommandHandler = {
   },
 };
 
-export const handlers: CommandHandler[] = [triangle, square, rectangle, regular, quadrilateral, areaModel, general];
+// surguluSekil: kenarları / açıları kaydırıcıya bağlı üçgen ve özel dörtgenler (polygons/surgulu.ts)
+export const handlers: CommandHandler[] = [triangle, square, rectangle, regular, quadrilateral, areaModel, general, surguluSekil];

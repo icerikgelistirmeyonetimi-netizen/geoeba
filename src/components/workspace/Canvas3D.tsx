@@ -2,6 +2,9 @@
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
 import * as THREE from 'three';
+import { Line2 } from 'three/addons/lines/Line2.js';
+import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import {
   Solid3DObject,
   Solid3DType,
@@ -12,6 +15,7 @@ import {
   CAMERA_ZOOM_MAX,
   CAMERA_PITCH_LIMIT,
   SelectionMode3D,
+  type DonelEksen,
 } from '@/types/workspace3d';
 import {
   Point2D,
@@ -39,7 +43,24 @@ import {
   computeFaceArea,
   getSolidExtent,
   getVertexMarkerRadius,
+  rotatePoint3D,
 } from '@/math/geometry3d';
+import {
+  donelAciSinirla,
+  donelCisimOlustur,
+  donelEksenParcasi,
+  donelKaynaklari,
+  donelMeridyenleri,
+  donelOlcuMetni,
+  donelTanimiKur,
+  varsayilanAralik,
+  type DonelSecim,
+} from '@/math/donelCisim';
+import { cisimOzellikleri, cisimSurgusu, cisimSurgusuOlustur, type CisimOzelligi } from '@/math/cisimBaglari';
+import { surguUzunlugu, yeniSurguYerleri } from './surguYerlesimi';
+import { aracGorunurMu } from './kademeDuzeyleri';
+import { CISIM_SURGU_OLAYI, type CisimSurguIstegi } from './cisimSurguOlayi';
+import { useDegerOynatma, hareketAzaltildiMi } from './useDegerOynatma';
 import { formatTurkishNumber } from '@/math/coordinates';
 import { isAnyModalOpen } from '@/components/ui/modalState';
 import { workspaceOwnsKeyboard } from './toolShortcuts';
@@ -86,7 +107,7 @@ import { CISIM_RENKLERI, KOPYA_RENGI } from './cisimRenkleri';
 import { NESNE_RENGI, NESNE_SECIM_RENGI, NESNE_SECIM_RENGI_KOYU_TEMA } from '@/utils/nesneRenkleri';
 import { cisimOlculeriniBirlestir, cismiGorunurKil, hazirOlculuCizimOlculeri, kamerayiSifirla, yerlesimKonumuHesapla } from './cisimYerlesimi';
 import { useKademeDuzeyi } from '@/hooks/useKademeDuzeyi';
-import { gizliSecimBirakilir, kademe2BNesneleri3BdeGosterir, kademe3BEksenleriGosterir, type AyrimDurumu } from './kademeDuzeyleri3B';
+import { arac3BGorunurMu, gizliSecimBirakilir, kademe2BNesneleri3BdeGosterir, kademe3BEksenleriGosterir, type AyrimDurumu } from './kademeDuzeyleri3B';
 import { ILKOKUL_3B_DONUS_YONLERI, ilkokulOlcekNotu, ilkokulOzellikMetni } from './ilkokul3B';
 import {
   EtiketDokuOnbellegi,
@@ -149,7 +170,7 @@ import {
 import { yapismaOturumuKur, yapistir, surukleKipi, pikselBasinaBirim, type YapismaOturumu } from '@/math/yapisma3d';
 import { kilavuzuGuncelle, kilavuzuTemizle, bosKilavuzDurumu, type KilavuzDurumu } from './yapismaKilavuzu3B';
 import { useYapisma3B } from './yapisma3BDurumu';
-import { Magnet, Trash2, Settings, Eye, Layers, CircleDot } from 'lucide-react';
+import { Magnet, Trash2, Settings, Eye, Layers, CircleDot, Play, Pause, Link2, Rotate3d } from 'lucide-react';
 
 /* -------------------------------------------------------------------------- */
 /*  Sabitler                                                                   */
@@ -164,6 +185,19 @@ const ORBIT_SPEED = 0.45;
 const DEFAULT_SOLID_COLOR = NESNE_RENGI.mavi;
 
 const AXIS_COLORS = { x: '#ef4444', y: '#10b981', z: '#3b82f6' } as const;
+/** Dönel cisim: dönen bölgenin sınırı (altın) ve bölge kopyalarının yüz tonu; açık / koyu tema */
+const DONEL_SINIR_RENGI = { acik: '#b45309', koyu: '#fbbf24' } as const;
+const DONEL_BOLGE_RENGI = { acik: '#f59e0b', koyu: '#fcd34d' } as const;
+/** Oynat düğmeleri: tam dönüş (0° → 360°) ve tam açılış (0 → 1) süreleri; kısmi yol orantılı kısalır */
+const DONEL_OYNATMA_MS = 4500;
+const ACINIM_OYNATMA_MS = 2600;
+/**
+ * Üstteki açınım ve döndürme açısı çubuklarının sıkı biçimi. Tuval genişse (UST_SATIR_EN_AZ) araç düğmeleriyle aynı
+ * satırda (top-3); dar tuvalde (2D + 3D yan yana) düğme satırının ve seçim kipinin altında, kısaltılmış içerikle.
+ */
+const UST_CUBUK_SINIFI =
+  '!px-2 !py-1 !gap-1 !rounded-xl [&_button]:!min-h-[28px] [&_button]:!h-7 [&_button]:!px-2 [&_button]:!text-[11px] [&_button]:!rounded-lg [&>div]:!py-0 [&>div]:!pl-1 [&>div]:!pr-1.5 [&>div]:!gap-1.5 [&>div>span]:!h-6 [&>div>span]:!w-6 [&>div>span]:!rounded-lg [&>div>p]:!text-[11px] [&>span]:!h-4';
+const UST_SATIR_EN_AZ = 1220;
 /** Eksenlerin artı / eksi uzunluğu (dünya birimi): çizgi, ok ucu ve etiketler bunu kullanır */
 const EKSEN_UZUNLUKLARI = {
   x: { arti: AXIS_LEN, eksi: AXIS_LEN },
@@ -586,12 +620,23 @@ interface BuiltSolid {
  */
 function buildSolid(
   solid: Solid3DObject,
-  opts: { selected: boolean; showFaces: boolean; showEdges: boolean; showVertices: boolean; isDark: boolean; zoom: number }
+  opts: {
+    selected: boolean;
+    showFaces: boolean;
+    showEdges: boolean;
+    showVertices: boolean;
+    isDark: boolean;
+    zoom: number;
+    /** Tuvalin piksel boyutu: verilirse dönel cismin bölge sınırı kalın çizgiyle (Line2) çizilir */
+    cozunurluk?: { width: number; height: number };
+  }
 ): BuiltSolid {
   const group = new THREE.Group();
   group.userData = { solidId: solid.id };
   const mesh = generateSolidMesh(solid);
-  const smooth = solid.type === 'sphere';
+  const donel = solid.type === 'donel';
+  // Küre ve dönel cismin eğri yüzeyi düzgün gölgelenir (dönel ağda yüzeyin köşeleri ayrı köşelerle keskin kalır)
+  const smooth = solid.type === 'sphere' || donel;
   const baseColor = new THREE.Color(solid.color || DEFAULT_SOLID_COLOR);
   const highlight = new THREE.Color(opts.isDark ? NESNE_SECIM_RENGI_KOYU_TEMA : NESNE_SECIM_RENGI);
   // Köşe ve ayrıtlar gövdenin tonunu izler; özel gövde ve yüz renkleri saklandığı gibi kalır.
@@ -613,11 +658,29 @@ function buildSolid(
       colors[i * 3 + 2] = baseColor.b;
     });
     const indices: number[] = [];
+    // Dönel cisim: yanal yüzey cismin renginde, dönen bölgenin kopyaları (ilk ve son konum) altın tonlu; yüz renkleri ve
+    // seçili yüz köşe rengiyle verilir (yanal yüzey ile bölge kopyaları köşe paylaşmaz)
+    const yuzRengi = new Map<number, THREE.Color>();
+    const bolgeRengi = baseColor.clone().lerp(new THREE.Color(DONEL_BOLGE_RENGI[opts.isDark ? 'koyu' : 'acik']), 0.7);
     mesh.faces.forEach((face, fIdx) => {
       const idx = face.vertexIndices;
+      const kimlik = face.faceIndex ?? fIdx;
       for (let i = 1; i < idx.length - 1; i++) {
         indices.push(idx[0], idx[i], idx[i + 1]);
-        triToFace.push(face.faceIndex ?? fIdx);
+        triToFace.push(kimlik);
+      }
+      if (!donel) return;
+      let col = yuzRengi.get(kimlik);
+      if (!col) {
+        const ozel = solid.faceColors?.[kimlik];
+        col = ozel ? new THREE.Color(ozel) : kimlik === 0 ? baseColor.clone() : bolgeRengi.clone();
+        if (solid.selectedFaceIndex === kimlik) col.lerp(highlight, 0.38);
+        yuzRengi.set(kimlik, col);
+      }
+      for (const vi of idx) {
+        colors[vi * 3] = col.r;
+        colors[vi * 3 + 1] = col.g;
+        colors[vi * 3 + 2] = col.b;
       }
     });
     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
@@ -700,7 +763,7 @@ function buildSolid(
         markerPoints = [mesh.vertices[sonIdx]];
         markerIndices = [sonIdx];
       }
-    } else if (solid.type !== 'sphere' && solid.type !== 'cylinder') {
+    } else if (solid.type !== 'sphere' && solid.type !== 'cylinder' && !donel) {
       const gorulen = new Set<string>();
       mesh.vertices.forEach((v, idx) => {
         if (!aktifKoseler.has(idx)) return;
@@ -754,6 +817,44 @@ function buildSolid(
       vertexMesh = core;
       vertexIndices = markerIndices;
     }
+  }
+
+  // Dönel cisim: dönen bölgenin sınırı ilk (0°) ve son (θ) konumda altın renkli; dönme ekseni eksen renginde kesikli.
+  // Tıklanmaz (yalnız yüzler ve ayrıtlar seçilir).
+  if (donel && solid.donel) {
+    const dunya = (p: Point3D) => {
+      const r = rotatePoint3D(p, solid.rotation);
+      return new THREE.Vector3(r.x + solid.position.x, r.y + solid.position.y, r.z + solid.position.z);
+    };
+    const sinirRengi = DONEL_SINIR_RENGI[opts.isDark ? 'koyu' : 'acik'];
+    donelMeridyenleri(solid.donel).forEach((cizgi) => {
+      const noktalar = cizgi.map(dunya);
+      let sinir: THREE.Object3D;
+      if (opts.cozunurluk) {
+        // Kalın çizgi (ekranda sabit 2,5 px): ince WebGL çizgisi eğri yüzeyin üstünde kayboluyordu
+        const geo = new LineGeometry();
+        geo.setPositions(noktalar.flatMap((v) => [v.x, v.y, v.z]));
+        const mat = new LineMaterial({ color: sinirRengi, linewidth: 2.5, transparent: true, opacity: 0.95 });
+        mat.resolution.set(opts.cozunurluk.width, opts.cozunurluk.height);
+        const kalin = new Line2(geo, mat);
+        kalin.computeLineDistances();
+        sinir = kalin;
+      } else {
+        sinir = new THREE.Line(new THREE.BufferGeometry().setFromPoints(noktalar), new THREE.LineBasicMaterial({ color: sinirRengi, transparent: true, opacity: 0.95 }));
+      }
+      sinir.renderOrder = 4;
+      sinir.raycast = () => {};
+      group.add(sinir);
+    });
+    const [eksenA, eksenB] = donelEksenParcasi(solid.donel);
+    const eksen = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([dunya(eksenA), dunya(eksenB)]),
+      new THREE.LineDashedMaterial({ color: AXIS_COLORS[solid.donel.eksen], dashSize: 0.3, gapSize: 0.2, transparent: true, opacity: 0.95 })
+    );
+    eksen.computeLineDistances();
+    eksen.renderOrder = 4;
+    eksen.raycast = () => {};
+    group.add(eksen);
   }
 
   return { group, faceMesh, triToFace, edgeLines, vertexMesh, vertexIndices };
@@ -1188,7 +1289,10 @@ function buildMathObjects3D(
           const mat = new THREE.LineBasicMaterial({
             color: colorHex,
           });
-          group.add(new THREE.Line(geo, mat));
+          const egri = new THREE.Line(geo, mat);
+          // Taşınmaz (mathObjectId yok) ama Dönel Cisim aracı ve sağ tık menüsü grafiği bulabilsin
+          egri.userData = { fonksiyonId: fn.id };
+          group.add(egri);
         }
         break;
       }
@@ -1401,6 +1505,26 @@ function SayiGirisi({
   );
 }
 
+/**
+ * Çubuklardaki "Sürgüye bağla" düğmesi: bağsızken yazılı, bağlıyken zincir ve sürgünün adı (tıklamak sürgüyü seçer).
+ */
+function SurguBagDugmesi({ surgu, bagliBaslik, bagsizBaslik, kisa = false, onClick }: { surgu?: string; bagliBaslik: string; bagsizBaslik: string; kisa?: boolean; onClick: () => void }) {
+  const baslik = surgu ? bagliBaslik : bagsizBaslik;
+  return (
+    <CubukDugmesi
+      aria-label={baslik}
+      title={baslik}
+      aria-pressed={!!surgu}
+      simge={<Link2 className="w-4 h-4" />}
+      className={surgu ? '!text-primary' : ''}
+      onClick={onClick}
+      data-surguye-bagla=""
+    >
+      {surgu ? <span className="font-bold italic">{surgu}</span> : kisa ? <span className="sr-only">{baslik}</span> : 'Sürgüye bağla'}
+    </CubukDugmesi>
+  );
+}
+
 const CREATE_TYPE_MAP: Partial<Record<Tool3DMode, Solid3DType>> = {
   create_cube: 'cube',
   create_sphere: 'sphere',
@@ -1536,6 +1660,33 @@ export function Canvas3D(props: Canvas3DProps) {
   const [olculenAyritlar, setOlculenAyritlar] = useState<OlculenAyrit[]>([]);
   const olculenAyritlarRef = useRef(olculenAyritlar);
   olculenAyritlarRef.current = olculenAyritlar;
+  /** Dönel Cisim aracı: döndürülecek bölge (2B çokgen ya da fonksiyon), dönme ekseni ve fonksiyonun aralığı (null: varsayılan) */
+  const [donelSecim, setDonelSecim] = useState<{ kaynakId: string | null; eksen: DonelEksen; a: number | null; b: number | null }>({
+    kaynakId: null,
+    eksen: 'x',
+    a: null,
+    b: null,
+  });
+  /** Açınım ve döndürme açısının oynatılması (çubuklardaki oynat düğmesi; hareketi azalt açıksa değer hemen sona gelir) */
+  const { oynayan, oynat, durdur: oynatmayiDurdur } = useDegerOynatma();
+  const donelAraci = activeTool === 'donel_cisim';
+  /** Dönel Cisim aracı: çizimdeki kaynaklar, seçili kaynak, fonksiyonun aralığı ve tam dönüşün tanımı (ya da neden kurulamadığı) */
+  const donelKaynakListesi = useMemo(() => (donelAraci ? donelKaynaklari(objects) : []), [donelAraci, objects]);
+  const donelKaynak = donelAraci && donelSecim.kaynakId
+    ? objects.find((o) => o.id === donelSecim.kaynakId && (o.type === 'polygon' || o.type === 'function'))
+    : undefined;
+  const donelAralik = donelKaynak?.type === 'function'
+    ? { a: donelSecim.a ?? varsayilanAralik(donelKaynak).a, b: donelSecim.b ?? varsayilanAralik(donelKaynak).b }
+    : null;
+  const donelOnizleme = useMemo(
+    () =>
+      donelKaynak
+        ? donelTanimiKur(objects, { kaynakId: donelKaynak.id, eksen: donelSecim.eksen, ...(donelAralik ?? {}) }, 360)
+        : null,
+    // donelAralik her çizimde yeni nesnedir; değerleri izlenir
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [donelKaynak, objects, donelSecim.eksen, donelAralik?.a, donelAralik?.b]
+  );
 
   // Yeni cisimler sonuç göstermeden başlar. Ölçme isteği yalnız seçilen cisme aittir.
   const [cisimOlcumleri, setCisimOlcumleri] = useState<Record<string, { hacim?: boolean; alan?: boolean }>>({});
@@ -1557,7 +1708,10 @@ export function Canvas3D(props: Canvas3DProps) {
   );
   const seciliCisimler = useMemo(() => solids.filter((s) => effectiveSelectedIds.includes(s.id)), [solids, effectiveSelectedIds]);
   const seciliOlcuMetni = seciliCisim && !ilkokul3B && olculerGorunur
-    ? hacimAlanMetni(seciliCisim, cisimOlcumleri[seciliCisim.id] ?? {})
+    ? seciliCisim.type === 'donel' && seciliCisim.donel
+      // Dönel cisim: oluşan hacim (π'li kesin değer ya da Simpson yaklaşığı) ve tam dönüşteki hacim (donelCisim.ts)
+      ? donelOlcuMetni(seciliCisim.donel, cisimOlcumleri[seciliCisim.id] ?? {})
+      : hacimAlanMetni(seciliCisim, cisimOlcumleri[seciliCisim.id] ?? {})
     : '';
   const olcmeModu = activeTool === 'measure_edge';
 
@@ -1568,6 +1722,8 @@ export function Canvas3D(props: Canvas3DProps) {
     mathObjectsGroup: THREE.Group;
     gizmoGroup: THREE.Group;
     previewGroup: THREE.Group;
+    /** Dönel Cisim aracının önizlemesi: seçilen bölge ve tam dönüşün soluk taslağı */
+    donelOnizlemeGroup: THREE.Group;
     gridGroup: THREE.Group | null;
     axesGroup: THREE.Group | null;
     raycaster: THREE.Raycaster;
@@ -1820,7 +1976,10 @@ export function Canvas3D(props: Canvas3DProps) {
     const el = containerRef.current;
     if (!el) return;
     const update = () => {
-      const rect = el.getBoundingClientRect();
+      // Yerleşim boyutu (clientWidth): pencere açılış / büyütme canlandırması kapsayıcıyı transform ile ölçekler;
+      // getBoundingClientRect o anki küçük boyutu verir ve ResizeObserver canlandırma bitince yeniden haber vermez
+      // (tuval düşük çözünürlükte kalıp bulanık büyüyordu).
+      const rect = { width: el.clientWidth, height: el.clientHeight };
       if (rect.width > 0 && rect.height > 0) {
         setDimensions((prev) =>
           Math.abs(prev.width - rect.width) < 0.5 && Math.abs(prev.height - rect.height) < 0.5
@@ -1872,7 +2031,8 @@ export function Canvas3D(props: Canvas3DProps) {
     const gizmoGroup = new THREE.Group();
     const previewGroup = new THREE.Group();
     previewGroup.visible = false;
-    scene.add(solidsGroup, mathObjectsGroup, gizmoGroup, previewGroup);
+    const donelOnizlemeGroup = new THREE.Group();
+    scene.add(solidsGroup, mathObjectsGroup, gizmoGroup, previewGroup, donelOnizlemeGroup);
 
     threeRef.current = {
       renderer,
@@ -1881,6 +2041,7 @@ export function Canvas3D(props: Canvas3DProps) {
       mathObjectsGroup,
       gizmoGroup,
       previewGroup,
+      donelOnizlemeGroup,
       gridGroup: null,
       axesGroup: null,
       raycaster: new THREE.Raycaster(),
@@ -1897,6 +2058,7 @@ export function Canvas3D(props: Canvas3DProps) {
       clearGroup(t.mathObjectsGroup);
       clearGroup(t.gizmoGroup);
       clearGroup(t.previewGroup);
+      clearGroup(t.donelOnizlemeGroup);
       if (t.gridGroup) disposeObject(t.gridGroup);
       if (t.axesGroup) disposeObject(t.axesGroup);
       t.etiketDokulari.hepsiniAt();
@@ -1969,12 +2131,13 @@ export function Canvas3D(props: Canvas3DProps) {
         showVertices: showGlobalVertices || selectionMode === 'vertex',
         isDark,
         zoom: camera.zoom,
+        cozunurluk: dimensions,
       });
       t.builtSolids.set(solid.id, built);
       t.solidsGroup.add(built.group);
     });
     requestRender();
-  }, [solids, effectiveSelectedIds, showGlobalFaces, showGlobalEdges, showGlobalVertices, selectionMode, isDark, camera.zoom, olcmeModu, requestRender]);
+  }, [solids, effectiveSelectedIds, showGlobalFaces, showGlobalEdges, showGlobalVertices, selectionMode, isDark, camera.zoom, olcmeModu, dimensions, requestRender]);
 
   // Silinen cisimlerin ölçü etiketleri ve öteleme oku düşsün
   useEffect(() => {
@@ -2086,12 +2249,33 @@ export function Canvas3D(props: Canvas3DProps) {
     requestRender();
   }, [activeTool, creationMethod, creationPreset, solids.length, isDark, camera.zoom, requestRender]);
 
+  /* ---------------------- Dönel Cisim aracı önizlemesi ---------------------- */
+  // Seçilen bölge altın tonda (0°) ve tam dönüşün soluk taslağı: öğretmen ne döneceğini ve neyin oluşacağını görür
+  useEffect(() => {
+    const t = threeRef.current;
+    if (!t) return;
+    clearGroup(t.donelOnizlemeGroup);
+    if (donelAraci && donelOnizleme && 'tanim' in donelOnizleme) {
+      const renk = CISIM_RENKLERI[solids.length % CISIM_RENKLERI.length]?.hex || DEFAULT_SOLID_COLOR;
+      const taslak = donelCisimOlustur({ id: '__donel_onizleme__', name: '', color: renk, tanim: donelOnizleme.tanim });
+      const ayar = { selected: false, showFaces: true, showEdges: true, showVertices: false, isDark, zoom: camera.zoom, cozunurluk: dimensions };
+      const tamDonus = buildSolid({ ...taslak, opacity: 0.2 }, ayar);
+      const bolge = buildSolid({ ...taslak, opacity: 0.75, donel: { ...donelOnizleme.tanim, aci: 0 } }, ayar);
+      for (const b of [tamDonus, bolge]) {
+        if (b.faceMesh.material instanceof THREE.Material) b.faceMesh.material.depthWrite = false;
+        t.donelOnizlemeGroup.add(b.group);
+      }
+    }
+    requestRender();
+  }, [donelAraci, donelOnizleme, solids.length, isDark, camera.zoom, dimensions, requestRender]);
+
   /* ------------------------------ Gizmo -------------------------------- */
   useEffect(() => {
     const t = threeRef.current;
     if (!t) return;
     clearGroup(t.gizmoGroup);
-    const secili = solids.filter((s) => effectiveSelectedIds.includes(s.id));
+    // Açınım ya da dönme oynatılırken cismin taşıma okları gizlenir: oluşum açıkça görünsün
+    const secili = oynayan ? [] : solids.filter((s) => effectiveSelectedIds.includes(s.id));
     if (activeTool === 'select_move') {
       secili.forEach((solid) => {
         const alt = seciliAltElemanBilgisi(solid, selectionMode);
@@ -2141,7 +2325,7 @@ export function Canvas3D(props: Canvas3DProps) {
       }
     }
     requestRender();
-  }, [solids, effectiveSelectedIds, activeTool, selectionMode, objects, selectedObjectIds, aynaDuzlemi, aynaSeviyesi, otelemeOku, requestRender]);
+  }, [solids, effectiveSelectedIds, activeTool, selectionMode, objects, selectedObjectIds, aynaDuzlemi, aynaSeviyesi, otelemeOku, oynayan, requestRender]);
 
   /* ------------------------- Mıknatıs kılavuzu (YAP3B) ------------------ */
   // Taşıma bitince (bırakma, Esc, ikinci parmak: hepsi setInteraction(null)) oturum ve kılavuz silinir.
@@ -2159,7 +2343,9 @@ export function Canvas3D(props: Canvas3DProps) {
     const rect = containerRef.current?.getBoundingClientRect();
     const x = clientX - (rect?.left || 0);
     const y = clientY - (rect?.top || 0);
-    const { width, height } = latest.current.dimensions;
+    // Oran ekrandaki (dönüştürülmüş) kutuya göre: pencere canlandırması sürerken de işaretçi doğru yeri bulur
+    const width = rect && rect.width > 0 ? rect.width : latest.current.dimensions.width;
+    const height = rect && rect.height > 0 ? rect.height : latest.current.dimensions.height;
     return new THREE.Vector2((x / width) * 2 - 1, -(y / height) * 2 + 1);
   }, []);
 
@@ -2271,7 +2457,7 @@ export function Canvas3D(props: Canvas3DProps) {
       if (!onUpdateSolid) return;
       const next: Record<number, string> = { ...(solid.faceColors || {}) };
       const dizinler = [faceIndex];
-      if (karsiDa) {
+      if (karsiDa && solid.type !== 'donel') {
         const k = karsiYuz(solid.type, faceIndex, (solid.unfoldProgress || 0) > 0);
         if (k !== null) dizinler.push(k);
       }
@@ -2407,6 +2593,176 @@ export function Canvas3D(props: Canvas3DProps) {
     else l.onSelectSolid(ids[0] || null);
   }, []);
 
+  /* ----------------------- Dönel cisim ve sürgü bağları ----------------------- */
+
+  /** İşaretçinin altındaki dönel cisim kaynağı: 2B çokgen (kenarı ya da içi) ya da fonksiyon grafiği */
+  const pickDonelKaynagi = useCallback((ndc: THREE.Vector2): string | null => {
+    const t = threeRef.current;
+    if (!t) return null;
+    t.raycaster.setFromCamera(ndc, latest.current.basis.camera);
+    const eskiEsik = t.raycaster.params.Line?.threshold ?? 1;
+    t.raycaster.params.Line = { ...t.raycaster.params.Line, threshold: 0.25 };
+    const hits = t.raycaster.intersectObjects(t.mathObjectsGroup.children, true);
+    t.raycaster.params.Line = { ...t.raycaster.params.Line, threshold: eskiEsik };
+    const nesneler = latest.current.workspace.objects;
+    for (const hit of hits) {
+      const id = (hit.object.userData?.fonksiyonId ?? hit.object.userData?.mathObjectId) as string | undefined;
+      const tur = id ? nesneler.find((o) => o.id === id)?.type : undefined;
+      if (id && (tur === 'polygon' || tur === 'function')) return id;
+    }
+    return null;
+  }, []);
+
+  /** Döndürme açısını yazar (0,1° adımında; aynıysa yazmaz). Sürgüye bağlıysa sürgü de izler (WorkspaceView). */
+  const donelAciYaz = useCallback((cisimId: string, deger: number) => {
+    const l = latest.current;
+    const c = l.solids.find((s) => s.id === cisimId);
+    if (!c?.donel) return;
+    const aci = Math.round(donelAciSinirla(deger) * 10) / 10;
+    if (aci !== c.donel.aci) l.onUpdateSolid?.(cisimId, { donel: { ...c.donel, aci } });
+  }, []);
+
+  /**
+   * Oynatmanın bir karesi: cisim sürükleme yoluyla güncellenir (WorkspaceView.dragSolids), oynatmanın tamamı tek geri
+   * alma adımı olur (kare aralığı ne olursa olsun). Cisim henüz sahneye işlenmediyse (yeni dönel cisim) `yedek` kullanılır.
+   */
+  const cisimKaresi = useCallback((cisimId: string, guncelle: (c: Solid3DObject) => Solid3DObject | null, yedek?: Solid3DObject) => {
+    const l = latest.current;
+    const c = l.solids.find((s) => s.id === cisimId) ?? yedek;
+    if (!c) return;
+    const yeni = guncelle(c);
+    if (!yeni || yeni === c) return;
+    if (l.onDragSolidsTransform) l.onDragSolidsTransform([yeni]);
+    else l.onUpdateSolid?.(cisimId, yeni);
+  }, []);
+  const donelAciKaresi = useCallback(
+    (cisimId: string, deger: number, yedek?: Solid3DObject) =>
+      cisimKaresi(cisimId, (c) => {
+        if (!c.donel) return null;
+        const aci = Math.round(donelAciSinirla(deger) * 10) / 10;
+        return aci === c.donel.aci ? null : { ...c, donel: { ...c.donel, aci } };
+      }, yedek),
+    [cisimKaresi]
+  );
+  const acinimKaresi = useCallback(
+    (cisimId: string, deger: number) =>
+      cisimKaresi(cisimId, (c) => {
+        const oran = Math.round(Math.min(1, Math.max(0, deger)) * 1000) / 1000;
+        return oran === (c.unfoldProgress || 0) ? null : { ...c, unfoldProgress: oran };
+      }),
+    [cisimKaresi]
+  );
+  /** Oynat düğmesinin bitişi: sürükleme adımı kapanır (kesilince değer olduğu yerde kalır) */
+  const oynatmaBitti = useCallback(() => latest.current.onDragEnd?.(), []);
+  // Araç değişince süren oynatma durur (WorkspaceView araç değişince yarım sürüklemeyi zaten iptal eder)
+  const oynatmaAraciRef = useRef(activeTool);
+  useEffect(() => {
+    if (oynatmaAraciRef.current !== activeTool) oynatmayiDurdur();
+    oynatmaAraciRef.current = activeTool;
+  }, [activeTool, oynatmayiDurdur]);
+
+  /**
+   * Cismin özelliği için yeni kaydırıcı (cisimBaglari.cisimSurgusuOlustur): 2B tuvalde boş bir yere konur, tek geçmiş
+   * adımıyla eklenir. Özellik zaten bir kaydırıcıya bağlıysa yenisi kurulmaz, var olan seçilir.
+   */
+  const cismiSurguyeBagla = useCallback((cisimId: string, ozellik: CisimOzelligi) => {
+    const l = latest.current;
+    const ws = l.workspace;
+    const cisim = l.solids.find((s) => s.id === cisimId);
+    if (!cisim) return;
+    const nesneler = ws.kaynakNesneler;
+    const varolan = cisimSurgusu(nesneler, cisimId, ozellik);
+    if (varolan) {
+      ws.setSelectedObjectIds([varolan.id]);
+      ws.setHintMessage(`${cisim.name || 'Cisim'} zaten ${varolan.variableName} sürgüsüne bağlı: sürgüyü kaydırın ya da oynat düğmesiyle canlandırın.`);
+      return;
+    }
+    const uzunluk = surguUzunlugu(ws.viewport);
+    const [yer] = yeniSurguYerleri(ws.viewport, nesneler, uzunluk);
+    const surgu = cisimSurgusuOlustur(nesneler, cisim, ozellik, { ...yer, length: uzunluk }, createId('slider'), Date.now());
+    const olcuAdi = surgu.cisimBagi?.ad ?? cisim.name;
+    ws.addObject(surgu, `${surgu.variableName} kaydırıcısı eklendi ve bağlandı (${olcuAdi})`);
+    const ad = cisim.name || 'Cisim';
+    ws.setHintMessage(
+      ozellik === 'acinim'
+        ? `${surgu.variableName} sürgüsü ${ad} açınımına bağlandı (0 kapalı, 1 açık). Sürgüyü kaydırın ya da oynat düğmesiyle canlandırın.`
+        : ozellik === 'donelAci'
+          ? `${surgu.variableName} sürgüsü ${ad} döndürme açısına bağlandı (0° … 360°). Sürgüyü oynatınca hacmin oluşumu izlenir.`
+          : `${surgu.variableName} sürgüsü eklendi ve bağlandı (${olcuAdi}). Sürgüyü kaydırın ya da oynat düğmesiyle canlandırın.`
+    );
+  }, []);
+
+  // Araç panelinin Bağlamlar kartlarındaki "Sürgüye bağla" (cisimSurguOlayi.ts)
+  useEffect(() => {
+    const dinle = (e: Event) => {
+      const istek = (e as CustomEvent<CisimSurguIstegi>).detail;
+      if (istek?.cisimId && istek.ozellik) cismiSurguyeBagla(istek.cisimId, istek.ozellik);
+    };
+    window.addEventListener(CISIM_SURGU_OLAYI, dinle);
+    return () => window.removeEventListener(CISIM_SURGU_OLAYI, dinle);
+  }, [cismiSurguyeBagla]);
+
+  /**
+   * Seçimden dönel cisim kurar ve sahneye ekler (Dönel Cisim aracının "Döndür" düğmesi, 2B nesnenin sağ tık menüsü).
+   * Cisim 0°'de (yalnız bölge) doğar ve 360°'ye döner; hareketi azalt açıksa doğrudan 360°'de. Hacim rozeti açılır,
+   * kamera tam dönüşü görecek biçimde kayar.
+   */
+  const donelOlustur = useCallback(
+    (secim: DonelSecim) => {
+      const l = latest.current;
+      const ws = l.workspace;
+      const sonuc = donelTanimiKur(ws.kaynakNesneler, secim, 360);
+      if ('hata' in sonuc) {
+        ws.setHintMessage(sonuc.hata);
+        return;
+      }
+      if (!onAddSolidCopy) return;
+      const id = createId('solid-donel');
+      const sira = l.solids.filter((s) => s.type === 'donel').length + 1;
+      const renk = CISIM_RENKLERI[l.solids.length % CISIM_RENKLERI.length]?.hex || DEFAULT_SOLID_COLOR;
+      // Cisim tam dönüşüyle (360°) eklenir: tek geri alma adımı. Oluşum canlandırması sürükleme olarak oynar ve sonunda
+      // sürükleme geri alınır (cisim zaten 360°'de): geçmişte iz bırakmaz.
+      const tam = donelCisimOlustur({ id, name: `Dönel Cisim ${sira}`, color: renk, tanim: sonuc.tanim });
+      const { width, height } = l.dimensions;
+      tuvaldenEklendiRef.current = true;
+      l.setCamera((prev) => cismiGorunurKil(prev, kutuKoseleri(tam), width, height, [...l.solids.flatMap((s) => kutuKoseleri(s)), ...kutuKoseleri(tam)]));
+      onAddSolidCopy(tam);
+      setCisimOlcumleri((prev) => ({ ...prev, [id]: { ...prev[id], hacim: true } }));
+      ws.setSelectedObjectIds([]);
+      oynatmaAraciRef.current = 'select_move';
+      l.setActive3DTool?.('select_move');
+      ws.setHintMessage(`${tam.name}: bölge ${secim.eksen} ekseni etrafında döndürüldü. Açıyı üstteki çubuktan değiştirin ya da sürgüye bağlayın.`);
+      oynat(
+        `donel:${id}`,
+        0,
+        360,
+        DONEL_OYNATMA_MS,
+        (v) => donelAciKaresi(id, v, tam),
+        () => latest.current.onDragCancel?.()
+      );
+    },
+    [onAddSolidCopy, oynat, donelAciKaresi]
+  );
+
+  /** Dönel Cisim aracında kaynak seçimi: aralık yeni fonksiyonun varsayılanına döner, nesne 2B seçimde vurgulanır */
+  const donelKaynaginiSec = useCallback((kaynakId: string) => {
+    setDonelSecim((prev) => (prev.kaynakId === kaynakId ? prev : { ...prev, kaynakId, a: null, b: null }));
+    latest.current.workspace.setSelectedObjectIds([kaynakId]);
+  }, []);
+
+  // Araç açılınca 2B'de seçili bir çokgen ya da fonksiyon varsa bölge olarak o alınır
+  const ilkSeciliKaynakRef = useRef(false);
+  useEffect(() => {
+    if (!donelAraci) {
+      ilkSeciliKaynakRef.current = false;
+      return;
+    }
+    if (ilkSeciliKaynakRef.current) return;
+    ilkSeciliKaynakRef.current = true;
+    const secili = selectedObjectIds.map((id) => objects.find((o) => o.id === id)).find((o) => o?.type === 'polygon' || o?.type === 'function');
+    if (secili) donelKaynaginiSec(secili.id);
+  }, [donelAraci, selectedObjectIds, objects, donelKaynaginiSec]);
+
   /* -------------------------- Fare: basma ------------------------------ */
   const handleMouseDown = (e: React.MouseEvent) => {
     if (e.button !== 0 && e.button !== 1 && e.button !== 2) return;
@@ -2529,6 +2885,16 @@ export function Canvas3D(props: Canvas3DProps) {
           workspace.setViewport((prev) => (prev.showMeasurements === false ? { ...prev, showMeasurements: true } : prev));
           if (typeof window !== 'undefined') window.dispatchEvent(new Event('geoeba:show-measurements'));
         }
+        return;
+      }
+    }
+
+    // 1d. Dönel Cisim: çokgene ya da fonksiyon grafiğine tıklamak döndürülecek bölgeyi seçer (cisim önünde olsa da);
+    // boşlukta sürüklemek görünümü döndürür
+    if (tool === 'donel_cisim') {
+      const kaynakId = pickDonelKaynagi(ndc);
+      if (kaynakId) {
+        donelKaynaginiSec(kaynakId);
         return;
       }
     }
@@ -3200,7 +3566,7 @@ export function Canvas3D(props: Canvas3DProps) {
       if (e.key === 'Escape') {
         if (etkilesimiIptalEt()) {
           // süren sürükleme iptal edildi
-        } else if (CREATE_TYPE_MAP[l.activeTool] && l.setActive3DTool) {
+        } else if ((CREATE_TYPE_MAP[l.activeTool] || l.activeTool === 'donel_cisim') && l.setActive3DTool) {
           l.setActive3DTool('select_move');
         } else if (l.activeTool === 'measure_edge' && olculenAyritlarRef.current.length > 0) {
           setOlculenAyritlar([]);
@@ -3246,7 +3612,7 @@ export function Canvas3D(props: Canvas3DProps) {
     // Koordinat rozeti yalnız sürükleme sırasında: ekranı kapatmasın, durağan konum Bağlamlar sekmesinde okunur.
     const surukleniyor = interaction?.type === 'move' || interaction?.type === 'moveMath';
 
-    if (activeTool === 'select_move') {
+    if (activeTool === 'select_move' && !oynayan) {
       solids.forEach((solid) => {
         if (!effectiveSelectedIds.includes(solid.id)) return;
         const altBilgi = seciliAltElemanBilgisi(solid, selectionMode);
@@ -3305,12 +3671,19 @@ export function Canvas3D(props: Canvas3DProps) {
       const mesh = generateSolidMesh(inspected);
       const face = mesh.faces.find((f, idx) => (f.faceIndex ?? idx) === inspected.selectedFaceIndex);
       if (face) {
+        // Dönel cismin bir yüzü (yanal yüzey, bölgenin kopyası) çok sayıda parçadan oluşur: alan ve merkez hepsinden
+        const parcalar = inspected.type === 'donel' ? mesh.faces.filter((f, idx) => (f.faceIndex ?? idx) === inspected.selectedFaceIndex) : [face];
         const centroid = new THREE.Vector3();
-        face.vertexIndices.forEach((i) => {
+        let koseSayisi = 0;
+        parcalar.forEach((p) => p.vertexIndices.forEach((i) => {
           const v = mesh.vertices[i];
-          if (v) centroid.add(new THREE.Vector3(v.x, v.y, v.z));
-        });
-        centroid.divideScalar(Math.max(1, face.vertexIndices.length));
+          if (v) {
+            centroid.add(new THREE.Vector3(v.x, v.y, v.z));
+            koseSayisi += 1;
+          }
+        }));
+        centroid.divideScalar(Math.max(1, koseSayisi));
+        const yuzAlani = parcalar.reduce((t, p) => t + computeFaceArea(mesh.vertices, p.vertexIndices), 0);
         const p = projectToScreen(centroid, cam, width, height);
         if (!p.behind) {
           // 2B'deki adsız alan yazımı: "Alan = 12 br²" (ölçülerin tam sayı kuralı kademeye göre)
@@ -3318,7 +3691,7 @@ export function Canvas3D(props: Canvas3DProps) {
             x: p.x,
             y: p.y,
             label: face.label || 'Yüz',
-            yazi: yuzAlaniYazisi(computeFaceArea(mesh.vertices, face.vertexIndices), olcuYazim),
+            yazi: yuzAlaniYazisi(yuzAlani, olcuYazim),
             renk: inspected.color || DEFAULT_SOLID_COLOR,
           };
         }
@@ -3340,7 +3713,7 @@ export function Canvas3D(props: Canvas3DProps) {
     });
 
     return { gizmoLabels, coordBadges, faceBadge, edgeLabels };
-  }, [solids, effectiveSelectedIds, activeTool, basis, dimensions, objects, selectedObjectIds, olculenAyritlar, interaction, ilkokul3B, olcuYazim]);
+  }, [solids, effectiveSelectedIds, activeTool, basis, dimensions, objects, selectedObjectIds, olculenAyritlar, interaction, ilkokul3B, olcuYazim, oynayan]);
 
   /**
    * Ekran üstü bindirmeler (ipucu şeritleri, kapsüller, araç çubukları) kök
@@ -3359,7 +3732,7 @@ export function Canvas3D(props: Canvas3DProps) {
       ? 'cursor-move'
       : activeTool === 'delete'
         ? 'cursor-not-allowed'
-        : activeTool === 'inspect' || activeTool === 'measure_edge'
+        : activeTool === 'inspect' || activeTool === 'measure_edge' || activeTool === 'donel_cisim'
           ? 'cursor-crosshair'
           : activeTool === 'scale_3d'
             ? 'cursor-nwse-resize'
@@ -3369,6 +3742,12 @@ export function Canvas3D(props: Canvas3DProps) {
 
   const unfoldTarget =
     solids.find((s) => s.id === selectedSolidId) || (solids.length === 1 ? solids[0] : null);
+  // Sürgüye bağlama yalnız kaydırıcı aracı olan kademede (ilkokulda kaydırıcı yok)
+  const surguVar = aracGorunurMu(kademeDuzeyi, 'slider');
+  // Üst çubuk (açınım, döndürme açısı): geniş tuvalde düğme satırında, dar tuvalde altında ve kısa
+  const genisUst = dimensions.width >= UST_SATIR_EN_AZ;
+  // Dar tuvalde görünüm küpünün (sol üst, 90 px) yanından geçsin diye biraz sağa kayar
+  const ustCubukSinifi = `${UST_CUBUK_SINIFI} ${genisUst ? '!top-3' : '!top-[6.25rem] !left-[calc(50%+3rem)]'}`;
 
   // Şeritlerin ortak açıklaması: cisim seçili değilse yönerge
   const secimYok = seciliCisimler.length === 0;
@@ -3378,7 +3757,10 @@ export function Canvas3D(props: Canvas3DProps) {
   const incelenen = solids.find((s) => s.selectedFaceIndex !== null && s.selectedFaceIndex !== undefined) ?? null;
   const incelenenYuz = incelenen && incelenen.selectedFaceIndex !== null ? incelenen.selectedFaceIndex : null;
   const incelenenRenk = incelenen && incelenenYuz !== null ? incelenen.faceColors?.[incelenenYuz] ?? null : null;
-  const incelenenKarsi = incelenen && incelenenYuz !== null ? karsiYuz(incelenen.type, incelenenYuz, (incelenen.unfoldProgress || 0) > 0) : null;
+  const incelenenKarsi =
+    incelenen && incelenenYuz !== null && incelenen.type !== 'donel'
+      ? karsiYuz(incelenen.type, incelenenYuz, (incelenen.unfoldProgress || 0) > 0)
+      : null;
 
   const koseDugmesi = (etkin: boolean, kapali = false) =>
     `w-9 h-9 shrink-0 rounded-xl flex items-center justify-center border shadow-sm backdrop-blur-md transition-colors ${
@@ -3428,12 +3810,31 @@ export function Canvas3D(props: Canvas3DProps) {
 
     if (olcumMenusu2BNesne) {
       const noktaMi = olcumMenusu2BNesne.type === 'point';
+      const nesne = olcumMenusu2BNesne;
+      // Lisede çokgen ve fonksiyon grafiği eksen etrafında döndürülebilir (Dönel Cisim aracıyla aynı iş)
+      const donelOlur = (nesne.type === 'polygon' || nesne.type === 'function') && arac3BGorunurMu(kademeDuzeyi, 'donel_cisim');
+      const donelMaddesi: ContextMenuItem[] = donelOlur
+        ? [
+            {
+              id: 'donel-cisim-olustur',
+              label: 'Dönel cisim oluştur',
+              icon: <Rotate3d className="w-4 h-4" />,
+              submenu: (['x', 'y'] as DonelEksen[]).map((eksen) => ({
+                id: `donel-eksen-${eksen}`,
+                label: `${eksen} ekseni etrafında döndür`,
+                onSelect: () => donelOlustur({ kaynakId: nesne.id, eksen }),
+              })),
+            },
+          ]
+        : [];
       return [
+        ...donelMaddesi,
         {
           id: 'nesne-2b-sil',
           label: noktaMi ? 'Noktayı Sil' : 'Nesneyi Sil',
           icon: <Trash2 className="w-4 h-4" />,
           danger: true,
+          separatorBefore: donelMaddesi.length > 0,
           onSelect: () => {
             workspace.deleteObjects([olcumMenusu2BNesne.id]);
             workspace.setSelectedObjectIds([]);
@@ -3473,6 +3874,45 @@ export function Canvas3D(props: Canvas3DProps) {
             },
           ],
         });
+      }
+      // Sürgüye bağla (cisimBaglari.ts): açınım ya da dönel cismin döndürme açısı doğrudan, ölçüler alt menüde. Kaydırıcı
+      // aracı olmayan kademede (ilkokul) yok; cismin dönme açısı yalnız lisede.
+      if (aracGorunurMu(kademeDuzeyi, 'slider')) {
+        const cisim = olcumMenusuCismi;
+        const ozellikler = cisimOzellikleri(cisim, { donme: kademeDuzeyi === 'lise' || kademeDuzeyi === 'tum' });
+        const bagliSurgu = (oz: CisimOzelligi) => cisimSurgusu(workspace.kaynakNesneler, cisim.id, oz);
+        const anaOzellik = ozellikler.find((o) => o.oz === 'acinim' || o.oz === 'donelAci');
+        if (anaOzellik) {
+          const bagli = bagliSurgu(anaOzellik.oz);
+          const acinimMi = anaOzellik.oz === 'acinim';
+          maddeler.push({
+            id: `cisim-surgu-${anaOzellik.oz}`,
+            label: bagli
+              ? `${acinimMi ? 'Açınım' : 'Döndürme açısı'} ${bagli.variableName} sürgüsüne bağlı`
+              : `${acinimMi ? 'Açınımı' : 'Döndürme açısını'} sürgüye bağla`,
+            icon: <Link2 className="w-4 h-4" />,
+            separatorBefore: maddeler.length > 0,
+            onSelect: () => cismiSurguyeBagla(cisim.id, anaOzellik.oz),
+          });
+        }
+        const olculer = ozellikler.filter((o) => o !== anaOzellik);
+        if (olculer.length > 0) {
+          maddeler.push({
+            id: 'cisim-surgu-olcu',
+            label: 'Ölçüyü sürgüye bağla',
+            icon: <Link2 className="w-4 h-4" />,
+            separatorBefore: !anaOzellik && maddeler.length > 0,
+            submenu: olculer.map(({ oz, ad }) => {
+              const bagli = bagliSurgu(oz);
+              return {
+                id: `cisim-surgu-${oz}`,
+                label: bagli ? `${ad} (${bagli.variableName})` : ad,
+                checked: !!bagli,
+                onSelect: () => cismiSurguyeBagla(cisim.id, oz),
+              };
+            }),
+          });
+        }
       }
       if (typeof cisimOlcumMenusu.faceIndex === 'number') {
         const fIdx = cisimOlcumMenusu.faceIndex;
@@ -3666,6 +4106,9 @@ export function Canvas3D(props: Canvas3DProps) {
     showGlobalVertices,
     props,
     workspace,
+    kademeDuzeyi,
+    cismiSurguyeBagla,
+    donelOlustur,
   ]);
   return (
     <div
@@ -3734,6 +4177,14 @@ export function Canvas3D(props: Canvas3DProps) {
           selectIds([]);
           workspace.setSelectedObjectIds([mathHit.objectId]);
           setCisimOlcumMenusu({ mathObjectId: mathHit.objectId, x: e.clientX, y: e.clientY });
+          return;
+        }
+        // Fonksiyon grafiği (taşınmadığı için mathObjectId taşımaz): menüsünde lisede "Dönel cisim oluştur" var
+        const fonksiyonId = !hit && !mathHit ? pickDonelKaynagi(ndc) : null;
+        if (fonksiyonId && objects.find((o) => o.id === fonksiyonId)?.type === 'function') {
+          selectIds([]);
+          workspace.setSelectedObjectIds([fonksiyonId]);
+          setCisimOlcumMenusu({ mathObjectId: fonksiyonId, x: e.clientX, y: e.clientY });
           return;
         }
         if (!hit) {
@@ -4027,29 +4478,55 @@ export function Canvas3D(props: Canvas3DProps) {
       })()}
 
       {/* Açınım kontrol çubuğu (sade kayan çubuk) */}
-      {unfoldTarget && unfoldTarget.type !== 'sphere' && (() => {
+      {unfoldTarget && unfoldTarget.type !== 'sphere' && unfoldTarget.type !== 'donel' && (() => {
         const progress = unfoldTarget.unfoldProgress || 0;
         const setProgress = (v: number) => {
+          // Elle değiştirmek oynatmayı keser
+          oynatmayiDurdur();
           if (onUpdateSolid) onUpdateSolid(unfoldTarget.id, { unfoldProgress: v });
         };
+        const hedefId = unfoldTarget.id;
+        const oynuyor = oynayan === `acinim:${hedefId}`;
+        const kapanis = progress >= 0.99;
+        const oynatmaAdi = oynuyor ? 'Durdur' : kapanis ? 'Kapanışı oynat' : 'Açılışı oynat';
+        const surgu = surguVar ? cisimSurgusu(workspace.kaynakNesneler, hedefId, 'acinim') : undefined;
         // Geniş ekranda en üste, araç düğmeleriyle aynı satıra hizalanır; dar ekranda düğmelerin altında kalır. Sıkı iç boşluk.
         return (
-          <KayanCubuk konum="ust" className="!px-2 !py-1 !gap-1 !rounded-xl lg:!top-3 [&_button]:!min-h-[28px] [&_button]:!h-7 [&_button]:!px-2 [&_button]:!text-[11px] [&_button]:!rounded-lg [&>div]:!py-0 [&>div]:!pl-1 [&>div]:!pr-1.5 [&>div]:!gap-1.5 [&>div>span]:!h-6 [&>div>span]:!w-6 [&>div>span]:!rounded-lg [&>div>p]:!text-[11px] [&>span]:!h-4" onMouseDown={stopMouseDown} data-acinim-cubugu>
+          <KayanCubuk konum="ust" className={ustCubukSinifi} onMouseDown={stopMouseDown} data-acinim-cubugu>
             <CubukMetni
               vurgu="altin"
               simge={<BookOpen className="w-3.5 h-3.5" />}
-              baslik={`${unfoldTarget.name || 'Cisim'} açınımı`}
+              baslik={genisUst ? `${unfoldTarget.name || 'Cisim'} açınımı` : 'Açınım'}
               aciklama={`%${Math.round(progress * 100)}`}
             />
             <CubukAyirici />
+            {/* Oynat: bulunduğu yerden tam açığa (tam açıksa kapalıya) akıcı geçiş; hareketi azalt açıksa hemen */}
             <CubukDugmesi
-              aria-label="%10 kapat"
-              title="%10 kapat"
-              simge={<Minus className="w-4 h-4" />}
-              onClick={() => setProgress(Math.max(0, Number((progress - 0.1).toFixed(2))))}
+              aria-label={oynatmaAdi}
+              title={oynatmaAdi}
+              aria-pressed={oynuyor}
+              simge={oynuyor ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+              onClick={() => {
+                if (oynuyor) {
+                  oynatmayiDurdur();
+                  return;
+                }
+                const hedef = kapanis ? 0 : 1;
+                oynat(`acinim:${hedefId}`, progress, hedef, ACINIM_OYNATMA_MS * Math.abs(hedef - progress), (v) => acinimKaresi(hedefId, v), oynatmaBitti);
+              }}
             >
-              <span className="sr-only">%10 kapat</span>
+              <span className="sr-only">{oynatmaAdi}</span>
             </CubukDugmesi>
+            {genisUst && (
+              <CubukDugmesi
+                aria-label="%10 kapat"
+                title="%10 kapat"
+                simge={<Minus className="w-4 h-4" />}
+                onClick={() => setProgress(Math.max(0, Number((progress - 0.1).toFixed(2))))}
+              >
+                <span className="sr-only">%10 kapat</span>
+              </CubukDugmesi>
+            )}
             <input
               type="range"
               min={0}
@@ -4061,14 +4538,16 @@ export function Canvas3D(props: Canvas3DProps) {
               onMouseDown={(e) => e.stopPropagation()}
               className="w-24 sm:w-32 h-1.5 rounded-lg cursor-pointer accent-primary"
             />
-            <CubukDugmesi
-              aria-label="%10 aç"
-              title="%10 aç"
-              simge={<Plus className="w-4 h-4" />}
-              onClick={() => setProgress(Math.min(1, Number((progress + 0.1).toFixed(2))))}
-            >
-              <span className="sr-only">%10 aç</span>
-            </CubukDugmesi>
+            {genisUst && (
+              <CubukDugmesi
+                aria-label="%10 aç"
+                title="%10 aç"
+                simge={<Plus className="w-4 h-4" />}
+                onClick={() => setProgress(Math.min(1, Number((progress + 0.1).toFixed(2))))}
+              >
+                <span className="sr-only">%10 aç</span>
+              </CubukDugmesi>
+            )}
             <CubukAyirici />
             <CubukDugmesi tur={progress === 0 ? 'birincil' : 'normal'} aria-pressed={progress === 0} onClick={() => setProgress(0)}>
               Kapalı
@@ -4076,6 +4555,184 @@ export function Canvas3D(props: Canvas3DProps) {
             <CubukDugmesi tur={progress >= 0.99 ? 'birincil' : 'normal'} aria-pressed={progress >= 0.99} onClick={() => setProgress(1)}>
               Tam açık
             </CubukDugmesi>
+            {surguVar && (
+              <>
+                <CubukAyirici />
+                <SurguBagDugmesi
+                  surgu={surgu?.variableName}
+                  bagliBaslik={`Açınım ${surgu?.variableName ?? ''} sürgüsüne bağlı: sürgüyü kaydırın ya da oynatın`}
+                  bagsizBaslik="Açınımı sürgüye bağla (0 kapalı, 1 açık)"
+                  kisa={!genisUst}
+                  onClick={() => cismiSurguyeBagla(hedefId, 'acinim')}
+                />
+              </>
+            )}
+          </KayanCubuk>
+        );
+      })()}
+
+      {/* Dönel cisim: döndürme açısı çubuğu (0° yalnız bölge, 360° tam cisim); oynat, hazır açılar, sürgüye bağla */}
+      {unfoldTarget && unfoldTarget.type === 'donel' && unfoldTarget.donel && (() => {
+        const tanim = unfoldTarget.donel;
+        const hedefId = unfoldTarget.id;
+        const aci = donelAciSinirla(tanim.aci);
+        const oynuyor = oynayan === `donel:${hedefId}`;
+        const aciAyarla = (v: number) => {
+          oynatmayiDurdur();
+          donelAciYaz(hedefId, v);
+        };
+        const oynatmaAdi = oynuyor ? 'Durdur' : aci >= 360 ? 'Dönmeyi baştan oynat' : 'Dönmeyi oynat';
+        const surgu = surguVar ? cisimSurgusu(workspace.kaynakNesneler, hedefId, 'donelAci') : undefined;
+        return (
+          <KayanCubuk konum="ust" className={ustCubukSinifi} onMouseDown={stopMouseDown} data-donel-aci-cubugu>
+            <CubukMetni
+              vurgu="altin"
+              simge={<Rotate3d className="w-3.5 h-3.5" />}
+              baslik={unfoldTarget.name || 'Dönel Cisim'}
+              aciklama={genisUst ? `${tanim.eksen} ekseni etrafında ${formatTurkishNumber(aci, 1)}°` : `${tanim.eksen} · ${formatTurkishNumber(aci, 1)}°`}
+            />
+            <CubukAyirici />
+            <CubukDugmesi
+              aria-label={oynatmaAdi}
+              title={oynatmaAdi}
+              aria-pressed={oynuyor}
+              simge={oynuyor ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+              onClick={() => {
+                if (oynuyor) {
+                  oynatmayiDurdur();
+                  return;
+                }
+                const bas = aci >= 360 ? 0 : aci;
+                oynat(`donel:${hedefId}`, bas, 360, Math.max(400, (DONEL_OYNATMA_MS * (360 - bas)) / 360), (v) => donelAciKaresi(hedefId, v), oynatmaBitti);
+              }}
+            >
+              <span className="sr-only">{oynatmaAdi}</span>
+            </CubukDugmesi>
+            <input
+              type="range"
+              min={0}
+              max={360}
+              step={1}
+              value={aci}
+              aria-label="Döndürme açısı"
+              aria-valuetext={`${formatTurkishNumber(aci, 1)} derece`}
+              onChange={(e) => aciAyarla(parseFloat(e.target.value))}
+              onMouseDown={(e) => e.stopPropagation()}
+              className={`${genisUst ? 'w-40' : 'w-24'} h-1.5 rounded-lg cursor-pointer accent-primary`}
+            />
+            <CubukAyirici />
+            <CubukDugmesi tur={aci === 0 ? 'birincil' : 'normal'} aria-pressed={aci === 0} title="Yalnız bölge (0°)" onClick={() => aciAyarla(0)}>
+              0°
+            </CubukDugmesi>
+            <CubukDugmesi tur={aci === 180 ? 'birincil' : 'normal'} aria-pressed={aci === 180} title="Yarım dönüş (180°)" onClick={() => aciAyarla(180)}>
+              180°
+            </CubukDugmesi>
+            <CubukDugmesi tur={aci >= 360 ? 'birincil' : 'normal'} aria-pressed={aci >= 360} title="Tam dönüş (360°)" onClick={() => aciAyarla(360)}>
+              360°
+            </CubukDugmesi>
+            {surguVar && (
+              <>
+                <CubukAyirici />
+                <SurguBagDugmesi
+                  surgu={surgu?.variableName}
+                  bagliBaslik={`Döndürme açısı ${surgu?.variableName ?? ''} sürgüsüne bağlı: sürgüyü kaydırın ya da oynatın`}
+                  bagsizBaslik="Döndürme açısını sürgüye bağla (0° … 360°)"
+                  kisa={!genisUst}
+                  onClick={() => cismiSurguyeBagla(hedefId, 'donelAci')}
+                />
+              </>
+            )}
+          </KayanCubuk>
+        );
+      })()}
+
+      {/* Dönel Cisim aracı: bölge (tıklayarak ya da listeden), fonksiyonda aralık, eksen ve Döndür */}
+      {donelAraci && (() => {
+        const hata = donelOnizleme && 'hata' in donelOnizleme ? donelOnizleme.hata : null;
+        const hazir = !!donelOnizleme && 'tanim' in donelOnizleme;
+        const eksenAdi = `${donelSecim.eksen} ekseni`;
+        const aciklama =
+          donelKaynakListesi.length === 0
+            ? 'Çizimde çokgen ya da fonksiyon yok: önce 2B görünümde bir çokgen çizin ya da fonksiyon yazın'
+            : !donelKaynak
+              ? 'Döndürülecek bölgeye tıklayın (çokgen ya da fonksiyon grafiği) ya da listeden seçin'
+              : hata
+                ? hata
+                : donelKaynak.type === 'function'
+                  ? 'grafik ile x ekseni arası, a ≤ x ≤ b'
+                  : `çokgen ${eksenAdi} etrafında döner`;
+        return (
+          <KayanCubuk konum="alt" onMouseDown={stopMouseDown} data-donel-araci-cubugu>
+            <CubukMetni vurgu="altin" simge={<Rotate3d className="w-4 h-4" />} baslik="Dönel Cisim" aciklama={aciklama} />
+            {donelKaynakListesi.length > 0 && (
+              <>
+                <CubukAyirici />
+                <label className="inline-flex items-center gap-1 text-[12px] font-bold text-foreground">
+                  <span className="text-muted-foreground">Bölge</span>
+                  <select
+                    value={donelKaynak?.id ?? ''}
+                    aria-label="Döndürülecek bölge"
+                    onChange={(e) => {
+                      if (e.target.value) donelKaynaginiSec(e.target.value);
+                    }}
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    className="min-h-[36px] max-w-[12rem] truncate rounded-lg border border-border bg-muted px-2 text-[12px] font-bold text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <option value="" disabled>
+                      Seçin
+                    </option>
+                    {donelKaynakListesi.map((k) => (
+                      <option key={k.id} value={k.id}>
+                        {k.ad}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {donelAralik && (
+                  <>
+                    <SayiGirisi etiket="a =" deger={donelAralik.a} onCommit={(v) => setDonelSecim((p) => ({ ...p, a: v }))} />
+                    <SayiGirisi etiket="b =" deger={donelAralik.b} onCommit={(v) => setDonelSecim((p) => ({ ...p, b: v }))} />
+                  </>
+                )}
+                <div className="flex items-center gap-0.5" role="group" aria-label="Dönme ekseni">
+                  {(['x', 'y'] as DonelEksen[]).map((eksen) => (
+                    <button
+                      key={eksen}
+                      type="button"
+                      onClick={() => setDonelSecim((p) => ({ ...p, eksen }))}
+                      aria-pressed={donelSecim.eksen === eksen}
+                      title={`${eksen} ekseni etrafında döndür`}
+                      className={secenekDugmesi(donelSecim.eksen === eksen)}
+                      style={{ color: AXIS_COLORS[eksen] }}
+                    >
+                      {eksen} ekseni
+                    </button>
+                  ))}
+                </div>
+                <CubukDugmesi
+                  tur="birincil"
+                  simge={<Rotate3d className="w-4 h-4" />}
+                  disabled={!hazir}
+                  className={hazir ? '' : 'opacity-50 !cursor-not-allowed'}
+                  title={hazir ? `Bölgeyi ${eksenAdi} etrafında 0°'den 360°'ye döndür` : hata ?? 'Önce bir bölge seçin'}
+                  onClick={() => {
+                    if (!hazir || !donelKaynak) return;
+                    donelOlustur({ kaynakId: donelKaynak.id, eksen: donelSecim.eksen, ...(donelAralik ?? {}) });
+                  }}
+                >
+                  Döndür
+                </CubukDugmesi>
+              </>
+            )}
+            {setActive3DTool && (
+              <>
+                <CubukAyirici />
+                <CubukDugmesi simge={<CarpiSimgesi className="w-4 h-4" />} onClick={() => setActive3DTool('select_move')}>
+                  İptal
+                </CubukDugmesi>
+              </>
+            )}
           </KayanCubuk>
         );
       })()}

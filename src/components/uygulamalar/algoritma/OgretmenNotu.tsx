@@ -6,15 +6,24 @@
  * her görevin dünyası ile bir çözümü (blok + sözde kod). Çözüm yalnız burada görünür.
  */
 import React, { useEffect, useRef } from 'react';
-import { GOREV_TURU_ADI, KAZANIMLAR, type Unite } from './gorev';
+import { GOREV_TURU_ADI, KAZANIMLAR, liseMi, sinifAdi, type Unite } from './gorev';
 import { UNITE as VARSAYILAN } from './unite';
-import { sozdeKod } from './program';
+import { sayiMetni, sozdeKod } from './program';
+import { pythonKodu } from './python';
+import type { DunyaTanimi } from './dunya';
 import { BlokDuzenleyici } from './BlokDuzenleyici';
 import { DunyaSemasi } from './DunyaSemasi';
 import { SIMGE } from './simgeler';
 import { fissizYazdir } from './yazdir';
 
 const BASLIK = 'mb-1 text-[12px] font-extrabold uppercase tracking-[0.07em] text-muted-foreground';
+
+/** Tezgâhın verileri tek satırda: "L = 18, 22, 31 · k = 3" */
+function tezgahVerisi(d: DunyaTanimi): string {
+  const listeler = (d.tezgah?.listeler ?? []).map((l) => `${l.ad} = ${l.harfler ?? (l.sayilar ?? []).map(sayiMetni).join(', ')}`);
+  const degiskenler = Object.entries(d.degiskenler ?? {}).map(([a, v]) => `${a} = ${sayiMetni(v)}`);
+  return [...listeler, ...degiskenler].join(' · ');
+}
 
 export function OgretmenNotu({ acik, onKapat, unite = VARSAYILAN }: { acik: boolean; onKapat: () => void; unite?: Unite }) {
   const kapRef = useRef<HTMLDivElement>(null);
@@ -47,7 +56,7 @@ export function OgretmenNotu({ acik, onKapat, unite = VARSAYILAN }: { acik: bool
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
-              Öğretmen notu · {unite.sinif}. sınıf · {unite.no}. ünite
+              Öğretmen notu · {sinifAdi(unite.sinif)} · {unite.no}. ünite
             </p>
             <h2 className="font-baslik text-[20px] font-semibold leading-tight">{unite.ad}</h2>
           </div>
@@ -59,7 +68,7 @@ export function OgretmenNotu({ acik, onKapat, unite = VARSAYILAN }: { acik: bool
           <dl className="grid grid-cols-[auto,1fr] gap-x-4 gap-y-1.5 rounded-[14px] bg-muted/60 p-3 text-[13px]">
             <dt className="font-bold text-muted-foreground">Yer</dt>
             <dd>
-              {unite.kademe} · {unite.sinif}. sınıf · {unite.no}. ünite · {unite.tema}
+              {unite.kademe} · {sinifAdi(unite.sinif)} · {unite.no}. ünite · {unite.tema}
             </dd>
             <dt className="font-bold text-muted-foreground">Yeni kavram</dt>
             <dd>{unite.yeniKavram}</dd>
@@ -149,16 +158,20 @@ export function OgretmenNotu({ acik, onKapat, unite = VARSAYILAN }: { acik: bool
                   <div className="space-y-3 border-t border-border px-3 py-3">
                     <p>{g.yonerge}</p>
                     <div className="flex items-center gap-3 text-foreground">
-                      <DunyaSemasi dunya={g.dunya} hucre={16} robot={false} />
+                      {g.dunya.tezgah ? (
+                        <span className="rounded-[10px] bg-muted/70 px-2.5 py-1.5 font-mono text-[12px] font-bold">{tezgahVerisi(g.dunya) || 'Tezgâhta veri yok'}</span>
+                      ) : (
+                        <DunyaSemasi dunya={g.dunya} hucre={16} robot={false} />
+                      )}
                       <span className="text-[13px] text-muted-foreground">
-                        {g.baslangic === 'onceki' ? 'Önceki görevin koduyla başlar.' : g.baslangic === 'bos' ? 'Boş kodla başlar.' : g.tur === 'hata' ? 'Hatalı kodla başlar.' : 'Hazır bir kodla başlar; öğrenci eksik kısmı ekler.'}
+                        {g.baslangic === 'onceki' ? 'Önceki görevin koduyla başlar.' : g.baslangic === 'bos' ? 'Boş kodla başlar.' : g.tur === 'hata' ? 'Hatalı kodla başlar.' : g.tur === 'tahmin' ? 'Hazır kodla başlar; öğrenci önce sonucu tahmin eder.' : 'Hazır bir kodla başlar; öğrenci eksik kısmı ekler.'}
                       </span>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div className="rounded-[12px] border border-border">
-                        <BlokDuzenleyici program={g.cozum} baslik="Bir çözüm" kompakt kart={unite.gorunum === 'kart'} />
+                        <BlokDuzenleyici program={g.cozum} baslik="Bir çözüm" kompakt kart={unite.gorunum === 'kart'} sozde={liseMi(unite.sinif)} />
                       </div>
-                      <pre className="overflow-auto rounded-[12px] bg-ada-murekkep p-3 text-[12px] leading-relaxed text-ada-fildisi">{sozdeKod(g.cozum)}</pre>
+                      <pre className="overflow-auto rounded-[12px] bg-ada-murekkep p-3 text-[12px] leading-relaxed text-ada-fildisi">{liseMi(unite.sinif) ? pythonKodu(g.cozum, g.dunya) : sozdeKod(g.cozum)}</pre>
                     </div>
                   </div>
                 </details>

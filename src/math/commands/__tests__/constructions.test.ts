@@ -186,7 +186,10 @@ describe('legacy behaviour', () => {
     expect(dist(point(next, 'C'), point(next, 'A'))).toBeCloseTo(5, 9);
     const foot = constructed(next, 'foot')[0];
     expect(lineDistance(foot, point(next, 'A'), point(next, 'B'))).toBeCloseTo(0, 9);
-    expect(() => resolveCommandBindings(r.objects.map(o => o.id === sliders[0].id ? { ...o, value: 20 } as MathObject : o))).toThrow('üçgen');
+    // Üçgen eşitsizliğini bozan değer reddedilmez: köşeler son geçerli konumda bekler, canlı yazı nedenini söyler (TEGM, Aralık 2026)
+    const frozen = resolveCommandBindings(r.objects.map(o => o.id === sliders[0].id ? { ...o, value: 20 } as MathObject : o));
+    expect(point(frozen, 'C')).toEqual(point(r.objects, 'C'));
+    expect(byType(frozen, 'text').find(t => t.canliIliski)?.text).toContain('üçgen oluşmaz');
     expect(collectDependentIds(r.objects, [sliders[0].id]).has(polygon.id)).toBe(true);
     const reloaded = resolveCommandBindings(JSON.parse(JSON.stringify(next)));
     expect(point(reloaded, 'C')).toEqual(point(next, 'C'));

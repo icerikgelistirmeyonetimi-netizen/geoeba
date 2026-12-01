@@ -26,6 +26,7 @@ import {
   AngleObject,
   PolygonObject,
   FunctionObject,
+  CurveObject,
   SliderObject,
   Point2D,
   MeasurementKind,
@@ -64,13 +65,14 @@ import {
   closestPointOnCircle,
   closestPointOnEllipse,
   closestPointOnPolygonEdge,
+  closestPointOnFunction,
   splitPolygonByChord,
   projectOntoHost,
   getArcGeometry,
 } from '@/math/geometry';
 import { snapToVisibleGrid, formatTurkishNumber } from '@/math/coordinates';
-import { functionLabel, nextFunctionName, relabelFunction } from '@/math/functionNames';
-import { extractVariableNames,
+import { functionLabel, nextFunctionColor, nextFunctionName, relabelFunction } from '@/math/functionNames';
+import { extractVariableNames, compileMathExpression,
   validateMathExpression,
   evaluateNumericInput,
 } from '@/math/parser';
@@ -90,6 +92,11 @@ import {
   arcTitle, findArcMeasurement, resolveArc, type ArcSpec,
 } from '@/math/arcMeasure';
 import { fitPolynomial, polynomialToExpression, coefficientOfDetermination, noktalardanTamGeciyor } from '@/math/regression';
+import { uydurmaBagi, uydurmalariGuncelle } from '@/math/polinomUydurma';
+import { araligiCoz, ifadeliNoktalariGuncelle, kisitliFonksiyon, nesneDegiskenleri } from '@/math/fonksiyonAraligi';
+import { egriDegiskenleri } from '@/math/parametrikEgri';
+import { surguKapsami } from '@/math/surguKapsami';
+import { withUserFunctions } from '@/math/functionNames';
 import type { HostShape } from '@/math/geometry';
 import type { ValuePromptRequest } from '@/components/workspace/ValuePromptDialog';
 import confetti from 'canvas-confetti';
@@ -215,9 +222,12 @@ interface WorkspaceContextType {
   handleSliderChange: (sliderId: string, value: number) => void;
   /** Oynatma döngüsü için: birden çok kaydırıcı veya noktanın değerini TEK adımda, geçmişe yazmadan günceller. */
   setSliderValues: (values: Record<string, number>, pointUpdates?: Record<string, PointAnimUpdate>) => void;
-  addFunction: (expression: string, label?: string) => void;
+  /** `ek.tanimAraligi`: grafiğin çizildiği aralık (sınırlar ifade; fonksiyonAraligi.ts) */
+  addFunction: (expression: string, label?: string, ek?: { tanimAraligi?: FunctionObject['tanimAraligi'] }) => void;
   /** Var olan fonksiyonun formülünü ve etiketini değiştirir (Bağlamlar > "Fonksiyon Formülünü Düzenle"); eksik parametrelere sürgü açar. */
-  updateFunction: (id: string, expression: string, label?: string) => void;
+  updateFunction: (id: string, expression: string, label?: string, ek?: { tanimAraligi?: FunctionObject['tanimAraligi'] }) => void;
+  /** Parametrik eğri (parametrikEgri.ts): ifadelerdeki kaydırıcısı olmayan adlar (t hariç) için kaydırıcı açılır */
+  addCurve: (alanlar: { xIfade: string; yIfade: string; tAlt: string; tUst: string; label?: string }) => void;
   addSlider: (name: string, min: number, max: number, step: number, initialValue: number, sliderType?: 'number' | 'angle' | 'integer', animSpeed?: number, animMode?: 'oscillating' | 'increasing' | 'decreasing' | 'increasing_once') => void;
   /** "a = 2" gibi bir atamayı uygular: kaydırıcı varsa değerini yazar, yoksa oluşturur. */
   assignSliderValue: (name: string, value: number) => void;
@@ -371,6 +381,7 @@ const TYPE_NAMES: Record<MathObject['type'], string> = {
   button: 'Düğme',
   input_box: 'Girdi Kutusu',
   measurement: 'Ölçüm Etiketi',
+  curve: 'Parametrik Eğri',
 };
 
 /**
@@ -380,10 +391,13 @@ const TYPE_NAMES: Record<MathObject['type'], string> = {
 function parametreKaydiricilari(
   mevcut: readonly MathObject[],
   vp: ViewportTransform,
-  expression: string
+  expression: string,
+  /** Tanım aralığı sınırları gibi ek ifadeler: içlerindeki adlar için de kaydırıcı açılır ("0 ≤ x ≤ t" → t) */
+  ekIfadeler: readonly (string | undefined)[] = []
 ): { eksikler: string[]; yeniKaydiricilar: SliderObject[] } {
   const varolanAdlar = new Set(mevcut.filter((o) => o.type === 'slider').map((o) => (o as SliderObject).variableName));
-  const eksikler = extractVariableNames(expression).filter((ad) => !varolanAdlar.has(ad));
+  const adlar = [expression, ...ekIfadeler.filter((e): e is string => !!e && !!e.trim())].flatMap((e) => extractVariableNames(e));
+  const eksikler = [...new Set(adlar)].filter((ad) => !varolanAdlar.has(ad));
   if (eksikler.length === 0) return { eksikler, yeniKaydiricilar: [] };
   const uzunluk = surguUzunlugu(vp);
   const yerler = yeniSurguYerleri(vp, mevcut, uzunluk, eksikler.length);
@@ -527,6 +541,17 @@ export function hostBicimi(o: MathObject, objects: MathObject[]): HostShape | nu
     const kose = o.pointIds.map(nk).filter(Boolean) as PointObject[];
     return kose.length >= 3 ? { kind: 'polygon', vertices: kose } : null;
   }
+  // Fonksiyon grafiği: kaydırıcıların şimdiki değerleri ve sahnenin fonksiyonlarıyla (f(x) = g(x) + 1) hesaplanır
+  if (o.type === 'function') {
+    const derlenmis = compileMathExpression(o.expression);
+    if (!derlenmis) return null;
+    const kapsam = surguKapsami(objects);
+    const aralik = araligiCoz(o, kapsam);
+    const f = kisitliFonksiyon((x: number) => withUserFunctions(objects, () => {
+      try { return derlenmis(x, kapsam); } catch { return NaN; }
+    }), aralik);
+    return { kind: 'function', f, alt: aralik?.alt ?? -Infinity, ust: aralik?.ust ?? Infinity };
+  }
   return null;
 }
 
@@ -661,7 +686,12 @@ export function bagliNoktalariOturt(objects: MathObject[], previous: MathObject[
             }
           }
         }
-        const projected = projectOntoHost(position, shape);
+        // Fonksiyon değişti (kaydırıcı, formül) ama nokta yerinde: x korunur, nokta grafiği dikey izler. Nokta
+        // sürüklendiyse grafiğin en yakın noktasına oturur.
+        const eski = oldById.get(id);
+        const yerinde = eski?.type === 'point' && eski.onObjectId === object.onObjectId && eski.x === object.x && eski.y === object.y;
+        const dikeyY = shape.kind === 'function' && yerinde ? shape.f(object.x) : NaN;
+        const projected = Number.isFinite(dikeyY) ? { x: object.x, y: dikeyY } : projectOntoHost(position, shape);
         if (projected && Number.isFinite(projected.x) && Number.isFinite(projected.y)) {
           resolved.set(id, { ...object, x: projected.x, y: projected.y });
         }
@@ -818,6 +848,9 @@ export function objectDependencies(o: MathObject): string[] {
     }
     case 'input_box':
       return [o.targetId];
+    // Canlı bağıntı yazısı (canliIliski.ts): şekli ya da kaydırıcısı silinince yazı da silinir
+    case 'text':
+      return o.canliIliski ? [...o.canliIliski.pointIds, ...(o.canliIliski.sliderIds ?? [])] : [];
     case 'point':
       // Bir nesnenin ÜZERİNDE duran nokta, o nesneye bağlıdır
       return [...(o.onObjectId ? [o.onObjectId] : []), ...constructionDependencies(o)];
@@ -1213,6 +1246,11 @@ function oteleSekil(
 
   const ortak = { visible: true, showLabel: true, createdAt: Date.now(), color: NESNE_RENGI.mor, donusum: 'oteleme' as const };
 
+  // Görsel: kopyası vektör kadar ötede (dönme ve aynalama korunur)
+  if (hedef.type === 'image') {
+    return [{ ...hedef, id: createId('img'), label: `${hedef.label || 'Görsel'} (öteleme)`, x: hedef.x + vektor.x, y: hedef.y + vektor.y, createdAt: Date.now() } as MathObject];
+  }
+
   if (hedef.type === 'polygon') {
     const k = kopyala(hedef.pointIds);
     if (!k) return null;
@@ -1426,7 +1464,9 @@ function resolveUpdater(next: ObjectsUpdater, prev: MathObject[]): MathObject[] 
   // Son adım: kurulumlu ve nesne üzerindeki noktaların 3B z'si kaynaklarından türetilir (bkz. zEkseni).
   // Çemberi/noktası kalmamış yay ölçümleri ayıklanır (ör. çember iki yaya bölününce): kayıtlı çizim yeniden açılabilsin.
   // Yay/dilimin yön noktası, üzerindeki noktalar oturtulmadan ÖNCE yaya döner: yayın ucu onun doğrultusundan çıkar.
-  return bagimliZleriHesapla(bagliNoktalariOturt(yayYonNoktalariniOturt(resolveCommandBindings(dropDanglingArcMeasurements(raw)), prev), prev));
+  // Noktalar yerine oturduktan SONRA onlara uydurulmuş polinomlar yeniden hesaplanır (polinomUydurma): nokta taşınınca eğri izler.
+  // İfadeli noktalar ("P = (a + h; f(a + h))") kaydırıcı ve fonksiyonlardan, ilişkiler kurulmadan önce yeniden hesaplanır.
+  return bagimliZleriHesapla(uydurmalariGuncelle(bagliNoktalariOturt(yayYonNoktalariniOturt(resolveCommandBindings(ifadeliNoktalariGuncelle(dropDanglingArcMeasurements(raw))), prev), prev)));
 }
 
 /** İki nesne dizisi içerikçe aynı mı (aynı sıra, aynı alanlar)? Değişmeyen nesneler çoğunlukla aynı başvurudur. */
@@ -2082,13 +2122,13 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
   // Fonksiyon ekleme
   const addFunction = useCallback(
-    (expression: string, label?: string) => {
+    (expression: string, label?: string, ek?: { tanimAraligi?: FunctionObject['tanimAraligi'] }) => {
       const { objects: mevcut, viewport: vp } = latest.current;
 
       // PARAMETRELİ FONKSİYON: "a*x^2 + b" gibi ifadelerde a ve b için kaydırıcı yoksa
       // ifade sessizce NaN üretir ve eğri hiç çizilmez. Bu yüzden eksik parametreler için
       // kaydırıcıları KENDİLİĞİNDEN oluşturuyoruz (GeoGebra'nın davranışı).
-      const { eksikler, yeniKaydiricilar } = parametreKaydiricilari(mevcut, vp, expression);
+      const { eksikler, yeniKaydiricilar } = parametreKaydiricilari(mevcut, vp, expression, [ek?.tanimAraligi?.alt, ek?.tanimAraligi?.ust]);
 
       const newFn: FunctionObject = {
         id: createId('fn'),
@@ -2096,7 +2136,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         label: label ?? functionLabel(nextFunctionName(mevcut), expression),
         showLabel: true,
         expression,
-        color: NESNE_RENGI.mavi,
+        // Her yeni fonksiyon sıradaki renkle: aynı ekrandaki grafikler birbirinden ayrılsın
+        color: nextFunctionColor(mevcut),
+        ...(ek?.tanimAraligi ? { tanimAraligi: ek.tanimAraligi } : {}),
         thickness: 2.5,
         visible: true,
         createdAt: Date.now(),
@@ -2120,18 +2162,57 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     [commit]
   );
 
+  const addCurve = useCallback(
+    (alanlar: { xIfade: string; yIfade: string; tAlt: string; tUst: string; label?: string }) => {
+      const { objects: mevcut, viewport: vp } = latest.current;
+      // t eğrinin değişkenidir: onun için kaydırıcı açılmaz (egriDegiskenleri t'yi dışarıda bırakır)
+      const varolan = new Set(mevcut.filter((o) => o.type === 'slider').map((o) => (o as SliderObject).variableName));
+      const gerekli = egriDegiskenleri(alanlar).filter((ad) => !varolan.has(ad));
+      const { eksikler, yeniKaydiricilar } = parametreKaydiricilari(mevcut, vp, gerekli.join(' + ') || '0');
+      const adlar = new Set(mevcut.map((o) => o.label));
+      let ad = alanlar.label?.trim() || 'c';
+      for (let i = 1; adlar.has(ad); i++) ad = `c${i}`;
+      const egri: CurveObject = {
+        id: createId('egri'),
+        type: 'curve',
+        label: ad,
+        showLabel: true,
+        xIfade: alanlar.xIfade,
+        yIfade: alanlar.yIfade,
+        tAlt: alanlar.tAlt,
+        tUst: alanlar.tUst,
+        color: nextFunctionColor(mevcut),
+        thickness: 2.5,
+        visible: true,
+        createdAt: Date.now(),
+      };
+      commit(
+        (prev) => [...prev, ...yeniKaydiricilar, egri],
+        yeniKaydiricilar.length > 0 ? `${ad} parametrik eğrisi eklendi (${eksikler.join(', ')} kaydırıcısı oluşturuldu)` : `${ad} parametrik eğrisi eklendi`
+      );
+      setSelectedObjectId(egri.id);
+    },
+    [commit, setSelectedObjectId]
+  );
+
   // Fonksiyon düzenleme: AYNI nesnenin formülü ve etiketi değişir (alan uzmanı, 4. tur: "Formülü Düzenle" eskiden
   // yeni fonksiyon ekleme penceresini açıyordu). Yeni formüldeki eksik parametrelere eklemedeki gibi sürgü açılır.
   const updateFunction = useCallback(
-    (id: string, expression: string, label?: string) => {
+    (id: string, expression: string, label?: string, ek?: { tanimAraligi?: FunctionObject['tanimAraligi'] }) => {
       const { objects: mevcut, viewport: vp } = latest.current;
       const hedef = mevcut.find((o) => o.id === id && o.type === 'function') as FunctionObject | undefined;
       if (!hedef) return;
-      const { eksikler, yeniKaydiricilar } = parametreKaydiricilari(mevcut, vp, expression);
+      // ek verilmediyse aralık değişmez; ek.tanimAraligi undefined ise aralık kaldırılır
+      const aralik = ek ? ek.tanimAraligi : hedef.tanimAraligi;
+      const { eksikler, yeniKaydiricilar } = parametreKaydiricilari(mevcut, vp, expression, [aralik?.alt, aralik?.ust]);
       const etiket = label ?? relabelFunction(hedef, expression, mevcut);
+      const guncelle = (o: FunctionObject): MathObject => {
+        const { tanimAraligi: _eski, ...geri } = o;
+        return { ...geri, expression, label: etiket, ...(aralik ? { tanimAraligi: aralik } : {}) } as MathObject;
+      };
       commit(
         (prev) => [
-          ...prev.map((o) => (o.id === id ? ({ ...o, expression, label: etiket } as MathObject) : o)),
+          ...prev.map((o) => (o.id === id ? guncelle(o as FunctionObject) : o)),
           ...yeniKaydiricilar,
         ],
         yeniKaydiricilar.length > 0
@@ -2726,11 +2807,13 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         label: functionLabel(nextFunctionName(objects), ifade),
         showLabel: true,
         expression: ifade,
-        // Fonksiyon aracıyla aynı renk: pembe, seçim rengiyle karışıp eğriyi hep "seçili" gösteriyordu.
-        color: NESNE_RENGI.mavi,
+        // Fonksiyon aracıyla aynı renk sırası (seçim rengine yakın tonlar sırada yok)
+        color: nextFunctionColor(objects),
         thickness: 2.5,
         visible: true,
         createdAt: Date.now(),
+        // Canlı bağ: noktalar taşınınca fonksiyon yeniden uydurulur (polinomUydurma.uydurmalariGuncelle)
+        uydurma: uydurmaBagi(noktalar.map((p) => p.id), degree, ifade),
       };
       commit((prev) => [...prev, fn], degree === 1 ? 'En uygun doğru uyduruldu' : `${degree}. derece polinom uyduruldu`);
       // Seçim noktalardan yeni fonksiyona geçer: aksi hâlde Delete eğriyi değil noktaları siliyordu.
@@ -4106,6 +4189,10 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
           const r = closestPointOnPolygonEdge(kose, world);
           if (r) dene(r.point);
         }
+      } else if (o.type === 'function') {
+        // Fonksiyon grafiği üzerinde nokta (TEGM: "fonksiyon üzerinde hareketli nokta"): sürüklenince grafikte kayar
+        const sekil = hostBicimi(o, objs);
+        if (sekil?.kind === 'function') dene(closestPointOnFunction(sekil.f, world, sekil.alt, sekil.ust, esikDunya * 3));
       }
     }
 
@@ -4577,6 +4664,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       setSliderValues,
       addFunction,
       updateFunction,
+      addCurve,
       addSlider,
       assignSliderValue,
       undo,
@@ -4680,6 +4768,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       setSliderValues,
       addFunction,
       updateFunction,
+      addCurve,
       addSlider,
       undo,
       redo,

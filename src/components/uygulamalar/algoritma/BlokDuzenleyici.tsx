@@ -18,13 +18,16 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  BAGLAC_YAZI,
   DEGILSE,
   EYLEM_ADI,
   KARSILASTIRMALAR,
   KEZ_EN_AZ,
   KEZ_EN_COK,
+  KOSUL_ADI,
   KOSUL_EGER,
   KOSUL_KADAR,
+  NICELIK_YAZI,
   OLCUM_ACIKLAMASI,
   OLCUM_ADI,
   blokBasligi,
@@ -35,13 +38,14 @@ import {
   govdeliMi,
   guncelle,
   ifadeAnahtari,
+  icinAraligi,
   ifadeMetni,
   kapKimligi,
-  karsilastirmaMetni,
   karsilastirmaMi,
   kezMetni,
   konumBul,
   kosulAnahtari,
+  kosulYazisi,
   SOZDE_KOSUL_EGER,
   SOZDE_KOSUL_KADAR,
   sablondanBlok,
@@ -53,18 +57,19 @@ import {
   type BlokSablonu,
   type Ifade,
   type IslemOp,
-  type Karsilastirma,
   type KarsilastirmaOp,
   type Konum,
   type Kosul,
   type KosulTuru,
+  type MantikOp,
+  type Nicelik,
   type OlcumTuru,
   type Program,
 } from './program';
 import type { BlokSayimi } from './yorumlayici';
 import { EylemSimgesi, KosulSimgesi, SIMGE } from './simgeler';
 
-export type BlokKategori = 'hareket' | 'bahce' | 'dongu' | 'karar' | 'degisken' | 'komut';
+export type BlokKategori = 'hareket' | 'bahce' | 'dongu' | 'karar' | 'degisken' | 'komut' | 'cikti';
 
 const HAREKET = new Set(['ileri', 'sagaDon', 'solaDon', 'kalemKaldir', 'kalemIndir']);
 
@@ -74,12 +79,15 @@ export function kategori(b: Blok | BlokSablonu): BlokKategori {
       return 'karar';
     case 'tekrarlaKez':
     case 'tekrarlaKadar':
+    case 'icin':
       return 'dongu';
     case 'ata':
       return 'degisken';
     case 'tanim':
     case 'cagir':
       return 'komut';
+    case 'yaz':
+      return 'cikti';
     case 'eylem':
       return HAREKET.has(b.eylem) ? 'hareket' : 'bahce';
   }
@@ -93,6 +101,7 @@ export const KATEGORI_RENGI: Record<BlokKategori, string> = {
   karar: '#5d66a6',
   degisken: '#a3476b',
   komut: '#566b2d',
+  cikti: '#4a5a6a',
 };
 
 export const KATEGORI_ADI: Record<BlokKategori, string> = {
@@ -102,6 +111,7 @@ export const KATEGORI_ADI: Record<BlokKategori, string> = {
   karar: 'Karar',
   degisken: 'Değişken',
   komut: 'Komut',
+  cikti: 'Çıktı',
 };
 
 export interface AktifDurum {
@@ -143,6 +153,12 @@ export interface BlokDuzenleyiciProps {
    * TEKRARLA … TEKRAR SONU") düzenlenir. Sürükle-bırak, dokun-ekle ve seçim çipleri bloklardaki gibidir.
    */
   sozde?: boolean;
+  /** Tezgâh listeleri (lise): UZUNLUK(L) seçeneği */
+  listeler?: string[];
+  /** Değeri harf olan değişkenler (lise, şifre): SIRA(h) seçeneği */
+  harfDegiskenler?: string[];
+  /** Karşılaştırmaya bağlaç (VE, VEYA, DEĞİL) eklenebilir (lise) */
+  mantik?: boolean;
 }
 
 type Kaynak = { tur: 'yeni'; sablon: BlokSablonu; iskeletSira?: number } | { tur: 'tasi'; blokId: string };
@@ -160,6 +176,12 @@ interface Sozluk {
   degiskenler: string[];
   olcumler: OlcumTuru[];
   temel?: boolean;
+  /** Değeri harf olan değişkenler (SIRA(h) seçeneği) */
+  harfDegiskenler?: string[];
+  /** Tezgâh listeleri (UZUNLUK(L) seçeneği) */
+  listeler?: string[];
+  /** Karşılaştırma işaretinin menüsünde bağlaç ekleme (VE, VEYA, DEĞİL; lise) */
+  mantik?: boolean;
 }
 
 const SURUKLEME_ESIGI = 6;
@@ -180,12 +202,16 @@ function sablonAnahtari(s: BlokSablonu): string {
       return `t:${s.ad}`;
     case 'cagir':
       return `c:${s.ad}`;
+    case 'icin':
+      return `i:${s.degisken}:${s.liste ?? `${s.bas ? ifadeAnahtari(s.bas) : ''}..${s.son ? ifadeAnahtari(s.son) : ''}`}`;
+    case 'yaz':
+      return `y:${s.ifadeler.map(ifadeAnahtari).join(';')}`;
   }
 }
 
 function sayimMetni(b: Blok, s: BlokSayimi | undefined): string | null {
   if (!s || !s.calisma) return null;
-  if (b.tur === 'eylem' || b.tur === 'ata' || b.tur === 'cagir') return `${s.calisma} kez`;
+  if (b.tur === 'eylem' || b.tur === 'ata' || b.tur === 'cagir' || b.tur === 'yaz') return `${s.calisma} kez`;
   if (b.tur === 'eger') return `${s.calisma} kez · ${s.evet} evet`;
   if (b.tur === 'tanim') return null;
   return `${s.calisma} tur`;
@@ -195,15 +221,17 @@ function sayimMetni(b: Blok, s: BlokSayimi | undefined): string | null {
 // İfade yardımcıları
 // ---------------------------------------------------------------------------
 
-type Yol = ('sol' | 'sag')[];
+/** İfade ağacında yol: işlemin solu / sağı; SIRA( ) ve HARF( ) için içi */
+type Yol = ('sol' | 'sag' | 'ic')[];
 const ONCELIK: Record<IslemOp, number> = { '+': 1, '-': 1, '×': 2, '÷': 2, mod: 2 };
 const OP_YAZI: Record<IslemOp, string> = { '+': '+', '-': '−', '×': '×', '÷': '÷', mod: 'mod' };
 const ISLEMLER: IslemOp[] = ['+', '-', '×', '÷', 'mod'];
 
 function ifadeKoy(i: Ifade, yol: Yol, yeni: Ifade): Ifade {
   if (!yol.length) return yeni;
-  if (i.tur !== 'islem') return i;
   const [bas, ...kalan] = yol;
+  if (bas === 'ic') return i.tur === 'sira' || i.tur === 'harf' ? { ...i, ifade: ifadeKoy(i.ifade, kalan, yeni) } : i;
+  if (i.tur !== 'islem') return i;
   return bas === 'sol' ? { ...i, sol: ifadeKoy(i.sol, kalan, yeni) } : { ...i, sag: ifadeKoy(i.sag, kalan, yeni) };
 }
 
@@ -212,6 +240,18 @@ function islenenMetni(i: Ifade): string {
   if (i.tur === 'degisken') return i.ad;
   if (i.tur === 'olcum') return OLCUM_ADI[i.olcum];
   return ifadeMetni(i);
+}
+
+/** Koşul ağacında yol: bağlacın solu / sağı; DEĞİL'in ve niceleyicinin içi */
+type KosulYolu = ('sol' | 'sag' | 'ic')[];
+
+function kosulKoy(k: Kosul, yol: KosulYolu, yeni: Kosul): Kosul {
+  if (!yol.length) return yeni;
+  if (typeof k === 'string') return k;
+  const [bas, ...kalan] = yol;
+  if (k.tur === 'mantik' && (bas === 'sol' || bas === 'sag')) return bas === 'sol' ? { ...k, sol: kosulKoy(k.sol, kalan, yeni) } : { ...k, sag: kosulKoy(k.sag, kalan, yeni) };
+  if ((k.tur === 'degil' || k.tur === 'niceleyici') && bas === 'ic') return { ...k, kosul: kosulKoy(k.kosul, kalan, yeni) };
+  return k;
 }
 
 /** Portal içinde, bir çipin altında açılan küçük seçim listesi */
@@ -365,6 +405,45 @@ function IslenenCipi({ i, onSec, sozluk, duzenlenebilir }: { i: Ifade; onSec: (y
               </button>
             ))}
           </div>
+          {((sozluk.harfDegiskenler?.length ?? 0) > 0 || (sozluk.listeler?.length ?? 0) > 0) && (
+            <>
+              <p className="px-2.5 pb-1 pt-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-muted-foreground">Harf ve liste</p>
+              {(sozluk.harfDegiskenler ?? []).map((h) => (
+                <button
+                  key={`s:${h}`}
+                  type="button"
+                  className={SECENEK}
+                  onClick={() => {
+                    onSec({ tur: 'sira', ifade: { tur: 'degisken', ad: h } });
+                    setAcik(false);
+                  }}
+                  data-secenek={`s:${h}`}
+                >
+                  <span className="min-w-0">
+                    <span className="block font-mono">SIRA({h})</span>
+                    <span className="block text-[12px] font-semibold text-muted-foreground">{h} harfinin alfabedeki sırası (A = 1)</span>
+                  </span>
+                </button>
+              ))}
+              {(sozluk.listeler ?? []).map((l) => (
+                <button
+                  key={`u:${l}`}
+                  type="button"
+                  className={SECENEK}
+                  onClick={() => {
+                    onSec({ tur: 'uzunluk', liste: l });
+                    setAcik(false);
+                  }}
+                  data-secenek={`u:${l}`}
+                >
+                  <span className="min-w-0">
+                    <span className="block font-mono">UZUNLUK({l})</span>
+                    <span className="block text-[12px] font-semibold text-muted-foreground">{l} listesinin eleman sayısı</span>
+                  </span>
+                </button>
+              ))}
+            </>
+          )}
           {sozluk.olcumler.length > 0 && (
             <>
               <p className="px-2.5 pb-1 pt-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-muted-foreground">Ölçüm</p>
@@ -393,18 +472,48 @@ function IslenenCipi({ i, onSec, sozluk, duzenlenebilir }: { i: Ifade; onSec: (y
   );
 }
 
-/** İşlem ya da karşılaştırma işareti çipi */
-function IsaretCipi<T extends string>({ deger, secenekler, yazi, onSec, duzenlenebilir, etiket, onKaldir }: { deger: T; secenekler: readonly T[]; yazi: (t: T) => string; onSec: (t: T) => void; duzenlenebilir: boolean; etiket: string; onKaldir?: () => void }) {
+/** İşaret menüsünün ek eylemi (bağlaç ekle, DEĞİL'i kaldır …) */
+interface IsaretEki {
+  anahtar: string;
+  etiket: string;
+  onSec: () => void;
+}
+
+/** İşlem ya da karşılaştırma işareti çipi; `vurgulu`: bağlaç (VE, VEYA, DEĞİL, HER) koyu yazılır */
+function IsaretCipi<T extends string>({
+  deger,
+  secenekler,
+  yazi,
+  onSec,
+  duzenlenebilir,
+  etiket,
+  onKaldir,
+  kaldirEtiketi = 'İşlemi kaldır (soldakini bırak)',
+  ekler = [],
+  vurgulu = false,
+}: {
+  deger: T;
+  secenekler: readonly T[];
+  yazi: (t: T) => string;
+  onSec: (t: T) => void;
+  duzenlenebilir: boolean;
+  etiket: string;
+  onKaldir?: () => void;
+  kaldirEtiketi?: string;
+  ekler?: IsaretEki[];
+  vurgulu?: boolean;
+}) {
   const ref = useRef<HTMLButtonElement>(null);
   const [acik, setAcik] = useState(false);
-  if (!duzenlenebilir) return <span className="px-0.5 font-extrabold text-ada-murekkep/80">{yazi(deger)}</span>;
+  const renk = vurgulu ? 'text-[#4a5290] dark:text-[#4a5290]' : 'text-ada-murekkep/80';
+  if (!duzenlenebilir) return <span className={`px-0.5 font-extrabold ${renk}`}>{yazi(deger)}</span>;
   return (
     <>
       <button
         ref={ref}
         type="button"
         onClick={() => setAcik((a) => !a)}
-        className="min-h-[30px] min-w-[26px] rounded-full px-1 font-extrabold text-ada-murekkep/80 underline decoration-dotted decoration-2 underline-offset-[5px] hover:bg-black/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className={`min-h-[30px] min-w-[26px] rounded-full px-1 font-extrabold ${renk} underline decoration-dotted decoration-2 underline-offset-[5px] hover:bg-black/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
         aria-haspopup="dialog"
         aria-expanded={acik}
         aria-label={`${etiket}: ${yazi(deger)}`}
@@ -415,7 +524,7 @@ function IsaretCipi<T extends string>({ deger, secenekler, yazi, onSec, duzenlen
       {acik && ref.current && (
         <Acilir capa={ref.current} onKapat={() => setAcik(false)} etiket={etiket}>
           <div className="flex flex-wrap gap-1 p-0.5">
-            {secenekler.map((s) => (
+            {secenekler.length > 1 && secenekler.map((s) => (
               <button
                 key={s}
                 type="button"
@@ -430,6 +539,21 @@ function IsaretCipi<T extends string>({ deger, secenekler, yazi, onSec, duzenlen
               </button>
             ))}
           </div>
+          {ekler.map((e) => (
+            <button
+              key={e.anahtar}
+              type="button"
+              className={`${SECENEK} mt-1`}
+              onClick={() => {
+                e.onSec();
+                setAcik(false);
+              }}
+              data-secenek={e.anahtar}
+            >
+              <SIMGE.arti className="h-4 w-4 shrink-0 text-[#5d66a6]" />
+              {e.etiket}
+            </button>
+          ))}
           {onKaldir && (
             <button
               type="button"
@@ -441,7 +565,7 @@ function IsaretCipi<T extends string>({ deger, secenekler, yazi, onSec, duzenlen
               data-secenek="kaldir"
             >
               <SIMGE.kapat className="h-4 w-4 shrink-0" />
-              İşlemi kaldır (soldakini bırak)
+              {kaldirEtiketi}
             </button>
           )}
         </Acilir>
@@ -453,6 +577,16 @@ function IsaretCipi<T extends string>({ deger, secenekler, yazi, onSec, duzenlen
 /** İfadenin çipleri (işlenenler ve işlemler ayrı ayrı değiştirilebilir) */
 function IfadeCipleri({ ifade, onDegis, sozluk, duzenlenebilir }: { ifade: Ifade; onDegis: (i: Ifade) => void; sozluk: Sozluk; duzenlenebilir: boolean }) {
   const ciz = (i: Ifade, yol: Yol, ust: number, sagda: boolean): React.ReactNode => {
+    if (i.tur === 'sira' || i.tur === 'harf') {
+      // SIRA(h), HARF(y): işlevin adı sabit, içi seçilebilir
+      return (
+        <React.Fragment key={yol.join('.') || 'kok'}>
+          <span className="font-mono font-extrabold text-[#1f5f68]">{i.tur === 'sira' ? 'SIRA(' : 'HARF('}</span>
+          {ciz(i.ifade, [...yol, 'ic'], 0, false)}
+          <span className="font-mono font-extrabold text-[#1f5f68]">)</span>
+        </React.Fragment>
+      );
+    }
     if (i.tur !== 'islem') return <IslenenCipi key={yol.join('.') || 'kok'} i={i} sozluk={sozluk} duzenlenebilir={duzenlenebilir} onSec={(y) => onDegis(ifadeKoy(ifade, yol, y))} />;
     const o = ONCELIK[i.op];
     const parantez = o < ust || (sagda && o === ust);
@@ -479,12 +613,93 @@ function IfadeCipleri({ ifade, onDegis, sozluk, duzenlenebilir }: { ifade: Ifade
 
 const HAP = 'inline-flex min-h-[32px] flex-wrap items-center gap-0.5 rounded-full bg-white/95 px-1.5 text-[14px] font-extrabold text-ada-murekkep';
 
-function KarsilastirmaCipleri({ kosul, onDegis, sozluk, duzenlenebilir, cerceve = '' }: { kosul: Karsilastirma; onDegis: (k: Karsilastirma) => void; sozluk: Sozluk; duzenlenebilir: boolean; cerceve?: string }) {
+const PARANTEZ = 'font-extrabold text-ada-murekkep/60';
+
+/**
+ * Karşılaştırma ve bileşik koşul (VE, VEYA, DEĞİL, niceleyici) çipleri tek bir hapın içinde. Lisede karşılaştırma
+ * işaretinin menüsü bağlaç ekler ("VE ile koşul ekle": yeni koşul eskisinin kopyasıyla başlar, öğrenci değiştirir);
+ * bağlacın menüsü onu değiştirir ya da kaldırır. `buyuk`: sözde kod yazımı (VE, VEYA, DEĞİL, HER … İÇİN).
+ */
+function KosulHapi({ kosul, onDegis, sozluk, duzenlenebilir, cerceve = '', buyuk = false }: { kosul: Exclude<Kosul, KosulTuru>; onDegis: (k: Kosul) => void; sozluk: Sozluk; duzenlenebilir: boolean; cerceve?: string; buyuk?: boolean }) {
+  const koy = (yol: KosulYolu, yeni: Kosul) => onDegis(kosulKoy(kosul, yol, yeni));
+  const parca = (k: Kosul, yol: KosulYolu, ust: MantikOp | 'degil' | null): React.ReactNode => {
+    const anahtar = yol.join('.') || 'kok';
+    if (typeof k === 'string') {
+      return (
+        <span key={anahtar} className="px-1">
+          {buyuk ? SOZDE_KOSUL_EGER[k] : KOSUL_ADI[k]}
+        </span>
+      );
+    }
+    switch (k.tur) {
+      case 'karsilastir': {
+        const ekler: IsaretEki[] =
+          sozluk.mantik && duzenlenebilir
+            ? [
+                { anahtar: 'b:ve', etiket: `${BAGLAC_YAZI.ve[0]} ile koşul ekle`, onSec: () => koy(yol, { tur: 'mantik', op: 've', sol: k, sag: k }) },
+                { anahtar: 'b:veya', etiket: `${BAGLAC_YAZI.veya[0]} ile koşul ekle`, onSec: () => koy(yol, { tur: 'mantik', op: 'veya', sol: k, sag: k }) },
+                { anahtar: 'b:degil', etiket: 'Başına DEĞİL koy', onSec: () => koy(yol, { tur: 'degil', kosul: k }) },
+              ]
+            : [];
+        return (
+          <React.Fragment key={anahtar}>
+            <IfadeCipleri ifade={k.sol} sozluk={sozluk} duzenlenebilir={duzenlenebilir} onDegis={(sol) => koy(yol, { ...k, sol })} />
+            <IsaretCipi<KarsilastirmaOp> deger={k.op} secenekler={KARSILASTIRMALAR} yazi={(t) => t} duzenlenebilir={duzenlenebilir} etiket="Karşılaştırma seç" ekler={ekler} onSec={(op) => koy(yol, { ...k, op })} />
+            <IfadeCipleri ifade={k.sag} sozluk={sozluk} duzenlenebilir={duzenlenebilir} onDegis={(sag) => koy(yol, { ...k, sag })} />
+          </React.Fragment>
+        );
+      }
+      case 'mantik': {
+        const parantez = ust !== null && ust !== 'degil' && ust !== k.op;
+        return (
+          <React.Fragment key={anahtar}>
+            {parantez && <span className={PARANTEZ}>(</span>}
+            {parca(k.sol, [...yol, 'sol'], k.op)}
+            <IsaretCipi<MantikOp>
+              deger={k.op}
+              secenekler={['ve', 'veya']}
+              yazi={(t) => BAGLAC_YAZI[t][buyuk ? 0 : 1]}
+              vurgulu
+              duzenlenebilir={duzenlenebilir}
+              etiket="Bağlaç seç"
+              onSec={(op) => koy(yol, { ...k, op })}
+              ekler={sozluk.mantik && duzenlenebilir ? [{ anahtar: 'b:degil-tum', etiket: 'Tamamının başına DEĞİL koy', onSec: () => koy(yol, { tur: 'degil', kosul: k }) }] : []}
+              onKaldir={() => koy(yol, k.sol)}
+              kaldirEtiketi="Bağlacı kaldır (soldaki koşulu bırak)"
+            />
+            {parca(k.sag, [...yol, 'sag'], k.op)}
+            {parantez && <span className={PARANTEZ}>)</span>}
+          </React.Fragment>
+        );
+      }
+      case 'degil':
+        return (
+          <React.Fragment key={anahtar}>
+            <IsaretCipi<'degil'> deger="degil" secenekler={['degil']} yazi={() => (buyuk ? 'DEĞİL' : 'değil')} vurgulu duzenlenebilir={duzenlenebilir} etiket="DEĞİL" onSec={() => undefined} onKaldir={() => koy(yol, k.kosul)} kaldirEtiketi="DEĞİL'i kaldır" />
+            <span className={PARANTEZ}>(</span>
+            {parca(k.kosul, [...yol, 'ic'], 'degil')}
+            <span className={PARANTEZ}>)</span>
+          </React.Fragment>
+        );
+      case 'niceleyici': {
+        const parantez = ust !== 'degil';
+        return (
+          <React.Fragment key={anahtar}>
+            {parantez && <span className={PARANTEZ}>(</span>}
+            <IsaretCipi<Nicelik> deger={k.nicelik} secenekler={['her', 'enAzBir']} yazi={(t) => NICELIK_YAZI[t][buyuk ? 0 : 1]} vurgulu duzenlenebilir={duzenlenebilir} etiket="Niceleyici seç" onSec={(n) => koy(yol, { ...k, nicelik: n })} />
+            <span className="px-0.5 font-extrabold text-ada-murekkep">
+              {k.degisken} ∈ {k.liste} {buyuk ? 'İÇİN' : 'için'}
+            </span>
+            {parca(k.kosul, [...yol, 'ic'], null)}
+            {parantez && <span className={PARANTEZ}>)</span>}
+          </React.Fragment>
+        );
+      }
+    }
+  };
   return (
     <span className={`${HAP} ${cerceve}`} data-surukleme-yok={duzenlenebilir || undefined}>
-      <IfadeCipleri ifade={kosul.sol} sozluk={sozluk} duzenlenebilir={duzenlenebilir} onDegis={(sol) => onDegis({ ...kosul, sol })} />
-      <IsaretCipi<KarsilastirmaOp> deger={kosul.op} secenekler={KARSILASTIRMALAR} yazi={(t) => t} duzenlenebilir={duzenlenebilir} etiket="Karşılaştırma seç" onSec={(op) => onDegis({ ...kosul, op })} />
-      <IfadeCipleri ifade={kosul.sag} sozluk={sozluk} duzenlenebilir={duzenlenebilir} onDegis={(sag) => onDegis({ ...kosul, sag })} />
+      {parca(kosul, [], null)}
     </span>
   );
 }
@@ -511,6 +726,9 @@ export function BlokDuzenleyici({
   olcumler = [],
   temel = false,
   sozde = false,
+  listeler,
+  harfDegiskenler,
+  mantik = false,
 }: BlokDuzenleyiciProps) {
   const duzenlenebilir = !!onDegis;
   const kokRef = useRef<HTMLDivElement>(null);
@@ -539,8 +757,8 @@ export function BlokDuzenleyici({
     const eger = new Set<KosulTuru>();
     const kadar = new Set<KosulTuru>();
     for (const s of [...aracKutusu, ...(iskelet ?? [])]) {
-      if (s.tur === 'eger' && !karsilastirmaMi(s.kosul)) eger.add(s.kosul);
-      if (s.tur === 'tekrarlaKadar' && !karsilastirmaMi(s.kosul)) kadar.add(s.kosul);
+      if (s.tur === 'eger' && typeof s.kosul === 'string') eger.add(s.kosul);
+      if (s.tur === 'tekrarlaKadar' && typeof s.kosul === 'string') kadar.add(s.kosul);
     }
     return { eger: [...eger], kadar: [...kadar] };
   }, [aracKutusu, iskelet]);
@@ -548,10 +766,10 @@ export function BlokDuzenleyici({
   // İfade seçim listesi: bildirilen değişkenler + kutuda ve programda geçenler; bildirilen ölçümler
   const sozluk = useMemo<Sozluk>(() => {
     const d = new Set(degiskenler);
-    for (const s of aracKutusu) if (s.tur === 'ata') d.add(s.degisken);
-    for (const b of bloklar(program)) if (b.tur === 'ata') d.add(b.degisken);
-    return { degiskenler: [...d], olcumler, temel };
-  }, [degiskenler, olcumler, aracKutusu, program, temel]);
+    for (const s of aracKutusu) if (s.tur === 'ata' || s.tur === 'icin') d.add(s.degisken);
+    for (const b of bloklar(program)) if (b.tur === 'ata' || b.tur === 'icin') d.add(b.degisken);
+    return { degiskenler: [...d], olcumler, temel, harfDegiskenler, listeler, mantik };
+  }, [degiskenler, olcumler, aracKutusu, program, temel, harfDegiskenler, listeler, mantik]);
 
   const degis = useCallback((p: Program) => onDegisRef.current?.(p), []);
 
@@ -828,6 +1046,17 @@ export function BlokDuzenleyici({
         <IfadeCipleri ifade={b.ifade} sozluk={sozluk} duzenlenebilir={duzenlenebilir} onDegis={(ifade) => gunc(b.id, { ifade })} />
       </span>
     );
+    // YAZDIR'ın ifadeleri: her biri ayrı seçilir, virgülle ayrılır
+    const yazHapi = b.tur === 'yaz' && (
+      <span className={`${HAP} ${cerceve}`} data-surukleme-yok={duzenlenebilir || undefined}>
+        {b.ifadeler.map((ifd, j) => (
+          <React.Fragment key={j}>
+            {j > 0 && <span className="pr-0.5 text-ada-murekkep/70">,</span>}
+            <IfadeCipleri ifade={ifd} sozluk={sozluk} duzenlenebilir={duzenlenebilir} onDegis={(yeni) => gunc(b.id, { ifadeler: b.ifadeler.map((x, k) => (k === j ? yeni : x)) })} />
+          </React.Fragment>
+        ))}
+      </span>
+    );
 
     if (!govdeliMi(b)) {
       let icerik: React.ReactNode;
@@ -839,12 +1068,25 @@ export function BlokDuzenleyici({
               {temel && <span>HESAPLA</span>}
               {atamaHapi}
             </>
+          ) : b.tur === 'yaz' && duzenlenebilir ? (
+            <>
+              <span>YAZDIR</span>
+              {yazHapi}
+            </>
           ) : (
             <>
               {kart && b.tur === 'eylem' && <EylemSimgesi eylem={b.eylem} className="h-6 w-6 shrink-0" />}
               <span className="min-w-0 break-words">{temel && b.tur === 'ata' ? `HESAPLA ${sozdeBasligi(b)}` : sozdeBasligi(b)}</span>
             </>
           );
+      } else if (b.tur === 'yaz') {
+        icerik = (
+          <>
+            <SIMGE.yazdirCikti className="h-5 w-5 shrink-0" />
+            <span>yazdır</span>
+            {yazHapi}
+          </>
+        );
       } else if (b.tur === 'eylem') {
         icerik = (
           <>
@@ -937,26 +1179,61 @@ export function BlokDuzenleyici({
           <span className="rounded-full bg-white/95 px-2.5 py-0.5 text-[14px] font-extrabold tracking-[0.02em] text-ada-murekkep">{b.ad}</span>
         </>
       );
+    } else if (b.tur === 'icin') {
+      // HER i İÇİN 1 ≤ i ≤ n TEKRARLA · HER h ∈ M İÇİN TEKRARLA: uçlar çiple seçilir, değişken ve liste şablondan gelir
+      const aralik = b.liste ? (
+        <span className={`${HAP} ${cerceve}`}>
+          <span className="px-1 text-[#8a2f55]">{b.degisken}</span>
+          <span className="text-ada-murekkep/70">∈</span>
+          <span className="px-1 font-mono">{b.liste}</span>
+        </span>
+      ) : (
+        <span className={`${HAP} ${cerceve}`} data-surukleme-yok={duzenlenebilir || undefined}>
+          {b.bas && <IfadeCipleri ifade={b.bas} sozluk={sozluk} duzenlenebilir={duzenlenebilir} onDegis={(bas) => gunc(b.id, { bas })} />}
+          <span className="px-0.5 text-ada-murekkep/70">≤</span>
+          <span className="px-0.5 text-[#8a2f55]">{b.degisken}</span>
+          <span className="px-0.5 text-ada-murekkep/70">≤</span>
+          {b.son && <IfadeCipleri ifade={b.son} sozluk={sozluk} duzenlenebilir={duzenlenebilir} onDegis={(son) => gunc(b.id, { son })} />}
+        </span>
+      );
+      baslikIcerigi = sozde ? (
+        <>
+          <span>HER</span>
+          {b.liste ? aralik : <span className="text-[#8a2f55] dark:text-[#f0b9cf]">{b.degisken}</span>}
+          <span>İÇİN</span>
+          {!b.liste && aralik}
+          <span>TEKRARLA</span>
+        </>
+      ) : (
+        <>
+          <span>her</span>
+          {b.liste ? aralik : <span className="rounded-full bg-white/95 px-2 py-0.5 text-[14px] font-extrabold text-[#8a2f55]">{b.degisken}</span>}
+          <span>için</span>
+          {!b.liste && aralik}
+          <span>tekrarla</span>
+        </>
+      );
     } else {
       const kosullar = b.tur === 'eger' ? kosulSecenekleri.eger : kosulSecenekleri.kadar;
       const kosul = b.kosul;
       const kosulMetinleri = sozde ? (b.tur === 'eger' ? SOZDE_KOSUL_EGER : SOZDE_KOSUL_KADAR) : b.tur === 'eger' ? KOSUL_EGER : KOSUL_KADAR;
-      const kosulCipi = karsilastirmaMi(kosul) ? (
-        <KarsilastirmaCipleri kosul={kosul} sozluk={sozluk} duzenlenebilir={duzenlenebilir} onDegis={(k) => gunc(b.id, { kosul: k })} cerceve={cerceve} />
-      ) : (
-        <KosulCipi kosul={kosul} metin={kosulMetinleri} secenekler={duzenlenebilir ? kosullar : []} onSec={(k) => gunc(b.id, { kosul: k })} sade={sozde} cerceve={cerceve} />
-      );
+      const kosulCipi =
+        typeof kosul !== 'string' ? (
+          <KosulHapi kosul={kosul} sozluk={sozluk} duzenlenebilir={duzenlenebilir} onDegis={(k) => gunc(b.id, { kosul: k })} cerceve={cerceve} buyuk={sozde} />
+        ) : (
+          <KosulCipi kosul={kosul} metin={kosulMetinleri} secenekler={duzenlenebilir ? kosullar : []} onSec={(k) => gunc(b.id, { kosul: k })} sade={sozde} cerceve={cerceve} />
+        );
       baslikIcerigi = sozde ? (
         <>
           {b.tur === 'eger' && <span>EĞER</span>}
           {kosulCipi}
-          <span>{b.tur === 'eger' ? 'İSE' : karsilastirmaMi(kosul) ? 'OLANA KADAR TEKRARLA' : 'TEKRARLA'}</span>
+          <span>{b.tur === 'eger' ? 'İSE' : typeof kosul !== 'string' ? 'OLANA KADAR TEKRARLA' : 'TEKRARLA'}</span>
         </>
       ) : (
         <>
           {b.tur === 'eger' && <span>eğer</span>}
           {kosulCipi}
-          {karsilastirmaMi(kosul) && <span>{b.tur === 'eger' ? 'ise' : 'olana kadar'}</span>}
+          {typeof kosul !== 'string' && <span>{b.tur === 'eger' ? 'ise' : 'olana kadar'}</span>}
           {b.tur === 'tekrarlaKadar' && <span>tekrarla</span>}
         </>
       );
@@ -1232,7 +1509,7 @@ const SABLON_HAP = 'inline-flex items-center gap-1 rounded-full bg-white/95 px-2
 /** Araç kutusu ve sürükleme hayali için tek parça blok görünümü; `sozde`: blokun sözde kod satırı. */
 export function SablonCipi({ s, ek, buyuk = false, sozde = false, temel = false }: { s: BlokSablonu; ek?: string; buyuk?: boolean; sozde?: boolean; temel?: boolean }) {
   const renk = KATEGORI_RENGI[kategori(s)];
-  const govdeli = s.tur === 'tekrarlaKez' || s.tur === 'tekrarlaKadar' || s.tur === 'eger' || s.tur === 'tanim';
+  const govdeli = s.tur === 'tekrarlaKez' || s.tur === 'tekrarlaKadar' || s.tur === 'eger' || s.tur === 'tanim' || s.tur === 'icin';
   if (sozde) {
     return (
       <span
@@ -1270,8 +1547,8 @@ export function SablonCipi({ s, ek, buyuk = false, sozde = false, temel = false 
         <>
           <SIMGE.tekrarlaKadar className="h-5 w-5 shrink-0" />
           <span className={SABLON_HAP}>
-            {!karsilastirmaMi(s.kosul) && <KosulSimgesi kosul={s.kosul} className="h-4 w-4" />}
-            {karsilastirmaMi(s.kosul) ? `${karsilastirmaMetni(s.kosul)} olana kadar` : KOSUL_KADAR[s.kosul]}
+            {typeof s.kosul === 'string' && <KosulSimgesi kosul={s.kosul} className="h-4 w-4" />}
+            {typeof s.kosul === 'string' ? KOSUL_KADAR[s.kosul] : `${kosulYazisi(s.kosul, false)} olana kadar`}
           </span>
           tekrarla
         </>
@@ -1283,10 +1560,30 @@ export function SablonCipi({ s, ek, buyuk = false, sozde = false, temel = false 
           <SIMGE.eger className="h-5 w-5 shrink-0" />
           eğer
           <span className={SABLON_HAP}>
-            {!karsilastirmaMi(s.kosul) && <KosulSimgesi kosul={s.kosul} className="h-4 w-4" />}
-            {karsilastirmaMi(s.kosul) ? `${karsilastirmaMetni(s.kosul)} ise` : KOSUL_EGER[s.kosul]}
+            {typeof s.kosul === 'string' && <KosulSimgesi kosul={s.kosul} className="h-4 w-4" />}
+            {typeof s.kosul === 'string' ? KOSUL_EGER[s.kosul] : `${kosulYazisi(s.kosul, false)} ise`}
           </span>
           {s.degilse && <span className="text-[13px] opacity-90">/ değilse</span>}
+        </>
+      );
+      break;
+    case 'icin':
+      icerik = (
+        <>
+          <SIMGE.tekrarlaKez className="h-5 w-5 shrink-0" />
+          her
+          <span className={SABLON_HAP}>{s.liste ? `${s.degisken} ∈ ${s.liste}` : s.degisken}</span>
+          için
+          {!s.liste && <span className={`${SABLON_HAP} tabular-nums`}>{icinAraligi(s)}</span>}
+        </>
+      );
+      break;
+    case 'yaz':
+      icerik = (
+        <>
+          <SIMGE.yazdirCikti className="h-5 w-5 shrink-0" />
+          yazdır
+          <span className={`${SABLON_HAP} tabular-nums`}>{s.ifadeler.map((i) => ifadeMetni(i)).join(', ')}</span>
         </>
       );
       break;
@@ -1350,5 +1647,9 @@ function blokSablonu(b: Blok): BlokSablonu {
       return { tur: 'tanim', ad: b.ad };
     case 'cagir':
       return { tur: 'cagir', ad: b.ad };
+    case 'icin':
+      return b.liste ? { tur: 'icin', degisken: b.degisken, liste: b.liste } : { tur: 'icin', degisken: b.degisken, bas: b.bas, son: b.son };
+    case 'yaz':
+      return { tur: 'yaz', ifadeler: b.ifadeler };
   }
 }

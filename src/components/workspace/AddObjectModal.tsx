@@ -15,7 +15,7 @@ import { generateNextPointLabel } from '@/math/geometry';
 import { createId } from '@/state/ids';
 import { formatTurkishNumber } from '@/math/coordinates';
 import { validateMathExpression } from '@/math/parser';
-import { functionNameOwner, nextFunctionName } from '@/math/functionNames';
+import { functionNameOwner, katsayilariAc, nextFunctionName } from '@/math/functionNames';
 import { Modal } from '@/components/ui/Modal';
 import { useKademeDuzeyi } from '@/hooks/useKademeDuzeyi';
 import {
@@ -329,7 +329,8 @@ export function AddObjectModal({ isOpen, onClose, is3D = false, onAddSolid3D }: 
 
     // 2D Nesneler
     if (selectedTab === 'function') {
-      const expr = funcExpr.trim();
+      // "ax^2 + bx + c" → a, b, c kaydırıcıları (katsayı yazımı açılır)
+      const expr = katsayilariAc(funcExpr.trim(), objects);
       const validation = validateMathExpression(expr);
       if (!validation.ok) {
         setError(validation.error);

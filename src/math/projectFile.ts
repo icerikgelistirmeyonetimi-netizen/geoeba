@@ -124,6 +124,12 @@ export function validateProjectObjects(input: unknown): MathObject[] {
         o.isIndependent ??= true; if (typeof o.isIndependent !== 'boolean') fail('nokta bağımsızlığı geçersiz');
         // 3B yüksekliği isteğe bağlıdır (yoksa 0); verilmişse sonlu bir sayı olmalı.
         if (o.z !== undefined) numbers(o, ['z']);
+        // İfadeli nokta (fonksiyonAraligi.ts): iki koordinat ifadesi
+        if (o.ifadeKonumu !== undefined) {
+          const k = row(o.ifadeKonumu);
+          if (!str(k.x) || !str(k.y) || k.x.length > 200 || k.y.length > 200) fail('ifadeli noktanın koordinatları geçersiz');
+          o.ifadeKonumu = { x: k.x, y: k.y };
+        }
         break;
       case 'segment': id(o, 'startPointId'); id(o, 'endPointId'); break;
       case 'line': id(o, 'point1Id'); id(o, 'point2Id'); break;
@@ -145,16 +151,49 @@ export function validateProjectObjects(input: unknown): MathObject[] {
       case 'function':
         if (typeof o.expression !== 'string') fail('fonksiyon ifadesi eksik');
         if (o.domain !== undefined && (!Array.isArray(o.domain) || o.domain.length !== 2 || !o.domain.every(finite) || o.domain[0] > o.domain[1])) fail('fonksiyon aralığı geçersiz');
+        if (o.nitelOzellikler !== undefined && typeof o.nitelOzellikler !== 'boolean') fail('nitel özellikler ayarı geçersiz');
+        // Tanım aralığı (fonksiyonAraligi.ts): sınırlar metin ifadesi, uçlar kapalı/açık
+        if (o.tanimAraligi !== undefined) {
+          const a = row(o.tanimAraligi);
+          for (const k of ['alt', 'ust']) if (a[k] !== undefined && (typeof a[k] !== 'string' || a[k].length > 200)) fail('fonksiyonun tanım aralığı geçersiz');
+          for (const k of ['altKapali', 'ustKapali']) if (a[k] !== undefined && typeof a[k] !== 'boolean') fail('fonksiyonun tanım aralığı geçersiz');
+          o.tanimAraligi = Object.fromEntries(['alt', 'ust', 'altKapali', 'ustKapali'].filter((k) => a[k] !== undefined).map((k) => [k, a[k]]));
+        }
+        // Noktalara uydurulmuş polinomun bağı (polinomUydurma): nokta kimlikleri, derece, son uydurulan ifade
+        if (o.uydurma !== undefined) {
+          const bag = row(o.uydurma);
+          if (!Array.isArray(bag.pointIds) || bag.pointIds.length < 2 || !bag.pointIds.every((k: unknown) => str(k))) fail('polinom uydurmasının noktaları geçersiz');
+          if (!Number.isInteger(bag.derece) || bag.derece < 0 || bag.derece > 8) fail('polinom uydurmasının derecesi geçersiz');
+          if (typeof bag.ifade !== 'string') fail('polinom uydurmasının ifadesi geçersiz');
+          o.uydurma = { pointIds: [...bag.pointIds], derece: bag.derece, ifade: bag.ifade };
+        }
         break;
       case 'slider':
         id(o, 'variableName'); numbers(o, ['min', 'max', 'step', 'value']);
         if (!(o.max > o.min) || o.step <= 0 || o.value < o.min || o.value > o.max) fail('kaydırıcı sınırları geçersiz');
         if (o.x !== undefined || o.y !== undefined) numbers(o, ['x', 'y']);
+        // 3B cisim bağı (cisimBaglari.ts): cisim kimliği, özellik ve görünen ad; tanınmayan alanlar düşer
+        if (o.cisimBagi !== undefined) {
+          const bag = row(o.cisimBagi);
+          if (!str(bag.cisimId) || typeof bag.ad !== 'string' || !CISIM_BAG_OZELLIKLERI.includes(bag.ozellik)
+            || (bag.askida !== undefined && typeof bag.askida !== 'boolean')) fail('kaydırıcının cisim bağı geçersiz');
+          o.cisimBagi = { cisimId: bag.cisimId, ozellik: bag.ozellik, ad: bag.ad, ...(bag.askida ? { askida: true } : {}) };
+        }
+        if (o.cisimBagOncekiDeger !== undefined) numbers(o, ['cisimBagOncekiDeger']);
         break;
       case 'fraction': numbers(o, ['numerator']); numbers(o, ['denominator', 'radius'], true); if (!['pie', 'bar', 'line'].includes(o.modelType)) fail('kesir modeli geçersiz'); break;
       case 'pen': if (!Array.isArray(o.points)) fail('kalem noktaları eksik'); for (const p of o.points) numbers(row(p), ['x', 'y']); numbers(o, ['thickness'], true); break;
       case 'text': if (typeof o.text !== 'string') fail('yazı içeriği eksik'); break;
-      case 'image': id(o, 'src'); numbers(o, ['width', 'height'], true); break;
+      case 'curve':
+        // Parametrik eğri (parametrikEgri.ts): dört ifade metni
+        for (const k of ['xIfade', 'yIfade', 'tAlt', 'tUst']) if (!str(o[k]) || o[k].length > 300) fail('parametrik eğrinin ifadeleri geçersiz');
+        if (o.thickness !== undefined) numbers(o, ['thickness'], true);
+        break;
+      case 'image':
+        id(o, 'src'); numbers(o, ['width', 'height'], true);
+        if (o.donme !== undefined) numbers(o, ['donme']);
+        if (o.aynali !== undefined && typeof o.aynali !== 'boolean') fail('görselin aynalama ayarı geçersiz');
+        break;
       case 'checkbox': ids(o, 'targetIds', 0); if (typeof o.checked !== 'boolean') fail('işaret kutusu değeri geçersiz'); break;
       case 'button': {
         const a = row(o.action);
@@ -204,9 +243,16 @@ export function validateProjectObjects(input: unknown): MathObject[] {
       if (!['midpoint', 'perp_bisector', 'perpendicular', 'angle_bisector'].includes(g.tur)) fail('inşa gösterimi geçersiz');
       const adet = g.tur === 'midpoint' || g.tur === 'perp_bisector' ? 2 : 3;
       ids(g, 'pointIds', adet, adet);
+      if (g.adimlar !== undefined && typeof g.adimlar !== 'boolean') fail('inşa adımları ayarı geçersiz');
     }
     if (o.construction !== undefined) {
       const c = row(o.construction);
+      /** Kaydırıcı başvurusu: kimlik dolu olmalı; dosyada başka türde bir nesneye gidiyorsa reddedilir (yokluğu aşağıda denetlenir). */
+      const sliderRef = (r: Row, key: string) => {
+        const hedef = id(r, key);
+        const bulunan = (input as unknown[]).find(x => !!x && typeof x === 'object' && (x as Row).id === hedef) as Row | undefined;
+        if (bulunan && bulunan.type !== 'slider') fail('kaydırıcı başvurusu geçersiz');
+      };
       switch (c.kind) {
         case 'foot': id(c, 'sourceId'); ids(c, 'linePointIds', 2, 2); break;
         case 'midpoint': ids(c, 'pointIds', 2, 2); break;
@@ -237,9 +283,27 @@ export function validateProjectObjects(input: unknown): MathObject[] {
           break;
         case 'triangleCenter': ids(c, 'pointIds', 3, 3); if (!['centroid', 'circumcenter', 'incenter', 'orthocenter'].includes(c.center)) fail('üçgen merkezi geçersiz'); break;
         case 'reflect': id(c, 'sourceId'); if (c.axisPointIds) ids(c, 'axisPointIds', 2, 2); else if (!c.centerId && !['x', 'y', 'y=x', 'y=-x'].includes(c.axis)) fail('yansıma ekseni eksik'); break;
-        case 'rotate': id(c, 'sourceId'); numbers(c, ['degrees']); if (!c.centerId) numbers(row(c.center), ['x', 'y']); break;
-        case 'dilate': id(c, 'sourceId'); numbers(c, ['factor']); if (!c.centerId) numbers(row(c.center), ['x', 'y']); break;
-        case 'translate': id(c, 'sourceId'); if (c.vectorPointIds) ids(c, 'vectorPointIds', 2, 2); else numbers(row(c.vector), ['x', 'y']); break;
+        case 'rotate':
+          id(c, 'sourceId'); numbers(c, ['degrees']); if (!c.centerId) numbers(row(c.center), ['x', 'y']);
+          if (c.sliderSign !== undefined && ![1, -1].includes(c.sliderSign)) fail('döndürme kaydırıcısının yönü geçersiz');
+          break;
+        case 'dilate': id(c, 'sourceId'); numbers(c, ['factor']); if (!c.centerId) numbers(row(c.center), ['x', 'y']); if (c.sliderId !== undefined) sliderRef(c, 'sliderId'); break;
+        case 'translate':
+          id(c, 'sourceId'); if (c.vectorPointIds) ids(c, 'vectorPointIds', 2, 2); else numbers(row(c.vector), ['x', 'y']);
+          // Bileşen / uzunluk kaydırıcıları (sürgülü öteleme)
+          for (const key of ['xSliderId', 'ySliderId', 'lengthSliderId']) if (c[key] !== undefined) sliderRef(c, key);
+          break;
+        // Sürgülü üçgen ve dörtgen köşeleri: uzaklık ve açı kaydırıcıdan ya da sabit sayıdan
+        case 'polar':
+          id(c, 'anchorId'); if (c.referenceId !== undefined) id(c, 'referenceId'); numbers(c, ['distance', 'degrees']);
+          if (c.orientation !== undefined && ![1, -1].includes(c.orientation)) fail('kutupsal noktanın yönü geçersiz');
+          for (const key of ['distanceSliderId', 'angleSliderId']) if (c[key] !== undefined) sliderRef(c, key);
+          break;
+        case 'asaVertex':
+          id(c, 'firstId'); id(c, 'secondId'); numbers(c, ['firstDegrees', 'secondDegrees']);
+          if (![1, -1].includes(c.orientation)) fail('üçgen köşesinin yönü geçersiz');
+          for (const key of ['firstSliderId', 'secondSliderId']) if (c[key] !== undefined) sliderRef(c, key);
+          break;
         default: fail('nokta inşası geçersiz');
       }
     }
@@ -250,6 +314,8 @@ export function validateProjectObjects(input: unknown): MathObject[] {
   // Ölçü adı görsel bilgidir; silinmiş hedef eski çizimin açılmasını engellemez.
   for (const o of objects) if (o.bindingTarget && !byId.has(o.bindingTarget.objectId)) delete o.bindingTarget;
   for (const o of objects) if (o.suspendedBinding && !byId.has(o.suspendedBinding.objectId)) delete o.suspendedBinding;
+  // Geçici kapalı cisim bağının hatırlanan hedefi 3B cisimdir (nesne listesinde yok): kayıt cisim bağından yeniden kurulur
+  for (const o of objects) if (o.cisimBagi?.askida) o.suspendedBinding = { objectId: o.cisimBagi.cisimId, propertyKey: `cisim:${o.cisimBagi.ozellik}` };
   // Etiket çapası süs bilgisidir: eski gruptan bir nokta silinmişse çizim yine açılır.
   // Kısmi bir grubun merkezini kullanmak yazıyı sıçratır; o kayıtta eski kayıklığa dönülür.
   for (const o of objects) if (o.labelAnchors) {
@@ -293,12 +359,35 @@ export function validateProjectObjects(input: unknown): MathObject[] {
   return objects as MathObject[];
 }
 
+/** Kaydırıcıya bağlanabilen cisim özellikleri (cisimBaglari.CISIM_OZELLIKLERI ile aynı) */
+const CISIM_BAG_OZELLIKLERI: readonly unknown[] = ['kenar', 'genislik', 'derinlik', 'yukseklik', 'yaricap', 'donme', 'acinim', 'donelAci'];
+
+/** Dönel cismin tanımı (donelCisim.ts): bölge profili, eksen, açı; isteğe bağlı kaynak, ifade, aralık ve hacim. Tanınmayan alanlar düşer. */
+function donelTanimi(deger: unknown): NonNullable<Solid3DObject['donel']> {
+  if (deger === undefined) fail('dönel cismin bölgesi eksik');
+  const t = row(deger);
+  if (!['cokgen', 'fonksiyon'].includes(t.kaynak) || !['x', 'y'].includes(t.eksen)) fail('dönel cismin bölgesi geçersiz');
+  numbers(t, ['aci']);
+  if (t.aci < 0 || t.aci > 360) fail('dönel cismin döndürme açısı geçersiz');
+  if (!Array.isArray(t.profil) || t.profil.length < 3 || t.profil.length > 5000) fail('dönel cismin bölgesi geçersiz');
+  const profil = t.profil.map((p: unknown) => { const q = row(p); numbers(q, ['x', 'y']); return { x: q.x as number, y: q.y as number }; });
+  if (t.kaynakId !== undefined && !str(t.kaynakId)) fail('dönel cismin kaynağı geçersiz');
+  if (t.ifade !== undefined && typeof t.ifade !== 'string') fail('dönel cismin fonksiyonu geçersiz');
+  for (const k of ['a', 'b', 'tamHacim']) if (t[k] !== undefined) numbers(t, [k]);
+  if (t.a !== undefined && t.b !== undefined && !(t.b > t.a)) fail('dönel cismin aralığı geçersiz');
+  if (t.tamHacim !== undefined && t.tamHacim < 0) fail('dönel cismin hacmi geçersiz');
+  const sec = (k: string) => (t[k] !== undefined ? { [k]: t[k] } : {});
+  return { kaynak: t.kaynak, eksen: t.eksen, aci: t.aci, profil, ...sec('kaynakId'), ...sec('ifade'), ...sec('a'), ...sec('b'), ...sec('tamHacim') };
+}
+
 export function validateProjectSolids(input: unknown): Solid3DObject[] {
   if (!Array.isArray(input)) fail('3B cisim listesi geçersiz');
   finiteTree(input);
   const solids = input.map(value => {
     const o = row(value); id(o, 'id'); id(o, 'name');
-    if (!['cube', 'sphere', 'cylinder', 'prism', 'triangular_prism', 'cone', 'pyramid'].includes(o.type)) fail('3B cisim türü geçersiz');
+    if (!['cube', 'sphere', 'cylinder', 'prism', 'triangular_prism', 'cone', 'pyramid', 'donel'].includes(o.type)) fail('3B cisim türü geçersiz');
+    if (o.type === 'donel') o.donel = donelTanimi(o.donel);
+    else if (o.donel !== undefined) fail('dönel cisim bilgisi yalnız dönel cisme ait olabilir');
     numbers(row(o.position), ['x', 'y', 'z']); numbers(row(o.rotation), ['x', 'y', 'z']); numbers(row(o.dimensions), ['width', 'height', 'depth'], true);
     if (o.dimensions.radius !== undefined) numbers(o.dimensions, ['radius'], true);
     numbers(o, ['opacity', 'unfoldProgress']);

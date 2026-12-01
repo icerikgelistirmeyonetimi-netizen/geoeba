@@ -1,6 +1,7 @@
 
 import type { Point3D, SelectionMode3D, Solid3DObject } from '@/types/workspace3d';
 import { generateSolidMesh, rotatePoint3D } from './geometry3d';
+import { donelBagiCoz, donelCapasi, donelOlculeri } from './donelCisim';
 
 /**
  * 3B katı cisim dönüşümleri (saf, sınanabilir): döndürme, büyütme / küçültme, düzleme göre yansıtma, öteleme.
@@ -113,6 +114,8 @@ function kaydirmaAlani(solid: Solid3DObject, donustur: (v: Point3D) => Point3D):
 /** Cismin yerel geometrik merkezinin yüksekliği (taban merkezinden). */
 export function merkezYuksekligi(solid: Solid3DObject): number {
   const { width, height, radius } = solid.dimensions;
+  // Dönel cismin yerel başlangıcı dönme eksenindeki çapadır (bölgenin eksen boyunca ortası): cisim onun çevresinde döner
+  if (solid.type === 'donel') return 0;
   if (solid.type === 'sphere') return radius || (width || 3) / 2;
   if (solid.type === 'cube') return (width || 3) / 2;
   // Koni ve piramidin ağırlık merkezi h/4'tedir; döndürme pivotu olarak sınır kutusunun ortası (h/2) daha sezgiseldir.
@@ -161,6 +164,8 @@ export function cismiOlcekle(solid: Solid3DObject, k: number, pivot: Pivot | Poi
   const oran = Math.min(OLCEK_EN_COK, Math.max(OLCEK_EN_AZ, k));
   const d = solid.dimensions;
   const dimensions = { ...d, width: temiz(d.width * oran), height: temiz(d.height * oran), depth: temiz(d.depth * oran), ...(d.radius !== undefined ? { radius: temiz(d.radius * oran) } : {}) };
+  // Dönel cisim: bölge eksendeki çapanın çevresinde k katı büyür (eksen yerinde kalır, hacim k³ katı); 2B bağı çözülür
+  const donel = solid.type === 'donel' && solid.donel ? donelOlcekle(solid.donel, oran) : undefined;
   let position = solid.position;
   if (pivot === 'merkez') {
     const c = cisimMerkezi(solid);
@@ -170,7 +175,16 @@ export function cismiOlcekle(solid: Solid3DObject, k: number, pivot: Pivot | Poi
   } else if (typeof pivot === 'object') {
     position = noktaTemizle(topla(pivot, olcek(cikar(solid.position, pivot), oran)));
   }
+  if (donel) return { ...solid, donel, dimensions: { ...d, ...donelOlculeri(donel) }, position, ...kaydirmaAlani(solid, (v) => olcek(v, oran)) };
   return { ...solid, dimensions, position, ...kaydirmaAlani(solid, (v) => olcek(v, oran)) };
+}
+
+/** Dönel cismin bölgesini çapanın çevresinde k katı büyütür; bağ çözülür, saklı hacim k³ katı olur */
+function donelOlcekle(t: NonNullable<Solid3DObject['donel']>, k: number): NonNullable<Solid3DObject['donel']> {
+  const c = donelCapasi(t);
+  const profil = t.profil.map((p) => ({ x: temiz(c.x + (p.x - c.x) * k), y: temiz(c.y + (p.y - c.y) * k) }));
+  const cozuk = donelBagiCoz(t);
+  return { ...cozuk, profil, ...(typeof t.tamHacim === 'number' ? { tamHacim: t.tamHacim * k * k * k } : {}) };
 }
 
 /** k katı büyütmede hacim k³, yüzey alanı k² katına çıkar. */
@@ -213,6 +227,11 @@ export function cismiYansit(solid: Solid3DObject, duzlem: AynaDuzlemi, seviye = 
     position: noktaTemizle(aynadaNokta(solid.position, duzlem, seviye)),
     rotation,
     selectedFaceIndex: null,
+    // Dönel cisim yerel x-aynasına göre simetrik değildir: bölge de aynalanır (dönme ekseni yerinde kalır, x → −x
+    // dönmeyle sırası değişebilir). Kopyanın 2B bağı yoktur.
+    ...(solid.type === 'donel' && solid.donel
+      ? { donel: { ...donelBagiCoz(solid.donel), profil: solid.donel.profil.map((p) => ({ x: temiz(-p.x), y: p.y })) } }
+      : {}),
   };
   const altYapiVar =
     (faceColors && Object.keys(faceColors).length > 0) ||

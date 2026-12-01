@@ -20,13 +20,15 @@ import { AkisSemasi } from './AkisSemasi';
 import { DogalDilGorunumu, GosterimAnahtari } from './DogalDilGorunumu';
 import { AritmetikInceleme, temelDuzeyMetni } from './AritmetikInceleme';
 import { CozumKarti } from './CozumKarti';
-import { GOREV_TURU_ADI, kodGorunumleri, type Gorev, type KodGorunumu, type Unite } from './gorev';
+import { GOREV_TURU_ADI, kodGorunumleri, liseMi, sinifAdi, sinifKisaAdi, type Gorev, type KodGorunumu, type Unite } from './gorev';
 import { UNITELER, sinifGruplari, uniteBul } from './mufredat';
 import { gorevGuncelle, gorevKaydi, gorevKodu, ilkEksikGorev, kaydiYaz, kaydiYukle, uniteGuncelle, uniteIlerlemesi, uniteKaydi, type LabKaydi } from './kayit';
 import { blokSayisi, bloklar, sayiMetni, type Program } from './program';
-import { izgara, koordinatlar } from './dunya';
+import { izgara, koordinatlar, type DunyaTanimi } from './dunya';
 import { calistir, type Iz } from './yorumlayici';
 import { sonucIletisi } from './degerlendirme';
+import { TezgahAlani } from './TezgahAlani';
+import { PythonGorunumu } from './PythonGorunumu';
 import { ekranKonumu, useOynatici } from './useOynatici';
 import { adimAnlatimi, baslangicAnlatimi } from './anlatici';
 
@@ -55,7 +57,7 @@ export default function AlgoritmaUygulamasi(_props: { pencereGenisligi?: number;
   const sonUnite = uniteBul(kayit.unite);
   const baslamis = Object.keys(kayit.gorevler).length > 0 || Object.keys(kayit.uniteler).length > 0;
   const uk = uniteKaydi(kayit, sonUnite.id);
-  const devam = baslamis ? { baslik: `${sonUnite.sinif}. sınıf · ${sonUnite.ad}`, alt: `Görev ${Math.min(uk.aktif, sonUnite.gorevler.length - 1) + 1} / ${sonUnite.gorevler.length}` } : null;
+  const devam = baslamis ? { baslik: `${sinifAdi(sonUnite.sinif)} · ${sonUnite.ad}`, alt: `Görev ${Math.min(uk.aktif, sonUnite.gorevler.length - 1) + 1} / ${sonUnite.gorevler.length}` } : null;
   const uniteAc = (id: string) => {
     if (!oturumaUygunSinif(uniteBul(id).sinif, oturumKademesi)) return;
     setKayit((k) => ({ ...k, unite: id }));
@@ -63,8 +65,7 @@ export default function AlgoritmaUygulamasi(_props: { pencereGenisligi?: number;
   };
   const atolye = ekran.tur === 'atolye' ? atolyeBul(ekran.id) : undefined;
 
-  if (oturumKademesi === 'lise') return <div className="flex h-full items-center justify-center p-6"><p className="max-w-lg rounded-2xl border bg-card p-6 text-center text-lg">Algoritma Laboratuvarı’nda şu anda 1–8. sınıf etkinlikleri bulunmaktadır. Bu oturum için lise etkinliği henüz bulunmuyor.</p></div>;
-
+  // Lise oturumu: hazırlık, 9 ve 10. sınıf üniteleri (TEGM geri bildirimi, Kasım 2026; önceden lisede gizliydi)
   return (
     <div className="relative h-full w-full bg-background text-foreground" data-uygulama="algoritma" data-ekran={ekran.tur}>
       {ekran.tur === 'giris' && <SiniflarSayfasi kayit={kayit} koyu={koyu} onSinif={(s) => setEkran({ tur: 'sinif', sinif: s })} devam={devam} onDevam={() => setEkran({ tur: 'gorev' })} />}
@@ -73,6 +74,25 @@ export default function AlgoritmaUygulamasi(_props: { pencereGenisligi?: number;
       {ekran.tur === 'atolye' && atolye && <AtolyeEkrani atolye={atolye} kayit={kayit} setKayit={setKayit} koyu={koyu} azHareket={azHareket} onGeri={() => setEkran({ tur: 'sinif', sinif: atolye.sinif })} />}
     </div>
   );
+}
+
+/** Sayı ve (varsa) birimi: "12 kombin" · "17" */
+const birimli = (n: number, birim: string) => (birim ? `${sayiMetni(n)} ${birim}` : sayiMetni(n));
+
+/** Tezgâhın verilerinin kısa yazımı: "L = 3, 8, −2; n = 5" */
+function tezgahOzeti(d: DunyaTanimi): string {
+  const listeler = (d.tezgah?.listeler ?? []).map((l) => `${l.ad} = ${l.harfler ?? (l.sayilar ?? []).map(sayiMetni).join(', ')}`);
+  const degiskenler = Object.entries(d.degiskenler ?? {}).map(([a, v]) => `${a} = ${sayiMetni(v)}`);
+  return [...listeler, ...degiskenler].join('; ');
+}
+
+/** Gizli sınama tezgâhlarından ilk başarısızın iletisi (yoksa null) */
+function ekSinamaHatasi(g: Gorev, p: Program): string | null {
+  for (const s of g.ekSinamalar ?? []) {
+    const z = calistir(p, s.dunya, s.hedef);
+    if (!z.sonuc.basarili) return `Bu verilerle doğru, başka verilerle yanlış. ${tezgahOzeti(s.dunya)} için: ${sonucIletisi(z.sonuc, s.dunya, g.bitkiAdi)} Kod her veride çalışmalı.`;
+  }
+  return null;
 }
 
 /** Görev ekranı: yönerge, tuval, kod (kullanıcı kararı: yalnız bu üç alan) */
@@ -146,11 +166,17 @@ function GorevEkrani({
           setSonuc({ basarili: false, metin: `Oldu ama kodun uzun: ${n} ${birim}. Aynı işi en çok ${gorev.enCokBlok} ${birim}la yapabilirsin.` });
           return;
         }
+        // Gizli sınama tezgâhları: sonucu ezbere yazan kod başka verilerle yakalanır
+        const ekHata = ekSinamaHatasi(gorev, programRef.current);
+        if (ekHata) {
+          setSonuc({ basarili: false, metin: ekHata });
+          return;
+        }
         if (gorev.tur === 'tahmin' && gorev.tahmin) {
           const dogru = gorev.tahmin.cevap(z);
           const t = tahminRef.current;
           if (t !== dogru) {
-            setSonuc({ basarili: false, metin: `Sonuç ${sayiMetni(dogru)} ${gorev.tahmin.birim}; senin tahminin ${t === undefined ? 'yoktu' : `${sayiMetni(t)} idi`}. ${gorev.tahmin.yonlendirme ?? 'Kodu adım adım izle: nerede ayrıldın?'}` });
+            setSonuc({ basarili: false, metin: `Sonuç ${birimli(dogru, gorev.tahmin.birim)}; senin tahminin ${t === undefined ? 'yoktu' : `${sayiMetni(t)} idi`}. ${gorev.tahmin.yonlendirme ?? 'Kodu adım adım izle: nerede ayrıldın?'}` });
             return;
           }
           if (unite.sinif === 5 && !yorumOnayi.current) {
@@ -158,7 +184,7 @@ function GorevEkrani({
             setIncelemeAcik(true);
             return;
           }
-          setSonuc({ basarili: true, metin: `Tahminin doğru: ${sayiMetni(dogru)} ${gorev.tahmin.birim}. ${gorev.basari(z).replace(/^(Doğru|Oldu)!\s*/, '')}` });
+          setSonuc({ basarili: true, metin: `Tahminin doğru: ${birimli(dogru, gorev.tahmin.birim)}. ${gorev.basari(z).replace(/^(Doğru|Oldu)!\s*/, '')}` });
           setKayit((k) => gorevGuncelle(k, gorev.id, (g) => ({ ...g, tamam: true })));
           return;
         }
@@ -264,6 +290,15 @@ function GorevEkrani({
   );
   const zg = izgara(gorev.dunya);
   const degiskenAdlari = [...new Set([...Object.keys(gorev.dunya.degiskenler ?? {}), ...(gorev.degiskenler ?? [])])];
+  // Lise: tezgâh listeleri (UZUNLUK), harf değişkenleri (SIRA: harf listesini dolaşan döngünün değişkeni), bağlaç ekleme
+  const lise = liseMi(unite.sinif);
+  const tezgahListeleri = gorev.dunya.tezgah?.listeler?.map((l) => l.ad);
+  const harfDegiskenleri = useMemo(() => {
+    const harfListe = new Set((gorev.dunya.tezgah?.listeler ?? []).filter((l) => l.harfler !== undefined).map((l) => l.ad));
+    const s = new Set<string>();
+    for (const b of [...gorev.aracKutusu, ...bloklar(program)]) if (b.tur === 'icin' && b.liste && harfListe.has(b.liste)) s.add(b.degisken);
+    return [...s];
+  }, [gorev, program]);
   const konum = gorev.dunya.koordinat ? koordinatlar(zg, durum.x, durum.y) : null;
   const gostergeler = (
     <div className="flex flex-wrap gap-2">
@@ -341,8 +376,8 @@ function GorevEkrani({
         type="button"
         onClick={() => onSinifSayfasi(unite.sinif)}
         className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        aria-label={`${unite.sinif}. sınıfın üniteleri`}
-        title={`${unite.sinif}. sınıfın üniteleri`}
+        aria-label={`${sinifAdi(unite.sinif)} üniteleri`}
+        title={`${sinifAdi(unite.sinif)} üniteleri`}
         data-sinif-sayfasina
       >
         <SIMGE.ustten className="h-5 w-5" />
@@ -434,10 +469,15 @@ function GorevEkrani({
 
   // --- Paneller --------------------------------------------------------------------
   const tahminBekliyor = tahminGorevi && gk.tahmin === undefined;
+  const tezgahGorevi = !!gorev.dunya.tezgah;
   const tuval = (
     <section className={`flex min-w-0 flex-col ${dar ? '' : 'min-h-0 flex-1'} ${basik ? 'p-2' : 'p-3'}`} aria-label="Tuval" data-tuval-paneli>
-      <div className={dar ? 'h-[320px]' : 'min-h-0 flex-1'}>
-        <SahneAlani ref={sahneRef} dunya={gorev.dunya} donanim={donanim} koyu={koyu} azHareket={azHareket} gizli={gizli} durum={durum} ustBilgi={gostergeler} ipucu={ipucuKarti} altBilgi={altSatir} />
+      <div className={dar ? (tezgahGorevi ? 'h-[460px]' : 'h-[320px]') : 'min-h-0 flex-1'}>
+        {tezgahGorevi ? (
+          <TezgahAlani ref={sahneRef} dunya={gorev.dunya} hedef={gorev.hedef} iz={iz} konum={izKonumu} azHareket={azHareket} ipucu={ipucuKarti} altBilgi={altSatir} />
+        ) : (
+          <SahneAlani ref={sahneRef} dunya={gorev.dunya} donanim={donanim} koyu={koyu} azHareket={azHareket} gizli={gizli} durum={durum} ustBilgi={gostergeler} ipucu={ipucuKarti} altBilgi={altSatir} />
+        )}
       </div>
       <div className="mt-2.5 flex flex-wrap items-center gap-2" data-oynatma>
         {oynatici.calisiyor ? (
@@ -484,6 +524,7 @@ function GorevEkrani({
     akis: ['Akış şeması', SIMGE.akis],
     bloklar: [kart ? 'Kartlar' : 'Bloklar', SIMGE.bloklar],
     dogal: ['Doğal dil', SIMGE.sozde],
+    python: ['Python', SIMGE.kod],
   };
   const gorunumSecici = (
     // Basıkta seçici tek satır: yalnız etkin görünümün adı yazılır, öbürleri simge (ad ipucu balonunda ve ekran okuyucuda)
@@ -522,9 +563,11 @@ function GorevEkrani({
           }
         }} />
       </div>
+    ) : etkinGorunum === 'python' ? (
+      <PythonGorunumu program={program} dunya={gorev.dunya} aktif={aktif} />
     ) : etkinGorunum === 'bloklar' || etkinGorunum === 'sozde' ? (
       <div className="flex min-h-0 flex-1 flex-col">
-        {etkinGorunum === 'sozde' && ifadeBirimi && <div className="shrink-0 px-3 pt-3"><GosterimAnahtari acik={false} /></div>}
+        {etkinGorunum === 'sozde' && ifadeBirimi && <div className="shrink-0 px-3 pt-3"><GosterimAnahtari acik={false} lise={lise} /></div>}
         <div className="min-h-0 flex-1">
           <BlokDuzenleyici
             key={gorev.id}
@@ -542,6 +585,9 @@ function GorevEkrani({
             olcumler={gorev.olcumler}
             temel={unite.sinif === 5}
             sozde={etkinGorunum === 'sozde'}
+            listeler={tezgahListeleri}
+            harfDegiskenler={harfDegiskenleri}
+            mantik={lise}
           />
         </div>
       </div>
@@ -633,7 +679,7 @@ function UniteMenusu({ unite, kayit, onSec }: { unite: Unite; kayit: LabKaydi; o
         className="inline-flex min-h-[28px] items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-[13px] font-extrabold text-foreground hover:bg-muted/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         data-unite-menusu
       >
-        {unite.sinif}. sınıf · {unite.ad}
+        {sinifAdi(unite.sinif)} · {unite.ad}
         <SIMGE.ok className={`h-3.5 w-3.5 transition-transform ${acik ? '-rotate-90' : 'rotate-90'}`} />
       </button>
       {acik && (
@@ -653,10 +699,10 @@ function UniteMenusu({ unite, kayit, onSec }: { unite: Unite; kayit: LabKaydi; o
                     aria-selected={g.sinif === grup.sinif}
                     onClick={() => setSinif(g.sinif)}
                     className={`relative flex h-9 min-w-9 items-center justify-center rounded-full px-2 text-[14px] font-extrabold tabular-nums ${g.sinif === grup.sinif ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground hover:bg-muted/70'}`}
-                    aria-label={`${g.sinif}. sınıf`}
+                    aria-label={sinifAdi(g.sinif)}
                     data-sinif-secenegi={g.sinif}
                   >
-                    {g.sinif}
+                    {sinifKisaAdi(g.sinif)}
                     {bitti && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-ada-vurgu ring-2 ring-popover" />}
                   </button>
                 );
@@ -665,7 +711,7 @@ function UniteMenusu({ unite, kayit, onSec }: { unite: Unite; kayit: LabKaydi; o
           )}
           <div className="py-1">
             <p className="px-2.5 pb-1 pt-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
-              {grup.sinif}. sınıf · {grup.uniteler[0]?.kademe}
+              {sinifAdi(grup.sinif)} · {grup.uniteler[0]?.kademe}
             </p>
             {grup.uniteler.map((u) => {
               const il = uniteIlerlemesi(kayit, u);
@@ -780,7 +826,7 @@ function UniteSonu({ unite, onKapat, siradaki, onSiradaki }: { unite: Unite; onK
         </header>
         <div className="min-h-0 overflow-auto p-5">
           <p className="mb-4 text-[16px] font-semibold text-foreground">Kodunu yazdın, yeni kurgularda düzelttin, hatayı buldun. Yeni bir kalıp öğrendin:</p>
-          {kart && <KalipKarti kart={kart} yeni />}
+          {kart && <KalipKarti kart={kart} yeni sozde={liseMi(unite.sinif)} />}
           {siradaki && onSiradaki && (
             <div className="mt-4 flex justify-end">
               <button type="button" onClick={onSiradaki} className={`${DUGME} bg-primary text-primary-foreground hover:bg-primary/90`} data-sonraki-unite>

@@ -11,6 +11,11 @@ import { gorunenKisayol } from '../ilkokulKipi';
  */
 
 const TEMEL = ['point', 'segment', 'line', 'ray', 'segment_length', 'circle', 'polygon', 'regular_polygon'] as const;
+/**
+ * Temel Çizim Araçları grubunda duranlar. Düzgün Çokgen artık "Düzgün Çokgenler" grubundadır (TEGM geri bildirimi,
+ * Kasım 2026); kısayolu ve kademe davranışı değişmediği için TEMEL listesinde (kısayol / kademe karakterizasyonu) kalır.
+ */
+const TEMEL_GRUBUNDA = TEMEL.filter((arac) => arac !== 'regular_polygon');
 const DUZEYLER: KademeDuzeyi[] = ['tum', ...KADEME_KIMLIKLERI];
 
 /** Simgenin kimliği: GeometryToolIcon türü ya da lucide simgesinin adı ve sınıfı */
@@ -40,7 +45,10 @@ describe('Temel Çizim Araçları tanımı', () => {
     );
     expect(Object.keys(agac.tools[0])).toEqual(['id', 'name', 'description', 'icon', 'iconColor']);
     expect(Object.keys(panel.tools[0])).toEqual(['id', 'name', 'description', 'icon', 'iconBg', 'iconColor']);
-    for (const arac of TEMEL) expect(agac.tools.map((t) => t.id)).toContain(arac);
+    for (const arac of TEMEL_GRUBUNDA) expect(agac.tools.map((t) => t.id)).toContain(arac);
+    // TEGM geri bildirimi, Kasım 2026: Düzgün Çokgen, Kare ve Dikdörtgen tek başlıkta ("Düzgün Çokgenler")
+    expect(agac.tools.map((t) => t.id)).not.toContain('regular_polygon');
+    expect(TREE_TOOL_GROUPS.find((g) => g.name === 'Düzgün Çokgenler')?.tools.map((t) => t.id)).toEqual(['regular_polygon', 'square', 'rectangle']);
   });
 
   it('aracAdi', () => {

@@ -48,11 +48,13 @@ describe('2B araç paneli (ağaç liste, Ara sekmesi, kılavuz, Kademe menüsün
   });
 
   it('süzülmüş araç kayıtları süzülmemiş kayıtla aynı (yalnız kademeye özel ad değişir)', () => {
-    const tumu = new Map(TREE_TOOL_GROUPS.flatMap((g) => g.tools.map((t) => [t.id, t] as const)));
+    // Anahtar: araç + ikinci görünüm (aynı araç iki grupta ayrı adla durabilir)
+    const anahtar = (t: { id: string; ikinciGorunum?: true }) => `${t.id}${t.ikinciGorunum ? ':ikinci' : ''}`;
+    const tumu = new Map(TREE_TOOL_GROUPS.flatMap((g) => g.tools.map((t) => [anahtar(t), t] as const)));
     for (const duzey of DUZEYLER) {
       for (const grup of gruplariSuz(TREE_TOOL_GROUPS, duzey)) {
         for (const arac of grup.tools) {
-          const asil = tumu.get(arac.id)!;
+          const asil = tumu.get(anahtar(arac))!;
           expect({ ...arac, name: asil.name }, `${duzey} ${arac.id}`).toEqual(asil);
         }
       }
@@ -96,7 +98,8 @@ describe('Araçlar menüsü (menü çubuğu)', () => {
   const ALT_GRUPLAR = [...altGruplarMetni.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
 
   it.each(DUZEYLER)('%s: alt menüler (Ölçme, İnşa, Dönüşüm) ve sabit araç maddeleri', (duzey) => {
-    expect(ALT_GRUPLAR).toEqual(['olcme', 'insa', 'donusum']);
+    // TEGM geri bildirimi, Kasım 2026: Düzgün Çokgen, Kare ve Dikdörtgen "Düzgün Çokgenler" alt menüsünde (panelle aynı grup)
+    expect(ALT_GRUPLAR).toEqual(['olcme', 'duzgun_cokgenler', 'insa', 'donusum']);
     const altMenuler = gruplariSuz(TREE_TOOL_GROUPS, duzey)
       .filter((g) => ALT_GRUPLAR.includes(g.id))
       .map((g) => `${g.name}: ${g.tools.map((t) => t.name).join(', ')}`);

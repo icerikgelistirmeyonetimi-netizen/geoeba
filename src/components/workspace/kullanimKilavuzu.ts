@@ -11,6 +11,7 @@ import type { KademeDuzeyi } from './kademeDuzeyleri';
 import { ARAC_SECIMI_SUZULEN_KADEMELER, aracGorunurMu, gruplariSuz, kademeEtiketi } from './kademeDuzeyleri';
 import { TREE_TOOL_GROUPS } from './treeToolDefinitions';
 import { GORUNUM_DUZENLERI } from './gorunumDuzenleri';
+import { ARAC_CUBUGU_SECENEKLERI } from './aracCubuguKonumu';
 import { TOOL_SHORTCUTS } from './toolShortcuts';
 
 export interface KilavuzBolumu {
@@ -33,12 +34,15 @@ const GRUP_ORNEKLERI: Record<string, readonly (readonly [string, string])[]> = {
     ['measure_distance', 'Uzunluk Ölç ile iki noktaya dokunun; aradaki uzunluk yazılır.'],
   ],
   cember: [
+    ['circle', 'Merkez ve Nokta ile Çember ile önce merkeze, sonra çemberin geçeceği noktaya dokunun.'],
     ['circle_radius', 'Yarıçapla Çember ile merkeze dokunun, yarıçapa 3 yazın.'],
     ['arc', 'Yay aracıyla merkeze, sonra yayın başına ve sonuna dokunun.'],
   ],
-  cokgen: [
+  // "Çokgen Araçları" kaldırıldı; Düzgün Çokgen, Kare ve Dikdörtgen tek başlıkta (TEGM geri bildirimi, Kasım 2026)
+  duzgun_cokgenler: [
     ['regular_polygon', 'Düzgün Çokgen ile kenar sayısına 6 yazın; düzgün altıgen çizilir.'],
-    ['polygon', 'Çokgen ile köşelere sırayla dokunun, ilk köşeye dönünce şekil kapanır.'],
+    ['square', 'Kare ile sol alt köşeye dokunun, kenar uzunluğuna 4 yazın.'],
+    ['rectangle', 'Dikdörtgen ile bir köşeden karşı köşeye sürükleyin.'],
   ],
   cebir_fonksiyon: [['function', 'Fonksiyon penceresine 2x + 1 yazın; doğrusal fonksiyonun grafiği çizilir.']],
   insa: [
@@ -46,9 +50,9 @@ const GRUP_ORNEKLERI: Record<string, readonly (readonly [string, string])[]> = {
     ['midpoint', 'Orta Nokta ile iki noktaya dokunun; aralarındaki orta nokta oluşur.'],
   ],
   donusum: [
-    ['reflect', 'Yansıt ile şekli seçin, sonra x eksenine dokunun; şeklin yansıması çizilir.'],
+    ['reflect', 'Yansıma ile şekli seçin, sonra x eksenine dokunun; şeklin yansıması çizilir.'],
     ['translate', 'Öteleme ile şekli seçin, sonra vektörün başına ve sonuna dokunun.'],
-    ['rotate', 'Şekli Döndür ile şekli seçin, merkeze dokunup açıyı yazın.'],
+    ['rotate', 'Döndürme ile şekli seçin; tutamacı sürükleyin ya da «Açı yaz» ile açıyı girin.'],
   ],
   etkilesim: [['input_box', 'Girdi Kutusu ile tuvale bir değer kutusu ekleyin; yazılan sayı çizime bağlanır.']],
   kesir_medya: [
@@ -131,8 +135,33 @@ export function kilavuzBolumleri(kademe: KademeDuzeyi): KilavuzBolumu[] {
       baslik: 'Görünümler',
       metin: [
         `Görünüm menüsünden ya da sol paneldeki Görünümler sekmesinden ${GORUNUM_DUZENLERI.length} yerleşimden birini seçin: ${GORUNUM_DUZENLERI.map((d) => d.ad).join(', ')}. «Görünümü Sıfırla» çizimi orijin merkezde gösterir.`,
+        // Araç çubuğunun yeri (TEGM geri bildirimi, Kasım 2026; kural: aracCubuguKonumu.ts)
+        `Araç çubuğu: Görünüm menüsünden ya da Görünümler sekmesinden ${ARAC_CUBUGU_SECENEKLERI.map((s) => `«${s.ad}»`).join(' ya da ')} seçin. Üstteyken her araç grubu tek düğmedir; dokununca grubun araçları açılır. Nesneler, Bağlamlar, Görünümler ve Ara çubuğun sağ ucundadır. Seçim yapılmadıysa Cebir paneli açıkken çubuk üstte durur.`,
       ],
     },
+    // Araç seçilince alttaki çubuk ne yapılacağını söyler; burada çubukta görünmeyen yollar anlatılır (TEGM, Kasım 2026)
+    {
+      baslik: 'Görünüm ve görseller',
+      metin: [],
+      maddeler: [
+        'Ana görünüm: Kaydırdıktan ya da yakınlaştırdıktan sonra tuvalin sağ altındaki ev düğmesi koordinat düzlemini ilk konumuna döndürür.',
+        'Görsel yapıştırma: Bir resmi kopyalayıp (ya da ekran görüntüsü alıp) tuvalde Ctrl+V tuşlarına basın; resim görünen alanın ortasına eklenir.',
+        'Araç yönergesi: Bir araç seçildiğinde tuvalin altındaki çubuk ilk tıklamadan önce ne yapılacağını yazar.',
+      ],
+    },
+    ...(aracGorunurMu(kademe, 'function') || aracGorunurMu(kademe, 'slider')
+      ? [{
+          baslik: 'Fonksiyonlar ve sürgüler',
+          metin: [],
+          maddeler: [
+            'Yazım: arcsin(x), arccot(x), log_2(x), sin(30°), |x − 2|, √x yazılabilir. a·x² + b·x + c ya da mx + n yazınca a, b, c (m, n) için sürgüler kendiliğinden açılır.',
+            'Nitel özellikler: Fonksiyona sağ tıklayıp «Nitel özellikleri göster»i seçin; tanım ve görüntü kümesi, artan / azalan aralıklar, kökler, en büyük / en küçük değer, birebirlik, tek / çiftlik ve periyot bir kartta yazılır. Sürgü oynadıkça kart yenilenir; × ile kapanır.',
+            'Kesiştir: İki şekle ya da fonksiyon grafiğine tıklayın; eksenle kesiştirmek için ilk seçimden sonra üstteki «x ekseni» ya da «y ekseni» düğmesine basın.',
+            'Polinom uydurma: Noktaları seçip sağ tıklayın, «Noktalara polinom uydur…»u seçin. Noktaları taşıyınca eğri yeniden uydurulur; sabitlemek için eğriye sağ tıklayıp «Noktalardan ayır»ı seçin.',
+            'Sürgü animasyonu: Sürgüye sağ tıklayıp «Animasyonu Aç»ı seçin; «Animasyon hızı» ve «Animasyon yönü» (salınan, artan, azalan) aynı menüdedir.',
+          ],
+        }]
+      : []),
     {
       baslik: 'Kaydetme ve dışa aktarma',
       metin: [],

@@ -37,6 +37,7 @@ const TOOL3D_KIMLIKLERI: Record<Tool3DMode, true> = {
   reflect_3d: true,
   translate_3d: true,
   measure_edge: true,
+  donel_cisim: true,
   create_cube: true,
   create_sphere: true,
   create_cylinder: true,
@@ -132,7 +133,9 @@ describe('3B araç ağacı (tek kaynak)', () => {
 
   it('her satırın simgesi geçerli bir öğe; cisim adları ve renk paleti tam', () => {
     for (const arac of TUM_3B_ARACLAR) expect(React.isValidElement(arac.icon), arac.id).toBe(true);
-    expect(Object.keys(CISIM_ADLARI)).toHaveLength(7);
+    // Yedi hazır cisim + dönel cisim (bölgeden kurulur)
+    expect(Object.keys(CISIM_ADLARI)).toHaveLength(8);
+    expect(CISIM_ADLARI.donel).toBe('Dönel Cisim');
     expect(CISIM_RENKLERI.length).toBeGreaterThanOrEqual(8);
     for (const r of CISIM_RENKLERI) expect(r.hex).toMatch(/^#[0-9a-f]{6}$/);
     expect(KOPYA_RENGI).toBe(NESNE_RENGI.mor);
@@ -162,11 +165,18 @@ describe('kademe süzgeci (kademeDuzeyleri3B)', () => {
     for (const id of ILKOKUL_3B_ARACLARI) expect(agac.has(id), id).toBe(true);
   });
 
-  it('ortaokul, lise ve "tum": süzgeç yok', () => {
-    for (const duzey of ['ortaokul', 'lise', 'tum'] as const) {
+  it('lise ve "tum": süzgeç yok; ortaokulda yalnız Dönel Cisim yok (lise aracı)', () => {
+    for (const duzey of ['lise', 'tum'] as const) {
       expect(gruplari3BSuz(TREE_TOOL_GROUPS_3D, duzey).flatMap((g) => g.tools)).toHaveLength(TUM_3B_ARACLAR.length);
       expect(arac3BGorunurMu(duzey, 'create_cone')).toBe(true);
+      expect(arac3BGorunurMu(duzey, 'donel_cisim')).toBe(true);
     }
+    const ortaokul = gruplari3BSuz(TREE_TOOL_GROUPS_3D, 'ortaokul').flatMap((g) => g.tools.map((t) => t.id));
+    expect(ortaokul).toHaveLength(TUM_3B_ARACLAR.length - 1);
+    expect(ortaokul).not.toContain('donel_cisim');
+    expect(arac3BGorunurMu('ortaokul', 'create_cone')).toBe(true);
+    expect(arac3BGorunurMu('ortaokul', 'donel_cisim')).toBe(false);
+    expect(arac3BGorunurMu('ilkokul', 'donel_cisim')).toBe(false);
   });
 
   it('ilkokulda bütün gruplar açık gelir; "tum"da grubun varsayılanı', () => {
@@ -294,6 +304,36 @@ describe('Toolbar3D çizimi (2B tasarım sistemi)', () => {
     expect(donmus).toMatch(/aria-label="Yüzü Pembe yap" aria-pressed="true"/);
     // Geçersiz yüz dizini: yüz kartı çizilmez, panel çökmez
     expect(ciz({ initialTab: 'baglamlar', solids: [{ ...kup, selectedFaceIndex: 99 }], selectedSolidId: kup.id })).not.toContain('Seçili Yüz');
+  });
+
+  it('Bağlamlar: açınım kartında "Açınımı sürgüye bağla"; dönel cisimde döndürme açısı kartı (açınım ve boyut kartı yok)', () => {
+    const kupHtml = ciz({ initialTab: 'baglamlar', solids: [kup], selectedSolidId: kup.id });
+    expect(kupHtml).toContain('Açınımı sürgüye bağla');
+    expect(kupHtml).not.toContain('Döndürme açısını sürgüye bağla');
+
+    const donel: Solid3DObject = {
+      ...kup,
+      id: 'd',
+      type: 'donel',
+      name: 'Dönel Cisim 1',
+      position: { x: 1.5, y: 0, z: 0 },
+      dimensions: { width: 3, height: 4, depth: 4, radius: 2 },
+      donel: { kaynak: 'cokgen', profil: [{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 0, y: 2 }], eksen: 'x', aci: 180 },
+    };
+    const html = ciz({ initialTab: 'baglamlar', solids: [donel], selectedSolidId: 'd' });
+    const metin = html.replace(/<[^>]*>/g, '');
+    expect(html).toContain('aria-label="Döndürme açısı"');
+    expect(metin).toContain('Çokgen bölge, x ekseni etrafında döner.');
+    expect(metin).toContain('V = 2π ≈ 6,28 br³ (180°; tam dönüşte 4π ≈ 12,57 br³)');
+    expect(html).toContain('Döndürme açısını sürgüye bağla');
+    expect(html).toMatch(/aria-pressed="true" title="Yarım dönüş \(180°\)"/);
+    expect(html).not.toContain('aria-label="Açınım oranı"');
+    expect(html).not.toContain('K - E + Y');
+    expect(metin).toContain('Dönel Cisim');
+
+    // Kaydırıcı aracı olmayan kademede (ilkokul) bağlama düğmesi yok
+    kademe.duzey = 'ilkokul';
+    expect(ciz({ initialTab: 'baglamlar', solids: [kup], selectedSolidId: kup.id })).not.toContain('Açınımı sürgüye bağla');
   });
 
   it('ilkokul Bağlamlar (SIL [180]): yüz, köşe, ayrıt ve yüz biçimleri; V, A, birimkare, br³, harfle kenar, konum ve derece yok', () => {

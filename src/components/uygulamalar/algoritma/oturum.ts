@@ -1,12 +1,14 @@
 import type { LevelId } from '@/types/curriculum';
 import { UNITELER, uniteBul } from './mufredat';
 import type { LabKaydi } from './kayit';
+import { liseMi } from './gorev';
 
 export function oturumaUygunSinif(sinif: number, kademe: LevelId | null) {
   if (!kademe) return true;
   if (kademe === 'ilkokul') return sinif >= 1 && sinif <= 4;
   if (kademe === 'ortaokul') return sinif >= 5 && sinif <= 8;
-  return sinif >= 9 && sinif <= 12;
+  // Lise: hazırlık (8,5) ve 9–12. sınıf (TEGM geri bildirimi, Kasım 2026)
+  return liseMi(sinif) && sinif <= 12;
 }
 
 /** Kayıtlar korunur; yalnız açılan ünitenin mevcut oturum kademesinde olması sağlanır. */

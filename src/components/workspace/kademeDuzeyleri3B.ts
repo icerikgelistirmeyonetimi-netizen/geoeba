@@ -10,7 +10,8 @@
  * Açınım 4. sınıf kazanımıdır (MAT.4.3.1: küp ve prizmaların açınımları) ve ilkokulda kalır.
  * Eksenleri Göster ilkokulda YOK (alan uzmanı, 4. tur [180]: 2B'deki gibi 3B'de de koordinat ekseni, negatif sayı ve
  * koordinat yazısı yok; zemin ızgarası kalır — kademe3BEksenleriGosterir).
- * Ortaokul ve lise: bütün araçlar (MAT.7.4.x prizmalar, MAT.8.4.1-3 açınım ve silindir, MAT.12.4.1-3).
+ * Ortaokul ve lise: bütün araçlar (MAT.7.4.x prizmalar, MAT.8.4.1-3 açınım ve silindir, MAT.12.4.1-3); Dönel Cisim
+ * yalnız lisede (YALNIZ_LISE_3B_ARACLARI).
  */
 import type { KademeDuzeyi, KademeId } from './kademeDuzeyleri';
 import type { Tool3DTreeId, TreeTool3DGroup } from './treeToolDefinitions3D';
@@ -46,12 +47,20 @@ export const ILKOKUL_3B_ARACLARI: readonly Tool3DTreeId[] = [
   'view_isometric',
 ];
 
-/** Kademede görünen 3B satır kimlikleri; null: süzgeç yok (bütün araçlar). */
+/** Kademede görünen 3B satır kimlikleri; null: süzgeç yok (bütün araçlar; YALNIZ_LISE_3B_ARACLARI yalnız lisede). */
 export const KADEME_3B_ARACLARI: Readonly<Record<KademeId, readonly Tool3DTreeId[] | null>> = {
   ilkokul: ILKOKUL_3B_ARACLARI,
   ortaokul: null,
   lise: null,
 };
+
+/**
+ * Yalnız lisede (ve "Tüm araçlar"da) görünen 3B satırlar. Dönel Cisim: düzlemsel bölgenin eksen etrafında döndürülmesi
+ * (TEGM, lise katı cisimler); bölge 2B çizimden gelir, 2B nesneler 3B sahnede yalnız lisede görünür
+ * (kademe2BNesneleri3BdeGosterir).
+ */
+export const YALNIZ_LISE_3B_ARACLARI: readonly Tool3DTreeId[] = ['donel_cisim'];
+const yalnizLise = new Set<string>(YALNIZ_LISE_3B_ARACLARI);
 
 /** Görünür araç sayısı bu sınırı aşmıyorsa kademe seçilince bütün gruplar açık gelir. */
 export const ACIK_GRUP_SINIRI_3B = 30;
@@ -73,16 +82,16 @@ export function gorunen3BAraclar(duzey: KademeDuzeyi): ReadonlySet<string> | nul
 
 /** Satır bu kademede panelde görünür mü? */
 export function arac3BGorunurMu(duzey: KademeDuzeyi, id: string): boolean {
+  if (yalnizLise.has(id) && duzey !== 'lise' && duzey !== 'tum') return false;
   const kume = gorunen3BAraclar(duzey);
   return kume === null || kume.has(id);
 }
 
 /** Grupları kademeye göre süzer: boşalan grup düşer, sıra korunur. */
 export function gruplari3BSuz(gruplar: readonly TreeTool3DGroup[], duzey: KademeDuzeyi): TreeTool3DGroup[] {
-  const kume = gorunen3BAraclar(duzey);
-  if (kume === null) return [...gruplar];
+  if (gorunen3BAraclar(duzey) === null && (duzey === 'lise' || duzey === 'tum')) return [...gruplar];
   return gruplar
-    .map((g) => ({ ...g, tools: g.tools.filter((a) => kume.has(a.id)) }))
+    .map((g) => ({ ...g, tools: g.tools.filter((a) => arac3BGorunurMu(duzey, a.id)) }))
     .filter((g) => g.tools.length > 0);
 }
 

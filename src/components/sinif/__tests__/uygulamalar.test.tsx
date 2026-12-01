@@ -113,9 +113,12 @@ describe('ilkokul kademesi (alan uzmanları, 2. ve 4. tur)', () => {
     }
   });
 
-  it('ortaokulda tüm uygulamalar, lisede Algoritma dışındaki uygulamalar gösterilir', () => {
+  // TEGM geri bildirimi, Kasım 2026: Algoritma Laboratuvarı lisede de gösterilir (önceden gizliydi). Hazırlık, 9 ve
+  // 10. sınıfın algoritma çıktıları için tezgâh üniteleri var; lisede açıklaması bu içeriği anlatır.
+  it('ortaokulda ve lisede tüm uygulamalar gösterilir; lisede Algoritma açıklaması lise içeriğini anlatır', () => {
     expect(kademeninUygulamalari('ortaokul')).toBe(UYGULAMALAR);
-    expect(kademeninUygulamalari('lise').map((u) => u.id)).toEqual([CIZIM_KIMLIGI, 'veri-grafik', 'olasilik']);
+    expect(kademeninUygulamalari('lise').map((u) => u.id)).toEqual([CIZIM_KIMLIGI, 'veri-grafik', 'olasilik', 'algoritma']);
+    expect(kademeninUygulamalari('lise').find((u) => u.id === 'algoritma')?.aciklama).toMatch(/Şifre çöz.*Python/);
     expect(uygulamaBul('olasilik')?.aciklama).toBe('Sınıfını seç; olasılığı o sınıfın yaklaşımıyla (öznel, deneysel, teorik) 3B deneylerle incele.');
   });
 

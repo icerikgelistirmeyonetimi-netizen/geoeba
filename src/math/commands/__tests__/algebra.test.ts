@@ -76,6 +76,8 @@ const EXAMPLE_SCENES: Record<string, Setup> = {
   "a'yı 3 yap": inRich, "a'nın değerini 2,5 olarak ayarla": inRich, 'a kaydırıcısının aralığını -10 ile 10 yap': inRich, "b'nin adımını 0,1 yap": inRich,
   "a'nın en büyük değerini 20 yap": inRich, "k'yı 2 artır": inRich, 'kaydırıcıyı 4 yap': { scene: slidersOnly, select: o => [slider(o, 'b').id] },
   'a kaç?': inRich, "a'nın değeri nedir": inRich, 'k parametresinin değerini söyle': inRich,
+  'a kaydırıcısının hızını 2 yap': inRich, "a'nın animasyon hızını 0,5 yap": inRich, 'a kaydırıcısını salınan yap': inRich,
+  "k'nın animasyon yönünü azalan yap": inRich, 'a kaydırıcısı artan olsun': inRich, 'b kaydırıcısı bir kez artan olsun': inRich,
   "a'yı oynat": inRich, 'animasyonu başlat': inRich, 'animasyonu durdur': inRich, 'tüm kaydırıcıları oynat': inRich, 'kaydırıcıları durdur': empty,
   'a kaydırıcısı oluştur': empty, '0 ile 10 arasında adımı 0,5 olan b kaydırıcısı': empty, 'değeri 3 olan k parametresi': empty,
   'en küçük değeri -2, en büyük değeri 8 olan m sürgüsü ekle': inRich, 'a, b ve c kaydırıcılarını oluştur': empty, 'kaydırıcı ekle': inRich, '2 tane kaydırıcı ekle': empty,
@@ -321,8 +323,12 @@ describe('slider assignment', () => {
     expect(point(moved, 'B').x).toBeCloseTo(6, 9);
     expect(point(moved, 'B').y).toBeCloseTo(1, 9);
     expect(dist(point(moved, 'C'), point(moved, 'A'))).toBeCloseTo(5, 9);
-    expect(bad('ab = 10', r.objects)).toContain('üçgen');
-    expect(bad("ab'yi 10 yap", r.objects)).toContain('üçgen');
+    // Üçgen eşitsizliğini bozan atama uygulanır; ileti nedenini söyler, köşeler son geçerli konumda bekler (TEGM, Aralık 2026)
+    for (const text of ['ab = 10', "ab'yi 10 yap"]) {
+      const impossible = ok(text, r.objects);
+      expect(impossible.message).toContain('üçgeni oluşmaz');
+      expect(point(impossible.objects, 'C')).toEqual(point(r.objects, 'C'));
+    }
     expect(dist(point(ok('AB = 3,5', scene).objects, 'A'), point(ok('AB = 3,5', scene).objects, 'B'))).toBeCloseTo(3.5, 9);
     expect(collectDependentIds(scene, [slider(scene, 'ab').id]).has(byType(scene, 'polygon')[0].id)).toBe(true);
   });

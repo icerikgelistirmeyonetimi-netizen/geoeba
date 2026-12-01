@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
+import React, { useRef, useEffect, useState, useMemo, useCallback, useDeferredValue } from 'react';
 import { flushSync } from 'react-dom';
 import { useWorkspace, createId, DEFAULT_ZOOM } from '@/state/WorkspaceContext';
 import {
@@ -16,6 +16,7 @@ import {
   AngleObject,
   PolygonObject,
   FunctionObject,
+  CurveObject,
   SliderObject,
   FractionObject,
   PenStrokeObject,
@@ -43,7 +44,16 @@ import {
 import { MeasurementInstruments } from './MeasurementInstruments';
 import { CanvasLayers } from './CanvasLayers';
 import { InsaGosterimleri } from './InsaGosterimleri';
-import { INSA_ADIMLARI } from '@/math/insaGosterimi';
+import { FonksiyonAnalizKarti, type AnalizSatiri } from './FonksiyonAnalizKarti';
+import { analizSatirlari, fonksiyonuAnalizEt } from '@/math/fonksiyonAnalizi';
+import { araligiCoz, kisitliFonksiyon, ucNoktalari } from '@/math/fonksiyonAraligi';
+import { egriParcalari } from '@/math/parametrikEgri';
+import { bekleyenYapistirmayiAl, panodakiGorsel } from './panoYapistirma';
+import { gorseliKucult } from './gorselKucultme';
+import { aciyiDuzelt, gorseliDogruyaGoreYansit, gorseliNoktayaGoreYansit } from '@/math/gorselDonusumu';
+import { kenarGoruntusu, noktayiCembereGoreYansit } from '@/math/cemberYansimasi';
+import { surguluDonusumGoruntusu } from '@/math/surguluDonusum';
+import { ADIMLARI_GIZLENEN_INSALAR, INSA_ADIMLARI } from '@/math/insaGosterimi';
 import { parcalardanKapaliBolge } from '@/math/kapaliBolge';
 import { ToolCursor } from './ToolCursor';
 import { TextNoteDialog } from './TextNoteDialog';
@@ -104,7 +114,8 @@ import {
   reflectPointAcrossLine,
   generateNextPointLabels,
 } from '@/math/geometry';
-import { compileMathExpression } from '@/math/parser';
+import { compileMathExpression, evaluateNumericInput } from '@/math/parser';
+import { EN_COK_KESISIM, fonksiyonKesisimleri, kesisimAraligi, type FonksiyonKarsisi } from '@/math/fonksiyonKesisimi';
 import { copyObjects, pasteObjects } from '@/math/objectClipboard';
 import { workspaceOwnsKeyboard } from './toolShortcuts';
 import { clickSelection, contextMenuSelection } from './contextMenuSelection';
@@ -113,6 +124,7 @@ import { etiketReferansi, labelAnchorPointIds, shapeAnchorCenter, anchoredLabelP
 import { LABEL_LAYOUT_ZOOM, labelFontScale, labelLayoutViewport, labelZoomScale, projectLabelPoint } from '@/math/labelViewport';
 import { etiketYaziBoyu, eksenSayisiHaleKalinligi, type EtiketGrubu } from '@/math/etiketStandardi';
 import { sliderBindingTargets, snapSliderValue } from '@/math/sliderBindings';
+import { noktalaraBagliMi } from '@/math/polinomUydurma';
 import { yeniSurguyleBagla } from '@/math/surguyeBagla';
 import { surguBagi, surguBaginiDegistir } from './surguBagi';
 import { sliderDisplay } from '@/math/sliderDisplay';
@@ -148,6 +160,7 @@ import {
   Trash2,
   ZoomIn,
   ZoomOut,
+  Home,
   Settings,
   Play,
   Pause,
@@ -177,7 +190,7 @@ import { kutuyaDuserMi } from './kutuSecimi';
 import type { CisimSuruklemesi, KutuSecimi, NesneSuruklemesi, YansitmaEkseni } from './tuvalEtkilesimi';
 import { surguEngelleri, surguUzunlugu, yeniSurguYerleri } from './surguYerlesimi';
 import { fonksiyonParcalari, parcalardanYol } from '@/math/fonksiyonCizimi';
-import { fonksiyonEtiketiYazimi } from '@/math/fonksiyonYazimi';
+import { fonksiyonAdiYazimi, fonksiyonEtiketiYazimi } from '@/math/fonksiyonYazimi';
 import { fonksiyonEtiketiEngelleri, fonksiyonEtiketYeri, type FonksiyonEtiketYeri } from './fonksiyonEtiketi';
 import { useTheme } from '@/state/ThemeContext';
 import { NESNE_RENGI, NESNE_SECIM_RENGI, NESNE_SECIM_RENGI_KOYU_TEMA } from '@/utils/nesneRenkleri';
@@ -256,6 +269,25 @@ interface CanvasProps {
   onDeleteSolids?: (ids: string[]) => void;
   onDragEnd?: () => void;
 }
+
+/**
+ * Kesiştir aracında koordinat eksenleri: tıklanabilir nesne olmadıkları için ilk şekilden sonra üst çubuktaki düğmeyle
+ * seçilirler. Kesişim hesabında birer DOĞRUDUR (kesisimBicimi), bildirimde adları "x ekseni" / "y ekseni"dir.
+ */
+const KESISIM_EKSENLERI = {
+  x: { id: 'kesisim-ekseni-x', type: 'line', label: 'x ekseni', showLabel: false, point1Id: '', point2Id: '', color: '#000', visible: true, createdAt: 0 },
+  y: { id: 'kesisim-ekseni-y', type: 'line', label: 'y ekseni', showLabel: false, point1Id: '', point2Id: '', color: '#000', visible: true, createdAt: 0 },
+} as const satisfies Record<'x' | 'y', MathObject>;
+
+/** Sürgü sağ tık menüsündeki animasyon hızları (bir tur 8 sn × 1/hız; SliderDialog'daki "Canlandırma Hızı" ile aynı alan) */
+const SURGU_HIZLARI: readonly number[] = [0.25, 0.5, 1, 2, 4];
+/** Sürgü animasyonunun yönü (SliderDialog'daki "Canlandırma Türü" ile aynı değerler) */
+const SURGU_KIPLERI: readonly (readonly [NonNullable<SliderObject['animMode']>, string])[] = [
+  ['oscillating', 'Salınan (artar ve azalır)'],
+  ['increasing', 'Artan'],
+  ['decreasing', 'Azalan'],
+  ['increasing_once', 'Artan (bir kez)'],
+];
 
 /** Sağ tık menüsünde "İzi Göster" sunulan nesne türleri */
 const IZ_TUTAN_TURLER = new Set<string>(['point', 'segment', 'line', 'ray', 'circle', 'polygon', 'arc', 'sector', 'ellipse', 'function']);
@@ -369,6 +401,7 @@ export function Canvas({
     unbindAngleFromSlider,
     setCircleRadius,
     setLengthMeasurement,
+    setValuePrompt,
   } = useWorkspace();
   // İzdüşüm kapalıyken 2B'ye geçilince (ya da anahtar kapatılınca) 3B'den kalan cisim seçimi bırakılır: yoksa 2B'de
   // Sil (menü ya da tuş: deleteSelection) görünmeyen cisimleri silerdi (3B'deki [172] kuralının eşi; denetim, 4. tur S3).
@@ -438,7 +471,8 @@ export function Canvas({
    */
   const notuKaydet = (metin: string, renk: string, boy: number) => {
     if (editingTextObj) {
-      updateObject(editingTextObj.id, { text: metin, color: renk, fontSize: boy });
+      // Canlı bağıntı yazısı elle değiştirilirse sabit nota döner: yoksa sonraki hesap yazılanı ezerdi (canliIliski.ts)
+      updateObject(editingTextObj.id, { text: metin, color: renk, fontSize: boy, ...(editingTextObj.canliIliski && metin !== editingTextObj.text ? { canliIliski: undefined } : {}) } as Partial<MathObject>);
     } else if (pendingTextWorldPos) {
       addObject(notNesnesi(metin, pendingTextWorldPos, renk, boy), `"${metin}" notu eklendi`);
       if (activeTool === 'text') setActiveTool('select');
@@ -582,8 +616,18 @@ export function Canvas({
     | { tur: 'dogru'; a: Point2D; b: Point2D; sinirli: boolean }
     | { tur: 'cember'; merkez: Point2D; r: number }
     | { tur: 'elips'; merkez: Point2D; rx: number; ry: number }
+    | { tur: 'fonksiyon'; f: (x: number) => number }
     | null => {
     const nk = (id: string) => pointsById.get(id);
+    // Koordinat eksenleri (üst çubuktaki "x ekseni" / "y ekseni" düğmeleri)
+    if (o.id === KESISIM_EKSENLERI.x.id) return { tur: 'dogru', a: { x: 0, y: 0 }, b: { x: 1, y: 0 }, sinirli: false };
+    if (o.id === KESISIM_EKSENLERI.y.id) return { tur: 'dogru', a: { x: 0, y: 0 }, b: { x: 0, y: 1 }, sinirli: false };
+    // Fonksiyon grafiği: kaydırıcıların ŞİMDİKİ değerleriyle hesaplanır (kesişim noktaları sayısal ve sabittir)
+    if (o.type === 'function') {
+      const derlenmis = compileMathExpression((o as FunctionObject).expression);
+      // Tanım aralığı dışındaki kesişimler sayılmaz
+      return derlenmis ? { tur: 'fonksiyon', f: kisitliFonksiyon((x: number) => derlenmis(x, sliderScope), araligiCoz(o as FunctionObject, sliderScope)) } : null;
+    }
     if (o.type === 'segment') {
       const a = nk(o.startPointId);
       const b = nk(o.endPointId);
@@ -673,12 +717,27 @@ export function Canvas({
     const b1 = kesisimBicimi(o1);
     const b2 = kesisimBicimi(o2);
     if (!b1 || !b2) {
-      setHintMessage('Bu iki şeklin kesişimi hesaplanamıyor. Doğru, ışın, doğru parçası, çember ve yay desteklenir.');
+      setHintMessage('Bu iki şeklin kesişimi hesaplanamıyor. Doğru, ışın, doğru parçası, çember, yay, elips ve fonksiyon grafiği desteklenir.');
       return;
     }
 
     let noktalar: Point2D[] = [];
-    if (b1.tur === 'dogru' && b2.tur === 'dogru') {
+    let fonksiyonlu = false;
+    let kirpildi = false;
+    if (b1.tur === 'fonksiyon' || b2.tur === 'fonksiyon') {
+      // Fonksiyon grafiği: eksen, doğru, çember, elips ya da başka bir fonksiyonla (fonksiyonKesisimi.ts)
+      const [fb, d] = b1.tur === 'fonksiyon' ? [b1, b2] : [b2, b1];
+      if (fb.tur !== 'fonksiyon') return;
+      const karsi: FonksiyonKarsisi =
+        d.tur === 'fonksiyon' ? { tur: 'fonksiyon', f: d.f }
+          : d.tur === 'dogru' ? { tur: 'dogru', a: d.a, b: d.b }
+            : d.tur === 'cember' ? { tur: 'cember', merkez: d.merkez, r: d.r }
+              : { tur: 'elips', merkez: d.merkez, rx: d.rx, ry: d.ry };
+      const sonuc = fonksiyonKesisimleri(fb.f, karsi, kesisimAraligi(worldBounds));
+      noktalar = sonuc.noktalar;
+      kirpildi = sonuc.kirpildi;
+      fonksiyonlu = true;
+    } else if (b1.tur === 'dogru' && b2.tur === 'dogru') {
       const k = intersectLines(b1.a, b1.b, b2.a, b2.b);
       noktalar = k ? [k] : [];
     } else if (b1.tur === 'dogru' && b2.tur === 'cember') {
@@ -701,7 +760,9 @@ export function Canvas({
     }
 
     if (noktalar.length === 0) {
-      setHintMessage(kesismiyorMesaji(o1, o2));
+      setHintMessage(
+        kesismiyorMesaji(o1, o2) + (fonksiyonlu ? ' Grafiğin görünen bölümü ve iki yanı arandı; başka yerde kesişiyorsa uzaklaştırıp yeniden deneyin.' : ''),
+      );
       return;
     }
 
@@ -749,7 +810,11 @@ export function Canvas({
       return true;
     };
     const uzantilar: [boolean, boolean] = [yeniler.some((p) => !uzerinde(o1, p)), yeniler.some((p) => !uzerinde(o2, p))];
-    setHintMessage(kesisimMesaji(o1, o2, yeniler.map((p) => ({ ad: p.label, x: p.x, y: p.y })), disarida, uzantilar));
+    setHintMessage(
+      kesisimMesaji(o1, o2, yeniler.map((p) => ({ ad: p.label, x: p.x, y: p.y })), disarida, uzantilar) +
+        (kirpildi ? ` Görünen bölgedeki ilk ${EN_COK_KESISIM} kesişim noktası eklendi.` : '') +
+        (fonksiyonlu ? ' Noktalar sabittir; fonksiyon ya da kaydırıcı değişirse yeniden kesiştirin.' : ''),
+    );
   };
 
   /** Pergelin O ANKİ durumu: tıklama işleyicileri eski kapanışa takılmasın */
@@ -1860,6 +1925,35 @@ export function Canvas({
 
   const sliderScope = useMemo(() => surguKapsami(objects), [objects]);
 
+  // NİTEL ÖZELLİKLER KARTLARI (TEGM, Kasım 2026): yalnız kartı açık fonksiyonlar analiz edilir. Hesap kaydırıcı
+  // sürüklenirken bir sonraki çizime ertelenir (useDeferredValue) ve yalnız ifade / kaydırıcı değeri değişince yenilenir.
+  const analizKapsami = useDeferredValue(sliderScope);
+  const analizAnahtari = useMemo(
+    () => JSON.stringify(objects.flatMap((o) => (o.type === 'function' && o.nitelOzellikler && o.visible ? [[o.id, o.expression, o.tanimAraligi ?? null]] : []))),
+    [objects]
+  );
+  const nitelKartlar = useMemo(() => {
+    const kartlar: { fn: FunctionObject; satirlar: AnalizSatiri[] }[] = [];
+    for (const o of objects) {
+      if (o.type !== 'function' || !o.nitelOzellikler || !o.visible) continue;
+      const derlenmis = compileMathExpression(o.expression);
+      const aralik = araligiCoz(o, analizKapsami);
+      const tanimAraligi = aralik
+        ? {
+            ...(Number.isFinite(aralik.alt) ? { alt: aralik.alt, altKapali: aralik.altKapali } : {}),
+            ...(Number.isFinite(aralik.ust) ? { ust: aralik.ust, ustKapali: aralik.ustKapali } : {}),
+          }
+        : undefined;
+      const satirlar = derlenmis
+        ? analizSatirlari(fonksiyonuAnalizEt((x) => derlenmis(x, analizKapsami), tanimAraligi ? { tanimAraligi } : {}))
+        : [{ anahtar: 'hata', baslik: 'Uyarı', metin: 'Bu ifade hesaplanamıyor.' }];
+      kartlar.push({ fn: o, satirlar });
+    }
+    return kartlar;
+    // objects yalnız ad / renk için: analiz anahtarı ifade ve açık kartlar değişince yeniler
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [analizAnahtari, analizKapsami]);
+
   // İlk görünüm ve proje/etkinlik yükleme WorkspaceContext tarafından yönetilir.
   // Tuval 3B'den dönünce yeniden bağlanabilir; kayıtlı yakınlaştırmayı sıfırlama.
 
@@ -1870,7 +1964,7 @@ export function Canvas({
   // (fonksiyonCizimi.ts). Her grafiğin okunur ad/denklem etiketinin ("f(x) = 2x + 1") yeri aşağıda,
   // eksen yerleşiminden sonra hesaplanır (fonksiyonEtiketleri).
   const fonksiyonCizimleri = useMemo(() => {
-    const sonuc = new Map<string, { d: string; fn: FunctionObject; parcalar: Point2D[][] }>();
+    const sonuc = new Map<string, { d: string; fn: FunctionObject; parcalar: Point2D[][]; uclar: { x: number; y: number; kapali: boolean }[] }>();
     const pointsCount = Math.min(800, Math.max(200, Math.floor(viewport.width / 2)));
     for (const o of objects) {
       if (o.type !== 'function' || !o.visible) continue;
@@ -1885,12 +1979,31 @@ export function Canvas({
           return NaN;
         }
       };
-      const dunya = fonksiyonParcalari(safeEval, worldBounds, pointsCount);
+      // Tanım aralığı (fonksiyonAraligi.ts): örnekleme aralıkla kesişen görünür bölgede yapılır, uçlar daireyle gösterilir
+      const aralik = araligiCoz(fn, sliderScope);
+      const kutu = aralik ? { ...worldBounds, minX: Math.max(worldBounds.minX, aralik.alt), maxX: Math.min(worldBounds.maxX, aralik.ust) } : worldBounds;
+      const dunya = kutu.minX < kutu.maxX ? fonksiyonParcalari(safeEval, kutu, Math.max(24, Math.round(pointsCount * (kutu.maxX - kutu.minX) / Math.max(1e-9, worldBounds.maxX - worldBounds.minX)))) : [];
       const ekran = dunya.map((parca) => parca.map((p) => worldToScreen(p, viewport)));
-      sonuc.set(fn.id, { d: parcalardanYol(ekran, (p) => p), fn, parcalar: ekran });
+      const uclar = ucNoktalari(safeEval, aralik)
+        .filter((u) => u.x >= worldBounds.minX && u.x <= worldBounds.maxX && u.y >= worldBounds.minY && u.y <= worldBounds.maxY)
+        .map((u) => ({ ...worldToScreen(u, viewport), kapali: u.kapali }));
+      sonuc.set(fn.id, { d: parcalardanYol(ekran, (p) => p), fn, parcalar: ekran, uclar });
     }
     return sonuc;
   }, [objects, viewport, worldBounds, sliderScope]);
+  // Parametrik eğriler (parametrikEgri.ts): t aralığı sınırları kaydırıcıya bağlıysa kaydırıcıyla adım adım çizilir
+  const egriCizimleri = useMemo(() => {
+    const sonuc = new Map<string, { d: string; son: Point2D | null }>();
+    const sicrama = Math.max(worldBounds.maxX - worldBounds.minX, worldBounds.maxY - worldBounds.minY);
+    for (const o of objects) {
+      if (o.type !== 'curve' || !o.visible) continue;
+      const parcalar = egriParcalari(o, sliderScope, sicrama).map((parca) => parca.map((q) => worldToScreen(q, viewport)));
+      const sonParca = parcalar[parcalar.length - 1];
+      sonuc.set(o.id, { d: parcalardanYol(parcalar, (q) => q), son: sonParca ? sonParca[sonParca.length - 1] : null });
+    }
+    return sonuc;
+  }, [objects, viewport, worldBounds, sliderScope]);
+
   // Çizilen ızgara adımı: Ayarlar > Izgara aralığı "Otomatik" ise yakınlaştırmaya göre, değilse girilen sabit aralık
   const gridInfo = useMemo(
     () => visibleGridStep(viewport),
@@ -1910,6 +2023,51 @@ export function Canvas({
 
   // Yeni nokta nesnesi üretici (cizimNesneleri.yeniNokta; renk her çağrıda açıkça verilir)
   const makePoint = (label: string, x: number, y: number, color: string): PointObject => yeniNokta(label, x, y, color);
+
+  /**
+   * UÇ DEĞERLER (TEGM, Kasım 2026: "grafiklere uç değer ekleme"): fonksiyonun görünür bölgedeki yerel / mutlak en büyük ve
+   * en küçük noktaları (periyodikse tekrarlarıyla; tanım aralığının uçları dahil) adlı noktalar olarak eklenir.
+   * Noktalar sayısal ve sabittir; kaydırıcı ya da formül değişirse yeniden işaretlenir.
+   */
+  const ekstremumlariIsaretle = (fn: FunctionObject) => {
+    const derlenmis = compileMathExpression(fn.expression);
+    if (!derlenmis) { setHintMessage('Bu fonksiyonun ifadesi hesaplanamıyor.'); return; }
+    const aralik = araligiCoz(fn, sliderScope);
+    const f = kisitliFonksiyon((x: number) => derlenmis(x, sliderScope), aralik);
+    const analiz = fonksiyonuAnalizEt(f, {
+      pencere: [worldBounds.minX, worldBounds.maxX],
+      ...(aralik ? { tanimAraligi: {
+        ...(Number.isFinite(aralik.alt) ? { alt: aralik.alt, altKapali: aralik.altKapali } : {}),
+        ...(Number.isFinite(aralik.ust) ? { ust: aralik.ust, ustKapali: aralik.ustKapali } : {}),
+      } } : {}),
+    });
+    const { liste, periyot } = analiz.ekstremumlar;
+    const adaylar: { x: number; y: number; ad: string }[] = [];
+    for (const e of liste) {
+      const ad = `${e.nitelik === 'mutlak' ? 'en ' : 'yerel '}${e.tur === 'maksimum' ? (e.nitelik === 'mutlak' ? 'büyük' : 'maksimum') : (e.nitelik === 'mutlak' ? 'küçük' : 'minimum')}`;
+      const xler = periyot
+        ? Array.from({ length: Math.min(40, Math.floor((worldBounds.maxX - worldBounds.minX) / periyot) + 3) }, (_, i) => e.x + (Math.ceil((worldBounds.minX - e.x) / periyot) + i) * periyot)
+        : [e.x];
+      for (const x of xler) {
+        const y = f(x);
+        if (x < worldBounds.minX || x > worldBounds.maxX || !Number.isFinite(y)) continue;
+        if (adaylar.some((a) => Math.abs(a.x - x) < 1e-9)) continue;
+        adaylar.push({ x, y, ad });
+      }
+    }
+    if (!adaylar.length) {
+      setHintMessage(analiz.ekstremumlar.belirsiz ? 'Uç değerler belirlenemedi.' : 'Görünen bölgede yerel en büyük ya da en küçük değer yok.');
+      return;
+    }
+    const secilen = adaylar.sort((a, b) => a.x - b.x).slice(0, 20);
+    const adlar = generateNextPointLabels(existingPointLabels(), secilen.length);
+    const yeniler = secilen.map((a, i) => ({ ...makePoint(adlar[i], Number(a.x.toFixed(4)), Number(a.y.toFixed(4)), NESNE_RENGI.kirmizi), isIndependent: false }));
+    addObjects(yeniler, `${fonksiyonAdiYazimi(fn) ?? 'Fonksiyon'} için ${yeniler.length} uç değer noktası eklendi`);
+    setHintMessage(
+      secilen.map((a, i) => `${a.ad}: ${adlar[i]}${formatCoordinate({ x: yeniler[i].x, y: yeniler[i].y }, 2)}`).join(' · ') +
+        '. Noktalar sabittir; fonksiyon değişirse yeniden işaretleyin.'
+    );
+  };
 
   const existingPointLabels = () =>
     (objects.filter((o) => o.type === 'point') as PointObject[]).map((p) => p.label);
@@ -2092,25 +2250,33 @@ export function Canvas({
     const worldPos = pendingImageWorldPosRef.current;
     e.target.value = '';
     if (!file || !worldPos) return;
+    gorselDosyasiniEkle(file, worldPos);
+    pendingImageWorldPosRef.current = null;
+  };
 
+  /** Resim dosyasını (dosya seçici ya da Ctrl+V ile pano) `worldPos` merkezli görsel nesnesi olarak ekler. */
+  const gorselDosyasiniEkle = (file: File, worldPos: Point2D) => {
     const reader = new FileReader();
     reader.onload = () => {
       const src = typeof reader.result === 'string' ? reader.result : null;
       if (!src) return;
       const img = new Image();
       img.onload = () => {
+        // Büyük fotoğraf küçültülür (en uzun kenar 1280 px, WebP): kayıt, dosya ve paylaşım bağlantısı şişmesin
+        const kucuk = gorseliKucult(img, src);
         const naturalW = img.naturalWidth || 400;
         const naturalH = img.naturalHeight || 400;
         const maxWidthUnits = 6;
         const width = Math.min(maxWidthUnits, Math.max(1, naturalW / 100));
         const height = width * (naturalH / naturalW);
-        const label = file.name.replace(/\.[^.]+$/, '').slice(0, 24) || 'Görsel';
+        // Panodan gelen resmin adı genelde "image.png"dir: "Yapıştırılan görsel" daha anlaşılır
+        const label = (/^image\.\w+$/i.test(file.name) ? '' : file.name.replace(/\.[^.]+$/, '').slice(0, 24)) || 'Yapıştırılan görsel';
         const imgObj: ImageObject = {
           id: createId('img'),
           type: 'image',
           label,
           showLabel: true,
-          src,
+          src: kucuk,
           x: worldPos.x,
           y: worldPos.y,
           width,
@@ -2127,8 +2293,32 @@ export function Canvas({
     };
     reader.onerror = () => setHintMessage('Görsel okunamadı');
     reader.readAsDataURL(file);
-    pendingImageWorldPosRef.current = null;
   };
+
+  // Ctrl+V: panoda resim varsa görünür alanın ortasına görsel olarak eklenir; yoksa kopyalanan çizim nesneleri
+  // yapıştırılır (panoYapistirma.ts). Metin kutusuna yapıştırmaya karışılmaz.
+  const gorselYapistirRef = useRef(gorselDosyasiniEkle);
+  gorselYapistirRef.current = gorselDosyasiniEkle;
+  const gorunumRef = useRef(viewport);
+  gorunumRef.current = viewport;
+  useEffect(() => {
+    const yapistir = (e: ClipboardEvent) => {
+      const hedef = e.target as HTMLElement | null;
+      if (hedef && (hedef.isContentEditable || /^(?:INPUT|TEXTAREA|SELECT)$/.test(hedef.tagName))) return;
+      const icYapistir = bekleyenYapistirmayiAl();
+      if (!icYapistir) return; // Ctrl+V çalışma alanında basılmadı
+      const dosya = panodakiGorsel(e.clipboardData);
+      if (!dosya) {
+        icYapistir();
+        return;
+      }
+      e.preventDefault();
+      const vp = gorunumRef.current;
+      gorselYapistirRef.current(dosya, screenToWorld({ x: vp.width / 2, y: vp.height / 2 }, vp));
+    };
+    document.addEventListener('paste', yapistir);
+    return () => document.removeEventListener('paste', yapistir);
+  }, []);
 
   // Tuvale Basıldığında
   /**
@@ -2761,6 +2951,44 @@ export function Canvas({
         onSelect: () => onEditFunction(hedef.id),
       });
     }
+    // Nitel özellikler kartı: tanım / görüntü kümesi, artan / azalan, işaret, ekstremum, kökler, birebir / örten,
+    // tek / çift, periyot (fonksiyonAnalizi.ts). Kart × ile de kapanır.
+    if (hedef.type === 'function') {
+      const acik = !!(hedef as FunctionObject).nitelOzellikler;
+      maddeler.splice(maddeler.findIndex((m) => m.id === 'kopyala'), 0, {
+        id: 'nitel-ozellikler',
+        label: 'Nitel özellikleri göster',
+        checked: acik,
+        onSelect: () => updateObject(hedef.id, { nitelOzellikler: !acik } as Partial<MathObject>),
+      });
+      maddeler.splice(maddeler.findIndex((m) => m.id === 'kopyala'), 0, {
+        id: 'ekstremumlari-isaretle',
+        label: 'Uç değerleri işaretle',
+        onSelect: () => ekstremumlariIsaretle(hedef as FunctionObject),
+      });
+    }
+    // Açıortay ve orta dikmenin pergel adımları varsayılan olarak gizlidir (insaGosterimi.gorunenInsa); öğretmen isterse açar
+    const insa = hedef.insaGosterimi;
+    if (insa && ADIMLARI_GIZLENEN_INSALAR.includes(insa.tur)) {
+      maddeler.splice(maddeler.findIndex((m) => m.id === 'kopyala'), 0, {
+        id: 'insa-adimlari',
+        label: 'İnşa adımlarını göster',
+        checked: !!insa.adimlar,
+        onSelect: () => updateObject(hedef.id, { insaGosterimi: { ...insa, adimlar: !insa.adimlar } } as Partial<MathObject>),
+      });
+    }
+    // Noktalara uydurulmuş polinom noktalarla birlikte değişir (polinomUydurma); "Noktalardan ayır" eğriyi o anki
+    // hâliyle sabitler. Madde yalnız bağlı fonksiyonda görünür.
+    if (noktalaraBagliMi(hedef)) {
+      maddeler.splice(maddeler.findIndex((m) => m.id === 'kopyala'), 0, {
+        id: 'uydurmayi-coz',
+        label: 'Noktalardan ayır',
+        onSelect: () => {
+          updateObject(hedef.id, { uydurma: undefined } as Partial<MathObject>);
+          setHintMessage('Fonksiyon sabitlendi: noktalar taşınınca artık değişmez.');
+        },
+      });
+    }
     // Sağ tıklanan bir ÖLÇÜ ETİKETİYSE (alan, çevre, yarıçap, uzunluk, kenar, açı, eğim): metni elle yazılır
     // ya da hesaplanan yazıya dönülür (etiketMetni.ts). Yazı notlarının kendi "Metni düzenle…" maddesi var.
     const etiket = contextTarget?.etiket;
@@ -3179,17 +3407,46 @@ export function Canvas({
         const oynuyor = !!hedef.animating;
         maddeler.push({
           id: 'canlandirma',
-          label: oynuyor ? 'Animasyonu Durdur' : 'Animasyonu Başlat',
+          label: oynuyor ? 'Animasyonu Durdur' : 'Animasyonu Aç',
           separatorBefore: true,
           onSelect: () => updateObject(hedef.id, { animating: !oynuyor } as Partial<MathObject>, true),
         });
       }
     } else if (hedef.type === 'slider') {
-      maddeler.push({
-        id: 'canlandirma-slider',
-        label: sliderPlaying ? 'Animasyonu Durdur' : 'Animasyonu Başlat',
-        onSelect: () => toggleSliderPlayback(),
-      });
+      // Animasyonu Aç / Durdur + bu sürgünün hızı ve yönü (TEGM geri bildirimi, Kasım 2026: "Sürgüye sağ tıklayıp
+      // Animasyonu Aç … hız ve salınım yönü (artan, azalan) ayarlanabilir"). Önceden hız ve yön yalnız oluşturulurken seçiliyordu.
+      const surgu = hedef as SliderObject;
+      const hiz = surgu.animSpeed ?? 1;
+      const kip = surgu.animMode ?? 'oscillating';
+      maddeler.push(
+        {
+          id: 'canlandirma-slider',
+          label: sliderPlaying ? 'Animasyonu Durdur' : 'Animasyonu Aç',
+          onSelect: () => toggleSliderPlayback(),
+        },
+        {
+          id: 'canlandirma-hizi',
+          label: 'Animasyon hızı',
+          submenu: SURGU_HIZLARI.map((v) => ({
+            id: `canlandirma-hizi-${v}`,
+            label: `${formatTurkishNumber(v)}×`,
+            radio: true,
+            checked: Math.abs(hiz - v) < 1e-9,
+            onSelect: () => updateObject(surgu.id, { animSpeed: v } as Partial<MathObject>),
+          })),
+        },
+        {
+          id: 'canlandirma-yonu',
+          label: 'Animasyon yönü',
+          submenu: SURGU_KIPLERI.map(([deger, ad]) => ({
+            id: `canlandirma-yonu-${deger}`,
+            label: ad,
+            radio: true,
+            checked: kip === deger,
+            onSelect: () => updateObject(surgu.id, { animMode: deger } as Partial<MathObject>),
+          })),
+        },
+      );
     } else if (hedef.type === 'circle') {
       const circ = hedef as CircleObject;
       const merkez = pointsById.get(circ.centerPointId);
@@ -3382,7 +3639,7 @@ export function Canvas({
       if (boundSlider) {
         const ad = boundSlider.variableName;
         maddeler.push(
-          { id: 'canlandir-aci', label: sliderPlaying ? 'Animasyonu Durdur' : `Animasyonu Başlat (${ad})`, onSelect: () => toggleSliderPlayback() },
+          { id: 'canlandir-aci', label: sliderPlaying ? 'Animasyonu Durdur' : `Animasyonu Aç (${ad})`, onSelect: () => toggleSliderPlayback() },
           { id: 'surguyu-degistir-aci', label: `Sürgü Değişkenini Değiştir (${ad})…`, prompt: surguAdiSor(ad) },
           { id: 'surgu-baglantisini-kaldir', label: 'Sürgü Bağlantısını Kaldır', onSelect: () => unbindAngleFromSlider(ang.id) },
         );
@@ -3912,8 +4169,11 @@ export function Canvas({
           const eksen = { id: obj.id, p1: { x: a.x, y: a.y }, p2: { x: b.x, y: b.y }, name: obj.label || `${a.label}${b.label} Doğrusu` };
           const hedefKimligi = reflectTargetPolyId || selectedObjectId;
           const hedefCokgen = objects.find((o): o is PolygonObject => o.id === hedefKimligi && o.type === 'polygon');
+          const hedefGorsel = !ilkokul ? objects.find((o): o is ImageObject => o.id === hedefKimligi && o.type === 'image') : undefined;
           if (hedefCokgen) {
             yansit(hedefCokgen, eksen);
+          } else if (hedefGorsel) {
+            gorselYansimasiEkle(hedefGorsel, gorseliDogruyaGoreYansit(hedefGorsel, eksen.p1, eksen.p2), eksen.name);
           } else {
             setReflectAxisLine(eksen);
             setHintMessage('Önce bir şekil seçin');
@@ -3925,6 +4185,31 @@ export function Canvas({
         setSelectedObjectId(obj.id);
         if (ilkokul) ilkokulSimetrisiniCiz(obj, ilkokulSimetriYonu);
         else if (reflectAxisLine) yansit(obj, reflectAxisLine);
+        return;
+      } else if (obj.type === 'image' && !ilkokul) {
+        // Görsel de yansıtılabilir (öteleme / yansıma / örüntü çalışmaları)
+        setReflectTargetPolyId(obj.id);
+        setSelectedObjectId(obj.id);
+        if (reflectAxisLine) {
+          gorselYansimasiEkle(obj as ImageObject, gorseliDogruyaGoreYansit(obj as ImageObject, reflectAxisLine.p1, reflectAxisLine.p2), reflectAxisLine.name);
+          setReflectAxisLine(null);
+        }
+        return;
+      } else if (obj.type === 'point' && !ilkokul) {
+        // Noktaya göre yansıma: şekil seçiliyken bir NOKTAYA tıklanır (ilkokulda nokta simetrisi yok)
+        const hedefKimligi = reflectTargetPolyId || selectedObjectId;
+        const hedefCokgen = objects.find((o): o is PolygonObject => o.id === hedefKimligi && o.type === 'polygon');
+        const hedefGorsel = objects.find((o): o is ImageObject => o.id === hedefKimligi && o.type === 'image');
+        if (hedefCokgen) reflectPolygonAcrossPoint(hedefCokgen, { x: obj.x, y: obj.y }, obj.label || 'seçilen');
+        else if (hedefGorsel) gorselYansimasiEkle(hedefGorsel, gorseliNoktayaGoreYansit(hedefGorsel, obj), `${obj.label || 'seçilen'} noktasına`);
+        else setHintMessage('Önce yansıtılacak şekli seçin, sonra merkez noktasına tıklayın.');
+        return;
+      } else if (obj.type === 'circle' && !ilkokul) {
+        // Çembere göre yansıma (evirtim): şekil seçiliyken bir ÇEMBERE tıklanır
+        const hedefKimligi = reflectTargetPolyId || selectedObjectId;
+        const hedefCokgen = objects.find((o): o is PolygonObject => o.id === hedefKimligi && o.type === 'polygon');
+        if (hedefCokgen) cembereGoreYansit(hedefCokgen, obj);
+        else setHintMessage('Önce yansıtılacak çokgeni seçin, sonra çembere tıklayın.');
         return;
       }
     }
@@ -3984,6 +4269,8 @@ export function Canvas({
    * döndürme aracı hiçbir şey yapmıyordu.)
    */
   const donusVerisi = (obj: MathObject): { points: PointObject[]; pivot: Point2D } | null => {
+    // Görsel kendi merkezi etrafında döner: nokta değil `donme` alanı değişir (elips gibi)
+    if (obj.type === 'image') return { points: [], pivot: { x: (obj as ImageObject).x, y: (obj as ImageObject).y } };
     if (obj.type === 'polygon') {
       const pts = (obj as PolygonObject).pointIds
         .map((id) => pointsById.get(id))
@@ -4047,10 +4334,15 @@ export function Canvas({
   const donusuCanlandir = (obj: MathObject, veri: NonNullable<ReturnType<typeof donusVerisi>>, deg: number) => {
     if (donusAnimasyonuRef.current !== null) return;
     const elipsMi = obj.type === 'ellipse';
-    const bas = elipsMi ? (obj as EllipseObject).rotation ?? 0 : 0;
+    const gorselMi = obj.type === 'image';
+    const bas = elipsMi ? (obj as EllipseObject).rotation ?? 0 : gorselMi ? (obj as ImageObject).donme ?? 0 : 0;
     const ilk = veri.points.map((p) => ({ id: p.id, x: p.x, y: p.y }));
     const { x: cx, y: cy } = veri.pivot;
     const uygula = (aci: number) => {
+      if (gorselMi) {
+        updateObject(obj.id, { donme: aciyiDuzelt(bas + aci) } as Partial<MathObject>, false);
+        return;
+      }
       if (elipsMi) {
         updateObject(obj.id, { rotation: elipsDonusAcisi(bas, aci) } as Partial<MathObject>, false);
         return;
@@ -4095,11 +4387,57 @@ export function Canvas({
       recordHistory(`${obj.label || 'Şekil'} ${formatTurkishNumber(deg)}° döndürüldü`);
       return;
     }
+    if (obj.type === 'image') {
+      updateObject(obj.id, { donme: aciyiDuzelt(((obj as ImageObject).donme ?? 0) + deg) } as Partial<MathObject>, false);
+      recordHistory(`${obj.label || 'Görsel'} ${formatTurkishNumber(deg)}° döndürüldü`);
+      return;
+    }
 
     const { points, pivot } = veri;
     points.forEach((pt) => updateObject(pt.id, dondurulmusKonum(pt, pivot, deg), false));
 
     recordHistory(`${obj.label || 'Şekil'} ${formatTurkishNumber(deg)}° döndürüldü`);
+  };
+
+  /**
+   * Döndürme paneli "Açı yaz": açı elle yazılır (TEGM geri bildirimi, Kasım 2026). Pozitif açı saat yönünün tersine,
+   * negatif açı saat yönünde döndürür; sürgü adı ya da işlem de yazılabilir ("a", "2*a", "90 - 15").
+   */
+  const donmeAcisiSor = (obj: MathObject) => {
+    setValuePrompt({
+      title: 'Döndürme açısı',
+      label: `${obj.label || 'Şekil'} kaç derece dönsün?`,
+      unit: '°',
+      initial: '45',
+      placeholder: 'örn. 75',
+      hint: 'Pozitif açı saat yönünün tersine, negatif açı (örn. −30) saat yönünde döndürür. Sürgü adı yazarsanız (örn. α) şeklin sürgüye bağlı döndürülmüş kopyası çizilir; sürgüyü oynatınca adım adım döner.',
+      onSubmit: (raw: string) => {
+        // Yalnız bir ad yazıldıysa (α, a, t …): sürgüye bağlı döndürülmüş KOPYA (surguluDonusum.ts; TEGM, Kasım 2026:
+        // "döndürülmesi … sürgü ile adım adım izletilebilir olmalıdır"). Sürgü yoksa 0–360 aralığıyla açılır.
+        const ad = raw.replace(/[°º]/g, '').trim();
+        if (/^[a-zçğıöşüα-ω][a-zçğıöşüα-ω0-9]?$/i.test(ad) && ad.toLowerCase() !== 'e' && !ad.toLowerCase().startsWith('pi')) {
+          if (obj.type === 'image' || obj.type === 'ellipse') return 'Sürgüye bağlı döndürme çokgen, doğru parçası, yay ve daire diliminde yapılabilir; bu şekle sayı yazın.';
+          const veri = donusVerisi(obj);
+          if (!veri) return 'Bu şekil döndürülemiyor.';
+          const surgu = objects.find((o) => o.type === 'slider' && (o as SliderObject).variableName === ad.toLowerCase());
+          try {
+            const sonuc = surguluDonusumGoruntusu(objects, [obj.id], { tur: 'dondur', merkez: veri.pivot, aci: surgu ? { sliderId: surgu.id } : { ad: ad.toLowerCase() } }, { viewport });
+            commit(() => sonuc.nesneler, sonuc.ileti || `${obj.label || 'Şekil'} ${ad} kadar döndürüldü (sürgüye bağlı)`);
+            setHintMessage(`${sonuc.ileti || 'Sürgüye bağlı döndürülmüş kopya çizildi.'} Sürgüyü oynatın ya da sağ tıklayıp «Animasyonu Aç»ı seçin.`);
+            return null;
+          } catch (hata) {
+            return hata instanceof Error ? hata.message : 'Sürgüye bağlı döndürme yapılamadı.';
+          }
+        }
+        const okundu = evaluateNumericInput(raw.replace(/[°º]/g, ''), sliderScope);
+        if (!okundu.ok) return okundu.error;
+        const derece = okundu.value;
+        if (!Number.isFinite(derece)) return 'Açıyı sayı olarak yazın (örn. 75).';
+        if (Math.abs(derece) > 3600) return 'Açı en çok 3600° olabilir.';
+        if (derece !== 0) rotateShapeByAngle(obj, derece);
+        return null;
+      },
+    });
   };
 
   /**
@@ -4114,7 +4452,8 @@ export function Canvas({
     const veri = donusVerisi(obj);
     if (!veri) return;
     const elipsMi = obj.type === 'ellipse';
-    const ilkAci = elipsMi ? (obj as EllipseObject).rotation ?? 0 : 0;
+    const gorselMi = obj.type === 'image';
+    const ilkAci = elipsMi ? (obj as EllipseObject).rotation ?? 0 : gorselMi ? (obj as ImageObject).donme ?? 0 : 0;
     const ilkKonumlar = veri.points.map((p) => ({ id: p.id, x: p.x, y: p.y }));
     const merkez = { x: veri.pivot.x, y: veri.pivot.y };
     const merkezEkran = worldToScreen(merkez, viewport);
@@ -4128,6 +4467,7 @@ export function Canvas({
       sonDerece = derece;
       setRotatingFeedback({ shapeId: obj.id, deg: derece });
       if (elipsMi) updateObject(obj.id, { rotation: elipsDonusAcisi(ilkAci, derece) } as Partial<MathObject>, false);
+      else if (gorselMi) updateObject(obj.id, { donme: aciyiDuzelt(ilkAci + derece) } as Partial<MathObject>, false);
       else ilkKonumlar.forEach((k) => updateObject(k.id, dondurulmusKonum(k, merkez, derece), false));
     };
     const birak = () => {
@@ -4166,6 +4506,59 @@ export function Canvas({
     addObjects(
       [...newPts, symPoly, ...(secenek.ek ?? [])],
       secenek.aciklama ?? `${targetPoly.label || 'Çokgen'}, ${axisName} eksenine göre yansıtıldı`
+    );
+  };
+
+  /** Görselin yansıması: dönme ve aynalama ile yeni kopya (gorselDonusumu.ts) */
+  const gorselYansimasiEkle = (g: ImageObject, sonuc: { x: number; y: number; donme: number; aynali?: boolean } | null, neye: string) => {
+    if (!sonuc) return;
+    addObject(
+      { ...g, id: createId('img'), label: `${g.label || 'Görsel'} (yansıma)`, x: sonuc.x, y: sonuc.y, donme: sonuc.donme, aynali: sonuc.aynali ?? g.aynali, createdAt: Date.now() } as ImageObject,
+      `${g.label || 'Görsel'}, ${neye} göre yansıtıldı`
+    );
+  };
+
+  /**
+   * ÇEMBERE GÖRE YANSIMA (evirtim; cemberYansimasi.ts): köşeler P' = O + r²(P − O)/|OP|² noktalarına gider, kenarların
+   * görüntüsü genelde çember yayıdır (eğri olarak çizilir). Merkezden geçen kenarın görüntüsü sonsuza uzar ve bölünür.
+   */
+  const cembereGoreYansit = (cokgen: PolygonObject, cember: MathObject) => {
+    const bicim = kesisimBicimi(cember);
+    if (!bicim || bicim.tur !== 'cember') return;
+    const { merkez, r } = bicim;
+    const koseler = cokgen.pointIds.map((id) => pointsById.get(id)).filter(Boolean) as PointObject[];
+    if (koseler.length < 3) return;
+    if (koseler.some((p) => Math.hypot(p.x - merkez.x, p.y - merkez.y) < 1e-9)) {
+      setHintMessage('Köşelerden biri çemberin merkezinde: merkezin çembere göre yansıması yoktur (sonsuzdadır).');
+      return;
+    }
+    const adlar = goruntuNoktaAdlari(koseler.map((p) => p.label), existingPointLabels());
+    const yeniler: PointObject[] = koseler.map((p, i) => {
+      const q = noktayiCembereGoreYansit(p, merkez, r)!;
+      return { ...makePoint(adlar[i], Number(q.x.toFixed(4)), Number(q.y.toFixed(4)), NESNE_RENGI.mor), donusum: 'yansima', isIndependent: false };
+    });
+    const gorunur = Math.max(worldBounds.maxX - worldBounds.minX, worldBounds.maxY - worldBounds.minY) * 4;
+    const egriler = koseler.flatMap((p, i) => kenarGoruntusu(p, koseler[(i + 1) % koseler.length], merkez, r, 96, gorunur))
+      .map((noktalar) => ({ ...kalemCizgisi(noktalar), label: `${cokgen.label || 'Çokgen'} (çembere göre yansıma)`, color: NESNE_RENGI.mor, thickness: 2.5 }));
+    addObjects([...yeniler, ...egriler], `${cokgen.label || 'Çokgen'}, ${cember.label || 'çembere'} göre yansıtıldı (evirtim)`);
+    setHintMessage('Çembere göre yansıma: her köşe merkezden geçen ışın üzerinde, |OA| · |OA\'| = r² olacak yerde. Kenarların görüntüsü eğridir.');
+  };
+
+  /**
+   * NOKTAYA GÖRE YANSIMA (nokta simetrisi): her köşe P için P' = 2·M − P (TEGM geri bildirimi, Kasım 2026: "bir
+   * noktaya göre yansıtma"). Merkez noktası tuvalde tıklanır ya da çubuktaki "Orijin" düğmesiyle seçilir.
+   */
+  const reflectPolygonAcrossPoint = (targetPoly: PolygonObject, merkez: Point2D, merkezAdi: string) => {
+    const polyPoints = targetPoly.pointIds.map((id) => pointsById.get(id)).filter(Boolean) as PointObject[];
+    if (polyPoints.length < 3) return;
+    const adlar = goruntuNoktaAdlari(polyPoints.map((p) => p.label), existingPointLabels());
+    const newPts: PointObject[] = polyPoints.map((p, i) => ({
+      ...makePoint(adlar[i], 2 * merkez.x - p.x, 2 * merkez.y - p.y, NESNE_RENGI.mor),
+      donusum: 'yansima',
+    }));
+    addObjects(
+      [...newPts, yansimaCokgeni(newPts.map((p) => p.id), targetPoly.label)],
+      `${targetPoly.label || 'Çokgen'}, ${merkezAdi} noktasına göre yansıtıldı`
     );
   };
 
@@ -4767,6 +5160,19 @@ export function Canvas({
               <g key={fn.id} className={`function-plot ${imlecSinifi(activeTool, 'nesne')}`} {...nesneOlaylari(fn)}>
                 <path d={cizim.d} fill="none" stroke="transparent" strokeWidth={14} />
                 <path d={cizim.d} fill="none" stroke={renk} strokeWidth={(fn.thickness || 2.5) + (secili ? 1.5 : 0)} strokeLinecap="round" strokeLinejoin="round" />
+                {/* Tanım aralığının uçları: kapalı uç dolu, açık uç boş daire (zemin renginde içi) */}
+                {cizim.uclar.map((u, i) => (
+                  <circle
+                    key={`uc-${i}`}
+                    data-fonksiyon-ucu={u.kapali ? 'kapali' : 'acik'}
+                    cx={u.x}
+                    cy={u.y}
+                    r={4.5}
+                    fill={u.kapali ? renk : (tuvalZemini || 'hsl(var(--background))')}
+                    stroke={renk}
+                    strokeWidth={2}
+                  />
+                ))}
                 {etiket && (
                   <text
                     data-fonksiyon-etiketi={fn.id}
@@ -4782,6 +5188,37 @@ export function Canvas({
                     className="font-bold select-none"
                   >
                     {etiket.metin}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+
+        {/* 3.5 PARAMETRİK EĞRİLER: (x(t), y(t)); seçiliyken seçim renginde, adı eğrinin ucunda */}
+        {objects
+          .filter((o): o is CurveObject => o.type === 'curve' && o.visible)
+          .map((egri) => {
+            const cizim = egriCizimleri.get(egri.id);
+            if (!cizim || !cizim.d) return null;
+            const secili = selectedObjectIds.includes(egri.id);
+            const renk = secili ? secimRengi : egri.color || NESNE_RENGI.mavi;
+            return (
+              <g key={egri.id} data-parametrik-egri={egri.id} className={`function-plot ${imlecSinifi(activeTool, 'nesne')}`} {...nesneOlaylari(egri)}>
+                <title>{`${egri.label}(t) = (${egri.xIfade}; ${egri.yIfade}), ${egri.tAlt} ≤ t ≤ ${egri.tUst}`}</title>
+                <path d={cizim.d} fill="none" stroke="transparent" strokeWidth={14} />
+                <path d={cizim.d} fill="none" stroke={renk} strokeWidth={(egri.thickness || 2.5) + (secili ? 1.5 : 0)} strokeLinecap="round" strokeLinejoin="round" />
+                {egri.showLabel && cizim.son && (
+                  <text
+                    x={cizim.son.x + 8}
+                    y={cizim.son.y - 8}
+                    fontSize={fs(12, 'label')}
+                    fill={renk}
+                    stroke={tuvalZemini || 'hsl(var(--background))'}
+                    strokeWidth={3}
+                    paintOrder="stroke"
+                    className="font-bold select-none"
+                  >
+                    {egri.label}
                   </text>
                 )}
               </g>
@@ -4817,6 +5254,7 @@ export function Canvas({
                     feedbackDeg={rotatingFeedback?.shapeId === cokgen.id ? rotatingFeedback.deg : null}
                     onFreeRotateStart={(e) => handleStartRotateShape(e, cokgen)}
                     onRotate={(deg) => rotateShapeByAngle(cokgen, deg)}
+                    onAciYaz={ilkokul ? undefined : () => donmeAcisiSor(cokgen)}
                     ilkokul={ilkokul}
                     stil={styleSettings}
                     olcek={yaziOlcegi}
@@ -5415,7 +5853,7 @@ export function Canvas({
                 <g
                   role="button"
                   tabIndex={0}
-                  aria-label={sliderPlaying ? 'Animasyonu Durdur' : 'Animasyonu Başlat'}
+                  aria-label={sliderPlaying ? 'Animasyonu Durdur' : 'Animasyonu Aç'}
                   aria-pressed={sliderPlaying}
                   transform={`translate(${sag.x + 44} ${sol.y - 9})`}
                   data-kaydirici-dugmesi="oynat"
@@ -5437,7 +5875,7 @@ export function Canvas({
                     }
                   }}
                 >
-                  <title>{sliderPlaying ? 'Animasyonu Durdur' : 'Animasyonu Başlat'}</title>
+                  <title>{sliderPlaying ? 'Animasyonu Durdur' : 'Animasyonu Aç'}</title>
                   <rect x={-4} y={-4} width={26} height={26} rx={5} fill="transparent" />
                   {sliderPlaying ? <Pause width={18} height={18} /> : <Play width={18} height={18} />}
                 </g>
@@ -5720,6 +6158,7 @@ export function Canvas({
                     feedbackDeg={rotatingFeedback?.shapeId === shape.id ? rotatingFeedback.deg : null}
                     onFreeRotateStart={(e) => handleStartRotateShape(e, shape)}
                     onRotate={(deg) => rotateShapeByAngle(shape, deg)}
+                    onAciYaz={ilkokul ? undefined : () => donmeAcisiSor(shape)}
                     ilkokul={ilkokul}
                     stil={styleSettings}
                     olcek={yaziOlcegi}
@@ -5770,6 +6209,7 @@ export function Canvas({
                       feedbackDeg={rotatingFeedback?.shapeId === elp.id ? rotatingFeedback.deg : null}
                       onFreeRotateStart={(e) => handleStartRotateShape(e, elp)}
                       onRotate={(deg) => rotateShapeByAngle(elp, deg)}
+                      onAciYaz={ilkokul ? undefined : () => donmeAcisiSor(elp)}
                       ilkokul={ilkokul}
                       stil={styleSettings}
                       olcek={yaziOlcegi}
@@ -5969,6 +6409,7 @@ export function Canvas({
                         feedbackDeg={rotatingFeedback?.shapeId === nesne.id ? rotatingFeedback.deg : null}
                         onFreeRotateStart={(e) => handleStartRotateShape(e, nesne)}
                         onRotate={(deg) => rotateShapeByAngle(nesne, deg)}
+                        onAciYaz={ilkokul ? undefined : () => donmeAcisiSor(nesne)}
                         ilkokul={ilkokul}
                         stil={styleSettings}
                         olcek={yaziOlcegi}
@@ -6376,6 +6817,23 @@ export function Canvas({
         {kesirKatmani(gorunenler<FractionObject>('fraction'), serbestBaglam)}
         {notKatmani(gorunenler<TextObject>('text'), serbestBaglam)}
         {gorselKatmani(gorunenler<ImageObject>('image'), serbestBaglam)}
+        {/* Seçili görselin döndürme paleti (Döndürme aracı): kendi merkezi etrafında */}
+        {activeTool === 'rotate' && (() => {
+          const gorsel = objects.find((o): o is ImageObject => o.type === 'image' && o.id === selectedObjectId && o.visible);
+          if (!gorsel) return null;
+          return (
+            <RotateGizmo
+              center={worldToScreen(gorsel, viewport)}
+              feedbackDeg={rotatingFeedback?.shapeId === gorsel.id ? rotatingFeedback.deg : null}
+              onFreeRotateStart={(e) => handleStartRotateShape(e, gorsel)}
+              onRotate={(deg) => rotateShapeByAngle(gorsel, deg)}
+              onAciYaz={ilkokul ? undefined : () => donmeAcisiSor(gorsel)}
+              ilkokul={ilkokul}
+              stil={styleSettings}
+              olcek={yaziOlcegi}
+            />
+          );
+        })()}
 
         {/* 13. CANLI ÖNİZLEMELER (katmanlar/onizlemeler.tsx): pergel, sürükleyerek oluşturma, tıkla-tıkla araçları,
              Uzunluk Ölç / Birimle Ölç ve kutuyla seçim */}
@@ -6461,9 +6919,12 @@ export function Canvas({
         const targetPoly = objects.find((o) => o.id === reflectTargetId && o.type === 'polygon') as
           | PolygonObject
           | undefined;
+        const targetImage = objects.find((o): o is ImageObject => o.id === reflectTargetId && o.type === 'image');
         const reflectWithAxis = (p1: Point2D, p2: Point2D, axisName: string) => {
           if (targetPoly) {
             reflectPolygonAcrossSymmetryLine(targetPoly, p1, p2, axisName);
+          } else if (targetImage) {
+            gorselYansimasiEkle(targetImage, gorseliDogruyaGoreYansit(targetImage, p1, p2), axisName);
           } else {
             setHintMessage('Önce bir şekil seçin');
           }
@@ -6474,8 +6935,8 @@ export function Canvas({
             <CubukMetni
               vurgu="lavanta"
               simge={<FlipHorizontal2 className="w-4 h-4" />}
-              baslik="Yansıtma"
-              aciklama={targetPoly ? `“${targetPoly.label || 'Çokgen'}” için ekseni seçin` : 'Şekli ya da ekseni seçin'}
+              baslik="Yansıma"
+              aciklama={targetPoly ? `“${targetPoly.label || 'Çokgen'}” için bir eksen, doğru, nokta ya da çember seçin` : targetImage ? `“${targetImage.label || 'Görsel'}” için bir eksen, doğru ya da nokta seçin` : 'Şekli ya da ekseni seçin'}
             />
             <CubukAyirici />
             {/* Hızlı eksen seçimi */}
@@ -6483,6 +6944,28 @@ export function Canvas({
             <CubukDugmesi onClick={() => reflectWithAxis({ x: 0, y: 0 }, { x: 0, y: 1 }, 'y Ekseni')}>y ekseni</CubukDugmesi>
             <CubukDugmesi onClick={() => reflectWithAxis({ x: 0, y: 0 }, { x: 1, y: 1 }, 'y = x Doğrusu')}>y = x</CubukDugmesi>
             <CubukDugmesi onClick={() => reflectWithAxis({ x: 0, y: 0 }, { x: 1, y: -1 }, 'y = -x Doğrusu')}>y = −x</CubukDugmesi>
+            {/* Noktaya göre yansıma: orijin (başka bir nokta için tuvalde noktaya tıklanır) */}
+            <CubukDugmesi onClick={() => (targetPoly ? reflectPolygonAcrossPoint(targetPoly, { x: 0, y: 0 }, 'orijin (O)') : targetImage ? gorselYansimasiEkle(targetImage, gorseliNoktayaGoreYansit(targetImage, { x: 0, y: 0 }), 'orijine (O)') : setHintMessage('Önce bir şekil seçin'))}>
+              Orijin
+            </CubukDugmesi>
+          </KayanCubuk>
+        );
+      })()}
+
+      {/* KESİŞTİR: ilk şekil seçildikten sonra eksenler (tıklanabilir nesne değiller) bu düğmelerle seçilir */}
+      {activeTool === 'intersect' && kesistirIlkRef.current && selectedObjectId === kesistirIlkRef.current && (() => {
+        const ilk = objects.find((o) => o.id === kesistirIlkRef.current);
+        if (!ilk) return null;
+        const eksenle = (eksen: 'x' | 'y') => {
+          kesistirIlkRef.current = null;
+          kesisimNoktalariOlustur(ilk, KESISIM_EKSENLERI[eksen]);
+        };
+        return (
+          <KayanCubuk konum="ust" data-kesistir-eksen-cubugu>
+            <CubukMetni simge={<Info className="w-4 h-4" />} baslik="Kesiştir" aciklama={`${ilk.label || 'Şekil'} seçildi. İkinci şekle tıklayın ya da bir eksen seçin:`} />
+            <CubukAyirici />
+            <CubukDugmesi onClick={() => eksenle('x')}>x ekseni</CubukDugmesi>
+            <CubukDugmesi onClick={() => eksenle('y')}>y ekseni</CubukDugmesi>
           </KayanCubuk>
         );
       })()}
@@ -6594,10 +7077,37 @@ export function Canvas({
         </span>
       </div>
 
-      {/* 2. YAKINLAŞTIR / UZAKLAŞTIR — sağ alt köşe; 3B tuvalde de aynı iki düğme (kullanıcı isteği: yalnız bunlar).
-          El, geri al ve yinele sol üstte; ızgara, yapışma, bölge adları, sığdırma ve temizleme Görünüm/Ayarlar
-          menülerinde ve sağ tık menüsünde. */}
+      {/* NİTEL ÖZELLİKLER KARTLARI: sağ üstte, 2D / 3D anahtarının altında; her açık fonksiyon için bir kart */}
+      {nitelKartlar.length > 0 && (
+        <div className="absolute top-16 right-3 z-20 flex max-h-[calc(100%-9rem)] flex-col gap-2 overflow-y-auto pointer-events-none" data-nitel-kartlar>
+          {nitelKartlar.map(({ fn, satirlar }) => (
+            <FonksiyonAnalizKarti
+              key={fn.id}
+              ad={fonksiyonAdiYazimi(fn) ?? 'Fonksiyon'}
+              baslik={fonksiyonEtiketiYazimi(fn)}
+              renk={fn.color || NESNE_RENGI.mavi}
+              satirlar={satirlar}
+              onKapat={() => updateObject(fn.id, { nitelOzellikler: false } as Partial<MathObject>)}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* 2. ANA GÖRÜNÜM / YAKINLAŞTIR / UZAKLAŞTIR — sağ alt köşe. Ana Görünüm (ev) düğmesi kaydırma ve yakınlaştırmadan
+          sonra koordinat düzlemini tek tıkla ilk konumuna döndürür (TEGM geri bildirimi, Kasım 2026; önceden yalnız iki
+          yakınlaştırma düğmesi vardı). El, geri al ve yinele sol üstte; ızgara, yapışma, bölge adları, sığdırma ve
+          temizleme Görünüm/Ayarlar menülerinde ve sağ tık menüsünde. */}
       <div className="absolute bottom-3 right-3 z-30 flex flex-col gap-1.5 pointer-events-auto">
+        <button
+          type="button"
+          onClick={centerOrigin}
+          title="Ana görünüm (başlangıç konumu)"
+          aria-label="Ana görünüm"
+          data-ana-gorunum
+          className="w-9 h-9 rounded-xl flex items-center justify-center border shadow-sm backdrop-blur-md transition-colors cursor-pointer bg-card/95 border-border text-foreground hover:bg-accent"
+        >
+          <Home className="w-5 h-5" />
+        </button>
         <button
           type="button"
           onClick={zoomIn}
@@ -6677,13 +7187,15 @@ export function Canvas({
           contextTarget?.obj
             ? isArcMeasurement(contextTarget.obj)
               ? arcBadgeTitle(contextTarget.obj, objects) // yay ölçümü: noktaların GÜNCEL adlarıyla
-              : contextTarget.obj.label || TYPE_LABELS[contextTarget.obj.type] || 'Nesne'
+              : contextTarget.obj.type === 'function'
+                ? fonksiyonEtiketiYazimi(contextTarget.obj as FunctionObject) // "f(x) = x² + 4x + 4" (ham "1*x^2" değil)
+                : contextTarget.obj.label || TYPE_LABELS[contextTarget.obj.type] || 'Nesne'
             : ''
         }
         ariaLabel="Çizim alanı"
         sekmeler={(contextTarget?.adaylar ?? []).map((o) => ({
           id: o.id,
-          baslik: isArcMeasurement(o) ? arcBadgeTitle(o, objects) : o.label || TYPE_LABELS[o.type] || 'Nesne',
+          baslik: isArcMeasurement(o) ? arcBadgeTitle(o, objects) : o.type === 'function' ? fonksiyonEtiketiYazimi(o as FunctionObject) : o.label || TYPE_LABELS[o.type] || 'Nesne',
         }))}
         etkinSekme={contextTarget?.obj?.id}
         onSekmeSec={(id) => {

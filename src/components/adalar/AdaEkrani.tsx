@@ -3,8 +3,9 @@
 /**
  * Matematik Takımadaları — uygulamanın giriş ekranı.
  *
- * `ana-sayfa`: üç kademe adası ve Matematik Atölyesi. Adaya tıklamak o kademenin adasını,
- * atölye Serbest Çizim Stüdyosu'nu açar. Kademe adasında sınıf binasına ya da alttaki
+ * `ana-sayfa`: üç kademe adası ve Dinamik Matematik adası (eski Matematik Atölyesi). Adaya
+ * tıklamak o kademenin adasını, Dinamik Matematik ise uygulamaların 3B sınıfını (Serbest Çizim
+ * Stüdyosu, Veri ve Grafik, Olasılık, Algoritma) açar. Kademe adasında sınıf binasına ya da alttaki
  * sınıf düğmesine tıklamak sağda o sınıfın temalarını (TYMM; veride "theme") listeleyen paneli açar; temanın
  * konusu seçilince panel sola doğru genişler ve konunun içeriği panelin içinde açılır
  * (sol üstteki başlık yazıları ve alttaki düğmeler bu sürede çekilir). Tema listesi açık kalır:
@@ -692,7 +693,7 @@ export function AdaEkrani({ sayfa, onKademeSec, onAtolye, onAnaSayfa, initialGra
   async function atolyeyeGit() {
     if (gidiliyor.current) return;
     gidiliyor.current = true;
-    setCanli(`${ATOLYE.ad}: Serbest Çizim Stüdyosu açılıyor.`);
+    setCanli(`${ATOLYE.ad} açılıyor: dinamik geometri ve cebir uygulamaları.`);
     const sahne = sahneRef.current;
     if (sahne && !yalin) {
       sahne.kilitle(ATOLYE.id);
@@ -933,7 +934,7 @@ export function AdaEkrani({ sayfa, onKademeSec, onAtolye, onAnaSayfa, initialGra
       <section aria-labelledby="ada-ekrani-basligi">
         <p id="ada-ekrani-basligi" className={s.gorunmez}>
           {ANA
-            ? 'Matematik Takımadaları: İlkokul, Ortaokul ve Lise adaları ile Matematik Atölyesi.'
+            ? `Matematik Takımadaları: İlkokul, Ortaokul ve Lise adaları ile ${ATOLYE.ad} (dinamik geometri ve cebir yazılımı).`
             : `${kademe?.baslik}: sınıf binaları`}
         </p>
 
@@ -972,7 +973,7 @@ export function AdaEkrani({ sayfa, onKademeSec, onAtolye, onAnaSayfa, initialGra
               <span className={s['kart-serit']} aria-hidden="true" />
               <span className={s['kart-govde']}>
                 <span className={s['kart-baslik']}>{ATOLYE.ad}</span>
-                <span className={s['kart-aralik']}>Serbest Çizim Stüdyosu</span>
+                <span className={s['kart-aralik']}>{ATOLYE.aciklama}</span>
               </span>
               <span className={s['kart-ok']}>{ikon.ok}</span>
             </button>

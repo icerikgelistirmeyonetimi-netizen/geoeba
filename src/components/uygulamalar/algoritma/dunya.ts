@@ -9,9 +9,52 @@
  * - Saha (çizim): `cizim` satırlarıyla verilen nokta ağı; çizgi robotu kalem indiyken yürüdüğü
  *   her birim yolu çizer. Hedef şeklin çizgileri (bir kısmı hazır verilebilir) ve işaretlenecek noktalar.
  * - İnşaat alanı: harita rakamları hedef küp yüksekliklerini verir; dron uçar, bulunduğu kareye küp koyar.
+ * - Tezgâh (lise): robot yoktur. Tuvalde veri listeleri (sayılar ya da bir metnin harfleri), izleme tablosu,
+ *   isteğe bağlı şifre çarkı ve çıktı şeridi / ağaç şeması / değer tablosu görünür.
  * Değişkenler (5. sınıftan) dünya durumunun parçasıdır; böylece iz her adımda değerleri taşır.
  */
 import type { EylemTuru, KosulTuru, OlcumTuru } from './program';
+
+/** 29 harfli Türk alfabesi; harflerin sırası 1'den başlar (A = 1 … Z = 29) */
+export const ALFABE = 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ';
+export const HARF_SAYISI = 29;
+
+/** Harfin alfabedeki sırası (1–29); alfabede yoksa 0 */
+export function harfSirasi(h: string): number {
+  return ALFABE.indexOf(h.toLocaleUpperCase('tr-TR')) + 1;
+}
+
+/** Alfabenin n. harfi (1 ≤ n ≤ 29) */
+export function siradakiHarf(n: number): string {
+  return ALFABE[n - 1] ?? '?';
+}
+
+/** Tezgâhtaki bir liste: sayılar ya da bir metnin harfleri */
+export interface TezgahListesi {
+  /** Koddaki adı: "L", "M" */
+  ad: string;
+  /** Tuvaldeki açıklaması: "Sıcaklıklar (°C)", "Şifreli metin" */
+  etiket?: string;
+  sayilar?: number[];
+  /** Harflerden oluşan metin ("KALEM"); her harf SIRA'sıyla tutulur */
+  harfler?: string;
+}
+
+/** Tezgâh dünyası: robotsuz veri ve metin işleri (lise) */
+export interface TezgahTanimi {
+  listeler?: TezgahListesi[];
+  /**
+   * Şifre çarkı: dış halka açık harfler, iç halka `kaydirma` kadar dönmüş (sayı ya da değişken adı). `yon`:
+   * okunan harf şifrelemede dış halkada, çözmede iç halkada aranır (dilimi vurgulanır).
+   */
+  cark?: { kaydirma: number | string; yon?: 'sifrele' | 'coz' };
+  /** Çıktının görünümü: şerit (varsayılan) · ağaç şeması (sıralı n'liler) · değer tablosu (x, f(x)) */
+  cikti?: 'serit' | 'agac' | 'tablo';
+  /** Değer tablosunun sütun başlıkları: ["x", "f(x)"] */
+  tabloBasliklari?: string[];
+  /** Adım sınırı (iç içe sayma döngüleri için; varsayılan ADIM_SINIRI) */
+  adimSiniri?: number;
+}
 
 export type ToprakDurumu = 'kuru' | 'nemli';
 export type DomatesDurumu = 'kirmizi' | 'yesil' | 'yok';
@@ -39,7 +82,7 @@ export interface BitkiTanimi {
   gram?: number;
 }
 
-export type DunyaTuru = 'sera' | 'bahce' | 'cizim' | 'insaat';
+export type DunyaTuru = 'sera' | 'bahce' | 'cizim' | 'insaat' | 'tezgah';
 
 export interface DunyaTanimi {
   id: string;
@@ -87,6 +130,41 @@ export interface DunyaTanimi {
    * İnşaatta gizliyse tuvalde yapının önden ve yandan görünümü çizilir.
    */
   hedefGizli?: boolean;
+  /** Tezgâh dünyası (lise): robot, ızgara ve bitki yoktur */
+  tezgah?: TezgahTanimi;
+}
+
+/** Tezgâh dünyası: kısaltma (bitki listesi boş) */
+export function tezgah(id: string, ad: string, t: TezgahTanimi, ek: Partial<Omit<DunyaTanimi, 'id' | 'ad' | 'tezgah' | 'bitkiler'>> = {}): DunyaTanimi {
+  return { id, ad, bitkiler: [], tezgah: t, ...ek };
+}
+
+/** Listenin değerleri (harf listesinde sıraları) ve türü; liste yoksa null */
+export function listeDegerleri(t: DunyaTanimi, ad: string): { degerler: number[]; harf: boolean } | null {
+  const l = t.tezgah?.listeler?.find((x) => x.ad === ad);
+  if (!l) return null;
+  if (l.harfler !== undefined) return { degerler: [...l.harfler].map(harfSirasi), harf: true };
+  return { degerler: l.sayilar ?? [], harf: false };
+}
+
+/** Çıktının bir öğesi: YAZDIR'ın her çalışması bir öğe yazar */
+export interface CiktiOgesi {
+  /** Her ifadenin yazımı ("7", "K") */
+  parcalar: string[];
+  /** Bütün parçalar harf mi (harfler yan yana yazılır: "KA") */
+  harf: boolean;
+}
+
+/** Öğenin yazımı: harfler yan yana, tek sayı yalın, birden çok sayı sıralı n'li: "(1, 2)" */
+export function ciktiOgesiMetni(o: CiktiOgesi): string {
+  if (o.harf) return o.parcalar.join('');
+  return o.parcalar.length > 1 ? `(${o.parcalar.join(', ')})` : o.parcalar[0] ?? '';
+}
+
+/** Bütün çıktının yazımı: harfler bitişik ("KALEM"), sayılar virgüllü ("4, 7, 10") */
+export function ciktiMetni(c: readonly CiktiOgesi[]): string {
+  if (c.length && c.every((o) => o.harf)) return c.map(ciktiOgesiMetni).join('');
+  return c.map(ciktiOgesiMetni).join(', ');
 }
 
 /** Derlenmiş ızgara: yol hücreleri, başlangıç, hedef, bitkiler ve şekil / yapı hedefleri. */
@@ -152,7 +230,10 @@ export function izgara(t: DunyaTanimi): Izgara {
   if (var_) return var_;
   const yon0 = (t.yon ?? 0) as Yon;
   let g: Izgara;
-  if (t.cizim && t.cizim.length) {
+  if (t.tezgah) {
+    // Tezgâh: robot ve hedef hücre yok (çıkış hedefi aranmaz)
+    g = bosIzgara('tezgah', 1, 1, 0);
+  } else if (t.cizim && t.cizim.length) {
     const satir = t.cizim;
     const boy = Math.floor((satir.length - 1) / 2) + 1;
     const en = Math.floor((Math.max(...satir.map((s) => s.length)) - 1) / 2) + 1;
@@ -289,6 +370,12 @@ export interface DunyaDurumu {
   /** İşaretlenen noktalar, sırayla */
   noktalar: number[];
   degiskenler: Record<string, number>;
+  /** Değeri harf olan değişkenler (değer harfin sırasıdır: A = 1) */
+  harfDegiskenleri: Record<string, true>;
+  /** YAZDIR'ın yazdıkları, sırayla */
+  cikti: CiktiOgesi[];
+  /** Tezgâhta şu an okunan liste elemanı (HER h ∈ M döngüsünün turu; 1'den) */
+  okunan: { liste: string; sira: number } | null;
 }
 
 export const SULAMA_LITRE = 2;
@@ -348,6 +435,9 @@ export function baslangicDurumu(t: DunyaTanimi): DunyaDurumu {
     kupler: g.tur === 'insaat' ? Array.from({ length: g.en * g.boy }, () => 0) : [],
     noktalar: [],
     degiskenler: { ...(t.degiskenler ?? {}) },
+    harfDegiskenleri: {},
+    cikti: [],
+    okunan: null,
   };
 }
 
@@ -361,6 +451,8 @@ export function durumKopyala(d: DunyaDurumu): DunyaDurumu {
     kupler: d.kupler.slice(),
     noktalar: d.noktalar.slice(),
     degiskenler: { ...d.degiskenler },
+    harfDegiskenleri: { ...d.harfDegiskenleri },
+    cikti: d.cikti.slice(),
   };
 }
 
@@ -425,7 +517,17 @@ export type HataTuru =
   | 'bilinmeyenKomut'
   | 'derin'
   | 'sonsuz'
-  | 'cokUzun';
+  | 'cokUzun'
+  /** HARF(n): n, 1 ile 29 arasında bir tam sayı değil */
+  | 'harfDisi'
+  /** Harf, sayı gibi işleme ya da karşılaştırmaya girdi (önce SIRA ile sayıya çevrilmeli) */
+  | 'harfIslem'
+  /** SIRA( ) bir sayıya uygulandı */
+  | 'siraSayi'
+  /** HER … İÇİN döngüsünün uçları tam sayı değil ya da aralık çok geniş */
+  | 'gecersizSinir'
+  /** Tezgâhta böyle bir liste yok */
+  | 'listeYok';
 
 export interface Hata {
   tur: HataTuru;
@@ -587,6 +689,10 @@ export interface Hedef {
   noktalariKoy?: boolean;
   /** Program bitince değişkenlerin olması gereken değerleri */
   degiskenler?: Record<string, number>;
+  /** Çıktının öğeleri, sırasıyla ("4", "7" · "K" · "(1, 2)"); bkz. ciktiOgesiMetni */
+  cikti?: string[];
+  /** Beklenen çıktı iletide söylenmez (şifre çözme: çözülen metin öğrenciye verilmez) */
+  ciktiGizli?: boolean;
 }
 
 export type Eksik =
@@ -600,7 +706,9 @@ export type Eksik =
   | { tur: 'boya'; eksik: number }
   | { tur: 'yapi'; eksik: number; kuleler: number }
   | { tur: 'nokta'; noktalar: { x: number; y: number }[] }
-  | { tur: 'degisken'; ad: string; beklenen: number; olan?: number };
+  | { tur: 'degisken'; ad: string; beklenen: number; olan?: number }
+  /** Çıktı beklenenle aynı değil; `ilkFark`: ilk farklı öğenin sırası (0'dan) */
+  | { tur: 'cikti'; beklenen: string[]; olan: string[]; ilkFark: number; gizli: boolean };
 
 /** Başlangıçtan hedefe en kısa yolun adım sayısı (yol hücrelerinde, dört yöne); yol yoksa −1 */
 export function enKisaYolUzunlugu(g: Izgara): number {
@@ -685,6 +793,13 @@ export function hedefEksikleri(d: DunyaDurumu, h: Hedef): Eksik[] {
       const olan = d.degiskenler[ad];
       if (olan !== beklenen) eksik.push({ tur: 'degisken', ad, beklenen, olan });
     }
+  }
+  if (h.cikti) {
+    const olan = d.cikti.map(ciktiOgesiMetni);
+    const n = Math.max(olan.length, h.cikti.length);
+    let ilkFark = -1;
+    for (let i = 0; i < n && ilkFark < 0; i++) if (olan[i] !== h.cikti[i]) ilkFark = i;
+    if (ilkFark >= 0) eksik.push({ tur: 'cikti', beklenen: h.cikti, olan, ilkFark, gizli: !!h.ciktiGizli });
   }
   if (h.cikistaBitir !== false && g.hedef && !hedefteMi(d)) {
     if (g.bahce) {

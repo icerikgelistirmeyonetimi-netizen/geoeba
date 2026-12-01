@@ -102,11 +102,11 @@ describe('sağ tık menüsü (kayıt)', () => {
 });
 
 describe('sağ tık menüsü: canlandırma ve sürgü oynatma maddeleri', () => {
-  it('üzerindeki noktada "Animasyonu Başlat" canlandırmayı açar, açıkken "Durdur" kapatır', () => {
+  it('üzerindeki noktada "Animasyonu Aç" canlandırmayı açar, açıkken "Durdur" kapatır', () => {
     const t = tuvalKur();
     t.yap((d) => d.addObjects(sahne(), 'hazır'));
     const baslat = menuyuAc(t, 'P', 'text').ham.find((m) => m.id === 'canlandirma') as Madde & { onSelect: () => void };
-    expect(baslat.label).toBe('Animasyonu Başlat');
+    expect(baslat.label).toBe('Animasyonu Aç');
     t.yap(() => baslat.onSelect());
     expect(t.d.kaynakNesneler.find((n) => n.id === 'P')).toMatchObject({ animating: true });
     const durdur = menuyuAc(t, 'Q', 'text').ham.find((m) => m.id === 'canlandirma') as Madde & { onSelect: () => void };

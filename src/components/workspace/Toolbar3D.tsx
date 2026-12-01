@@ -52,7 +52,12 @@ import {
   BookOpen,
   MapPin,
   Paintbrush,
+  Link2,
+  Rotate3d,
 } from 'lucide-react';
+import { cisimSurgusuIste } from './cisimSurguOlayi';
+import { aracGorunurMu } from './kademeDuzeyleri';
+import { donelAciSinirla, donelOlcuMetni } from '@/math/donelCisim';
 
 /*
  * 3B araç paneli — 2B Toolbar ile aynı tasarım sistemi: 68 px yan şerit, genişliği geçişle kapanan panel
@@ -289,6 +294,22 @@ function BaglamKarti({ baslik, simge, sag, children }: { baslik: string; simge?:
   );
 }
 
+/** Bağlam kartındaki "… sürgüye bağla" düğmesi (istek 3B tuvale gider: cisimSurguOlayi.ts) */
+function SurguyeBaglaDugmesi({ metin, baslik, onClick }: { metin: string; baslik: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={baslik}
+      data-surguye-bagla=""
+      className="w-full inline-flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-[11px] font-bold border border-border bg-card text-foreground hover:bg-muted cursor-pointer"
+    >
+      <Link2 className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+      <span>{metin}</span>
+    </button>
+  );
+}
+
 const EKSENLER: { key: 'x' | 'y' | 'z'; label: string; cls: string }[] = [
   { key: 'x', label: 'X', cls: 'text-ada-mercan' },
   { key: 'y', label: 'Y', cls: 'text-ada-vurgu' },
@@ -501,10 +522,11 @@ export function Toolbar3D({
         if (arac.id === 'unfold') {
           // Açınım şeridi seçili cisim için görünür; kapalıysa çeyrek açarak başlatılır
           if (selectedSolid) {
-            if (selectedSolid.type === 'sphere') return;
+            // Kürenin ve dönel cismin açınımı yok (dönel cisim kendi döndürme açısı çubuğunu kullanır)
+            if (selectedSolid.type === 'sphere' || selectedSolid.type === 'donel') return;
             if ((selectedSolid.unfoldProgress || 0) === 0) cismiGuncelle(selectedSolid.id, { unfoldProgress: 0.25 });
           } else if (solids.length > 0) {
-            const aday = solids.find((s) => s.type !== 'sphere') ?? solids[0];
+            const aday = solids.find((s) => s.type !== 'sphere' && s.type !== 'donel') ?? solids[0];
             cismiSec(aday.id);
           }
         }
@@ -609,6 +631,8 @@ export function Toolbar3D({
   // İlkokul (uzman 4. tur [180]): hacim, yüzey alanı, br² / br³, harfle kenar (a, r, h), konum koordinatları ve derece yok;
   // cisim özellikleri yüz / köşe / ayrıt sayısı ve yüzlerin biçimiyle sınırlı (ilkokul3B.ts)
   const ilkokul = kademeDuzeyi === 'ilkokul';
+  // Sürgüye bağlama yalnız kaydırıcı aracı olan kademede (ilkokulda kaydırıcı yok)
+  const surguVar = aracGorunurMu(kademeDuzeyi, 'slider');
   const ucgenSecicisi = ucgenTabani !== null && !ilkokul;
   const eskenarMi = ucgenTabani === 'eskenar';
   const yuvarlakMi = selectedSolid ? selectedSolid.type === 'sphere' || selectedSolid.type === 'cylinder' || selectedSolid.type === 'cone' : false;
@@ -1162,8 +1186,73 @@ export function Toolbar3D({
                     </BaglamKarti>
                   ))(olcumler.seciliYuz)}
 
+                  {/* Dönel cisim: bölge, eksen, döndürme açısı (0° yalnız bölge, 360° tam cisim), hacim ve sürgü bağı */}
+                  {selectedSolid.type === 'donel' && selectedSolid.donel && ((t) => {
+                    const aci = donelAciSinirla(t.aci);
+                    const aralik = t.kaynak === 'fonksiyon' && t.a !== undefined && t.b !== undefined
+                      ? ` (${formatTurkishNumber(t.a)} ≤ x ≤ ${formatTurkishNumber(t.b)})`
+                      : '';
+                    const bolge = t.kaynak === 'fonksiyon'
+                      ? `${t.ifade ? `y = ${t.ifade}` : 'Fonksiyon'} grafiği ile x ekseni arasındaki bölge${aralik}`
+                      : 'Çokgen bölge';
+                    return (
+                      <BaglamKarti
+                        baslik="Dönel Cisim"
+                        simge={<Rotate3d className="w-3.5 h-3.5 text-ada-altin dark:text-ada-fener" aria-hidden="true" />}
+                        sag={<span className="font-mono text-[12px] text-muted-foreground">{formatTurkishNumber(aci, 1)}°</span>}
+                      >
+                        <p className="text-[12px] text-muted-foreground leading-snug" data-donel-bolge>
+                          {bolge}, <strong className="text-foreground">{t.eksen} ekseni</strong> etrafında döner.
+                        </p>
+                        <input
+                          type="range"
+                          min={0}
+                          max={360}
+                          step={1}
+                          value={aci}
+                          aria-label="Döndürme açısı"
+                          onChange={(e) => onUpdateSolid?.({ donel: { ...t, aci: parseFloat(e.target.value) } })}
+                          className="w-full accent-primary cursor-pointer"
+                        />
+                        <div className="flex items-center gap-1">
+                          {[
+                            { v: 0, ad: '0°', baslik: 'Yalnız bölge' },
+                            { v: 180, ad: '180°', baslik: 'Yarım dönüş' },
+                            { v: 360, ad: '360°', baslik: 'Tam dönüş' },
+                          ].map((b) => {
+                            const etkin = aci === b.v;
+                            return (
+                              <button
+                                key={b.v}
+                                type="button"
+                                onClick={() => onUpdateSolid?.({ donel: { ...t, aci: b.v } })}
+                                aria-pressed={etkin}
+                                title={`${b.baslik} (${b.ad})`}
+                                className={`flex-1 px-2 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                                  etkin ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-foreground border-border hover:bg-muted'
+                                }`}
+                              >
+                                {b.ad}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <p className="text-[12px] font-mono font-semibold text-foreground break-words" aria-live="polite" data-donel-hacim>
+                          {donelOlcuMetni(t, { hacim: true })}
+                        </p>
+                        {surguVar && (
+                          <SurguyeBaglaDugmesi
+                            metin="Döndürme açısını sürgüye bağla"
+                            baslik="Döndürme açısını 0° … 360° aralığında bir sürgüye bağla; sürgüyü oynatınca hacmin oluşumu izlenir"
+                            onClick={() => cisimSurgusuIste({ cisimId: selectedSolid.id, ozellik: 'donelAci' })}
+                          />
+                        )}
+                      </BaglamKarti>
+                    );
+                  })(selectedSolid.donel)}
+
                   {/* Açınım */}
-                  {selectedSolid.type !== 'sphere' && (
+                  {selectedSolid.type !== 'sphere' && selectedSolid.type !== 'donel' && (
                     <BaglamKarti
                       baslik="Açınım"
                       simge={<BookOpen className="w-3.5 h-3.5 text-ada-altin dark:text-ada-fener" aria-hidden="true" />}
@@ -1202,10 +1291,18 @@ export function Toolbar3D({
                           );
                         })}
                       </div>
+                      {surguVar && (
+                        <SurguyeBaglaDugmesi
+                          metin="Açınımı sürgüye bağla"
+                          baslik="Açınımı 0 … 1 aralığında bir sürgüye bağla (0 kapalı, 1 açık); sürgüyü oynatınca cisim açılıp kapanır"
+                          onClick={() => cisimSurgusuIste({ cisimId: selectedSolid.id, ozellik: 'acinim' })}
+                        />
+                      )}
                     </BaglamKarti>
                   )}
 
-                  {/* Boyutlar */}
+                  {/* Boyutlar (dönel cismin ölçüleri bölgesinden gelir: kart yok) */}
+                  {selectedSolid.type !== 'donel' && (
                   <BaglamKarti
                     baslik="Boyutlar"
                     simge={<Ruler className="w-3.5 h-3.5 text-primary" aria-hidden="true" />}
@@ -1288,6 +1385,7 @@ export function Toolbar3D({
                       <KaydiriciSatiri label={ilkokul ? 'Yükseklik' : 'Yükseklik (h)'} value={dims.height} min={0.5} max={12} step={0.5} onChange={(v) => boyutGuncelle({ height: v })} />
                     )}
                   </BaglamKarti>
+                  )}
 
                   {/* Konum (taban merkezi). İlkokulda koordinat ve negatif sayı yok: kart gösterilmez (4. tur [180]) */}
                   {!ilkokul && (

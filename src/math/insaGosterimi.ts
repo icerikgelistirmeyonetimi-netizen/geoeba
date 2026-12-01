@@ -20,6 +20,26 @@ const birim = (a: Point2D, b: Point2D): Point2D => {
 };
 const ekle = (a: Point2D, u: Point2D, k: number): Point2D => ({ x: a.x + u.x * k, y: a.y + u.y * k });
 
+/**
+ * Pergel adımları yalnız istenince çizilen inşalar (TEGM geri bildirimi, Kasım 2026: "açıortay doğrusu oluşturulduğunda
+ * arka planda yer alan tüm yardımcı inşa adımlarının görünür kalması çizimi karmaşıklaştırmaktadır"). Sağ tık "İnşa
+ * adımlarını göster" `insaGosterimi.adimlar`ı açar.
+ */
+export const ADIMLARI_GIZLENEN_INSALAR: readonly string[] = ['angle_bisector', 'perp_bisector'];
+
+/**
+ * Tuvalde ÇİZİLEN inşa süsü: adımlar kapalıyken açıortayda hiçbir yardımcı çizim kalmaz (ışının kendisi yeter); orta
+ * dikmede eş parça çentikleri ve dik açı işareti kalır, pergel çemberleri ve kesişim noktaları gizlenir. Orta nokta ve
+ * dik doğrunun süsleri (çentik, dik açı karesi) zaten yalındır, değişmez.
+ */
+export function gorunenInsa(nesne: MathObject, nesneler: readonly MathObject[]): InsaGeometrisi | null {
+  const insa = nesne.insaGosterimi;
+  const g = insaGeometrisi(nesne, nesneler);
+  if (!insa || !g || insa.adimlar || !ADIMLARI_GIZLENEN_INSALAR.includes(insa.tur)) return g;
+  if (insa.tur === 'angle_bisector') return null;
+  return { ...g, cemberler: [], noktalar: [] };
+}
+
 /** Süs çizimleri kaynak noktalardan yeniden hesaplanır; sürüklemede inşanın ilişkileri korunur. */
 export function insaGeometrisi(nesne: MathObject, nesneler: readonly MathObject[]): InsaGeometrisi | null {
   const insa = nesne.insaGosterimi;

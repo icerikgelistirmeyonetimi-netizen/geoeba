@@ -4,7 +4,7 @@ import { projectOntoHost } from './geometry';
 type LockCandidate = { host: MathObject; position: Point2D; distance: number; fixedRadius?: number };
 
 /** Nokta aracının bağlayabildiği ve bagliNoktalariOturt'un üzerinde tutabildiği taşıyıcı türleri. */
-const KILITLENEBILIR_TURLER: string[] = ['line', 'segment', 'ray', 'circle', 'ellipse', 'arc', 'sector', 'polygon'];
+const KILITLENEBILIR_TURLER: string[] = ['line', 'segment', 'ray', 'circle', 'ellipse', 'arc', 'sector', 'polygon', 'function'];
 
 /**
  * Nokta GERÇEKTEN kilitli mi? Gri çizim, "Kilit çöz" ve "Kilitle" maddeleri bu TEK yargıdan türer.

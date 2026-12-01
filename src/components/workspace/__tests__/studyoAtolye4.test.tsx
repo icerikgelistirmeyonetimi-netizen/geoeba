@@ -32,7 +32,9 @@ const oku = (ad: string) => readFileSync(path.join(KOK, ad), 'utf8');
 describe('[166] ortaokulda kısayolla ve komutla araç seçimi kademe süzgecinden geçer', () => {
   it('ilkokul ve ortaokul araç seçimi süzülür; lise ve "Tüm araçlar" değişmez', () => {
     expect(ARAC_SECIMI_SUZULEN_KADEMELER).toEqual(['ilkokul', 'ortaokul']);
-    for (const arac of ['ellipse', 'pen', 'divide_ratio', 'rotate', 'symmetry', 'checkbox', 'button', 'input_box', 'image']) {
+    // Görsel Ekle ortaokulda açıldı (TEGM geri bildirimi, Kasım 2026: öteleme ve yansıma çalışmalarında görsel)
+    expect(aracSecilebilirMi('ortaokul', 'image')).toBe(true);
+    for (const arac of ['ellipse', 'pen', 'divide_ratio', 'rotate', 'symmetry', 'checkbox', 'button', 'input_box']) {
       expect(aracSecilebilirMi('ortaokul', arac), arac).toBe(false);
     }
     for (const duzey of ['tum', 'lise'] as const) {
@@ -76,12 +78,13 @@ describe('[166] ortaokulda kısayolla ve komutla araç seçimi kademe süzgecind
 });
 
 describe('[167] Klavye Kısayolları seçili kademeye göre', () => {
-  it('ortaokulda listelenen araçlar panelin 39 aracıyla birebir aynı', () => {
+  it('ortaokulda listelenen araçlar panelin 40 aracıyla birebir aynı', () => {
     const liste = TOOL_GROUPS.flatMap((g) => g.tools).filter((t) => aracSecilebilirMi('ortaokul', t.id)).map((t) => t.id).sort();
-    const panel = gruplariSuz(TREE_TOOL_GROUPS, 'ortaokul').flatMap((g) => g.tools.map((t) => t.id)).sort();
-    expect(liste).toHaveLength(39);
+    // Panelde aynı araç iki grupta durabilir (Çember: Temel + Çember Araçları); kısayol listesi araç başına tek satırdır
+    const panel = [...new Set(gruplariSuz(TREE_TOOL_GROUPS, 'ortaokul').flatMap((g) => g.tools.map((t) => t.id)))].sort();
+    expect(liste).toHaveLength(40);
     expect(liste).toEqual(panel);
-    for (const yok of ['ellipse', 'pen', 'divide_ratio', 'rotate', 'symmetry', 'checkbox', 'button', 'input_box', 'image']) {
+    for (const yok of ['ellipse', 'pen', 'divide_ratio', 'rotate', 'symmetry', 'checkbox', 'button', 'input_box']) {
       expect(liste).not.toContain(yok);
     }
   });
@@ -111,7 +114,12 @@ describe('[145] [171] [163] tek yerleşim listesi', () => {
     expect(menu).not.toMatch(/Hesap \/ 3 Sütun|Cebir Paneli \+ 2D|2D \+ 3D Çift Görünüm/);
     for (const ad of ['Toolbar.tsx', 'Toolbar3D.tsx']) {
       const kaynak = oku(ad);
-      expect(kaynak, ad).toContain('<GorunumDuzeniPaneli layoutMode={layoutMode} onLayoutModeChange={onLayoutModeChange} />');
+      // 2B paneli listenin altına "Araç çubuğu: Solda / Üstte" seçimini ekler (TEGM geri bildirimi, Kasım 2026)
+      expect(kaynak, ad).toMatch(
+        ad === 'Toolbar.tsx'
+          ? /<GorunumDuzeniPaneli layoutMode=\{layoutMode\} onLayoutModeChange=\{onLayoutModeChange\} aracCubuguSecimi \/>/
+          : /<GorunumDuzeniPaneli layoutMode=\{layoutMode\} onLayoutModeChange=\{onLayoutModeChange\} \/>/
+      );
       expect(kaynak, ad).not.toMatch(/LAYOUT_OPTIONS|Üçü Bir Arada/);
     }
   });
@@ -180,7 +188,8 @@ describe('[144] menü çubuğunda başlıklar arası geçiş', () => {
 describe('[146] Araçlar menüsü gerçek araç adları ve alt menüler', () => {
   it('gruplu satırlar paneldeki Ölçme, İnşa, Dönüşüm gruplarıdır; ortaokulda Teğet yok', () => {
     const menu = oku('WorkspaceMenuBar.tsx');
-    expect(menu).toContain("export const ARACLAR_MENUSU_ALT_GRUPLARI: readonly string[] = ['olcme', 'insa', 'donusum'];");
+    // TEGM geri bildirimi, Kasım 2026: Düzgün Çokgenler (Düzgün Çokgen, Kare, Dikdörtgen) da alt menüdür
+    expect(menu).toContain("export const ARACLAR_MENUSU_ALT_GRUPLARI: readonly string[] = ['olcme', 'duzgun_cokgenler', 'insa', 'donusum'];");
     expect(menu).toContain('gruplariSuz(TREE_TOOL_GROUPS, kademeDuzeyi).filter((g) => ARACLAR_MENUSU_ALT_GRUPLARI.includes(g.id))');
     expect(menu).toContain('<span>Seç ve Taşı</span>');
     expect(menu).toContain('<span>Doğru Parçası</span>');
@@ -188,7 +197,7 @@ describe('[146] Araçlar menüsü gerçek araç adları ve alt menüler', () => 
     const adlar = ortaokul.flatMap((g) => g.tools.map((t) => t.name));
     expect(adlar).toContain('Dik Doğru');
     expect(adlar).toContain('Öteleme');
-    expect(adlar).toContain('Yansıt');
+    expect(adlar).toContain('Yansıma');
     expect(adlar.some((a) => /Teğet/.test(a))).toBe(false);
     // Dik Doğru Shift+H, Yansıt Shift+R, Öteleme Shift+V, Uzunluk Ölç U: satırın kısayolu kendi aracınındır
     expect(TOOL_SHORTCUTS.perpendicular).toBe('Shift+H');
@@ -299,7 +308,10 @@ describe('[168] Kullanım Kılavuzu', () => {
 
   it('ortaokulda araç grupları, kademe, kaydet / dışa aktar, kısayollar ve Yazarak Oluştur anlatılır', () => {
     expect(bolumler.map((b) => b.baslik)).toEqual([
-      'Sol panel', 'Kademe seçimi', 'Araç grupları', 'Görünümler', 'Kaydetme ve dışa aktarma', 'Yazarak Oluştur', 'Kısayollar', 'Ayarlar',
+      'Sol panel', 'Kademe seçimi', 'Araç grupları', 'Görünümler',
+      // TEGM (Kasım 2026): ana görünüm, görsel yapıştırma, fonksiyon yazımı, nitel özellikler, sürgü animasyonu
+      'Görünüm ve görseller', 'Fonksiyonlar ve sürgüler',
+      'Kaydetme ve dışa aktarma', 'Yazarak Oluştur', 'Kısayollar', 'Ayarlar',
     ]);
     expect(metin).toContain('Görünümler: 2D, 3D, Cebir ve çoklu yerleşimler.');
     expect(metin).toContain('Ctrl+S');

@@ -1,6 +1,8 @@
 /**
- * TYMM matematik kazanımları, 1–8. sınıf (scripts/veri/kazanim-metinleri.json dosyasından üretildi; elle düzenlemeyin).
- * Görevler yalnız bu kodlarla etiketlenir (testler denetler).
+ * TYMM matematik kazanımları (artifacts/algoritma/kazanim-uret.py ile üretildi; elle düzenlemeyin).
+ * 1–8. sınıf: scripts/veri/kazanim-metinleri.json. Lise (hazırlık, 9, 10): yalnız algoritma çıktıları, GÜNCEL
+ * numaralandırmayla scripts/veri/cerceve-kazanim-eslemesi.json dosyasından (eski dosyada lise kodları eski
+ * numaralıdır). Görevler yalnız bu kodlarla etiketlenir (testler denetler).
  */
 import type { Kazanim } from './gorev';
 
@@ -213,4 +215,13 @@ export const KAZANIM_LISTESI: Record<string, Kazanim> = {
   'MAT.8.6.1': { kod: 'MAT.8.6.1', metin: 'Kategorik veya nicel (kesikli-sürekli) veri ile çalışabilme ve veriye dayalı karar verebilme' },
   'MAT.8.6.2': { kod: 'MAT.8.6.2', metin: 'Başkaları tarafından oluşturulan kategorik veya nicel (kesikli-sürekli) veriye dayalı istatistiksel sonuç veya yorumları tartışabilme' },
   'MAT.8.7.1': { kod: 'MAT.8.7.1', metin: 'Gerçek yaşamda karşılaşabileceği bir olayın olasılığına ilişkin farklı olasılık yaklaşımlarından (öznel, deneysel, teorik) uygun olanı belirleyerek karar verebilme' },
+  // Lise: algoritma çıktıları (güncel numaralandırma)
+  'MAT.H.3.1': { kod: 'MAT.H.3.1', metin: 'Sonlu sayı örüntülerine yönelik tümevarımsal akıl yürütebilme' },
+  'MAT.H.3.2': { kod: 'MAT.H.3.2', metin: 'Şifreli metinleri çözebilmek için tümevarımsal akıl yürütebilme' },
+  'MAT.H.3.3': { kod: 'MAT.H.3.3', metin: 'Şifreli metinler oluşturabilmek için analojik akıl yürütebilme' },
+  'MAT.9.5.1': { kod: 'MAT.9.5.1', metin: 'Algoritma temelli yaklaşımlarla problem çözebilme' },
+  'MAT.9.5.2': { kod: 'MAT.9.5.2', metin: 'Algoritmik yapılar içerisindeki mantık bağlaçlarını ve niceleyicileri çözümleyebilme' },
+  'MAT.9.5.3': { kod: 'MAT.9.5.3', metin: 'Mantık bağlaçları ve niceleyicilerin algoritmalarda kullanımına yönelik edindiği deneyimi farklı matematiksel görev ve problemlere yansıtabilme' },
+  'MAT.10.5.1': { kod: 'MAT.10.5.1', metin: 'Sayma stratejileri kullanarak problem çözebilme' },
+  'MAT.10.5.2': { kod: 'MAT.10.5.2', metin: 'Cebirsel ve fonksiyonel işlemleri algoritmik bir dille yapılandırabilme' },
 };

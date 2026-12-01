@@ -12,7 +12,9 @@ import { formatTurkishNumber, visibleGridStep } from '@/math/coordinates';
 import { workspaceOwnsKeyboard, TOOL_SHORTCUTS } from './toolShortcuts';
 import { TOOL_GROUPS } from './toolDefinitions';
 import { TREE_TOOL_GROUPS } from './treeToolDefinitions';
-import { kademeyeUygunGorunumler, eskiDuzeniCevir } from './gorunumDuzenleri';
+import { yapistirmayiBeklet } from './panoYapistirma';
+import { kademeyeUygunGorunumler, eskiDuzeniCevir, ARAC_CUBUGU_SIMGELERI } from './gorunumDuzenleri';
+import { ARAC_CUBUGU_SECENEKLERI, useAracCubuguKonumu } from './aracCubuguKonumu';
 import { YeniCalismaModal, calismaImzasi, yeniIcinSorulmaliMi } from './YeniCalismaModal';
 import { PaylasimModal, type PaylasimIstegi } from './PaylasimModal';
 import { PAYLASIM_VARSAYILANLARI } from './paylasimVarsayilanlari';
@@ -51,6 +53,7 @@ import {
   Minus,
   Circle,
   Shapes,
+  Hexagon,
   Ruler,
   FlipHorizontal,
   Wrench,
@@ -108,8 +111,9 @@ function AracKisayolu({ arac }: { arac: ToolMode }) {
 }
 
 /** Araçlar menüsünde alt menüye çevrilen panel grupları. Eskiden ölçüm, dönüşüm ve geometri araçları birer gruplu
- *  satırdı; satırın adı birkaç araç (ortaokulda olmayan teğet dahil) sayarken satır tek bir aracı açıyordu (alan uzmanı, 4. tur). */
-export const ARACLAR_MENUSU_ALT_GRUPLARI: readonly string[] = ['olcme', 'insa', 'donusum'];
+ *  satırdı; satırın adı birkaç araç (ortaokulda olmayan teğet dahil) sayarken satır tek bir aracı açıyordu (alan uzmanı, 4. tur).
+ *  Düzgün Çokgenler (Düzgün Çokgen, Kare, Dikdörtgen) da alt menüdür (TEGM geri bildirimi, Kasım 2026). */
+export const ARACLAR_MENUSU_ALT_GRUPLARI: readonly string[] = ['olcme', 'duzgun_cokgenler', 'insa', 'donusum'];
 
 /**
  * Menü çubuğunun iletişim kutuları (Ayarlar, Kısayollar, Kılavuz, Yeni) Atölye penceresinin köküne taşınır: menü çubuğu
@@ -220,6 +224,9 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
 
   const layoutMode = props.layoutMode ?? ctxLayoutMode;
   const onLayoutModeChange = props.onLayoutModeChange ?? ctxSetLayoutMode;
+  // Görünüm > Araç çubuğu: Solda / Üstte (yalnız 2B araç paneli; seçim yoksa Cebir paneli açıkken üstte: aracCubuguKonumu.ts)
+  const [aracCubuguYeri, setAracCubuguYeri] = useAracCubuguKonumu(eskiDuzeniCevir(layoutMode));
+  const yalniz3BDuzen = layoutMode === '3d_only' || layoutMode === 'algebra_3d';
   const onSelectTool = props.onSelectTool ?? activateTool;
   const onOpenFunctionDialog = props.onOpenFunctionDialog ?? (() => setIsFunctionDialogOpen(true));
   const onOpenSliderDialog = props.onOpenSliderDialog ?? (() => setIsSliderDialogOpen(true));
@@ -241,6 +248,8 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
     olcme: <Ruler className="w-3.5 h-3.5 text-ada-altin" />,
     insa: <Wrench className="w-3.5 h-3.5 text-ada-deniz" />,
     donusum: <FlipHorizontal className="w-3.5 h-3.5 text-ada-mercan" />,
+    // Düzgün Çokgen, Kare ve Dikdörtgen: panelde olduğu gibi tek başlık (TEGM geri bildirimi, Kasım 2026)
+    duzgun_cokgenler: <Hexagon className="w-3.5 h-3.5 text-ada-vurgu" />,
   };
   // İlkokulda koordinat ekseni, nokta koordinatları ve bölge adları zemin seçeneklerinde sunulmaz (ilkokulKipi.ts)
   const ilkokul = kademeDuzeyi === 'ilkokul';
@@ -444,6 +453,12 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
       const k = shortcutRef.current;
       const mod = event.ctrlKey || event.metaKey;
       let action: (() => void) | undefined;
+      if (mod && event.code === 'KeyV' && !event.shiftKey) {
+        // Tarayıcının yapıştırması ENGELLENMEZ: panoda resim varsa tuval onu görsel olarak ekler; yoksa kopyalanan
+        // çizim nesneleri yapıştırılır (panoYapistirma.ts, Canvas paste dinleyicisi)
+        yapistirmayiBeklet(k.handlePaste);
+        return;
+      }
       if (mod) {
         if (event.code === 'KeyZ') action = event.shiftKey ? () => { if (k.canRedo) k.redo(); } : () => { if (k.canUndo) k.undo(); };
         else if (!event.shiftKey) action = ({ KeyA: k.handleSelectAll, KeyC: k.handleCopy, KeyX: k.handleCut, KeyV: k.handlePaste,
@@ -786,6 +801,40 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
                   </button>
                 ))}
 
+                {/* Araç çubuğu: Solda / Üstte (2B; 3B araç paneli hep soldadır, yalnız 3B düzende gösterilmez) */}
+                {!yalniz3BDuzen && (
+                  <>
+                    <div className="my-1 border-t border-border/60" />
+                    <div className="px-3 py-1 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+                      Araç Çubuğu
+                    </div>
+                    {ARAC_CUBUGU_SECENEKLERI.map(({ konum, ad, aciklama }) => {
+                      const Simge = ARAC_CUBUGU_SIMGELERI[konum];
+                      return (
+                        <button
+                          key={konum}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={aracCubuguYeri === konum}
+                          title={aciklama}
+                          data-arac-cubugu-konumu={konum}
+                          onClick={() => {
+                            closeMenu();
+                            setAracCubuguYeri(konum);
+                          }}
+                          className="w-full min-h-[44px] px-3 py-1.5 flex items-center justify-between gap-3 text-left text-[13px] [&_svg]:shrink-0 text-foreground hover:bg-muted/70 transition-colors cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2">
+                            <Simge className="w-3.5 h-3.5 text-ada-deniz dark:text-ada-vurgu" />
+                            <span>{ad}</span>
+                          </div>
+                          {aracCubuguYeri === konum && <Check className="w-3.5 h-3.5 text-primary" />}
+                        </button>
+                      );
+                    })}
+                  </>
+                )}
+
                 <div className="my-1 border-t border-border/60" />
 
                 <div className="px-3 py-1 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
@@ -929,11 +978,7 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
                   </button>
                 )}
 
-                {aracMenudeGorunur('regular_polygon') && <button
-                  onClick={() => { closeMenu(); onOpenRegularPolygonDialog(); }}
-                  className="w-full min-h-[44px] px-3 py-1.5 flex items-center gap-2 text-left text-[13px] text-foreground hover:bg-muted/70 cursor-pointer">
-                  <Shapes className="w-3.5 h-3.5 text-ada-vurgu" /><span>Düzgün Çokgen</span>
-                </button>}
+                {/* Düzgün Çokgen, Kare ve Dikdörtgen aşağıdaki "Düzgün Çokgenler" alt menüsündedir (panelle aynı grup) */}
 
                 {/* Gruplu satırlar alt menüdür: içindeki her araç paneldeki adı ve kısayoluyla, kademe süzgecinden geçmiş
                     listeden (gruplariSuz) gelir. Dokunmatik tahtada da çalışsın diye alt menü tıklamayla açılır, yerinde genişler. */}

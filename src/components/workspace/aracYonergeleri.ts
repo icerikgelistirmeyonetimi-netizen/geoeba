@@ -48,6 +48,25 @@ function ilkokulYonergesi(arac: string, secilen: number): AracYonergesi | null {
         baslik: 'Şekli Döndür',
         aciklama: 'Önce bir şekil seç; altındaki düğmelerle şekli çeyrek dönüş, yarım dönüş ya da tam dönüş döndür. Yönü seç: saat yönünde ya da saat yönünün tersine.',
       };
+    // Temel araçlar ilkokulda da araç seçilir seçilmez ne yapılacağını söyler (TEGM geri bildirimi, Kasım 2026)
+    case 'point':
+      return { baslik: 'Nokta', aciklama: 'Noktanın olacağı yere dokun.' };
+    case 'circle':
+      return secilen > 0
+        ? { baslik: 'Çember', aciklama: 'Şimdi çemberin geçeceği yere dokun (1/2 seçildi).' }
+        : { baslik: 'Çember', aciklama: 'Önce merkeze, sonra çemberin geçeceği yere dokun. Merkezden sürükleyerek de çizebilirsin.' };
+    case 'polygon':
+      return secilen > 0 ? null : { baslik: 'Çokgen', aciklama: 'Köşelere sırayla dokun. Bitirmek için ilk köşeye yeniden dokun.' };
+    case 'pen':
+      return { baslik: 'Kalem', aciklama: 'Basılı tutup sürükleyerek çiz; bırakınca çizgi tamamlanır.' };
+    case 'rectangle':
+      return { baslik: 'Dikdörtgen', aciklama: 'Bir köşeden karşı köşeye sürükleyerek çiz. Yalnızca dokunursan hazır bir dikdörtgen eklenir.' };
+    case 'image':
+      return { baslik: 'Görsel Ekle', aciklama: 'Görselin duracağı yere dokun ve bir görsel seç.' };
+    case 'text':
+      return { baslik: 'Yazı Ekle', aciklama: 'Yazının duracağı yere dokun ve yazını yaz.' };
+    case 'delete':
+      return { baslik: 'Sil', aciklama: 'Silmek istediğin şekle dokun. Yanlış sildiysen geri al düğmesine bas.' };
     default:
       return null;
   }
@@ -64,6 +83,44 @@ export function aracYonergesi(
     if (ozel) return ozel;
   }
   switch (arac) {
+    // TEMEL ARAÇLAR: araç seçilir seçilmez (ilk tıklamadan önce) ne yapılacağı yazılır; adım ilerledikçe metin değişir
+    // (TEGM geri bildirimi, Kasım 2026: "Doğru aracı seçildiğinde ilk noktayı seçmeden önce 'İki nokta seçiniz'").
+    case 'point':
+      return {
+        baslik: 'Nokta',
+        aciklama: 'Noktanın olacağı yere tıklayın. Bir doğrunun, çemberin ya da çokgen kenarının üzerine tıklarsanız nokta o şeklin üzerinde kalır.',
+      };
+    case 'segment':
+      return secilen > 0
+        ? { baslik: 'Doğru Parçası', aciklama: 'Şimdi bitiş noktasına tıklayın (1/2 seçildi).' }
+        : { baslik: 'Doğru Parçası', aciklama: 'İki nokta seçin: önce başlangıç, sonra bitiş noktasına tıklayın. Sürükleyerek de çizebilirsiniz.' };
+    case 'line':
+      return secilen > 0
+        ? { baslik: 'Doğru', aciklama: 'Şimdi doğrunun geçeceği ikinci noktaya tıklayın (1/2 seçildi).' }
+        : { baslik: 'Doğru', aciklama: 'İki nokta seçin; doğru bu iki noktadan geçer.' };
+    case 'ray':
+      return secilen > 0
+        ? { baslik: 'Işın', aciklama: 'Şimdi ışının geçeceği noktaya tıklayın (1/2 seçildi).' }
+        : { baslik: 'Işın', aciklama: 'İki nokta seçin: önce ışının başlangıç noktasına, sonra geçeceği noktaya tıklayın.' };
+    case 'circle':
+      return secilen > 0
+        ? { baslik: 'Merkez ve Nokta ile Çember', aciklama: 'Şimdi çemberin geçeceği noktaya tıklayın (1/2 seçildi).' }
+        : { baslik: 'Merkez ve Nokta ile Çember', aciklama: 'Önce merkeze, sonra çemberin geçeceği noktaya tıklayın. Merkezden sürükleyerek de çizebilirsiniz.' };
+    // Köşe seçilince kendi çubuğu (Tamamla / İptal) çıkar; bu yönerge yalnız ilk tıklamadan önce görünür
+    case 'polygon':
+      return secilen > 0
+        ? null
+        : { baslik: 'Çokgen', aciklama: 'Köşelere sırayla tıklayın. Bitirmek için ilk köşeye yeniden tıklayın ya da «Tamamla»ya basın.' };
+    case 'pen':
+      return { baslik: 'Kalem', aciklama: 'Basılı tutup sürükleyerek serbest çizin; bırakınca çizgi tamamlanır.' };
+    case 'rectangle':
+      return { baslik: 'Dikdörtgen', aciklama: 'Bir köşeden karşı köşeye sürükleyerek çizin. Yalnızca tıklarsanız 6 × 4 br dikdörtgen eklenir.' };
+    case 'image':
+      return { baslik: 'Görsel Ekle', aciklama: 'Görselin duracağı yere tıklayın ve bilgisayarınızdan bir görsel seçin.' };
+    case 'text':
+      return { baslik: 'Yazı Ekle', aciklama: 'Yazının duracağı yere tıklayın; açılan pencereye metni yazın.' };
+    case 'delete':
+      return { baslik: 'Sil', aciklama: 'Silmek istediğiniz nesneye tıklayın. Geri almak için Ctrl+Z.' };
     case 'measure_angle':
       return {
         baslik: 'Açıölçer',
@@ -130,18 +187,18 @@ export function aracYonergesi(
     case 'input_box':
       return { baslik: 'Girdi Kutusu', aciklama: 'Önce bir kaydırıcı ya da fonksiyon seçin, sonra kutunun yerine tıklayın. Değeri yazıp Enter’a basın.' };
     case 'midpoint':
-      return { baslik: 'Orta Nokta', aciklama: 'İki noktaya tıklayın; aralarındaki orta nokta oluşur.' };
+      return { baslik: 'Orta Nokta', aciklama: `İki noktaya tıklayın; aralarındaki orta nokta oluşur${sayac(secilen, 2)}.` };
     case 'divide_ratio':
       return { baslik: 'Oranda Böl', aciklama: 'İki noktaya tıklayın, sonra m:n oranını girin (örn. 2:1). İlk tıkladığınız uç “m” tarafıdır.' };
     case 'perp_bisector':
       return {
         baslik: 'Orta Dikme',
-        aciklama: 'İki noktaya tıklayın; orta noktalarından geçen dik doğru çizilir. Üzerindeki her nokta iki uca eşit uzaklıktadır.',
+        aciklama: `İki noktaya tıklayın; orta noktalarından geçen dik doğru çizilir${sayac(secilen, 2)}. Üzerindeki her nokta iki uca eşit uzaklıktadır.`,
       };
     case 'angle_bisector':
       return {
         baslik: 'Açıortay',
-        aciklama: 'Sırayla bir kola, açının köşesine ve diğer kola tıklayın; açıyı iki eş parçaya bölen ışın çizilir.',
+        aciklama: `Sırayla bir kola, açının köşesine ve diğer kola tıklayın; açıyı iki eş parçaya bölen ışın çizilir${sayac(secilen, 3)}.`,
       };
     case 'perpendicular':
       return { baslik: 'Dik Doğru', aciklama: 'Önce bir doğruya ya da doğru parçasına (veya doğrultuyu veren iki noktaya), sonra dik doğrunun geçeceği noktaya dokunun.' };
@@ -156,14 +213,14 @@ export function aracYonergesi(
           '1) İğneyi saplayın. 2) İmleci iğneden uzaklaştırıp açıklığı ayarlayın, tıklayın. 3) Yayın başlangıcını istediğiniz yere bırakın. 4) İstediğiniz yöne dönerek yayı çizin; tam tura getirirseniz çember olur. Esc ile vazgeçin.',
       };
     case 'intersect':
-      return { baslik: 'Kesiştir', aciklama: 'İki şekle sırayla tıklayın; ortak noktaları oluşturulur (doğru–çember, çember–çember…).' };
+      return { baslik: 'Kesiştir', aciklama: 'İki şekle sırayla tıklayın; ortak noktaları oluşturulur (doğru, çember, fonksiyon grafiği…). Eksenle kesiştirmek için ilk şekilden sonra üstteki «x ekseni» ya da «y ekseni» düğmesine basın.' };
     case 'translate':
       return {
         baslik: 'Öteleme',
         aciklama: 'Önce şekli “Seç ve Taşı” ile seçin; sonra öteleme vektörünün başlangıç ve bitiş noktasına tıklayın.',
       };
     case 'measure_slope':
-      return { baslik: 'Eğim', aciklama: 'İki noktaya tıklayın; aradaki doğrunun eğimi m = Δy/Δx olarak gösterilir.' };
+      return { baslik: 'Eğim', aciklama: `İki noktaya tıklayın; aradaki doğrunun eğimi m = Δy/Δx olarak gösterilir${sayac(secilen, 2)}.` };
     case 'trig_ratios':
       return {
         baslik: 'Trigonometrik Oranlar',
@@ -181,14 +238,14 @@ export function aracYonergesi(
       };
     case 'rotate':
       return {
-        baslik: 'Şekli Döndür',
-        aciklama: 'Önce bir şekil seçin; üzerindeki döndürme tutamacını basılı tutarak sürükleyin ya da hazır derecelere (30°, 45°, 60°, 90°…) tıklayın.',
+        baslik: 'Döndürme',
+        aciklama: 'Önce bir şekil seçin; üzerindeki döndürme tutamacını sürükleyin, hazır derecelere (30°, 45°, 60°, 90°…) tıklayın ya da «Açı yaz» ile istediğiniz açıyı girin.',
       };
     case 'reflect':
     case 'symmetry':
       return {
-        baslik: 'Yansıtma',
-        aciklama: 'Yansıtılacak şekli seçin, ardından tuvaldeki bir doğruya ya da yukarıdaki eksen düğmelerine tıklayın.',
+        baslik: 'Yansıma',
+        aciklama: 'Yansıtılacak şekli ya da görseli seçin, ardından tuvaldeki bir doğruya ya da yukarıdaki eksen düğmelerine tıklayın. Noktaya göre yansıma için bir noktaya ya da «Orijin»e, çembere göre yansıma için bir çembere tıklayın.',
       };
     default:
       return null;
@@ -197,6 +254,7 @@ export function aracYonergesi(
 
 /** Yönerge çubuğunun gösterildiği araçlar */
 export const YONERGELI_ARACLAR = [
+  'point', 'segment', 'line', 'ray', 'circle', 'polygon', 'pen', 'rectangle', 'image', 'text', 'delete',
   'measure_angle', 'angle', 'measure_distance', 'measure_area', 'measure_perimeter', 'unit_measure', 'area_model', 'ruler',
   'setsquare', 'rotate', 'reflect', 'symmetry', 'circle_radius', 'circle_3points', 'arc', 'sector', 'ellipse', 'midpoint',
   'divide_ratio', 'perp_bisector', 'angle_bisector', 'perpendicular', 'parallel', 'segment_length', 'compass', 'intersect',

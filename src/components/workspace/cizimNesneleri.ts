@@ -70,7 +70,7 @@ export function adlariBirlestir(...noktalar: readonly (Pick<PointObject, 'label'
 }
 
 /** Şekli Döndür aracının çevirebildiği şekiller (tam çember döndürülmez: görünüşü değişmez) */
-export const DONDURULEBILIR_TURLER: readonly MathObject['type'][] = ['polygon', 'segment', 'arc', 'sector', 'ellipse'];
+export const DONDURULEBILIR_TURLER: readonly MathObject['type'][] = ['polygon', 'segment', 'arc', 'sector', 'ellipse', 'image'];
 
 /** Çokgen ve ölçüm çokgeni: köşeler aynı doğru üzerindeyken (alan sıfır) kapatılmak istenince */
 export const DOGRUDAS_KOSELER_IPUCU = 'Köşeler aynı doğru üzerinde; çokgen kurulamaz. Doğrunun dışına bir köşe daha ekleyin.';

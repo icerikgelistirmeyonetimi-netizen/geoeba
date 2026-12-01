@@ -24,6 +24,7 @@ const CONSTRUCTION_NAMES: Record<NonNullable<PointObject['construction']>['kind'
   direction: 'paralel/dik doğrunun noktası', bisector: 'açıortay noktası', intersection: 'kesişim noktası', reflect: 'yansıma görüntüsü', rotate: 'döndürme görüntüsü',
   sliderPoint: 'kaydırıcıya bağlı nokta', translate: 'öteleme görüntüsü', dilate: 'homotete görüntüsü', triangleCenter: 'üçgen merkezi',
   regularVertex: 'kenar sayısı kaydırıcıya bağlı düzgün çokgen köşesi',
+  polar: 'uzaklığı ve açısı verilen (sürgülü) köşe', asaVertex: 'iki açısı sürgülü üçgenin köşesi',
 };
 export function constructionName(p: PointObject): string {
   return p.construction ? CONSTRUCTION_NAMES[p.construction.kind] ?? 'bağlı nokta' : 'bağımsız nokta';

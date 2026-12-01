@@ -160,9 +160,18 @@ const ILKOKUL_UYARLAMALARI: Readonly<Record<string, Partial<Pick<UygulamaManifes
   algoritma: { ad: 'Algoritma', kisaAd: 'Algoritma', aciklama: 'Adımları sırala, örüntüleri keşfet ve robotu hedefine ulaştır.' },
 };
 
+/**
+ * Lisede açıklaması değişen uygulamalar. Algoritma Laboratuvarı lisede önceden gizliydi (yalnız 1–8. sınıf içeriği
+ * vardı); TEGM geri bildirimi, Kasım 2026: hazırlık, 9 ve 10. sınıfın algoritma çıktıları (MAT.H.3.1–3, MAT.9.5.1–3,
+ * MAT.10.5.1–2) için tezgâh üniteleri eklendi ve uygulama lisede de gösterilir.
+ */
+const LISE_UYARLAMALARI: Readonly<Record<string, Partial<Pick<UygulamaManifesti, 'aciklama'>>>> = {
+  [algoritmaManifesti.id]: { aciklama: 'Şifre çöz, bağlaç ve niceleyicilerle karar ver; saymayı ve fonksiyonları sözde kodla yaz, Python karşılığını gör.' },
+};
+
 /** Masaüstü, görev çubuğu ve Başlat menüsünün kademeye göre listesi (sıra korunur) */
 export function kademeninUygulamalari(kademe: LevelId | null, liste: readonly UygulamaTanimi[] = UYGULAMALAR): readonly UygulamaTanimi[] {
-  if (kademe === 'lise') return liste.filter((u) => u.id !== algoritmaManifesti.id);
+  if (kademe === 'lise') return liste.map((u) => (LISE_UYARLAMALARI[u.id] ? { ...u, ...LISE_UYARLAMALARI[u.id] } : u));
   if (kademe !== 'ilkokul') return liste;
   return liste.filter((u) => !ILKOKULDA_GIZLI_UYGULAMALAR.includes(u.id)).map((u) => (ILKOKUL_UYARLAMALARI[u.id] ? { ...u, ...ILKOKUL_UYARLAMALARI[u.id] } : u));
 }

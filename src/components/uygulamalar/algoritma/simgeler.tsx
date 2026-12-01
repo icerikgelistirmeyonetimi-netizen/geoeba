@@ -16,6 +16,23 @@ function Svg({ className, title, children }: SimgeProps & { children: React.Reac
 }
 
 export const SIMGE = {
+  /** Program kodu (Python görünümü): köşeli ayraçlar ve eğik çizgi */
+  kod: (p: SimgeProps) => (
+    <Svg {...p}>
+      <path d="m8 7-5 5 5 5" />
+      <path d="m16 7 5 5-5 5" />
+      <path d="m13.5 4.5-3 15" />
+    </Svg>
+  ),
+  /** YAZDIR: çıktı şeridine giden ok */
+  yazdirCikti: (p: SimgeProps) => (
+    <Svg {...p}>
+      <rect x="3.5" y="13.5" width="17" height="6" rx="1.6" />
+      <path d="M7.5 16.5h2M11 16.5h2M14.5 16.5h2" />
+      <path d="M12 3.5v7" />
+      <path d="m8.8 7.6 3.2 3.2 3.2-3.2" />
+    </Svg>
+  ),
   ileri: (p: SimgeProps) => (
     <Svg {...p}>
       <path d="M4 12h13" />

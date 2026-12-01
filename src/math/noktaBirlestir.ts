@@ -61,6 +61,7 @@ export function bagimliliklar(o: MathObject): string[] {
       return [];
     }
     case 'input_box': return [o.targetId];
+    case 'text': return o.canliIliski ? [...o.canliIliski.pointIds, ...(o.canliIliski.sliderIds ?? [])] : [];
     case 'point': return [...(o.onObjectId ? [o.onObjectId] : []), ...kurulumKaynaklari(o)];
     default: return [];
   }
@@ -230,6 +231,10 @@ export function baglariYonlendir(o: MathObject, eski: string, yeni: string): Mat
       return o;
     }
     case 'input_box': return { ...o, targetId: r(o.targetId) };
+    // Noktalara uydurulmuş polinom: birleşen nokta bağda bir kez kalır (polinomUydurma)
+    case 'function': return o.uydurma ? { ...o, uydurma: { ...o.uydurma, pointIds: benzersiz(rList(o.uydurma.pointIds)) } } : o;
+    // Canlı ilişki yazısı (canliIliski.ts): köşe sırası anlamlıdır, yinelenen köşe yazıda "doğrusal" görünür
+    case 'text': return o.canliIliski ? { ...o, canliIliski: { ...o.canliIliski, pointIds: rList(o.canliIliski.pointIds) } } : o;
     case 'point': {
       const nokta: PointObject = { ...o };
       if (o.onObjectId !== undefined) nokta.onObjectId = r(o.onObjectId);
@@ -265,6 +270,9 @@ function kurulumuYonlendir(rule: NonNullable<PointObject['construction']>, r: (i
       ...(rule.vectorPointIds ? { vectorPointIds: [r(rule.vectorPointIds[0]), r(rule.vectorPointIds[1])] as [string, string] } : {}) };
     case 'dilate': return { ...rule, sourceId: r(rule.sourceId), ...(rule.centerId ? { centerId: r(rule.centerId) } : {}) };
     case 'triangleCenter': return { ...rule, pointIds: [r(rule.pointIds[0]), r(rule.pointIds[1]), r(rule.pointIds[2])] };
+    // Sürgülü üçgen / dörtgen köşeleri (kaydırıcı kimlikleri nokta olmadığı için değişmez)
+    case 'polar': return { ...rule, anchorId: r(rule.anchorId), ...(rule.referenceId ? { referenceId: r(rule.referenceId) } : {}) };
+    case 'asaVertex': return { ...rule, firstId: r(rule.firstId), secondId: r(rule.secondId) };
     default: return rule;
   }
 }
@@ -328,6 +336,11 @@ function kurulumCokmusMu(p: PointObject, byId?: ReadonlyMap<string, MathObject>)
       return !!rule.centerId && rule.centerId === rule.sourceId;
     case 'sliderPoint':
       return rule.mode === 'angle' && rule.anchorId === rule.referenceId;
+    // Kutupsal nokta referansı köşesiyle, A-K-A köşesi kenarının iki ucu birleşince yön tanımsız kalır
+    case 'polar':
+      return !!rule.referenceId && rule.referenceId === rule.anchorId;
+    case 'asaVertex':
+      return rule.firstId === rule.secondId;
     case 'tangent': {
       // Teğetin çıkış noktası çemberin MERKEZİ olduysa teğet çizilemez (merkez çemberin içindedir)
       const cember = byId?.get(rule.circleId);

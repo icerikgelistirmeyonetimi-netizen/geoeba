@@ -84,9 +84,9 @@ export function SurguSatiri({ s, oynuyor, canliDeger, oynatmayiDegistir }: { s: 
           </button>
           <button
             type="button"
-            aria-label={oynuyor ? 'Animasyonu Durdur' : 'Animasyonu Başlat'}
+            aria-label={oynuyor ? 'Animasyonu Durdur' : 'Animasyonu Aç'}
             aria-pressed={oynuyor}
-            title={oynuyor ? 'Animasyonu Durdur' : 'Animasyonu Başlat'}
+            title={oynuyor ? 'Animasyonu Durdur' : 'Animasyonu Aç'}
             onClick={oynatmayiDegistir}
             className={`p-1 rounded-md ${oynuyor ? 'text-primary' : 'text-muted-foreground hover:text-primary'} ${hoverIleGorunur(secili || oynuyor)}`}
           >
@@ -186,7 +186,8 @@ export function SurguPaneli3B() {
     <section
       aria-label="Sürgüler"
       data-surgu-paneli-3b=""
-      className="absolute top-[6.5rem] left-4 z-20 rounded-xl bg-card/95 backdrop-blur-md border border-border shadow-sm text-xs pointer-events-auto"
+      // Görünüm küpünün (ViewCube3D: top 6,25rem, 90 px) altında: küp paneli örtmesin
+      className="absolute top-[12.5rem] left-4 z-20 rounded-xl bg-card/95 backdrop-blur-md border border-border shadow-sm text-xs pointer-events-auto"
       onMouseDown={(e) => e.stopPropagation()}
     >
       <header className="flex items-center gap-1 pl-2.5 pr-1 py-1">

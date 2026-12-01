@@ -15,7 +15,7 @@ import { KADEMELER, VITRIN, kademe, sinifGruplari } from './mufredat';
 import { sinifAtolyeleri } from './atolyeler';
 import { sahneAdi } from './sahneAdi';
 import { atolyeKaydi, ilkEksikGorev, uniteIlerlemesi, uniteKaydi, type LabKaydi } from './kayit';
-import type { Unite } from './gorev';
+import { sinifAdi, sinifKisaAdi, type Unite } from './gorev';
 import { useOturum } from '@/state/OturumContext';
 import { oturumaUygunSinif } from './oturum';
 
@@ -103,7 +103,7 @@ export function SiniflarSayfasi({ kayit, koyu, onSinif, devam, onDevam }: { kayi
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="font-baslik text-[30px] font-semibold leading-tight text-foreground">{oturumKademesi === 'ilkokul' ? 'Algoritma' : 'Algoritma Laboratuvarı'}</h1>
-            <p className="mt-1 text-[15px] font-semibold text-muted-foreground">Robotla, dronla ve çizgi robotuyla matematiği adım adım keşfet.</p>
+            <p className="mt-1 text-[15px] font-semibold text-muted-foreground">{oturumKademesi === 'lise' ? 'Şifre, mantık, sayma ve fonksiyon: algoritmayı sözde kodla yaz, Python karşılığını gör.' : 'Robotla, dronla ve çizgi robotuyla matematiği adım adım keşfet.'}</p>
           </div>
           {devam && (
             <button type="button" onClick={onDevam} className="flex min-h-[56px] items-center gap-3 rounded-full bg-primary py-2 pl-5 pr-3 text-left text-primary-foreground shadow-sm hover:bg-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2" data-devam>
@@ -123,15 +123,15 @@ export function SiniflarSayfasi({ kayit, koyu, onSinif, devam, onDevam }: { kayi
             const k = kademe(g.sinif);
             const il = sinifIlerlemesi(kayit, g.uniteler, g.sinif);
             return (
-              <button key={g.sinif} type="button" className={KUTU} onClick={() => onSinif(g.sinif)} aria-label={`${g.sinif}. sınıf, ${k.ad}`} data-sinif-kutusu={g.sinif}>
-                <Kapak kimlik={VITRIN[g.sinif] ?? g.uniteler[0].id} renk={k.renk} koyu={koyu} etiket={`${g.sinif}. sınıfın sahnesi`}>
+              <button key={g.sinif} type="button" className={KUTU} onClick={() => onSinif(g.sinif)} aria-label={`${sinifAdi(g.sinif)}, ${k.ad}`} data-sinif-kutusu={g.sinif}>
+                <Kapak kimlik={VITRIN[g.sinif] ?? g.uniteler[0].id} renk={k.renk} koyu={koyu} etiket={`${sinifAdi(g.sinif)} sahnesi`}>
                   <span className="absolute bottom-2 left-2 flex h-12 w-12 items-center justify-center rounded-full font-baslik text-[26px] font-semibold text-white shadow-md ring-2 ring-white/80" style={{ background: k.renk }}>
-                    {g.sinif}
+                    {sinifKisaAdi(g.sinif)}
                   </span>
                 </Kapak>
                 <div className="flex min-h-0 flex-1 flex-col gap-1.5 px-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-baslik text-[21px] font-semibold text-foreground">{g.sinif}. sınıf</span>
+                    <span className="font-baslik text-[21px] font-semibold text-foreground">{sinifAdi(g.sinif)}</span>
                     <span className="rounded-full px-2 py-0.5 text-[12px] font-extrabold" style={{ background: `color-mix(in srgb, ${k.renk} 16%, transparent)`, color: `color-mix(in srgb, ${k.renk} 70%, hsl(var(--foreground)))` }}>
                       {k.ad}
                     </span>
@@ -173,11 +173,11 @@ export function SinifSayfasi({ sinif, kayit, koyu, onUnite, onAtolye, onGeri }: 
             <SIMGE.ok className="h-4 w-4 rotate-180" /> Sınıflar
           </button>
           <span className="flex h-11 w-11 items-center justify-center rounded-full font-baslik text-[22px] font-semibold text-white" style={{ background: k.renk }}>
-            {sinif}
+            {sinifKisaAdi(sinif)}
           </span>
           <div className="min-w-0">
             <h1 className="font-baslik text-[26px] font-semibold leading-tight text-foreground">
-              {sinif}. sınıf · {k.ad}
+              {sinifAdi(sinif)} · {k.ad}
             </h1>
             <p className="text-[14px] font-semibold text-muted-foreground">{sinif === 5 ? 'İşlemleri adım adım izle, tabloya dönüştür ve açıkla.' : k.aciklama}</p>
           </div>

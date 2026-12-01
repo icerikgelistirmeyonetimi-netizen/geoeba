@@ -774,7 +774,37 @@ export type HostShape =
   | { kind: 'circle'; center: Point2D; radius: number }
   | { kind: 'arc'; center: Point2D; radius: number; startAngle: number; sweep: number; sector?: boolean }
   | { kind: 'ellipse'; center: Point2D; radiusX: number; radiusY: number; rotation?: number }
-  | { kind: 'polygon'; vertices: Point2D[] };
+  | { kind: 'polygon'; vertices: Point2D[] }
+  /** Fonksiyon grafiği (tanım aralığıyla): y = f(x), x ∈ [alt, ust] */
+  | { kind: 'function'; f: (x: number) => number; alt: number; ust: number };
+
+/**
+ * Fonksiyon grafiğinin p'ye en yakın noktası: p.x çevresindeki pencerede örneklenip altın oranla iyileştirilir (dik
+ * grafikte dikey izdüşüm uzak düşerdi). Pencerede tanımlı nokta yoksa null.
+ */
+export function closestPointOnFunction(f: (x: number) => number, p: Point2D, alt = -Infinity, ust = Infinity, yaricap = 2): Point2D | null {
+  const lo = Math.max(alt, p.x - yaricap), hi = Math.min(ust, p.x + yaricap);
+  if (!(lo <= hi)) return null;
+  const uzaklik2 = (x: number) => { const y = f(x); return Number.isFinite(y) ? (x - p.x) ** 2 + (y - p.y) ** 2 : Infinity; };
+  const n = 80;
+  let enIyiX = NaN, enIyi = Infinity;
+  for (let i = 0; i <= n; i++) {
+    const x = lo + ((hi - lo) * i) / n;
+    const d = uzaklik2(x);
+    if (d < enIyi) { enIyi = d; enIyiX = x; }
+  }
+  if (!Number.isFinite(enIyi)) return null;
+  // Komşu örnekler arasında altın oranla incelt
+  const adim = (hi - lo) / n;
+  let a = Math.max(lo, enIyiX - adim), b = Math.min(hi, enIyiX + adim);
+  const g = (Math.sqrt(5) - 1) / 2;
+  for (let i = 0; i < 40 && b - a > 1e-10; i++) {
+    const x1 = b - g * (b - a), x2 = a + g * (b - a);
+    if (uzaklik2(x1) < uzaklik2(x2)) b = x2; else a = x1;
+  }
+  const x = uzaklik2((a + b) / 2) <= enIyi ? (a + b) / 2 : enIyiX;
+  return { x, y: f(x) };
+}
 
 /**
  * Noktayı, üzerinde durması gereken nesneye geri oturtur.
@@ -820,6 +850,14 @@ export function projectOntoHost(p: Point2D, host: HostShape): Point2D | null {
     case 'polygon': {
       const r = closestPointOnPolygonEdge(host.vertices, p);
       return r ? r.point : null;
+    }
+    case 'function': {
+      const yakin = closestPointOnFunction(host.f, p, host.alt, host.ust);
+      if (yakin) return yakin;
+      // Yakında grafik yoksa (ör. asimptot yanı) dikey izdüşüm; tanımsızsa bağ korunur ama nokta yerinde kalır
+      const x = Math.min(host.ust, Math.max(host.alt, p.x));
+      const y = host.f(x);
+      return Number.isFinite(y) ? { x, y } : null;
     }
     default:
       return null;

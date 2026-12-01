@@ -8,6 +8,8 @@
  */
 import type { MathObject } from '@/types/math';
 import { formatCoordinate } from '@/math/coordinates';
+import { functionNameOf } from '@/math/functionNames';
+import { ifadeYazimi } from '@/math/fonksiyonYazimi';
 
 /** Nokta adı gibi duran sözcük (A, AB, [AB], |AB|, A', A₁): küçük harfe çevrilmez. */
 const NOKTA_ADI = /^[[\]|(]*[A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜ0-9'′₀-₉_]*[\]|)]*$/u;
@@ -29,6 +31,8 @@ export function okunurAd(o: MathObject): string {
   const k = katla(ham);
   switch (o.type) {
     case 'line': {
+      // Kesiştir aracının eksen düğmeleri ("x ekseni", "y ekseni")
+      if (/^[xy] ekseni$/u.test(ham)) return ham;
       const m = /^(dik|paralel) doğru:\s*(.+?)\s*\/\s*(.+)$/iu.exec(ham);
       if (m) return `${m[2]} noktasından ${m[3]} doğrusuna ${katla(m[1])} doğru`;
       return k.includes('doğru') || k.includes('dikme') ? kucukTurler(ham) : `${ham} doğrusu`;
@@ -48,6 +52,11 @@ export function okunurAd(o: MathObject): string {
       return k.includes('dilim') ? kucukTurler(ham) : `${ham} daire dilimi`;
     case 'ellipse':
       return k.includes('elips') ? kucukTurler(ham) : `${ham} elipsi`;
+    case 'function': {
+      // "f(x) = x^2" → "f fonksiyonu"; adsız ("y = 2x + 1") → "y = 2x + 1 grafiği"
+      const ad = functionNameOf(o);
+      return ad ? `${ad} fonksiyonu` : `y = ${ifadeYazimi(o.expression)} grafiği`;
+    }
     default:
       return kucukTurler(ham || 'şekil');
   }
@@ -71,7 +80,9 @@ export function tamlayan(ad: string): string {
   return `${ad}${uyum(unlu ?? 'e')}n`;
 }
 
-const buyukBasla = (s: string) => (s ? s[0].toLocaleUpperCase('tr-TR') + s.slice(1) : s);
+/** Cümle başı büyük harf; matematik adları ("f fonksiyonu", "x ekseni", "y = 2x grafiği") küçük kalır. */
+const buyukBasla = (s: string) =>
+  !s || /^(?:\p{Ll}[\p{L}\p{N}]? fonksiyonu|[xy] ekseni|y = )/u.test(s) ? s : s[0].toLocaleUpperCase('tr-TR') + s.slice(1);
 
 export interface KesisimNoktasi {
   ad: string;

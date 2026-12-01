@@ -79,6 +79,12 @@ export interface AracKaydi {
   icon: React.ReactNode;
   /** Simge rengi ve zemini (ARAC_KATEGORI_RENKLERI / ARAC_KATEGORI_ZEMINLERI) */
   kategori: AracKategorisi;
+  /**
+   * Aynı aracın BAŞKA bir gruptaki ikinci satırı (ör. Temel'deki Çember, Çember Araçları'nda "Merkez ve Nokta ile
+   * Çember" adıyla da durur). Yalnız ağaç listede (araç paneli, Ara, kılavuz) gösterilir; panel listesine
+   * (TOOL_GROUPS: komut kataloğu, kısayollar, imleç rozeti), araç sayaçlarına ve kademe eşlemesine girmez.
+   */
+  ikinciGorunum?: true;
 }
 
 export interface AracGrubuKaydi {
@@ -111,9 +117,9 @@ export const ARAC_GRUPLARI: readonly AracGrubuKaydi[] = [
       { id: 'ray', name: 'Işın', description: 'Başlangıç noktası ve üzerinden geçen ikinci nokta ile ışın çizin.', icon: <GeometryToolIcon kind="ray" />, kategori: 'temel' },
       { id: 'segment_length', name: 'Ölçülü Doğru Parçası', description: 'Bir başlangıç noktasına tıklayın, uzunluğu sayı olarak girin.', icon: <Ruler className="w-4 h-4" />, kategori: 'temel' },
       { id: 'circle', name: 'Çember', description: 'Merkez ve yarıçap noktasıyla çember çizin.', icon: <CircleIcon className="w-4 h-4" />, kategori: 'cember' },
-      // Çokgen ve Düzgün Çokgen temel araçlardır (her kademede sık kullanılır; panelin üstündeki ayrı kısayol şeridi kaldırıldı, 16 Ekim 2026)
+      // Çokgen temel araçtır (her kademede sık kullanılır, 16 Ekim 2026). Düzgün Çokgen, Kare ve Dikdörtgen ile birlikte
+      // "Düzgün Çokgenler" grubundadır (TEGM geri bildirimi, Kasım 2026).
       { id: 'polygon', name: 'Çokgen', description: 'Köşeleri belirleyerek çokgen çizin.', icon: <GeometryToolIcon kind="polygon" />, kategori: 'cokgen' },
-      { id: 'regular_polygon', name: 'Düzgün Çokgen', description: 'Kenar sayısını girerek düzgün çokgen oluşturun.', icon: <Hexagon className="w-4 h-4" />, kategori: 'cokgen' },
       { id: 'pen', name: 'Kalem', description: 'Serbest çizim kalemi.', icon: <PenTool className="w-4 h-4" />, kategori: 'temel' },
     ],
   },
@@ -126,6 +132,8 @@ export const ARAC_GRUPLARI: readonly AracGrubuKaydi[] = [
     tools: [
       { id: 'select', name: 'Seç ve Taşı', description: 'Noktaları veya nesneleri seçip sürükleyin.', icon: <MousePointer className="w-4 h-4" />, kategori: 'temel' },
       { id: 'delete', name: 'Sil', description: 'Silmek istediğiniz nesneye dokunun.', icon: <Trash2 className="w-4 h-4" />, kategori: 'tehlike' },
+      // Sürgü burada durur (TEGM geri bildirimi, Kasım 2026: "Düzenleme Araçları sekmesi altına taşınmalı"); ilkokulda yoktur
+      { id: 'slider', name: 'Sürgü', description: 'a, b gibi parametreler için sürgü ekleyin.', icon: <Sliders className="w-4 h-4" />, kategori: 'cebir' },
     ],
   },
   // 3. Ölçme Araçları
@@ -156,6 +164,8 @@ export const ARAC_GRUPLARI: readonly AracGrubuKaydi[] = [
     tema: 'cember',
     acik: false,
     tools: [
+      // Temel'deki Çember aracının ikinci satırı: çember araçlarını burada arayan öğretmen aynı aracı açık adıyla bulur
+      { id: 'circle', name: 'Merkez ve Nokta ile Çember', description: 'Önce merkeze, sonra çemberin geçeceği noktaya tıklayın.', icon: <CircleIcon className="w-4 h-4" />, kategori: 'cember', ikinciGorunum: true },
       { id: 'circle_radius', name: 'Yarıçapla Çember', description: 'Merkeze tıklayın, yarıçapı sayı olarak girin.', icon: <CircleDot className="w-4 h-4" />, kategori: 'cember' },
       { id: 'circle_3points', name: '3 Noktalı Çember', description: 'Üç noktaya tıklayın; bu üç noktadan geçen çember (çevrel çember) çizilir.', agacAciklamasi: 'Üç noktaya tıklayın; çevrel çember çizilir.', icon: <CircleIcon className="w-4 h-4" />, kategori: 'cember' },
       { id: 'arc', name: 'Yay', description: 'Merkez, başlangıç ve bitiş noktasına tıklayın; saat yönünün tersine yay çizilir.', icon: <GeometryToolIcon kind="arc" />, kategori: 'cember' },
@@ -163,15 +173,18 @@ export const ARAC_GRUPLARI: readonly AracGrubuKaydi[] = [
       { id: 'ellipse', name: 'Elips', description: 'Tuvalde sürükleyin; sürüklediğiniz kutuya içten teğet elips çizilir.', agacAciklamasi: 'Kutuya içten teğet elips çizilir.', icon: <GeometryToolIcon kind="ellipse" />, kategori: 'cember' },
     ],
   },
-  // 5. Çokgen Araçları
+  // 5. Düzgün Çokgenler (TEGM geri bildirimi, Kasım 2026: "Mevcut 'Çokgen Araçları' kaldırılmalı; dikdörtgen ve kare gibi
+  // geometrik şekillerin tamamı 'Düzgün Çokgenler' tek başlığı altında toplanmalıdır"). Başlık isteğe birebir uyar;
+  // dikdörtgen düzgün çokgen DEĞİLDİR, bu yüzden açıklaması onu düzgün diye anmaz.
   {
-    agacKimligi: 'cokgen',
-    groupName: 'Çokgen Araçları',
+    agacKimligi: 'duzgun_cokgenler',
+    groupName: 'Düzgün Çokgenler',
     tema: 'cokgen',
     acik: false,
     tools: [
-      { id: 'rectangle', name: 'Dikdörtgen', description: 'Dikdörtgen şekli ekleyin.', icon: <GeometryToolIcon kind="rectangle" />, kategori: 'cokgen' },
+      { id: 'regular_polygon', name: 'Düzgün Çokgen', description: 'Kenar sayısını girerek düzgün çokgen oluşturun.', icon: <Hexagon className="w-4 h-4" />, kategori: 'cokgen' },
       { id: 'square', name: 'Kare', description: 'Köşeye dokunup kenar uzunluğunu yazın ya da sürükleyerek çizin.', icon: <Square className="w-4 h-4" />, kategori: 'cokgen' },
+      { id: 'rectangle', name: 'Dikdörtgen', description: 'Köşeden karşı köşeye sürükleyerek dikdörtgen çizin.', icon: <GeometryToolIcon kind="rectangle" />, kategori: 'cokgen' },
     ],
   },
   // 6. Cebir & Fonksiyon
@@ -182,7 +195,6 @@ export const ARAC_GRUPLARI: readonly AracGrubuKaydi[] = [
     acik: false,
     tools: [
       { id: 'function', name: 'Fonksiyon', description: 'f(x) ifadesi girerek grafik çizin.', icon: <GeometryToolIcon kind="function" />, kategori: 'cebir' },
-      { id: 'slider', name: 'Sürgü', description: 'a, b gibi parametreler için sürgü ekleyin.', icon: <Sliders className="w-4 h-4" />, kategori: 'cebir' },
     ],
   },
   // 7. İnşa Araçları: pergel-cetvel geleneğindeki temel inşalar (orta nokta, orta dikme, açıortay,
@@ -200,7 +212,7 @@ export const ARAC_GRUPLARI: readonly AracGrubuKaydi[] = [
       { id: 'perpendicular', name: 'Dik Doğru', description: 'Bir doğru (ya da doğrultuyu veren iki nokta), sonra doğrunun geçeceği nokta seçilir.', icon: <Plus className="w-4 h-4" />, kategori: 'insa' },
       { id: 'parallel', name: 'Paralel Doğru', description: 'Bir doğru (ya da doğrultuyu veren iki nokta), sonra doğrunun geçeceği nokta seçilir.', icon: <Equal className="w-4 h-4" />, kategori: 'insa' },
       { id: 'compass', name: 'Pergel', description: 'İğneyi saplayın, açıklığı ayarlayın, yayın başlangıcını istediğiniz yere bırakın ve iki yöne de çizin.', agacAciklamasi: 'İğneyi saplayın, açıklığı ayarlayın ve çember çizin.', icon: <GeometryToolIcon kind="compass" />, kategori: 'insa' },
-      { id: 'intersect', name: 'Kesiştir', description: 'İki şekle tıklayın; ortak noktalarını oluşturur. Doğru, ışın, doğru parçası, çember ve yay desteklenir; elips yalnızca doğrularla kesiştirilebilir.', agacAciklamasi: 'İki şekle tıklayın; ortak noktalarını oluşturur.', icon: <XIcon className="w-4 h-4" />, kategori: 'insa' },
+      { id: 'intersect', name: 'Kesiştir', description: 'İki şekle tıklayın; ortak noktalarını oluşturur. Doğru, ışın, doğru parçası, çember, yay ve fonksiyon grafiği desteklenir; eksenler ilk şekilden sonra üstteki düğmeyle seçilir.', agacAciklamasi: 'İki şekle tıklayın; ortak noktalarını oluşturur.', icon: <XIcon className="w-4 h-4" />, kategori: 'insa' },
     ],
   },
   // 8. Dönüşüm Araçları
@@ -210,9 +222,11 @@ export const ARAC_GRUPLARI: readonly AracGrubuKaydi[] = [
     tema: 'donusum',
     acik: false,
     tools: [
-      { id: 'rotate', name: 'Şekli Döndür', description: 'Şekli bir merkez etrafında döndürün.', icon: <RotateCw className="w-4 h-4" />, kategori: 'donusum' },
+      // Adlar aynı kalıpta: Döndürme, Öteleme, Yansıma (TEGM geri bildirimi, Kasım 2026). İlkokulda uzmanların onayladığı
+      // "Şekli Döndür" ve "Yansıt" adları sürer (kademeDuzeyleri.KADEME_ARAC_ADLARI).
+      { id: 'rotate', name: 'Döndürme', description: 'Şekli bir merkez etrafında döndürün.', icon: <RotateCw className="w-4 h-4" />, kategori: 'donusum' },
       { id: 'translate', name: 'Öteleme', description: 'Önce şekli seçin; sonra öteleme vektörünün başlangıç ve bitiş noktasına tıklayın.', agacAciklamasi: 'Öteleme vektörüyle şekli taşıyın.', icon: <MoveRight className="w-4 h-4" />, kategori: 'donusum' },
-      { id: 'reflect', name: 'Yansıt', description: 'Doğruya göre simetri / yansıma.', icon: <FlipHorizontal className="w-4 h-4" />, kategori: 'donusum' },
+      { id: 'reflect', name: 'Yansıma', description: 'Doğruya göre simetri / yansıma.', icon: <FlipHorizontal className="w-4 h-4" />, kategori: 'donusum' },
       { id: 'symmetry', name: 'Simetri Keşfet', description: 'Simetri eksenlerini keşfedin.', icon: <Sparkles className="w-4 h-4" />, kategori: 'donusum' },
     ],
   },
@@ -259,7 +273,7 @@ export const TOOL_GROUPS: ToolGroup[] = ARAC_GRUPLARI.map((grup) => ({
   containerBg: 'bg-card',
   containerBorder: 'border-border',
   headerTextColor: 'text-foreground',
-  tools: grup.tools.map(panelAraci),
+  tools: grup.tools.filter((arac) => !arac.ikinciGorunum).map(panelAraci),
 }));
 
 const ARAC_ADLARI: ReadonlyMap<string, string> = new Map(TOOL_GROUPS.flatMap((g) => g.tools.map((t) => [t.id, t.name] as const)));

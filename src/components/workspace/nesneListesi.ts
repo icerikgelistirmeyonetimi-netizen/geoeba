@@ -29,6 +29,7 @@ export const NESNE_TURU_ADLARI: Readonly<Record<MathObject['type'], string>> = {
   button: 'düğme',
   input_box: 'girdi kutusu',
   measurement: 'ölçüm',
+  curve: 'parametrik eğri',
 };
 
 /** Türkçe tür adı (küçük harf): üç köşeli çokgen "üçgen", dört köşeli "dörtgen". */

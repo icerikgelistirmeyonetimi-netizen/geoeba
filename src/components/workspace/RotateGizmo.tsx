@@ -26,6 +26,11 @@ interface RotateGizmoProps {
   /** Canlı derece ölçüsü, tuvaldeki diğer ölçülerle aynı ayarlardan çizilir. */
   stil?: StyleSettings;
   olcek?: number;
+  /**
+   * "Açı yaz" düğmesi: döndürme açısı elle yazılır (TEGM geri bildirimi, Kasım 2026: "döndürme derecesini manuel olarak
+   * yazabilmeli"). Verilmezse düğme çizilmez; ilkokulda derece olmadığı için hiç gösterilmez.
+   */
+  onAciYaz?: () => void;
 }
 
 const HAZIR_DERECELER = [30, 45, 60, 90, 120, 135, 180, 270];
@@ -39,7 +44,8 @@ const HAZIR_DERECELER = [30, 45, 60, 90, 120, 135, 180, 270];
  * Çokgen, yay ve daire dilimi katmanlarının hepsi bu bileşeni kullanır; böylece
  * palet her şekilde aynı görünür ve tek yerden değişir.
  */
-export function RotateGizmo({ center, feedbackDeg, onFreeRotateStart, onRotate, ilkokul = false, stil = DEFAULT_STYLE_SETTINGS, olcek = 1 }: RotateGizmoProps) {
+export function RotateGizmo({ center, feedbackDeg, onFreeRotateStart, onRotate, ilkokul = false, stil = DEFAULT_STYLE_SETTINGS, olcek = 1, onAciYaz }: RotateGizmoProps) {
+  const seritGenisligi = onAciYaz ? 398 : 340;
   const [yon, setYon] = useState<DonusYonu>('saat');
   const ilkokulOkumasi = ilkokul && feedbackDeg !== null ? ilkokulDonusAdi(feedbackDeg) : '';
   const dereceMetni = feedbackDeg === null ? '' : formatTurkishNumber(feedbackDeg) + '°';
@@ -186,9 +192,9 @@ export function RotateGizmo({ center, feedbackDeg, onFreeRotateStart, onRotate, 
 
       {/* E) Hazır Derece Düğmeleri */}
       {!ilkokul && (
-      <g transform={`translate(${center.x - 170}, ${center.y + 44})`}>
+      <g transform={`translate(${center.x - seritGenisligi / 2}, ${center.y + 44})`}>
         <rect
-          width={340}
+          width={seritGenisligi}
           height={34}
           rx={10}
           fillOpacity={0.96}
@@ -246,6 +252,25 @@ export function RotateGizmo({ center, feedbackDeg, onFreeRotateStart, onRotate, 
             ↷ 90°
           </text>
         </g>
+        {/* İstenen açıyı yazma (pencere açar) */}
+        {onAciYaz && (
+          <g
+            transform="translate(336, 6)"
+            className="cursor-pointer group/deg"
+            role="button"
+            aria-label="Döndürme açısını yaz"
+            data-aci-yaz
+            onClick={(e) => {
+              e.stopPropagation();
+              onAciYaz();
+            }}
+          >
+            <rect width={54} height={22} rx={6} className="fill-ada-mercan group-hover/deg:fill-ada-altin transition-colors shadow-sm" />
+            <text x={27} y={15} textAnchor="middle" className="fill-ada-fildisi font-black text-[9px] font-sans pointer-events-none">
+              Açı yaz
+            </text>
+          </g>
+        )}
       </g>
       )}
     </g>

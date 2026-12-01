@@ -4,6 +4,7 @@ import { normalizeCommand } from '../../text';
 import { type CommandScene, fail, trNum } from '../../scene';
 import { refsOf } from './refs';
 import { triangleOf } from './common';
+import { canliIliskiYazisi, sekilAlti } from '../teoremler/canliIliskiler';
 
 const SLIDER = /\bkaydirici|\bsurgu/;
 const UNBIND = /\b(?:kaldir|coz|ayir|kopar|iptal)/;
@@ -54,8 +55,13 @@ export const bindSliders: CommandHandler = {
     scene.update(B.id, { construction: { ...rule, vertex: 1 }, isIndependent: false });
     scene.update(C.id, { construction: { ...rule, vertex: 2 }, isIndependent: false });
     scene.update(polygon.id, { edgeLabels: [0, 1, 2] });
-    scene.say(`${tri.name} üçgeninin kenarları kaydırıcılara bağlandı: ${sliders.map((s, i) => `${s.variableName} = ${trNum(lengths[i])}`).join(', ')}. Kaydırıcıları değiştirdikçe üçgen yeniden kurulur.`);
-    scene.setFocus([...sliderIds, polygon.id]);
+    // Üçgen eşitsizliği keşfedilebilsin: eşitsizliği bozan değerde kaydırıcı hareket eder, üçgen son geçerli hâlinde
+    // bekler ve altındaki canlı yazı nedenini söyler (commandBindings, canliIliski.ts)
+    const yazi = canliIliskiYazisi(scene, { tur: 'ucgenEsitsizligi', pointIds: [A.id, B.id, C.id], sliderIds: [...sliderIds] },
+      sekilAlti(scene, [A.id, B.id, C.id]), `${tri.name} canlı üçgen eşitsizliği`);
+    scene.say(`${tri.name} üçgeninin kenarları kaydırıcılara bağlandı: ${sliders.map((s, i) => `${s.variableName} = ${trNum(lengths[i])}`).join(', ')}. Kaydırıcıları değiştirdikçe üçgen yeniden kurulur; `
+      + 'bir kenar öteki ikisinin toplamına ulaşırsa üçgen oluşmaz, şekil son geçerli hâlinde bekler ve altındaki yazı nedenini söyler.');
+    scene.setFocus([...sliderIds, polygon.id, yazi.id]);
   },
 };
 
@@ -81,6 +87,13 @@ export const unbindSliders: CommandHandler = {
       if (p.construction?.kind !== 'triangleVertex') continue;
       p.construction.sliderIds.forEach(s => sliderIds.add(s));
       scene.update(id, { construction: undefined, isIndependent: true });
+    }
+    // Canlı eşitsizlik yazısı artık kaydırıcıları değil, serbest köşeler arasındaki uzunlukları okur
+    for (const t of scene.ofType('text')) {
+      if (t.canliIliski?.sliderIds?.some(id => sliderIds.has(id)) && t.canliIliski.pointIds.every(id => polygon.pointIds.includes(id))) {
+        const { sliderIds: _kaydiricilar, ...iliski } = t.canliIliski;
+        scene.update(t.id, { canliIliski: iliski });
+      }
     }
     const names = [...sliderIds].map(id => scene.get(id)).flatMap(s => s?.type === 'slider' ? [s.variableName] : []);
     scene.say(`${polygon.label} üçgeninin kaydırıcı bağı kaldırıldı; köşeler artık serbestçe sürüklenebilir.${names.length ? ` (${names.join(', ')} kaydırıcıları duruyor.)` : ''}`);

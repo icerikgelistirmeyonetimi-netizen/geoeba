@@ -178,7 +178,10 @@ export function bagimliZleriHesapla(objects: MathObject[]): MathObject[] {
           break;
         case 'dilate': {
           const mz = r.centerId ? z(r.centerId) : 0;
-          sonuc = mz + (z(r.sourceId) - mz) * r.factor;
+          // Sürgülü homotete: oran kaydırıcının değeridir
+          const kaydirici = r.sliderId ? byId.get(r.sliderId) : undefined;
+          const oran = kaydirici?.type === 'slider' && Number.isFinite(kaydirici.value) ? kaydirici.value : r.factor;
+          sonuc = mz + (z(r.sourceId) - mz) * oran;
           break;
         }
         case 'rotate':
@@ -189,6 +192,13 @@ export function bagimliZleriHesapla(objects: MathObject[]): MathObject[] {
           break;
         case 'triangleVertex':
           sonuc = z(r.anchorId);
+          break;
+        // Sürgülü üçgen / dörtgen düzlemseldir: köşeler kurulduğu köşenin (A-K-A'da kenarın) yüksekliğini izler
+        case 'polar':
+          sonuc = z(r.anchorId);
+          break;
+        case 'asaVertex':
+          sonuc = (z(r.firstId) + z(r.secondId)) / 2;
           break;
         case 'tangent': {
           const c = byId.get(r.circleId);

@@ -4,6 +4,7 @@ import { handlers as tales } from './teoremler/tales';
 import { handlers as ucgenBagintilari } from './teoremler/ucgenBagintilari';
 import { handlers as ucgenCemberleri } from './teoremler/ucgenCemberleri';
 import { handlers as cemberTeoremleri } from './teoremler/cemberTeoremleri';
+import { handlers as canliIliskiler } from './teoremler/canliIliskiler';
 
 export const family = { id: 'teoremler', title: 'Teoremler ve klasik şekiller' };
 
@@ -22,4 +23,6 @@ export const handlers: CommandHandler[] = [
   ...ucgenBagintilari,
   ...ucgenCemberleri,
   ...cemberTeoremleri,
+  // Canlı ilişki yazısı: "Pisagor bağıntısını canlı göster" (teoremler/canliIliskiler.ts)
+  ...canliIliskiler,
 ];

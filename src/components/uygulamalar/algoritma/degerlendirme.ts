@@ -6,8 +6,8 @@
  * Yıldızlar: ★ görünen dünyada doğru · ★★ bütün dünyalarda doğru · ★★★ ayrıca verimli.
  */
 import { KEZ_IFADE_EN_COK, blokSayisi, sayiMetni, type Program } from './program';
-import { ADIM_SINIRI, DURGUN_TUR_SINIRI, calistir, type CalismaSonucu, type Iz } from './yorumlayici';
-import { SULAMA_LITRE, cikisX, hedefAdi, izgara, koordinatlar, surprizDunya, type DunyaTanimi, type Eksik, type Hata, type Hedef, type SurprizAyari } from './dunya';
+import { ADIM_SINIRI, DURGUN_TUR_SINIRI, ICIN_EN_COK, calistir, type CalismaSonucu, type Iz } from './yorumlayici';
+import { ALFABE, HARF_SAYISI, SULAMA_LITRE, cikisX, hedefAdi, izgara, koordinatlar, surprizDunya, type DunyaTanimi, type Eksik, type Hata, type Hedef, type SurprizAyari } from './dunya';
 
 export interface SinamaAyari {
   gorunen: DunyaTanimi;
@@ -96,6 +96,18 @@ function hataIletisiHam(h: Hata, dunya: DunyaTanimi, bitkiAdi: string): string {
       return `${h.ad} diye bir komut tanımlanmadı.`;
     case 'derin':
       return `${h.ad} komutu kendini çok kez çağırdı.`;
+    case 'harfDisi':
+      return `HARF(${sayiMetni(h.deger ?? 0)}) yok: Alfabede ${HARF_SAYISI} harf var; sıra 1 ile ${HARF_SAYISI} arasında bir tam sayı olmalı. Alfabenin sonundan başa dönmeyi unutma.`;
+    case 'harfIslem':
+      return `${h.ad ?? 'Bu değer'} bir harf. Harfle sayı gibi işlem ya da karşılaştırma yapmak için önce sırasını al: SIRA(${h.ad ?? 'h'}).`;
+    case 'siraSayi':
+      return `SIRA( ) bir harfin alfabedeki sırasını verir; ${h.ad ?? 'bu değer'} zaten bir sayı.`;
+    case 'gecersizSinir':
+      return h.alt === 'fazla'
+        ? `Döngü ${sayiMetni(h.deger ?? 0)} tur dönecekti; en çok ${ICIN_EN_COK} tur olabilir.`
+        : `Döngünün sınırları tam sayı olmalı; ${sayiMetni(h.deger ?? 0)} olamaz.`;
+    case 'listeYok':
+      return `${h.ad} adında bir liste yok.`;
     default:
       break;
   }
@@ -133,9 +145,13 @@ function hataIletisiHam(h: Hata, dunya: DunyaTanimi, bitkiAdi: string): string {
     case 'bosGubre':
       return `Robot ${yerAdi(h, n)} gübre verdi; orada bitki yok.`;
     case 'sonsuz':
-      return `Robot ${DURGUN_TUR_SINIRI} turdur yerinden kıpırdamadı. Döngü hiç bitmeyecek gibi görünüyor.`;
+      return g.tur === 'tezgah'
+        ? `Döngü ${DURGUN_TUR_SINIRI} turdur hiçbir değeri değiştirmedi. Koşul hiç sağlanmayacak gibi görünüyor.`
+        : `Robot ${DURGUN_TUR_SINIRI} turdur yerinden kıpırdamadı. Döngü hiç bitmeyecek gibi görünüyor.`;
     case 'cokUzun':
-      return `Program çok uzun sürdü; ${ADIM_SINIRI} adımdan sonra durduruldu.`;
+      return g.tur === 'tezgah'
+        ? `Program ${h.deger ?? ADIM_SINIRI} adımda bitmedi ve durduruldu. Döngünün koşulu hiç sağlanmıyor olabilir: Algoritma durur mu?`
+        : `Program çok uzun sürdü; ${h.deger ?? ADIM_SINIRI} adımdan sonra durduruldu.`;
     default:
       return 'Program durdu.';
   }
@@ -189,7 +205,24 @@ function eksikIletisiHam(e: Eksik, bitkiAdi: string, dunya?: DunyaTanimi): strin
       return e.olan === undefined
         ? `${e.ad} değişkenine hiç değer verilmedi; ${sayiMetni(e.beklenen)} olmalıydı.`
         : `${e.ad} ${sayiMetni(e.beklenen)} olmalıydı; program bitince ${sayiMetni(e.olan)} oldu.`;
+    case 'cikti':
+      return ciktiEksikIletisi(e);
   }
+}
+
+/** Çıktı iletisi: beklenen açıksa ikisi yan yana; gizliyse (şifre çözme) yalnız ilk farkın yeri */
+function ciktiEksikIletisi(e: Extract<Eksik, { tur: 'cikti' }>): string {
+  const harfli = e.beklenen.length > 0 && e.beklenen.every((x) => x.length === 1 && ALFABE.includes(x));
+  const yaz = (l: string[]) => (l.length ? (harfli ? l.join('') : l.join(', ')) : 'hiçbir şey');
+  if (!e.olan.length) return `Çıktı boş kaldı: Program hiçbir şey yazdırmadı.`;
+  if (e.gizli) {
+    if (e.ilkFark >= e.olan.length) return `Çıktı eksik: ${e.olan.length} öğe yazıldı, ${e.beklenen.length} öğe olmalıydı.`;
+    if (e.ilkFark >= e.beklenen.length) return `Çıktı fazla: ${e.olan.length} öğe yazıldı, ${e.beklenen.length} öğe olmalıydı.`;
+    // Şifre çözme: çözülen metin söylenmez, yazılan metnin anlamsızlığı gösterilir
+    if (harfli) return `Çıktının ${e.ilkFark + 1}. harfi yanlış: «${yaz(e.olan)}» anlamlı değil. Kodu adım adım izle.`;
+    return `Çıktının ${e.ilkFark + 1}. öğesi yanlış: ${e.olan[e.ilkFark]} yazıldı. O turu adım adım izle.`;
+  }
+  return `Çıktı ${yaz(e.beklenen)} olmalıydı; program ${yaz(e.olan)} yazdırdı.`;
 }
 
 /** Çalışmanın tek cümlelik açıklaması (başarılıysa olumlu). */

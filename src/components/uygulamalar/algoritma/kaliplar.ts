@@ -3,7 +3,7 @@
  *
  * Deneyimli programcının kafasındaki hazır planlar adlarıyla öğretilir. Bir ünite bitince
  * öğrenciye o ünitenin kalıp kartı gösterilir; sonraki görevlerde ipucu olarak döner. Kartlar
- * sınıflar boyunca geri gelir (sıra 1. sınıftan 8. sınıfa).
+ * sınıflar boyunca geri gelir (sıra 1. sınıftan 8. sınıfa, ardından hazırlık, 9 ve 10).
  */
 import { programKur, type Program } from './program';
 
@@ -348,6 +348,89 @@ export const KALIPLAR: readonly KalipKarti[] = [
     yineKarsinaCikacak: ['Bakteri çoğalması', 'Bilgisayarda bit ve bayt', 'Üstel fonksiyon (10. sınıf)'],
     bicimselAd: 'Üslü artış (2ⁿ)',
     kazanildigiYer: '8. sınıf · Üslü artış',
+  },
+  // --- Lise: hazırlık -------------------------------------------------------------
+  {
+    id: 'tumevarim',
+    ad: 'Örüntüden kurala',
+    neIseYarar: 'Birkaç terime bakıp farkı bulursun; fark sabitse kural "bir öncekine d ekle"dir. Kuralı koda dökünce her terimi üretirsin.',
+    ornek: programKur([['ata', 'terim', 4], ['kez', 5, [['yaz', ['terim']], ['ata', 'terim', ['terim', '+', 3]]]]], 'k34-'),
+    ornekAciklama: '4, 7, 10, 13, 16: ilk terim 4, fark 3. Genel terim 3n + 1.',
+    yineKarsinaCikacak: ['Aritmetik ve geometrik diziler (11–12. sınıf)', 'Şifreli metinde sabit kaydırmayı bulmak'],
+    bicimselAd: 'Tümevarımsal akıl yürütme (örüntüden genelleme)',
+    kazanildigiYer: 'Hazırlık · Sayı örüntüleri',
+  },
+  {
+    id: 'geri-kaydir',
+    ad: 'Geri kaydır',
+    neIseYarar: 'Şifreli harfin sırasından anahtarı çıkarırsın; 1’den küçük kalırsa 29 ekleyip alfabenin sonuna dönersin.',
+    ornek: programKur([['herEleman', 'h', 'M', [['ata', 'x', ['SIRA', 'h']], ['ata', 'y', ['x', '-', 'k']], ['eger', ['y', '<', 1], [['ata', 'y', ['y', '+', 29]]]], ['yaz', [['HARF', 'y']]]]]], 'k35-'),
+    ornekAciklama: 'k = 3 ile şifrelenmiş BÇAÇÜ çözülünce YAVAŞ olur.',
+    yineKarsinaCikacak: ['Şifre kurmak: aynı kalıp, ters yön', 'Saat ve takvim hesapları (mod)'],
+    bicimselAd: 'Ters işlem ve modüler aritmetik (Sezar şifresini çözme)',
+    kazanildigiYer: 'Hazırlık · Şifreyi çöz',
+  },
+  {
+    id: 'analoji',
+    ad: 'Kuralı aktar',
+    neIseYarar: 'Bildiğin bir şifrenin adımlarını korur, yalnız işlemi değiştirirsin: toplama yerine çarpma, sabit anahtar yerine kayan anahtar.',
+    ornek: programKur([['herEleman', 'h', 'M', [['ata', 'x', ['SIRA', 'h']], ['ata', 'y', ['x', '+', 'k']], ['eger', ['y', '>', 29], [['ata', 'y', ['y', '-', 29]]]], ['yaz', [['HARF', 'y']]], ['ata', 'k', ['k', '+', 1]]]]], 'k36-'),
+    ornekAciklama: 'Kayan anahtar: KARA → LCTD. Aynı harf farklı şifrelenir.',
+    yineKarsinaCikacak: ['Fonksiyonların bileşkesi (10. sınıf)', 'Bilgi güvenliği ve şifreleme'],
+    bicimselAd: 'Analojik akıl yürütme (şifre tasarımı)',
+    kazanildigiYer: 'Hazırlık · Şifre kur',
+  },
+  // --- Lise: 9. sınıf -------------------------------------------------------------
+  {
+    id: 'izleme',
+    ad: 'İzleme tablosu',
+    neIseYarar: 'Her adımda değişkenlerin değerini bir satıra yazarsın; algoritmanın ne yaptığını ve durup durmadığını tablodan görürsün.',
+    ornek: programKur([['kadar', ['b', '=', 0], [['ata', 'k', ['a', 'mod', 'b']], ['ata', 'a', 'b'], ['ata', 'b', 'k']]]], 'k37-'),
+    ornekAciklama: 'Öklid algoritması: a = 84, b = 36 → 36, 12 → 12, 0. EBOB = 12.',
+    yineKarsinaCikacak: ['Bölme algoritması', 'Basamak işlemleri', 'Programlarda hata ayıklama'],
+    bicimselAd: 'Algoritma izleme (değişken izleme tablosu)',
+    kazanildigiYer: '9. sınıf · Algoritmayla problem çöz',
+  },
+  {
+    id: 'niceleyici',
+    ad: 'Her biri mi, en az biri mi?',
+    neIseYarar: '"Her" için bayrağı 1 başlatıp bir karşı örnekte 0 yaparsın; "en az bir" için 0 başlatıp bir örnekte 1 yaparsın. Bulunan sonucu sonraki elemanlar silmez.',
+    ornek: programKur([['ata', 'var', 0], ['herEleman', 'x', 'L', [['eger', ['x', '>', 35], [['ata', 'var', 1]]]]]], 'k38-'),
+    ornekAciklama: 'Döngü, (EN AZ BİR x ∈ L İÇİN x > 35) koşuluyla aynı işi yapar.',
+    yineKarsinaCikacak: ['Karşı örnekle çürütme', 'Asal sayı denetimi', 'Kümelerde kesişim ve birleşim'],
+    bicimselAd: 'Mantık bağlaçları ve niceleyiciler (∀, ∃)',
+    kazanildigiYer: '9. sınıf · Bağlaçlar ve niceleyiciler',
+  },
+  {
+    id: 'karsi-ornek',
+    ad: 'Karşı örnek ara',
+    neIseYarar: '"Her n için" diyen bir önermeyi sınamak için n’leri sırayla denersin; önermeyi bozan ilk değeri kaydedip aramayı bırakırsın.',
+    ornek: programKur([['ata', 'bulundu', 0], ['her', 'n', 1, 10, [['eger', ['VE', ['bulundu', '=', 0], ['DEĞİL', ['n', '<', 5]]], [['ata', 'karsit', 'n'], ['ata', 'bulundu', 1]]]]]], 'k39-'),
+    ornekAciklama: '"Her n için n < 5" önermesinin ilk karşı örneği 5’tir.',
+    yineKarsinaCikacak: ['Matematiksel ispat (11. sınıf)', 'Bölünebilme kuralları', 'Takvim ve artık yıl kuralı'],
+    bicimselAd: 'Karşı örnekle çürütme; bağlaçların problemlere aktarımı',
+    kazanildigiYer: '9. sınıf · Mantığı yansıt',
+  },
+  // --- Lise: 10. sınıf ------------------------------------------------------------
+  {
+    id: 'carpma-kurali',
+    ad: 'İç içe döngüyle say',
+    neIseYarar: 'Her aşama için bir döngü kurarsın; iç içe döngülerin tur sayıları çarpılır (çarpma kuralı). Ayrık seçimlerde döngüler art arda gelir ve sayılar toplanır.',
+    ornek: programKur([['ata', 'sayac', 0], ['her', 'g', 1, 3, [['her', 'p', 1, 4, [['ata', 'sayac', ['sayac', '+', 1]], ['yaz', ['g', 'p']]]]]]], 'k40-'),
+    ornekAciklama: '3 gömlek × 4 pantolon = 12 kombin; ağaç şemasının 12 yaprağı.',
+    yineKarsinaCikacak: ['Permütasyon ve kombinasyon (11. sınıf)', 'Olasılık: örnek uzay'],
+    bicimselAd: 'Sayma stratejileri: çarpma ve toplama kuralı',
+    kazanildigiYer: '10. sınıf · Sayma stratejileri',
+  },
+  {
+    id: 'fonksiyon',
+    ad: 'Fonksiyon makinesi',
+    neIseYarar: 'Girdi x’i alır, adımları sırayla uygular, çıktı f(x)’i verirsin. Her x için çalışan makine fonksiyonun değer tablosunu yazar.',
+    ornek: programKur([['herEleman', 'x', 'X', [['ata', 'y', [[2, '×', 'x'], '+', 3]], ['yaz', ['x', 'y']]]]], 'k41-'),
+    ornekAciklama: 'f(x) = 2x + 3: x = 0, 1, 2 için 3, 5, 7.',
+    yineKarsinaCikacak: ['Parçalı fonksiyonlar', 'Fonksiyonların bileşkesi', 'Diziler ve seriler (12. sınıf)'],
+    bicimselAd: 'Fonksiyonun algoritmik yapılandırılması (girdi → işlem → çıktı)',
+    kazanildigiYer: '10. sınıf · Fonksiyonu algoritmayla kur',
   },
 ];
 

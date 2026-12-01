@@ -35,7 +35,7 @@ const RAPOR_ILKOKUL = [
   'select', 'point', 'polygon', 'circle', 'pen', // Temel Araçlar (Geometri ve Ölçüm ekranı)
   'delete', // Düzenleme Araçları
   'measure_angle', 'measure_distance', 'ruler', 'setsquare', // Ölçme Araçları (+ açıölçer)
-  'regular_polygon', // Çokgen Araçları
+  'regular_polygon', // Çokgen Araçları (raporun menü adı; panelde "Düzgün Çokgenler", TEGM geri bildirimi, Kasım 2026)
   'rotate', 'reflect', // Dönüşüm Araçları
   'fraction', // Kesir Araçları
   'image', 'text', // Medya Araçları
@@ -72,7 +72,8 @@ describe('kademe → araç eşlemesi', () => {
       expect(aracGorunurMu(id, 'select'), id).toBe(true);
       expect(aracGorunurMu(id, 'delete'), id).toBe(true);
       const duzenleme = gruplariSuz(TREE_TOOL_GROUPS, id).find((g) => g.id === 'duzenleme');
-      expect(duzenleme?.tools.map((t) => t.id), id).toEqual(['select', 'delete']);
+      // Sürgü Düzenleme Araçları'ndadır (TEGM, Kasım 2026); ilkokulda sürgü yoktur
+      expect(duzenleme?.tools.map((t) => t.id), id).toEqual(id === 'ilkokul' ? ['select', 'delete'] : ['select', 'delete', 'slider']);
     }
   });
 
@@ -80,7 +81,9 @@ describe('kademe → araç eşlemesi', () => {
     expect(gorunenKimlikler('tum')).toEqual(PANEL_ARACLARI);
     expect(gruplariSuz(TREE_TOOL_GROUPS, 'tum')).toEqual(TREE_TOOL_GROUPS);
     for (const arac of [...PANEL_ARACLARI, 'pan', 'bilinmeyen']) expect(aracGorunurMu('tum', arac)).toBe(true);
-    expect(gorunenAracSayisi(TREE_TOOL_GROUPS, 'tum')).toBe(PANEL_ARACLARI.length);
+    // İkinci görünüm satırı (Çember Araçları'ndaki "Merkez ve Nokta ile Çember") ayrı araç sayılmaz
+    expect(gorunenAracSayisi(TREE_TOOL_GROUPS, 'tum')).toBe(new Set(PANEL_ARACLARI).size);
+    expect(PANEL_ARACLARI.filter((arac, i) => PANEL_ARACLARI.indexOf(arac) !== i)).toEqual(['circle']);
   });
 
   it('ilkokul: raporun menülerindeki bütün araçlar var, oluşturma ve cebir araçları yok', () => {
@@ -111,24 +114,25 @@ describe('kademe → araç eşlemesi', () => {
     }
   });
 
-  it('ortaokul: inşa araçları, doğrusal fonksiyon ve öteleme var; kalem, görsel, dönme ve trigonometri yok', () => {
+  it('ortaokul: inşa araçları, doğrusal fonksiyon, öteleme ve görsel var; kalem, dönme ve trigonometri yok', () => {
     const ortaokul = gorunenKimlikler('ortaokul');
     // Oranda bölen nokta (divide_ratio) lisede başlar (MAT.9.5.4 Tales, MAT.10.5.1)
     const ortaokulInsa = INSA_ARACLARI.filter((a) => a !== 'divide_ratio');
-    for (const arac of [...ortaokulInsa, 'function', 'slider', 'translate', 'reflect', 'measure_slope', 'sector', 'arc', 'fraction', 'ruler', 'area_model']) {
+    // Görsel: öteleme / yansıma / örüntü çalışmaları (TEGM geri bildirimi, Kasım 2026)
+    for (const arac of [...ortaokulInsa, 'function', 'slider', 'translate', 'reflect', 'measure_slope', 'sector', 'arc', 'fraction', 'ruler', 'area_model', 'image']) {
       expect(ortaokul, arac).toContain(arac);
     }
-    for (const arac of ['pen', 'image', 'rotate', 'symmetry', 'trig_ratios', 'input_box', 'divide_ratio', 'circle_3points', 'ellipse']) {
+    for (const arac of ['pen', 'rotate', 'symmetry', 'trig_ratios', 'input_box', 'divide_ratio', 'circle_3points', 'ellipse']) {
       expect(ortaokul, arac).not.toContain(arac);
     }
   });
 
-  it('lise: trigonometri, giriş kutusu, oranda bölme, üç noktadan çember ve dönme var; kalem, cetvel, birim kare, kesir, görsel yok', () => {
+  it('lise: trigonometri, giriş kutusu, oranda bölme, üç noktadan çember, dönme ve görsel var; kalem, cetvel, birim kare, kesir yok', () => {
     const lise = gorunenKimlikler('lise');
-    for (const arac of ['trig_ratios', 'input_box', 'divide_ratio', 'circle_3points', 'rotate', 'translate', 'reflect', 'function', 'slider', 'compass']) {
+    for (const arac of ['trig_ratios', 'input_box', 'divide_ratio', 'circle_3points', 'rotate', 'translate', 'reflect', 'function', 'slider', 'compass', 'image']) {
       expect(lise, arac).toContain(arac);
     }
-    for (const arac of ['pen', 'ruler', 'area_model', 'fraction', 'image', 'ellipse', 'checkbox', 'button']) {
+    for (const arac of ['pen', 'ruler', 'area_model', 'fraction', 'ellipse', 'checkbox', 'button']) {
       expect(lise, arac).not.toContain(arac);
     }
   });
@@ -175,17 +179,23 @@ describe('kademe → araç eşlemesi', () => {
 describe('gruplariSuz: araç paneli süzgeci', () => {
   it('ilkokulda boşalan gruplar (çember, inşa, etkileşim) düşer; grup sayacı süzülmüş araç sayısıdır', () => {
     const gruplar = gruplariSuz(TREE_TOOL_GROUPS, 'ilkokul');
-    expect(gruplar.map((g) => g.id)).toEqual(['temel_cizim', 'duzenleme', 'olcme', 'cokgen', 'donusum', 'kesir_medya']);
+    // TEGM geri bildirimi, Kasım 2026: "Çokgen Araçları" kaldırıldı; Düzgün Çokgen, Kare ve Dikdörtgen "Düzgün Çokgenler"
+    // grubunda, Çokgen temel çizim araçlarında. İlkokul bütün araçlarını korur.
+    expect(gruplar.map((g) => g.id)).toEqual(['temel_cizim', 'duzenleme', 'olcme', 'duzgun_cokgenler', 'donusum', 'kesir_medya']);
     const sayac = Object.fromEntries(gruplar.map((g) => [g.id, g.tools.length]));
-    // Çokgen ve Düzgün Çokgen temel çizim araçlarındadır (16 Ekim 2026); Çokgen Araçları'nda Dikdörtgen ve Kare kalır
-    expect(sayac).toEqual({ temel_cizim: 5, duzenleme: 2, olcme: 7, cokgen: 2, donusum: 3, kesir_medya: 3 });
+    expect(sayac).toEqual({ temel_cizim: 4, duzenleme: 2, olcme: 7, duzgun_cokgenler: 3, donusum: 3, kesir_medya: 3 });
+    expect(gruplar.find((g) => g.id === 'duzgun_cokgenler')?.tools.map((t) => t.id)).toEqual(['regular_polygon', 'square', 'rectangle']);
   });
 
   it('araçların panel sırası korunur', () => {
     for (const id of KADEME_KIMLIKLERI) {
-      const kimlikler = gorunenKimlikler(id);
-      const siralar = kimlikler.map((k) => PANEL_ARACLARI.indexOf(k));
-      expect(siralar, id).toEqual([...siralar].sort((a, b) => a - b));
+      // Aynı araç iki grupta durabilir (ikinci görünüm): her satır paneldeki bir SONRAKİ yerinde aranır
+      let son = -1;
+      for (const kimlik of gorunenKimlikler(id)) {
+        const yer = PANEL_ARACLARI.indexOf(kimlik, son + 1);
+        expect(yer, `${id}: ${kimlik}`).toBeGreaterThan(son);
+        son = yer;
+      }
     }
   });
 

@@ -34,7 +34,9 @@ describe('2B araç listeleri', () => {
 
   it('iki listede araçlar aynı sırada, aynı ad, simge ve renkle; yalnız açıklamaları farklı olabilir', () => {
     const panel = TOOL_GROUPS.flatMap((g) => g.tools);
-    const agac = TREE_TOOL_GROUPS.flatMap((g) => g.tools);
+    // İkinci görünüm satırları (aynı aracın başka gruptaki adı) yalnız ağaç listededir
+    const agac = TREE_TOOL_GROUPS.flatMap((g) => g.tools).filter((t) => !t.ikinciGorunum);
+    expect(TREE_TOOL_GROUPS.flatMap((g) => g.tools).filter((t) => t.ikinciGorunum).map((t) => `${t.id}: ${t.name}`)).toEqual(['circle: Merkez ve Nokta ile Çember']);
     expect(agac.map((t) => t.id)).toEqual(panel.map((t) => t.id));
     expect(TREE_TOOL_GROUPS.map((g) => g.name)).toEqual(TOOL_GROUPS.map((g) => g.groupName));
     for (let i = 0; i < panel.length; i += 1) {

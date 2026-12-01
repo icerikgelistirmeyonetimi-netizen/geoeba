@@ -115,7 +115,9 @@ export function polynomialToExpression(katsayilar: number[], basamak = 4): strin
     if (Math.abs(c) < esik) continue;
     const mutlak = Math.abs(c);
     const isaret = c < 0 ? '-' : '+';
-    const govde = i === 0 ? `${mutlak}` : i === 1 ? `${mutlak}*x` : `${mutlak}*x^${i}`;
+    // Katsayı 1 yazılmaz: "x^2 + 4*x + 4" (eskiden "1*x^2" yazılıyor, ekranda "1x²" görünüyordu)
+    const carpan = mutlak === 1 ? '' : `${mutlak}*`;
+    const govde = i === 0 ? `${mutlak}` : i === 1 ? `${carpan}x` : `${carpan}x^${i}`;
     parcalar.push(parcalar.length === 0 ? (c < 0 ? `-${govde}` : govde) : ` ${isaret} ${govde}`);
   }
   return parcalar.length ? parcalar.join('') : '0';

@@ -303,12 +303,13 @@ class ParsedClause implements Clause {
       source = `${source.slice(0, start)} fdef`;
     } else {
       // Değerde parantez olabilir ("a = f(2)", "k = sqrt(2)"); tamamı parantezli değer ("A = (2, 3)") noktadır.
-      const assignment = source.match(/^\s*([a-zA-ZçğıöşüÇĞİÖŞÜ][a-zA-Z0-9çğıöşü_]{0,11})\s*=\s*([^=";]+?)\s*$/);
+      // Yunan harfli kaydırıcı da atanır ("α = 130"; açı kaydırıcıları α, β, θ adlarını kullanır)
+      const assignment = source.match(/^\s*([a-zA-ZçğıöşüÇĞİÖŞÜα-ω][a-zA-Z0-9çğıöşüα-ω_]{0,11})\s*=\s*([^=";]+?)\s*$/);
       if (assignment && !/^\(.*\)$/.test(assignment[2].trim())) {
         // "a = 2 buçuk" → "2,5"
         const value = assignment[2].replace(/\s+(?:olsun|yap|ayarla)$/i, '').replace(/(?<![\d.,])(\d+)\s+bu[çc]uk(?![\p{L}])/giu, '$1,5').trim();
         const words = fold(value).match(/[a-z]{4,}/g) ?? [];
-        const mathWords = /^(?:sqrt|kok|cbrt|kupkok|root|asin|acos|atan|sind|cosd|tand|cotd|abs|mutlak|floor|ceil|round|exp|log)$/;
+        const mathWords = /^(?:sqrt|kok|cbrt|kupkok|root|asin|acos|atan|acot|arcsin|arccos|arctan|arccot|cosec|cotg|sind|cosd|tand|cotd|abs|mutlak|sign|floor|ceil|round|exp|log)$/;
         if (value && words.every(w => mathWords.test(w))) this.assignment = { name: assignment[1], valueRaw: value };
       }
     }

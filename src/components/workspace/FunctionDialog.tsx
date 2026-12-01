@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useWorkspace } from '@/state/WorkspaceContext';
 import { validateMathExpression } from '@/math/parser';
 import {
-  calledNames, functionDefinitionCycle, functionNameOf, functionNameOwner, nextFunctionName, undefinedFunctionCalls,
+  calledNames, functionDefinitionCycle, functionNameOf, functionNameOwner, katsayilariAc, nextFunctionName, undefinedFunctionCalls,
 } from '@/math/functionNames';
 import { fonksiyonAdiYazimi } from '@/math/fonksiyonYazimi';
 import { useKademeDuzeyi } from '@/hooks/useKademeDuzeyi';
@@ -61,10 +61,22 @@ export function bagimlilikEngelleri(
 const callableName = (typed: string) => (/^[a-zçğıöşü][a-zçğıöşü0-9]?$/i.test(typed) ? `${typed}(x)` : typed);
 
 export function FunctionDialog({ isOpen, onClose, duzenlenecekId = null }: FunctionDialogProps) {
-  const { addFunction, updateFunction, objects } = useWorkspace();
+  const { addFunction, updateFunction, addCurve, objects } = useWorkspace();
+  // Fonksiyon (y = f(x)) ya da parametrik eğri ((x(t); y(t)); parametrikEgri.ts)
+  const [tur, setTur] = useState<'fonksiyon' | 'egri'>('fonksiyon');
+  const [egriX, setEgriX] = useState('cos(t)');
+  const [egriY, setEgriY] = useState('sin(t)');
+  const [egriAlt, setEgriAlt] = useState('0');
+  const [egriUst, setEgriUst] = useState('2*pi');
+  const [egriAdi, setEgriAdi] = useState('c');
   const [expression, setExpression] = useState(DEFAULT_EXPRESSION);
   const [label, setLabel] = useState('f(x)');
   const [editorAcik, setEditorAcik] = useState(false);
+  // Tanım aralığı (fonksiyonAraligi.ts): sınırlar sayı ya da sürgü adı; boş sınır o yönde sınırsız
+  const [aralikAlt, setAralikAlt] = useState('');
+  const [aralikUst, setAralikUst] = useState('');
+  const [altKapali, setAltKapali] = useState(true);
+  const [ustKapali, setUstKapali] = useState(true);
   const expressionInputRef = useRef<HTMLInputElement>(null);
   const expressionSelectionRef = useRef({ bas: 0, son: 0 });
   // Hızlı şablonlar kademeye göre: ortaokulda yalnız doğrusal fonksiyon (fonksiyonSablonlari.ts).
@@ -74,16 +86,26 @@ export function FunctionDialog({ isOpen, onClose, duzenlenecekId = null }: Funct
     ? (objects.find((o) => o.id === duzenlenecekId && o.type === 'function') as FunctionObject | undefined)
     : undefined;
 
-  const validation = validateMathExpression(expression);
+  // "ax^2 + bx + c" yazan öğretmen a, b, c kaydırıcılarını alır ("ax" adlı tek kaydırıcıyı değil): katsayılar açılır
+  const hazirIfade = katsayilariAc(expression.trim(), objects);
+  const validation = validateMathExpression(hazirIfade);
   // Aynı adla ikinci fonksiyon eklenmez; tanımsız çağrı ("h(x)" yokken) kaydırıcıya dönüşmesin.
   // Düzenlenen fonksiyonun kendi adı "kullanılıyor" sayılmaz.
   const typedName = functionNameOf({ label: `${callableName(label.trim())} = 0` });
   const nameOwner = typedName ? functionNameOwner(objects, typedName, duzenlenen?.id) : undefined;
-  const missingCalls = validation.ok ? undefinedFunctionCalls(objects, expression, typedName) : [];
+  const missingCalls = validation.ok ? undefinedFunctionCalls(objects, hazirIfade, typedName) : [];
   const { dongu, eskiAd, cagiranlar } = validation.ok
-    ? bagimlilikEngelleri(objects, typedName, expression, duzenlenen)
+    ? bagimlilikEngelleri(objects, typedName, hazirIfade, duzenlenen)
     : { dongu: null, eskiAd: undefined, cagiranlar: [] };
-  const isValid = validation.ok && !nameOwner && missingCalls.length === 0 && !dongu && cagiranlar.length === 0;
+  const sinirHatasi = [aralikAlt, aralikUst]
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((s) => validateMathExpression(s))
+    .find((v) => !v.ok);
+  const egriHatasi = [egriX, egriY, egriAlt, egriUst]
+    .map((e) => (e.trim() ? validateMathExpression(e.trim()) : { ok: false as const, error: 'Dört alanın hepsi doldurulmalı.' }))
+    .find((v) => !v.ok);
+  const isValid = validation.ok && !nameOwner && missingCalls.length === 0 && !dongu && cagiranlar.length === 0 && !sinirHatasi;
 
   // Diyalog kalıcı olarak mount edilir; her açılışta ifadeyi ve adı sıfırla.
   // Ad, mevcut fonksiyon etiketleriyle çakışmayan sıradaki addır.
@@ -97,6 +119,11 @@ export function FunctionDialog({ isOpen, onClose, duzenlenecekId = null }: Funct
     const fn = duzenlenecekId
       ? (objectsRef.current.find((o) => o.id === duzenlenecekId && o.type === 'function') as FunctionObject | undefined)
       : undefined;
+    setTur('fonksiyon');
+    setAralikAlt(fn?.tanimAraligi?.alt ?? '');
+    setAralikUst(fn?.tanimAraligi?.ust ?? '');
+    setAltKapali(fn?.tanimAraligi?.altKapali !== false);
+    setUstKapali(fn?.tanimAraligi?.ustKapali !== false);
     if (fn) {
       setExpression(fn.expression);
       expressionSelectionRef.current = { bas: fn.expression.length, son: fn.expression.length };
@@ -139,15 +166,25 @@ export function FunctionDialog({ isOpen, onClose, duzenlenecekId = null }: Funct
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const expr = expression.trim();
+    if (tur === 'egri') {
+      if (egriHatasi) return;
+      addCurve({ xIfade: egriX.trim(), yIfade: egriY.trim(), tAlt: egriAlt.trim(), tUst: egriUst.trim(), label: egriAdi.trim() || 'c' });
+      onClose();
+      return;
+    }
+    const expr = hazirIfade;
     if (!isValid || !expr) return;
 
     // Ad boş bırakılırsa " = 2*x + 1" gibi bozuk bir etiket oluşmasın.
     const digerleri = duzenlenen ? objects.filter((o) => o.id !== duzenlenen.id) : objects;
     const yazilan = label.trim();
     const name = duzenlenen && yazilan.toLowerCase() === 'y' ? 'y' : callableName(yazilan) || `${nextFunctionName(digerleri)}(x)`;
-    if (duzenlenen) updateFunction(duzenlenen.id, expr, `${name} = ${expr}`);
-    else addFunction(expr, `${name} = ${expr}`);
+    const alt = aralikAlt.trim(), ust = aralikUst.trim();
+    const tanimAraligi = alt || ust
+      ? { ...(alt ? { alt, altKapali } : {}), ...(ust ? { ust, ustKapali } : {}) }
+      : undefined;
+    if (duzenlenen) updateFunction(duzenlenen.id, expr, `${name} = ${expr}`, { tanimAraligi });
+    else addFunction(expr, `${name} = ${expr}`, { tanimAraligi });
     onClose();
   };
 
@@ -178,6 +215,68 @@ export function FunctionDialog({ isOpen, onClose, duzenlenecekId = null }: Funct
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
+        {!duzenlenen && (
+          <div role="radiogroup" aria-label="Çizilecek grafik türü" className="grid grid-cols-2 gap-1 rounded-xl bg-muted/60 p-1" data-grafik-turu>
+            {([['fonksiyon', 'Fonksiyon y = f(x)'], ['egri', 'Parametrik eğri']] as const).map(([deger, ad]) => (
+              <button
+                key={deger}
+                type="button"
+                role="radio"
+                aria-checked={tur === deger}
+                onClick={() => setTur(deger)}
+                className={`min-h-[36px] rounded-lg text-xs font-semibold transition-colors ${tur === deger ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-card hover:text-foreground'}`}
+              >
+                {ad}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {tur === 'egri' && (
+          <div className="space-y-3" data-parametrik-egri-formu>
+            <div className="grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-2 font-mono text-sm [&>label]:whitespace-nowrap [&>span]:whitespace-nowrap">
+              <label htmlFor="egri-adi" className="text-xs font-sans font-semibold text-foreground">Ad</label>
+              <input id="egri-adi" value={egriAdi} onChange={(e) => setEgriAdi(e.target.value)} className="w-20 px-2 py-2 rounded-xl bg-input border border-border text-foreground text-center focus:ring-2 focus:ring-primary outline-none" />
+              <label htmlFor="egri-x">x(t) =</label>
+              <input id="egri-x" value={egriX} onChange={(e) => setEgriX(e.target.value)} className="min-w-0 px-3 py-2 rounded-xl bg-input border border-border text-foreground focus:ring-2 focus:ring-primary outline-none" />
+              <label htmlFor="egri-y">y(t) =</label>
+              <input id="egri-y" value={egriY} onChange={(e) => setEgriY(e.target.value)} className="min-w-0 px-3 py-2 rounded-xl bg-input border border-border text-foreground focus:ring-2 focus:ring-primary outline-none" />
+              <span>t ∈</span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-muted-foreground">[</span>
+                <input value={egriAlt} onChange={(e) => setEgriAlt(e.target.value)} aria-label="t'nin alt sınırı" className="min-w-0 flex-1 px-2 py-2 rounded-xl bg-input border border-border text-foreground text-center focus:ring-2 focus:ring-primary outline-none" />
+                <span className="text-muted-foreground">;</span>
+                <input value={egriUst} onChange={(e) => setEgriUst(e.target.value)} aria-label="t'nin üst sınırı" className="min-w-0 flex-1 px-2 py-2 rounded-xl bg-input border border-border text-foreground text-center focus:ring-2 focus:ring-primary outline-none" />
+                <span className="text-muted-foreground">]</span>
+              </div>
+            </div>
+            {egriHatasi && !egriHatasi.ok ? (
+              <p className="text-[11px] text-destructive" role="alert">{egriHatasi.error}</p>
+            ) : (
+              <p className="text-[11px] text-muted-foreground leading-snug">
+                t eğrinin değişkenidir. Sınıra ya da ifadeye sürgü adı yazabilirsiniz (örn. üst sınır <code className="font-mono">a</code>); sürgüyü oynatınca eğri adım adım çizilir.
+              </p>
+            )}
+            <div className="grid grid-cols-3 gap-2">
+              {([
+                ['Çember', 'cos(t)', 'sin(t)', '0', '2*pi'],
+                ['Elips', '3*cos(t)', '2*sin(t)', '0', '2*pi'],
+                ['Sarmal (adım adım)', 't*cos(t)', 't*sin(t)', '0', 'a'],
+              ] as const).map(([ad, x, y, alt, ust]) => (
+                <button
+                  key={ad}
+                  type="button"
+                  onClick={() => { setEgriX(x); setEgriY(y); setEgriAlt(alt); setEgriUst(ust); }}
+                  className="px-2.5 py-1.5 rounded-lg bg-muted/60 hover:bg-muted text-xs font-medium text-foreground text-left truncate transition-colors"
+                >
+                  {ad}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {tur === 'fonksiyon' && (<>
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-foreground" htmlFor="function-expression-input">
             Fonksiyon İfadesi (x değişkenine bağlı)
@@ -263,6 +362,59 @@ export function FunctionDialog({ isOpen, onClose, duzenlenecekId = null }: Funct
           </p>}
         </div>
 
+        {/* Tanım aralığı: grafik yalnız bu aralıkta çizilir; uçlar dolu (dahil) ya da boş (dahil değil) daireyle gösterilir.
+            Sınıra sürgü adı yazılırsa sürgüyle grafik adım adım çizilir (TEGM, Kasım 2026). */}
+        <details open={!!(aralikAlt.trim() || aralikUst.trim())} className="space-y-1.5" data-tanim-araligi>
+          <summary className="cursor-pointer text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+            Tanım aralığı (isteğe bağlı)
+          </summary>
+          <div className="flex items-center gap-1.5 font-mono text-sm">
+            <span className="text-muted-foreground text-xs font-sans font-semibold pr-1">x ∈</span>
+            <button
+              type="button"
+              onClick={() => setAltKapali((k) => !k)}
+              aria-label={altKapali ? 'Alt uç dahil; dahil olmasın' : 'Alt uç dahil değil; dahil olsun'}
+              title={altKapali ? 'Alt uç dahil ([). Tıklayın: dahil değil' : 'Alt uç dahil değil ((). Tıklayın: dahil'}
+              className="h-9 w-8 shrink-0 rounded-lg border border-border bg-card text-base font-bold hover:bg-muted"
+            >
+              {altKapali ? '[' : '('}
+            </button>
+            <input
+              type="text"
+              value={aralikAlt}
+              onChange={(e) => setAralikAlt(e.target.value)}
+              placeholder="−∞"
+              aria-label="Tanım aralığının alt sınırı"
+              className="min-w-0 flex-1 px-2 py-2 rounded-xl bg-input border border-border text-foreground text-center focus:ring-2 focus:ring-primary outline-none"
+            />
+            <span className="text-muted-foreground">;</span>
+            <input
+              type="text"
+              value={aralikUst}
+              onChange={(e) => setAralikUst(e.target.value)}
+              placeholder="+∞"
+              aria-label="Tanım aralığının üst sınırı"
+              className="min-w-0 flex-1 px-2 py-2 rounded-xl bg-input border border-border text-foreground text-center focus:ring-2 focus:ring-primary outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => setUstKapali((k) => !k)}
+              aria-label={ustKapali ? 'Üst uç dahil; dahil olmasın' : 'Üst uç dahil değil; dahil olsun'}
+              title={ustKapali ? 'Üst uç dahil (]). Tıklayın: dahil değil' : 'Üst uç dahil değil ()). Tıklayın: dahil'}
+              className="h-9 w-8 shrink-0 rounded-lg border border-border bg-card text-base font-bold hover:bg-muted"
+            >
+              {ustKapali ? ']' : ')'}
+            </button>
+          </div>
+          {sinirHatasi && !sinirHatasi.ok ? (
+            <p className="text-[11px] text-destructive" role="alert">Sınır: {sinirHatasi.error}</p>
+          ) : (
+            <p className="text-[11px] text-muted-foreground leading-snug">
+              Boş bırakılan sınır sonsuzdur. Sınıra sürgü adı yazabilirsiniz (örn. <code className="font-mono">t</code>); sürgüyü oynatınca grafik adım adım çizilir. Köşeli parantez ucu dahil eder.
+            </p>
+          )}
+        </details>
+
         {/* Hızlı Şablonlar */}
         <details open={!editorAcik} className="space-y-1.5">
           <summary className="cursor-pointer text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
@@ -289,6 +441,8 @@ export function FunctionDialog({ isOpen, onClose, duzenlenecekId = null }: Funct
           </div>
         </details>
 
+        </>)}
+
         <div className="pt-2 flex items-center justify-end gap-2 border-t border-border">
           <button
             type="button"
@@ -299,11 +453,11 @@ export function FunctionDialog({ isOpen, onClose, duzenlenecekId = null }: Funct
           </button>
           <button
             type="submit"
-            disabled={!isValid || !expression.trim()}
+            disabled={tur === 'egri' ? !!egriHatasi : !isValid || !expression.trim()}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 disabled:opacity-40 transition-all"
           >
             <Check className="w-3.5 h-3.5" />
-            <span>{duzenlenen ? 'Güncelle' : 'Grafiği Çiz'}</span>
+            <span>{duzenlenen ? 'Güncelle' : tur === 'egri' ? 'Eğriyi Çiz' : 'Grafiği Çiz'}</span>
           </button>
         </div>
       </form>

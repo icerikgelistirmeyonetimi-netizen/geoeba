@@ -66,7 +66,8 @@ export type ObjectType =
   | 'checkbox'
   | 'button'
   | 'input_box'
-  | 'measurement';
+  | 'measurement'
+  | 'curve';
 
 /** Taşınabilir ölçüm etiketlerinin türleri (nesne başına birden çok etiket olabilir). */
 export type MeasurementKind =
@@ -127,7 +128,11 @@ export interface BaseMathObject {
    */
   donusum?: 'yansima' | 'oteleme';
   /** İnşa sonucu ile birlikte çizilen cetvel/pergel adımları ve eşlik ilişkileri. */
-  insaGosterimi?: { tur: 'midpoint' | 'perp_bisector' | 'perpendicular' | 'angle_bisector'; pointIds: string[] };
+  /**
+   * İnşa süsü (math/insaGosterimi.ts). `adimlar`: pergel adımları (çemberler, kesişim noktaları) da çizilsin mi?
+   * Açıortay ve orta dikmede varsayılan kapalıdır (TEGM geri bildirimi, Kasım 2026: yardımcı çizimler kalabalık ediyor).
+   */
+  insaGosterimi?: { tur: 'midpoint' | 'perp_bisector' | 'perpendicular' | 'angle_bisector'; pointIds: string[]; adimlar?: boolean };
 }
 
 export interface PointObject extends BaseMathObject {
@@ -138,6 +143,11 @@ export interface PointObject extends BaseMathObject {
   preBindingPosition?: { x: number; y: number };
   /** Kaydırıcıya bağlanmadan önceki sabit dönme açısı (açıyla çizilmiş yayın yön noktası); preBindingPosition gibi. */
   preBindingDegrees?: number;
+  /**
+   * İfadeli nokta: koordinatlar kaydırıcı ve fonksiyon içeren ifadelerdir ("a + h", "f(a + h)"); her değişiklikte yeniden
+   * hesaplanır (math/fonksiyonAraligi.ifadeliNoktalariGuncelle). Limit benzetimi için (TEGM, Kasım 2026).
+   */
+  ifadeKonumu?: { x: string; y: string };
   /** Türkçe komutlarla kurulan canlı geometrik ilişkiler. */
   construction?:
     | { kind: 'foot'; sourceId: string; linePointIds: [string, string] }
@@ -158,12 +168,31 @@ export interface PointObject extends BaseMathObject {
     | { kind: 'intersection'; objectIds: [string, string]; index: number }
     /** Doğruya (axisPointIds), noktaya (centerId) veya eksene göre yansıma. */
     | { kind: 'reflect'; sourceId: string; axisPointIds?: [string, string]; centerId?: string; axis?: 'x' | 'y' | 'y=x' | 'y=-x' }
-    /** Merkez noktası (centerId) ya da sabit merkez etrafında saat yönünün tersine döndürme. Sürgüye bağlanabilir (canlandırma). */
-    | { kind: 'rotate'; sourceId: string; centerId?: string; center?: Point2D; degrees: number; sliderId?: string; sliderVariableName?: string }
-    /** Vektör (vectorPointIds: başlangıç → bitiş) ya da sabit vektör kadar öteleme. */
-    | { kind: 'translate'; sourceId: string; vectorPointIds?: [string, string]; vector?: Point2D }
-    /** Merkeze göre k katı (homotete). */
-    | { kind: 'dilate'; sourceId: string; centerId?: string; center?: Point2D; factor: number }
+    /**
+     * Merkez noktası (centerId) ya da sabit merkez etrafında saat yönünün tersine döndürme. Sürgüye bağlanabilir (canlandırma):
+     * sliderId varsa açı sliderSign · (kaydırıcının değeri) olur (sliderSign -1: saat yönünde); degrees yedek değerdir.
+     */
+    | { kind: 'rotate'; sourceId: string; centerId?: string; center?: Point2D; degrees: number; sliderId?: string; sliderVariableName?: string; sliderSign?: 1 | -1 }
+    /**
+     * Vektör (vectorPointIds: başlangıç → bitiş) ya da sabit vektör kadar öteleme. Bileşen kaydırıcısı verilmişse o bileşen
+     * vector.x · (xSliderId değeri) / vector.y · (ySliderId değeri) olur (vector bileşeni katsayıdır: 1 ya da -1).
+     * lengthSliderId: vektörün doğrultusu korunur, uzunluğu kaydırıcının değeri olur.
+     */
+    | { kind: 'translate'; sourceId: string; vectorPointIds?: [string, string]; vector?: Point2D; xSliderId?: string; ySliderId?: string; lengthSliderId?: string }
+    /** Merkeze göre k katı (homotete). sliderId varsa k kaydırıcının değeridir (benzerlik oranı); factor yedek değerdir. */
+    | { kind: 'dilate'; sourceId: string; centerId?: string; center?: Point2D; factor: number; sliderId?: string }
+    /**
+     * Kutupsal nokta: anchorId köşesinden `distance` uzaklıkta; doğrultusu referenceId noktasına göre (yoksa x ekseninden)
+     * orientation · `degrees` kadar dönük. distanceSliderId / angleSliderId verilmişse uzaklık / açı kaydırıcıdan okunur.
+     * Sürgülü üçgen (K-A-K, dik üçgen) ve özel dörtgenler bununla kurulur (commands/handlers/polygons/surgulu.ts).
+     */
+    | { kind: 'polar'; anchorId: string; referenceId?: string; distance: number; distanceSliderId?: string; degrees: number; angleSliderId?: string; orientation?: 1 | -1 }
+    /**
+     * A-K-A üçgeninin üçüncü köşesi: [firstId secondId] kenarına firstId'de firstDegrees, secondId'de secondDegrees açı yapan
+     * iki ışının kesişimi (orientation: köşenin kenarın hangi yanında olduğu). Açıların toplamı 180°'ye ulaşınca üçgen
+     * oluşmaz; nokta son geçerli konumunda bekler.
+     */
+    | { kind: 'asaVertex'; firstId: string; secondId: string; firstDegrees: number; firstSliderId?: string; secondDegrees: number; secondSliderId?: string; orientation: 1 | -1 }
     /**
      * Kenar sayısı kaydırıcıya bağlı düzgün çokgenin index. köşesi: ardışık iki köşesi firstId, secondId olan düzgün
      * n-genin köşesi; n kaydırıcının değeridir (math/duzgunCokgen.ts).
@@ -371,6 +400,22 @@ export interface FunctionObject extends BaseMathObject {
   color: string;
   thickness?: number;
   style?: 'solid' | 'dashed';
+  /**
+   * Noktalara uydurulmuş polinom (sağ tık "Noktalara polinom uydur…" / "… noktalarına polinom uydur" komutu): noktalar
+   * taşınınca ifade yeniden hesaplanır (math/polinomUydurma.ts). `ifade` son uydurulan ifadedir; formül elle
+   * değiştirilirse (expression ≠ ifade) ya da noktalar dereceye yetmeyecek kadar azalırsa bağ kendiliğinden çözülür.
+   */
+  uydurma?: { pointIds: string[]; derece: number; ifade: string };
+  /**
+   * Nitel özellikler kartı açık mı (tanım ve görüntü kümesi, artan/azalan, işaret, ekstremum, kökler, birebir/örten,
+   * tek/çift, periyot; math/fonksiyonAnalizi.ts). Sağ tık "Nitel özellikleri göster" açar, kartın × düğmesi kapatır.
+   */
+  nitelOzellikler?: boolean;
+  /**
+   * Tanım aralığı: sınırlar sayı ya da kaydırıcı içeren ifade ("0", "t", "a + 1"); boş sınır o yönde sınırsızdır. Grafik
+   * yalnız bu aralıkta çizilir; kapalı uç (varsayılan) dolu, açık uç boş daireyle gösterilir (math/fonksiyonAraligi.ts).
+   */
+  tanimAraligi?: { alt?: string; ust?: string; altKapali?: boolean; ustKapali?: boolean };
 }
 
 export interface SliderObject extends BaseMathObject {
@@ -387,7 +432,7 @@ export interface SliderObject extends BaseMathObject {
    * 3B cismin özelliğine bağ (cisimBaglari.ts): cisim 3B sahnesindedir, bağ kaydırıcıda tutulur. `ad` görünen ölçü adıdır
    * ("Küp 1: kenar uzunluğu"); `askida` bağ geçici olarak kapalı.
    */
-  cisimBagi?: { cisimId: string; ozellik: 'kenar' | 'genislik' | 'derinlik' | 'yukseklik' | 'yaricap' | 'donme' | 'acinim'; ad: string; askida?: boolean };
+  cisimBagi?: { cisimId: string; ozellik: 'kenar' | 'genislik' | 'derinlik' | 'yukseklik' | 'yaricap' | 'donme' | 'acinim' | 'donelAci'; ad: string; askida?: boolean };
   /** Cisim bağından önceki özellik değeri: bağ geçici kapatılınca cisim buna döner */
   cisimBagOncekiDeger?: number;
   min: number;
@@ -427,6 +472,12 @@ export interface TextObject extends BaseMathObject {
   x: number;
   y: number;
   fontSize?: number;
+  /**
+   * Canlı ilişki yazısı (math/canliIliski.ts): `text` her çözümde noktaların (ve varsa kaydırıcıların) o anki değerinden
+   * yeniden yazılır: üçgen eşitsizliği, Pisagor, kosinüs / sinüs teoremi, açılar toplamı, dörtgenin türü. Başvurulan
+   * nesne silinince alan düşer; yazı son hâliyle sıradan not olarak kalır.
+   */
+  canliIliski?: { tur: 'ucgenEsitsizligi' | 'pisagor' | 'kosinusTeoremi' | 'sinusTeoremi' | 'acilarToplami' | 'dortgenTuru'; pointIds: string[]; sliderIds?: string[] };
 }
 
 export interface ImageObject extends BaseMathObject {
@@ -436,6 +487,12 @@ export interface ImageObject extends BaseMathObject {
   y: number;
   width: number;
   height: number;
+  /**
+   * Dönme açısı (derece, saat yönünün tersine; merkezi etrafında) ve aynalama (önce yatay ayna, sonra dönme). Görsele
+   * öteleme / yansıma / döndürme uygulanabilsin diye (TEGM, Kasım 2026; math/gorselDonusumu.ts).
+   */
+  donme?: number;
+  aynali?: boolean;
 }
 
 /**
@@ -546,7 +603,22 @@ export type MathObject =
   | CheckboxObject
   | ButtonObject
   | InputBoxObject
-  | MeasurementObject;
+  | MeasurementObject
+  | CurveObject;
+
+/**
+ * Parametrik eğri: (x(t), y(t)), t ∈ [tAlt, tUst]. İfadeler ve sınırlar kaydırıcı içerebilir; üst sınır bir kaydırıcıya
+ * bağlanınca eğri adım adım çizilir (TEGM, Kasım 2026: "Parçalı ve Parametrik Fonksiyonlar"; math/parametrikEgri.ts).
+ */
+export interface CurveObject extends BaseMathObject {
+  type: 'curve';
+  xIfade: string;
+  yIfade: string;
+  tAlt: string;
+  tUst: string;
+  color: string;
+  thickness?: number;
+}
 
 export interface ViewportTransform {
   zoom: number; // Piksel / birim ölçeği (varsayılan: 40px = 1 birim)

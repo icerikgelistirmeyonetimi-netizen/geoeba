@@ -1,4 +1,4 @@
-import type { MathObject, ObjectType, Point2D, PointObject } from '@/types/math';
+import type { MathObject, ObjectType, Point2D, PointObject, SliderObject } from '@/types/math';
 import { createId } from '@/state/ids';
 import { functionNameOf } from '@/math/functionNames';
 import { reflectAcross, rotateAround } from '../../../commandBindings';
@@ -421,6 +421,11 @@ export interface PointMap {
   rotation(r: number): number;
   /** Uzunluk çarpanı (|k|). */
   scale: number;
+  /**
+   * Sayı bir kaydırıcıdan okunuyor (sürgülü dönüşüm): görüntü kaydırıcıyla canlı değişir. Sabit yarıçaplı çemberin
+   * homotetisi gizli bir yarıçap noktasıyla kurulur; elips sürgüyle döndürülemez/büyütülemez; yerinde uygulanamaz.
+   */
+  slider?: 'rotate' | 'dilate' | 'translate';
 }
 
 const norm360 = (deg: number) => tidy(((deg % 360) + 360) % 360);
@@ -489,6 +494,83 @@ export function dilateMap(scene: CommandScene, anchor: Anchor, factor: number): 
     reversing: false,
     rotation: r => r,
     scale: Math.abs(factor),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Sürgülü dönüşümler: açı, oran ya da vektör bir kaydırıcıdan okunur (görüntü kaydırıcıyla canlı değişir)
+// ---------------------------------------------------------------------------
+
+/** Kaydırıcının sahnedeki o anki değeri (aynı komutta oluşturulmuş olabilir). */
+function sliderNow(scene: CommandScene, id: string): number {
+  const s = scene.get(id);
+  if (s?.type !== 'slider' || !Number.isFinite(s.value)) fail('Dönüşümün kaydırıcısı bulunamadı.');
+  return s.value;
+}
+
+/** sign · (kaydırıcı) derece döndürme; sign -1 saat yönündedir. */
+export function rotateSliderMap(scene: CommandScene, anchor: Anchor, slider: SliderObject, sign: 1 | -1 = 1): PointMap {
+  const at = anchor.at;
+  const degrees = () => sign * sliderNow(scene, slider.id);
+  return {
+    rule: sourceId => ({
+      kind: 'rotate', sourceId, ...(anchor.id ? { centerId: anchor.id } : { center: { x: at.x, y: at.y } }), degrees: degrees(),
+      sliderId: slider.id, sliderVariableName: slider.variableName, ...(sign === -1 ? { sliderSign: -1 as const } : {}),
+    }),
+    apply: p => rotateAround(p, anchor.id ? scene.pos(anchor.id) : at, degrees()),
+    reversing: false,
+    rotation: r => norm360(r + degrees()),
+    scale: 1,
+    slider: 'rotate',
+  };
+}
+
+/** Oranı kaydırıcıdan okunan homotete (benzerlik oranı k). */
+export function dilateSliderMap(scene: CommandScene, anchor: Anchor, slider: SliderObject): PointMap {
+  const at = anchor.at;
+  const k = () => sliderNow(scene, slider.id);
+  return {
+    rule: sourceId => ({ kind: 'dilate', sourceId, ...(anchor.id ? { centerId: anchor.id } : { center: { x: at.x, y: at.y } }), factor: k(), sliderId: slider.id }),
+    apply: p => { const c = anchor.id ? scene.pos(anchor.id) : at; const f = k(); return { x: c.x + (p.x - c.x) * f, y: c.y + (p.y - c.y) * f }; },
+    reversing: false,
+    rotation: r => r,
+    scale: Math.abs(k()),
+    slider: 'dilate',
+  };
+}
+
+/**
+ * Sürgülü öteleme vektörü. Bileşen kaydırıcısı olan bileşende `vector` katsayıdır (1 ya da -1: "a birim sola" → -1);
+ * kaydırıcısız bileşen sayıdır. `vectorPointIds` + `lengthSliderId`: AB doğrultusunda kaydırıcı kadar.
+ */
+export interface SliderVector { vector?: Point2D; xSliderId?: string; ySliderId?: string; vectorPointIds?: [string, string]; lengthSliderId?: string }
+
+export function translateSliderMap(scene: CommandScene, spec: SliderVector): PointMap {
+  const current = (): Point2D => {
+    let v = spec.vectorPointIds
+      ? { x: scene.pos(spec.vectorPointIds[1]).x - scene.pos(spec.vectorPointIds[0]).x, y: scene.pos(spec.vectorPointIds[1]).y - scene.pos(spec.vectorPointIds[0]).y }
+      : { x: spec.vector?.x ?? 0, y: spec.vector?.y ?? 0 };
+    if (spec.xSliderId) v = { ...v, x: (spec.vector?.x ?? 1) * sliderNow(scene, spec.xSliderId) };
+    if (spec.ySliderId) v = { ...v, y: (spec.vector?.y ?? 1) * sliderNow(scene, spec.ySliderId) };
+    if (spec.lengthSliderId) {
+      const length = sliderNow(scene, spec.lengthSliderId), m = Math.hypot(v.x, v.y);
+      v = m > 1e-12 ? { x: v.x * length / m, y: v.y * length / m } : { x: 0, y: 0 };
+    }
+    return v;
+  };
+  return {
+    rule: sourceId => ({
+      kind: 'translate', sourceId,
+      ...(spec.vectorPointIds ? { vectorPointIds: [spec.vectorPointIds[0], spec.vectorPointIds[1]] as [string, string] } : { vector: { x: spec.vector?.x ?? 0, y: spec.vector?.y ?? 0 } }),
+      ...(spec.xSliderId ? { xSliderId: spec.xSliderId } : {}),
+      ...(spec.ySliderId ? { ySliderId: spec.ySliderId } : {}),
+      ...(spec.lengthSliderId ? { lengthSliderId: spec.lengthSliderId } : {}),
+    }),
+    apply: p => { const v = current(); return { x: p.x + v.x, y: p.y + v.y }; },
+    reversing: false,
+    rotation: r => r,
+    scale: 1,
+    slider: 'translate',
   };
 }
 
@@ -611,12 +693,26 @@ export function createImages(scene: CommandScene, targets: MathObject[], map: Po
         if (target.throughPointIds?.length) {
           return make({ centerPointId: '', throughPointIds: target.throughPointIds.map(P), ...(target.radiusPointId ? { radiusPointId: P(target.radiusPointId) } : {}) });
         }
+        // Sürgülü homotete: sabit yarıçap canlı değişemez; kaynağa gizli bir yarıçap noktası konur, görüntü onun görüntüsünden geçer
+        if (map.slider === 'dilate' && target.fixedRadius !== undefined && !target.radiusPointId) {
+          const c = scene.point(target.centerPointId);
+          let label = `${c.label.replace(/'/g, '')}_r`;
+          for (let i = 1; scene.points().some(p => labelKey(p.label) === labelKey(label)); i++) label = `${c.label.replace(/'/g, '')}_r${i}`;
+          const helper = scene.addPoint({ x: c.x + target.fixedRadius, y: c.y }, {
+            label, color: target.color, visible: false, showLabel: false,
+            construction: { kind: 'polar', anchorId: c.id, distance: target.fixedRadius, degrees: 0 },
+          });
+          return make({ centerPointId: P(target.centerPointId), radiusPointId: P(helper.id), fixedRadius: undefined });
+        }
         return make({
           centerPointId: P(target.centerPointId),
           ...(target.radiusPointId ? { radiusPointId: P(target.radiusPointId) } : {}),
           ...(target.fixedRadius !== undefined ? { fixedRadius: soft(target.fixedRadius * map.scale) } : {}),
         });
       case 'ellipse': {
+        if (map.slider === 'rotate' || map.slider === 'dilate') {
+          fail(`${target.label} kaydırıcıyla canlı ${map.slider === 'rotate' ? 'döndürülemez' : 'büyütülemez'}: elipsin yarıçapları ve eğikliği sabit sayılardır. Sabit bir ${map.slider === 'rotate' ? 'açı (ör. “45 derece döndür”)' : 'oran (ör. “2 kat büyüt”)'} yazın ya da elipsin özelliklerini sağ tık > “Sürgüye bağla” ile bağlayın.`);
+        }
         const rotation = map.rotation(target.rotation ?? 0);
         return make({ centerPointId: P(target.centerPointId), radiusX: soft(target.radiusX * map.scale), radiusY: soft(target.radiusY * map.scale), rotation: rotation === 0 ? undefined : rotation });
       }
@@ -661,6 +757,7 @@ export function createImages(scene: CommandScene, targets: MathObject[], map: Po
 
 /** Şekli yerinde dönüştürür (kopya oluşturmaz). İnşaya bağlı noktalar taşınamaz. */
 export function transformInPlace(scene: CommandScene, targets: MathObject[], map: PointMap, cannot: string) {
+  if (map.slider) fail(`Kaydırıcıya bağlı dönüşüm şeklin kendisine uygulanamaz (şekil yerinde ${cannot}). “yerinde” sözcüğünü kaldırın; kaydırıcıyla canlı değişen görüntüsü oluşturulur.`);
   const ids = unique(targets.flatMap(t => scene.definingPointIds(t)));
   for (const id of ids) {
     const p = scene.point(id);

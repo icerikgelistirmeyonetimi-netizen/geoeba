@@ -45,9 +45,10 @@ describe('whole engine: user scenarios', () => {
     expect(scene.filter(o => o.type === 'slider')).toHaveLength(3);
     scene = run('ab = 4', scene).objects;
     expect(dist(point(scene, 'A'), point(scene, 'B'))).toBeCloseTo(4);
-    const failed = runCommand('ab = 10', scene);
-    expect(failed.ok).toBe(false);
-    expect(failed.ok ? '' : failed.message).toMatch(/üçgen/);
+    // Üçgen eşitsizliğini bozan değer uygulanır ve nedeni söylenir; üçgen son geçerli hâlinde bekler (TEGM, Aralık 2026)
+    const impossible = runCommand('ab = 10', scene);
+    expect(impossible.ok).toBe(true);
+    expect(impossible.message).toMatch(/üçgeni oluşmaz/);
     scene = run('yarıçapı 2 olan çember çiz', scene).objects;
     const noSource = runCommand('çembere teyet doğru çiz', scene);
     expect(noSource.ok ? '' : noSource.message.toLocaleLowerCase('tr')).toMatch(/hangi noktadan/);

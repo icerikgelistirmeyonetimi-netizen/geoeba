@@ -158,6 +158,7 @@ export const KADEME_DUZEYLERI: Readonly<Record<KademeId, KademeTanimi>> = {
       'translate', // öteleme (MAT.8.5.1-8.5.3, M.8.3.2.1)
       'reflect', // yansıma (MAT.7.3.1, MAT.8.5.2-8.5.3, M.8.3.2.2)
       'fraction', // (MAT.5.1.3-5.1.4, MAT.6.1.5-6.1.8)
+      'image', // öteleme, yansıma ve örüntü çalışmalarında görsel (TEGM geri bildirimi, Kasım 2026; MAT.8.5.1-8.5.3)
     ],
   },
 
@@ -213,6 +214,7 @@ export const KADEME_DUZEYLERI: Readonly<Record<KademeId, KademeTanimi>> = {
       'reflect', // yansıma, ters fonksiyon (MAT.9.5.1, MAT.10.2.5, MAT.11.1.4, 12.4.1)
       'symmetry', // dörtgen ve çokgenlerin simetrileri (MAT.11.2.2, MAT.11.2.4)
       'input_box', // parametre girişi (MAT.9.2, MAT.10.2, MAT.11.1, MAT.12.1)
+      'image', // dönüşümler, eşlik ve benzerlikte görsel (TEGM geri bildirimi, Kasım 2026; MAT.9.5.1)
     ],
   },
 };
@@ -288,24 +290,30 @@ export function araclariSuz<T extends { id: string }>(araclar: readonly T[], duz
  * (4. tur [177]: bütün ölçmeler birimle). Lisede ad değişmez.
  */
 export const KADEME_ARAC_ADLARI: Partial<Record<KademeId, Readonly<Record<string, string>>>> = {
-  ilkokul: { measure_distance: 'Uzunluk Ölç' },
+  // Dönüşüm adları ilkokulda uzmanların onayladığı hâliyle kalır (rapor: "Şekli Döndür"; 4. tur [178]: "Yansıt");
+  // diğer kademelerde Döndürme / Yansıma (toolDefinitions)
+  ilkokul: { measure_distance: 'Uzunluk Ölç', rotate: 'Şekli Döndür', reflect: 'Yansıt' },
   ortaokul: { measure_distance: 'Uzunluk Ölç' },
 };
 
+/** Aynı aracın başka gruptaki ikinci satırı mı (toolDefinitions.AracKaydi.ikinciGorunum)? */
+const ikinciGorunumMu = (arac: { id: string }): boolean => (arac as { ikinciGorunum?: boolean }).ikinciGorunum === true;
+
 /**
  * Araç gruplarını kademeye göre süzer: her grupta yalnız görünen araçlar kalır, boşalan grup düşer.
- * Grup sayaçları (panelde grup adının yanındaki sayı) bu süzülmüş listeden sayılır.
+ * Grup sayaçları (panelde grup adının yanındaki sayı) bu süzülmüş listeden sayılır. Yalnız ikinci görünüm satırları
+ * kalan grup da düşer (ilkokulda Çember zaten Temel'dedir; tek satır için "Çember Araçları" grubu açılmaz).
  */
 export function gruplariSuz<G extends { tools: readonly { id: string }[] }>(gruplar: readonly G[], duzey: KademeDuzeyi): G[] {
   if (duzey === 'tum') return [...gruplar];
   return gruplar
     .map((grup) => ({ ...grup, tools: araclariSuz(grup.tools, duzey) }))
-    .filter((grup) => grup.tools.length > 0);
+    .filter((grup) => grup.tools.some((arac) => !ikinciGorunumMu(arac)));
 }
 
-/** Süzülmüş gruplardaki toplam araç sayısı */
+/** Süzülmüş gruplardaki toplam araç sayısı (ikinci görünüm satırları ayrı araç sayılmaz) */
 export function gorunenAracSayisi(gruplar: readonly { tools: readonly { id: string }[] }[], duzey: KademeDuzeyi): number {
-  return gruplariSuz(gruplar, duzey).reduce((toplam, grup) => toplam + grup.tools.length, 0);
+  return gruplariSuz(gruplar, duzey).reduce((toplam, grup) => toplam + grup.tools.filter((arac) => !ikinciGorunumMu(arac)).length, 0);
 }
 
 /**

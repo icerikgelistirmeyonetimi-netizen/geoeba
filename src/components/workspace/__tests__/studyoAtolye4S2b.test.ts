@@ -9,6 +9,7 @@ import { latex, metniCozumle } from '@/math/matematikYazimi';
 import { worldToScreen, getVisibleWorldBounds } from '@/math/coordinates';
 import { fitViewport, nesneKutusu, serbestDikdortgen, yeniNesneleriGoster, KOMUT_KENAR_PAYI } from '@/math/commands/viewActions';
 import { executeTurkishCommand } from '@/math/turkishCommands';
+import { validateMathExpression } from '@/math/parser';
 import { fonksiyonEtiketYeri } from '../fonksiyonEtiketi';
 import { FONKSIYON_SABLONLARI, fonksiyonSablonlari, trigonometriIpucuGosterilir } from '../fonksiyonSablonlari';
 import { ALT_SERIT, UST_SERIT, surguKutusu, surguUzunlugu, yeniSurguYerleri } from '../surguYerlesimi';
@@ -182,7 +183,8 @@ describe('[157] fonksiyonun okunur yazımı: 2x ve x², * ve ^ değil', () => {
 
   it('Canvas grafikleri ön geçişten çizer (süreksizlik + etiket)', () => {
     const tuval = oku('Canvas.tsx');
-    expect(tuval).toMatch(/const dunya = fonksiyonParcalari\(safeEval, worldBounds, pointsCount\)/);
+    // Tanım aralığı (TEGM, Kasım 2026): örnekleme görünür bölgenin aralıkla kesişen kutusunda yapılır
+    expect(tuval).toMatch(/fonksiyonParcalari\(safeEval, kutu, /);
     expect(tuval).toMatch(/data-fonksiyon-etiketi=\{fn\.id\}/);
     expect(tuval).toMatch(/if \(fn\.showLabel === false\) continue;/);
     // Eski kutup sezgisi (işaret değişimi VE yüksekliğin yarısı) kaldırıldı
@@ -193,18 +195,21 @@ describe('[157] fonksiyonun okunur yazımı: 2x ve x², * ve ^ değil', () => {
 // ------------------------------------------------------------------------------------------------ [158]
 
 describe('[158] fonksiyon şablonları kademeye göre', () => {
-  it('ortaokul: TEGM raporuna göre yalnız doğrusal fonksiyon', () => {
-    expect(fonksiyonSablonlari('ortaokul').map((s) => s.kimlik)).toEqual(['dogrusal']);
+  it('ortaokul: TEGM raporuna göre yalnız doğrusal fonksiyon (2x + 1 ve sürgülü mx + n: MAT.8.2.3 eğim)', () => {
+    expect(fonksiyonSablonlari('ortaokul').map((s) => s.kimlik)).toEqual(['dogrusal', 'egimli']);
+    expect(fonksiyonSablonlari('ortaokul').map((s) => s.expr)).toEqual(['2*x + 1', 'm*x + n']);
     expect(trigonometriIpucuGosterilir('ortaokul')).toBe(false);
   });
 
-  it('lise, ilkokul ve "Tüm araçlar" değişmez (8 şablon, trigonometri ipucu)', () => {
+  it('lise, ilkokul ve "Tüm araçlar": eski 8 şablon aynen + TEGM (Kasım 2026) fonksiyon türleri; trigonometri ipucu', () => {
     for (const duzey of ['lise', 'ilkokul', 'tum'] as const) {
-      expect(fonksiyonSablonlari(duzey)).toHaveLength(8);
+      expect(fonksiyonSablonlari(duzey)).toHaveLength(15);
       expect(trigonometriIpucuGosterilir(duzey)).toBe(true);
     }
     // Şablon ifadeleri eskisiyle aynı (saklanan biçim değişmedi); düğme yazısı okunur
-    expect(FONKSIYON_SABLONLARI.map((s) => s.expr)).toEqual(['2*x + 1', 'x^2 - 4', 'sin(x)', 'cos(x)', '|x-2|', 'a*x^2 + b', 'sqrt(x)', 'sind(x)']);
+    expect(FONKSIYON_SABLONLARI.slice(0, 8).map((s) => s.expr)).toEqual(['2*x + 1', 'x^2 - 4', 'sin(x)', 'cos(x)', '|x-2|', 'a*x^2 + b', 'sqrt(x)', 'sind(x)']);
+    expect(FONKSIYON_SABLONLARI.slice(8).map((s) => s.expr)).toEqual(['m*x + n', 'a*x^2 + b*x + c', 'a*sin(b*x + c) + d', '1/(x - 1)', '2^x', 'log_2(x)', 'arcsin(x)']);
+    for (const s of FONKSIYON_SABLONLARI) expect(validateMathExpression(s.expr).ok, s.expr).toBe(true);
     expect(FONKSIYON_SABLONLARI.every((s) => !/[*^]/.test(s.label))).toBe(true);
   });
 
@@ -331,13 +336,15 @@ describe('[162] Bağlamlar: Türkçe tür etiketi, formül düzenleme aynı fonk
   it('pencere düzenlemede formülü yükler, "Güncelle" ile updateFunction çağırır', () => {
     const pencere = oku('FunctionDialog.tsx');
     expect(pencere).toMatch(/setExpression\(fn\.expression\);/);
-    expect(pencere).toMatch(/if \(duzenlenen\) updateFunction\(duzenlenen\.id, expr, `\$\{name\} = \$\{expr\}`\);/);
-    expect(pencere).toMatch(/\{duzenlenen \? 'Güncelle' : 'Grafiği Çiz'\}/);
+    expect(pencere).toMatch(/if \(duzenlenen\) updateFunction\(duzenlenen\.id, expr, `\$\{name\} = \$\{expr\}`, \{ tanimAraligi \}\);/);
+    expect(pencere).toMatch(/\{duzenlenen \? 'Güncelle' : tur === 'egri' \? 'Eğriyi Çiz' : 'Grafiği Çiz'\}/);
     expect(pencere).toMatch(/\{duzenlenen \? 'Fonksiyonu Düzenle' : 'Fonksiyon Grafiği Ekle'\}/);
     // Kendi adı "kullanılıyor" uyarısı vermez
     expect(pencere).toMatch(/functionNameOwner\(objects, typedName, duzenlenen\?\.id\)/);
     const baglam = readFileSync(path.resolve(KOK, '../../state/WorkspaceContext.tsx'), 'utf8');
-    expect(baglam).toMatch(/\.\.\.prev\.map\(\(o\) => \(o\.id === id \? \(\{ \.\.\.o, expression, label: etiket \} as MathObject\) : o\)\),/);
+    // Aynı nesne güncellenir (tanım aralığı da; TEGM, Kasım 2026): kimlik korunur, ifade ve etiket değişir
+    expect(baglam).toMatch(/\.\.\.prev\.map\(\(o\) => \(o\.id === id \? guncelle\(o as FunctionObject\) : o\)\),/);
+    expect(baglam).toMatch(/return \{ \.\.\.geri, expression, label: etiket, \.\.\.\(aralik \? \{ tanimAraligi: aralik \} : \{\}\) \} as MathObject;/);
   });
 
   it('düzenleme adı: f(x) korunur, y etiketi y, adsızda sıradaki ad', () => {

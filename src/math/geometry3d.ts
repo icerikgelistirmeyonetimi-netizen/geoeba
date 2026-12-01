@@ -1,5 +1,6 @@
 // 3D Geometri, Projeksiyon ve Katı Cisim Motoru
-import { Point3D, Face3D, Edge3D, Solid3DObject, Solid3DType, type UcgenTabani } from '@/types/workspace3d';
+import { Point3D, Face3D, Edge3D, Solid3DObject, type Cisim3DTuru, type UcgenTabani } from '@/types/workspace3d';
+import { donelAgi, donelHacmi, donelYuzeyAlani } from './donelCisim';
 
 /**
  * 3D Noktayı X, Y, Z eksenlerinde derece cinsinden döndürür
@@ -1053,6 +1054,17 @@ export function generateSolidMesh(solid: Solid3DObject): {
       break;
     }
 
+    // Dönel cisim: bölge eksen etrafında `donel.aci` derece döndürülür (yerel başlangıç eksendeki çapa; donelCisim.ts)
+    case 'donel': {
+      if (solid.donel) {
+        const ag = donelAgi(solid.donel);
+        baseVertices = ag.vertices;
+        faces = ag.faces;
+        edges = ag.edges;
+      }
+      break;
+    }
+
     default:
       break;
   }
@@ -1259,6 +1271,8 @@ export function calculate3DVolume(solid: Solid3DObject): number {
       return Math.PI * Math.pow(r, 2) * h;
     case 'sphere':
       return (4 / 3) * Math.PI * Math.pow(r, 3);
+    case 'donel':
+      return solid.donel ? donelHacmi(solid.donel) : 0;
     default:
       return w * h * d;
   }
@@ -1308,6 +1322,8 @@ export function calculate3DSurfaceArea(solid: Solid3DObject): number {
       return 2 * Math.PI * Math.pow(r, 2) + 2 * Math.PI * r * h;
     case 'sphere':
       return 4 * Math.PI * Math.pow(r, 2);
+    case 'donel':
+      return solid.donel ? donelYuzeyAlani(solid.donel) : 0;
     default:
       return 6 * Math.pow(w, 2);
   }
@@ -1316,7 +1332,7 @@ export function calculate3DSurfaceArea(solid: Solid3DObject): number {
 /**
  * Katı Cismin Köşe (K), Ayrıt (E), Yüz (Y) sayıları
  */
-export function getSolidPropertyCounts(type: Solid3DType): { vertices: number; edges: number; faces: number; eulerValid: boolean } {
+export function getSolidPropertyCounts(type: Cisim3DTuru): { vertices: number; edges: number; faces: number; eulerValid: boolean } {
   switch (type) {
     case 'cube':
       return { vertices: 8, edges: 12, faces: 6, eulerValid: 8 - 12 + 6 === 2 };
@@ -1334,6 +1350,9 @@ export function getSolidPropertyCounts(type: Solid3DType): { vertices: number; e
       return { vertices: 0, edges: 0, faces: 3, eulerValid: false };
     case 'sphere':
       return { vertices: 0, edges: 0, faces: 1, eulerValid: false };
+    // Dönel cismin yüz sayısı bölgeye bağlıdır; Euler satırı gösterilmez
+    case 'donel':
+      return { vertices: 0, edges: 0, faces: 0, eulerValid: false };
     default:
       return { vertices: 8, edges: 12, faces: 6, eulerValid: true };
   }

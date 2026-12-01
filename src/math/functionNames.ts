@@ -5,7 +5,8 @@
 // "f(5)", "g(x) = f(x) + 1", "a = f(2)" gibi kullanılabilir.
 
 import type { FunctionObject, MathObject } from '@/types/math';
-import { getUserFunctions, isUserFunctionNameAllowed, setUserFunctions } from './parser';
+import { NESNE_RENGI } from '@/utils/nesneRenkleri';
+import { getUserFunctions, isUserFunctionNameAllowed, setUserFunctions, splitCoefficientX } from './parser';
 
 /** Yeni fonksiyonlara sırayla verilen adlar; hepsi doluysa f1, g1 … */
 export const FUNCTION_NAME_SEQUENCE = ['f', 'g', 'h', 'p', 'q', 'r', 's', 'u', 'v', 'w'] as const;
@@ -51,6 +52,23 @@ export function nextFunctionName(objects: readonly MathObject[], reserved: Itera
   return 'f';
 }
 
+/**
+ * Yeni fonksiyonların sırayla aldığı renkler (TEGM geri bildirimi, Kasım 2026: "çizilen her fonksiyon aynı renkte;
+ * varsayılan farklı renkler olabilir"). Seçim rengine (camgöbeği) yakın camgöbeği ve zümrüt tonları bilerek yok: bu
+ * tonda bir eğri hep "seçili" görünürdü.
+ */
+export const FONKSIYON_RENK_SIRASI: readonly string[] = [
+  NESNE_RENGI.mavi, NESNE_RENGI.kirmizi, NESNE_RENGI.mor, NESNE_RENGI.kehribar, NESNE_RENGI.indigo, NESNE_RENGI.pembe, NESNE_RENGI.koyu,
+];
+
+/** Sıradaki fonksiyon rengi: başka bir fonksiyonun kullanmadığı ilk renk; hepsi kullanılıyorsa sıra başa döner. */
+export function nextFunctionColor(objects: readonly MathObject[]): string {
+  const fonksiyonlar = objects.filter((o) => o.type === 'function');
+  const kullanilan = new Set(fonksiyonlar.map((o) => (o as FunctionObject).color?.toLowerCase()));
+  return FONKSIYON_RENK_SIRASI.find((renk) => !kullanilan.has(renk.toLowerCase()))
+    ?? FONKSIYON_RENK_SIRASI[fonksiyonlar.length % FONKSIYON_RENK_SIRASI.length];
+}
+
 /** Bu adı kullanan başka bir fonksiyon ya da kaydırıcı. */
 export function functionNameOwner(objects: readonly MathObject[], name: string, exceptId?: string): MathObject | undefined {
   const key = name.toLowerCase();
@@ -83,6 +101,15 @@ export function userFunctionDefinitions(objects: readonly MathObject[]): [string
     definitions.push([name, o.expression]);
   }
   return definitions;
+}
+
+/**
+ * Elle yazılan fonksiyon ifadesindeki "ax", "mx" gibi katsayı yazımlarını açar ("ax^2 + bx + c" → "a*x^2 + b*x + c").
+ * Sahnede bu adla bir kaydırıcı ya da fonksiyon varsa ad bölünmez. Fonksiyon yazılan her giriş (Fonksiyon penceresi,
+ * Cebir girişi, Nesneler satırı, Nesne Ekle, yazılı komut) doğrulamadan önce bunu çağırır.
+ */
+export function katsayilariAc(expression: string, objects: readonly MathObject[]): string {
+  return splitCoefficientX(expression, [...usedNames(objects)]);
 }
 
 /** Ayrıştırıcıdaki fonksiyon tablosunu bu nesnelere eşitler (değişiklik yoksa iş yapmaz). */

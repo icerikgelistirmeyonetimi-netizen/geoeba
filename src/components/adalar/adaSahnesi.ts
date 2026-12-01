@@ -47,7 +47,7 @@ export interface SahneGrubu {
   anchor?: Uclu;
   /** Halka ve kadraj için yatay merkez */
   center?: Uclu;
-  /** Ada ya da atölye tabelasındaki yazı (3B modelin içinde; ör. "İLKOKUL", "ATÖLYE") */
+  /** Ada tabelasındaki yazı (3B modelin içinde; ör. "İLKOKUL", "DİNAMİK MATEMATİK") */
   tabela?: string;
   /** Sınıf binası: 1–12 ya da 'hazirlik' */
   grade?: number | string;

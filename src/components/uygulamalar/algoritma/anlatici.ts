@@ -7,7 +7,7 @@ import { SULAMA_LITRE, bitkiSirasi, hedefAdi, hedefteMi, hucreNo, izgara, koordi
 import { hataIletisi, noktaMetni, ozneli } from './degerlendirme';
 import type { Blok, Program } from './program';
 import { blokBul, govdeliMi, karsilastirmaMetni, karsilastirmaMi, sayiMetni } from './program';
-import type { Adim } from './yorumlayici';
+import { degerMetni, type Adim } from './yorumlayici';
 
 const SORU: Record<string, string> = {
   cikistayim: 'Çıkışta mıyım',
@@ -33,26 +33,35 @@ function adimAnlatimiHam(a: Adim, onceki: DunyaDurumu, program: Program, dunya: 
   if (a.hata) return hataIletisi(a.hata, dunya, bitkiAdi);
   const blok = blokBul(program, a.blokId) as Blok | null;
   const g = izgara(dunya);
+  const tezgahta = g.tur === 'tezgah';
   switch (a.tur) {
     case 'tur': {
       if (blok && blok.tur === 'tekrarlaKez') return `${a.turNo}. tur (toplam ${a.toplamTur ?? blok.kez}).`;
+      if (blok && blok.tur === 'icin' && a.degisken !== undefined) {
+        return `${a.turNo}. tur (toplam ${a.toplamTur ?? '?'}): ${a.degisken} = ${degerMetni(a.deger ?? 0, !!a.harf)}.`;
+      }
+      if (a.kosul && a.aciklama) return `${a.turNo}. tur: ${a.aciklama}. Koşul sağlanmadı, devam.`;
       if (a.kosul && karsilastirmaMi(a.kosul) && a.degerler) return `${a.turNo}. tur: ${karsilastirmaMetni(a.kosul)} değil (${sayiMetni(a.degerler[0])}), devam.`;
       return `${a.turNo}. tur: Robot çıkışta değil, devam ediyor.`;
     }
     case 'donguBitti':
+      if (a.kosul && a.aciklama) return `${a.aciklama}. Koşul sağlandı; tekrar bitti.`;
       if (a.kosul && karsilastirmaMi(a.kosul)) return `${karsilastirmaMetni(a.kosul)} oldu; tekrar bitti.`;
       return 'Robot çıkışa vardı; tekrar bitti.';
     case 'kosul': {
       const atla = blok && govdeliMi(blok) && !a.sonuc ? (blok.tur === 'eger' && blok.degilse ? ' Değilse kolu çalışır.' : ' İçteki bloklar atlanır.') : '';
+      if (a.kosul && a.aciklama) return `${a.aciklama}. Sonuç: ${a.sonuc ? 'doğru (1).' : 'yanlış (0).'}${atla}`;
       if (a.kosul && karsilastirmaMi(a.kosul) && a.degerler) {
         return `${karsilastirmaMetni(a.kosul)} mi? ${sayiMetni(a.degerler[0])} ile ${sayiMetni(a.degerler[1])}: ${a.sonuc ? 'Evet.' : 'Hayır.'}${atla}`;
       }
       return `Robot baktı: ${SORU[(a.kosul as string) ?? ''] ?? 'Koşul doğru mu'}? ${a.sonuc ? 'Evet.' : 'Hayır.'}${atla}`;
     }
     case 'atama':
-      return `${a.degisken} şimdi ${sayiMetni(a.deger ?? 0)}.`;
+      return `${a.degisken} şimdi ${degerMetni(a.deger ?? 0, !!a.harf)}.`;
+    case 'yaz':
+      return `Çıktıya ${a.cikti ?? ''} yazıldı.`;
     case 'cagri':
-      return `${a.komut} komutu çalışıyor.`;
+      return tezgahta ? `${a.komut} çalışıyor.` : `${a.komut} komutu çalışıyor.`;
     case 'eylem': {
       const d = a.durum;
       const sira = bitkiSirasi(onceki) + 1;
@@ -106,6 +115,7 @@ export function baslangicAnlatimi(dunya: DunyaTanimi, kart = !!dunya.adimIzi): s
   const n = dunya.bitkiler.length;
   const g = izgara(dunya);
   const kur = kart ? 'Kartları diz, sonra Çalıştır düğmesine bas.' : 'Kodu kur, sonra Çalıştır düğmesine bas.';
+  if (g.tur === 'tezgah') return `Tezgâh hazır. Sözde kodu yaz, sonra Çalıştır düğmesine bas.`;
   if (g.tur === 'insaat') return `Dron hazır. ${kur}`;
   if (g.tur === 'cizim') return dunya.koordinat ? `Robot ${noktaMetni(koordinatlar(g, g.bas.x, g.bas.y))} noktasında. ${kur}` : `Çizgi robotu hazır. ${kur}`;
   if (g.bahce) return `Robot hazır. ${kur}`;

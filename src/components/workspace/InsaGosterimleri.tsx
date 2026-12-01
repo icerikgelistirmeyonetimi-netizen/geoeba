@@ -1,12 +1,12 @@
 import React from 'react';
 import type { MathObject, Point2D, ViewportTransform } from '@/types/math';
 import { worldToScreen } from '@/math/coordinates';
-import { INSA_ADIMLARI, insaGeometrisi } from '@/math/insaGosterimi';
+import { INSA_ADIMLARI, gorunenInsa } from '@/math/insaGosterimi';
 
 export function InsaGosterimleri({ objects, viewport }: { objects: readonly MathObject[]; viewport: ViewportTransform }) {
   const screen = (p: Point2D) => worldToScreen(p, viewport);
   return <g data-insa-yardimcilari="" pointerEvents="none">{objects.filter((o) => o.visible !== false && o.insaGosterimi).map((o) => {
-    const g = insaGeometrisi(o, objects);
+    const g = gorunenInsa(o, objects);
     if (!g) return null;
     const renk = o.color || '#0f766e';
     return <g key={o.id} stroke={renk} strokeWidth={1.5} fill="none">

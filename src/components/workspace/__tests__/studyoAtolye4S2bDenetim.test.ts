@@ -144,7 +144,7 @@ describe('[162] denetim: formül düzenleme döngü kurmaz, çağrılan fonksiyo
 
   it('pencere bu engelleri doğrulamaya katar ve uyarı yazar', () => {
     const pencere = oku('FunctionDialog.tsx');
-    expect(pencere).toMatch(/const isValid = validation\.ok && !nameOwner && missingCalls\.length === 0 && !dongu && cagiranlar\.length === 0;/);
+    expect(pencere).toMatch(/const isValid = validation\.ok && !nameOwner && missingCalls\.length === 0 && !dongu && cagiranlar\.length === 0 && !sinirHatasi;/);
     expect(pencere).toMatch(/kendisine bağlı olamaz/);
     expect(pencere).toMatch(/adını değiştirmeden güncelleyin/);
   });

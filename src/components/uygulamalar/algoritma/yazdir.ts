@@ -2,7 +2,7 @@
  * Fişsiz etkinlik materyali (A4): öğretmen yönergesi, isteğe bağlı katlanır saksı kartları ve komut
  * kartları. Yeni pencerede açılır ve yazdırma penceresi çağrılır; pencere açılamazsa HTML indirilir.
  */
-import type { FissizEtkinlik, Unite } from './gorev';
+import { sinifAdi, type FissizEtkinlik, type Unite } from './gorev';
 import { KATEGORI_RENGI } from './BlokDuzenleyici';
 
 const S = (d: string) => `<svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -30,6 +30,12 @@ const SIMGELER: Record<string, string> = {
   'İŞLEM': S('<rect x="4" y="6" width="16" height="12" rx="1.5"/>'),
   KARAR: S('<path d="M12 3.5 20.5 12 12 20.5 3.5 12z"/>'),
   'DEĞİLSE': S('<path d="M12 20.5V13"/><path d="M12 13 6.5 7.5"/><path d="M12 13l5.5-5.5"/><path d="M6.5 11V7.5H10"/><path d="M14 7.5h3.5V11"/>'),
+  // Lise (hazırlık, 9, 10): çıktı, liste döngüsü ve bağlaç kartları
+  YAZDIR: S('<rect x="3.5" y="13.5" width="17" height="6" rx="1.6"/><path d="M7.5 16.5h2M11 16.5h2M14.5 16.5h2"/><path d="M12 3.5v7"/><path d="m8.8 7.6 3.2 3.2 3.2-3.2"/>'),
+  'HER … İÇİN': S('<path d="M17.5 8.5A6.5 6.5 0 1 0 18.5 13"/><path d="M18.8 4.8v4.2h-4.2"/><path d="M9 12h0.01M12 12h0.01M15 12h0.01" stroke-width="2.8"/>'),
+  VE: S('<circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/><path d="M12 7.6a5.5 5.5 0 0 1 0 8.8a5.5 5.5 0 0 1 0-8.8z" fill="currentColor" stroke="none"/>'),
+  VEYA: S('<path d="M12 7.6a5.5 5.5 0 1 0 0 8.8a5.5 5.5 0 1 0 0-8.8z" fill="currentColor" fill-opacity="0.35"/><circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/>'),
+  'DEĞİL': S('<circle cx="12" cy="12" r="7.5"/><path d="M8 16 16 8"/>'),
 };
 
 /** Fişsiz kitlerde kullanılabilecek kart adları (testler görev verisini buna göre denetler) */
@@ -58,6 +64,11 @@ const RENKLER: Record<string, string> = {
   'İŞLEM': KATEGORI_RENGI.hareket,
   KARAR: KATEGORI_RENGI.karar,
   'DEĞİLSE': KATEGORI_RENGI.karar,
+  YAZDIR: KATEGORI_RENGI.cikti,
+  'HER … İÇİN': KATEGORI_RENGI.dongu,
+  VE: KATEGORI_RENGI.karar,
+  VEYA: KATEGORI_RENGI.karar,
+  'DEĞİL': KATEGORI_RENGI.karar,
 };
 
 const kacis = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c);
@@ -125,7 +136,7 @@ export function fissizHtml(d: FissizEtkinlik, u: Pick<Unite, 'ad' | 'sinif' | 'o
   .saksi, .komut { break-inside: avoid; page-break-inside: avoid; }
 </style></head><body>
 <section class="sayfa">
-  <div class="ust"><h1>${kacis(d.ad)}</h1><div class="kunye">${kacis(u.ad)} · ${u.sinif}. sınıf · Fişsiz etkinlik · ${kacis(d.sure)}</div></div>
+  <div class="ust"><h1>${kacis(d.ad)}</h1><div class="kunye">${kacis(u.ad)} · ${sinifAdi(u.sinif)} · Fişsiz etkinlik · ${kacis(d.sure)}</div></div>
   <h2>Amaç</h2><p>${kacis(d.amac)} ${kacis(u.ogretmenNotu.hedef)}</p>
   <h2>Roller</h2><ul>${d.roller.map((r) => `<li>${kacis(r)}</li>`).join('')}</ul>
   <h2>Akış</h2><ol>${d.adimlar.map((a) => `<li>${kacis(a)}</li>`).join('')}</ol>

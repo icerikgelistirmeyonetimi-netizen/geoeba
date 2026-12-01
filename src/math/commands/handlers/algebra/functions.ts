@@ -1,6 +1,7 @@
 import type { PointObject } from '@/types/math';
 import { extractVariableNames } from '@/math/parser';
 import { coefficientOfDetermination, fitPolynomial, noktalardanTamGeciyor, polynomialToExpression } from '@/math/regression';
+import { uydurmaBagi } from '@/math/polinomUydurma';
 import type { CommandHandler } from '../../types';
 import { type Clause, type VerbKind, fold, parseClause } from '../../text';
 import { type CommandScene, colorIn, fail, skip, trNum } from '../../scene';
@@ -10,7 +11,8 @@ import {
 } from './shared';
 
 const HAS_QUOTE = /["“”«»„]/;
-const PARSER_FUNCTION_NAMES = /^(?:sin|cos|tan|cot|asin|acos|atan|sind|cosd|tand|cotd|sqrt|kok|cbrt|root|abs|exp|ln|log|min|max|pow|x|pi|e)$/i;
+/** Ayrıştırıcının fonksiyon ve sabit adları (parser.ts MATH_FUNCTIONS): "sin(x) = …", "sec(x) = …" bir fonksiyon tanımı değildir. */
+const PARSER_FUNCTION_NAMES = /^(?:sin|cos|tan|cot|sec|csc|cosec|ctg|cotg|asin|acos|atan|acot|arcsin|arccos|arctan|arccot|sind|cosd|tand|cotd|sqrt|kok|cbrt|root|abs|sgn|sign|exp|ln|log|min|max|pow|x|pi|e)$/i;
 
 // ---------------------------------------------------------------------------
 // f(x) = …, g(x) = …, y = …
@@ -280,7 +282,8 @@ export const polyfitHandler: CommandHandler = {
     const r2 = coefficientOfDetermination(coords, coefficients);
     const name = nextFunctionName(scene);
     // Fonksiyon rengi (pembe seçim rengiyle karışıyordu); sonuç seçilir ki Delete noktaları değil eğriyi silsin.
-    const { fn } = scene.addFunction(expression, { label: `${name}(x) = ${expression}`, color: colorIn(c) });
+    // Canlı bağ: noktalar sonradan taşınınca fonksiyon yeniden uydurulur (polinomUydurma)
+    const { fn } = scene.addFunction(expression, { label: `${name}(x) = ${expression}`, color: colorIn(c), uydurma: uydurmaBagi(points.map(p => p.id), degree, expression) });
     scene.setFocus([fn.id]);
 
     if (pending) {

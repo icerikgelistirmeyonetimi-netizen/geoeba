@@ -1,6 +1,9 @@
 import type { FunctionObject, MathObject, ObjectType, SliderObject } from '@/types/math';
-import { evaluateNumericInput, extractVariableNames, validateMathExpression } from '@/math/parser';
-import { functionDefinitionCycle, nextFunctionName as nextFreeFunctionName, undefinedFunctionCalls } from '@/math/functionNames';
+import {
+  VARIABLE_NAME_RE as PARSER_VARIABLE_NAME_RE, evaluateNumericInput, extractVariableNames, splitCoefficientX as splitCoefficientXByNames,
+  validateMathExpression,
+} from '@/math/parser';
+import { functionDefinitionCycle, functionNameOf, nextFunctionName as nextFreeFunctionName, undefinedFunctionCalls } from '@/math/functionNames';
 import { type Clause, type LabelRef, type VerbKind, detectVerbs, fold, labelKey, parseClause } from '../../text';
 import { type CommandScene, fail } from '../../scene';
 
@@ -21,11 +24,16 @@ export const ANIMATION_WORD = /\b(?:animasyon|canlandirma|hareket(?:lendir|i)?)/
 /** Kaydırıcı penceresinin (SliderDialog) ad listesi ve yasak adları. */
 export const SLIDER_CANDIDATES = ['a', 'b', 'c', 'd', 'f', 'g', 'h', 'k', 'm', 'n', 'p', 'q', 'r', 's', 't', 'u', 'v', 'y', 'z'];
 export const SLIDER_RESERVED = new Set(['x', 'pi', 'e', 'ln']);
-/** Ayrıştırıcının değişken adı kuralı (parser.ts VARIABLE_NAME_RE). */
-export const VARIABLE_NAME_RE = /^[a-zçğıöşü][a-zçğıöşü0-9]?$/;
+/** Ayrıştırıcının değişken adı kuralı (parser.ts VARIABLE_NAME_RE; Yunan harfleri de: α, β, θ …). */
+export const VARIABLE_NAME_RE = PARSER_VARIABLE_NAME_RE;
 /** Fonksiyon penceresinin (FunctionDialog) ad sırası. */
 export const FUNCTION_NAMES = ['f', 'g', 'h', 'p', 'q', 'r', 's', 'u', 'v', 'w'];
-const PARSER_FUNCTIONS = new Set(['sin', 'cos', 'tan', 'cot', 'asin', 'acos', 'atan', 'sind', 'cosd', 'tand', 'cotd', 'sqrt', 'kok', 'cbrt', 'kupkok', 'root', 'abs', 'mutlak',
+/**
+ * Ayrıştırıcının fonksiyon adları (parser.ts MATH_FUNCTIONS). "sec" bilerek yok: bu küme KATLANMIŞ sözcüklerle
+ * karşılaştırılır ve "seç" fiili de "sec" olur ("f(x) = x^2 seç"); sec(x) parantezle yazıldığı için buraya gerekmez.
+ */
+const PARSER_FUNCTIONS = new Set(['sin', 'cos', 'tan', 'cot', 'asin', 'acos', 'atan', 'acot', 'arcsin', 'arccos', 'arctan', 'arccot', 'csc', 'cosec', 'ctg', 'cotg',
+  'sind', 'cosd', 'tand', 'cotd', 'sqrt', 'kok', 'cbrt', 'kupkok', 'root', 'abs', 'mutlak', 'sgn', 'sign',
   'exp', 'ln', 'log', 'floor', 'ceil', 'round', 'min', 'max', 'pow']);
 
 /** Sıfat-fiil ("gizleyen", "oynatan", "0 yapan") olarak geçen fiiller bir nesnenin görevini anlatır; emir değildir. */
@@ -468,11 +476,15 @@ export function translateMathWords(text: string): string {
   return out.join(' ');
 }
 
-/** "ax", "mx" gibi iki harfli adlar ayrıştırıcıda tek değişkendir; kaydırıcı değilse "a*x" olarak yazılır ("y = mx + n"). */
+/**
+ * "ax", "mx" gibi iki harfli adlar ayrıştırıcıda tek değişkendir; kaydırıcı ya da fonksiyon adı değilse "a*x" olarak
+ * yazılır ("y = mx + n"). Kural bütün girişlerle ortaktır: parser.ts splitCoefficientX.
+ */
 export function splitCoefficientX(expression: string, scene: CommandScene): string {
-  const sliders = new Set(scene.sliders().map(s => s.variableName));
-  return expression.replace(/(?<![\p{L}_])(\p{L})([xX])(?![\p{L}\p{N}_(])/gu, (whole, letter: string, x: string) =>
-    sliders.has(whole.toLowerCase()) || /[^a-zA-Zçğıöşü]/.test(letter) ? whole : `${letter}*${x}`);
+  return splitCoefficientXByNames(expression, [
+    ...scene.sliders().map(s => s.variableName),
+    ...scene.ofType('function').flatMap(f => functionNameOf(f) ?? []),
+  ]);
 }
 
 /** Gövdeyi geçerli bir ifadeye çevirir: olduğu gibi, sondaki sözcükler atılarak, Türkçe matematik sözcükleri çevrilerek. */

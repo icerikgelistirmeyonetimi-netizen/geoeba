@@ -21,17 +21,46 @@ export const GOREV_TURU_ADI: Record<GorevTuru, string> = {
 };
 
 /** Kod panelinin görünümleri */
-export type KodGorunumu = 'bloklar' | 'dogal' | 'sozde' | 'akis';
+export type KodGorunumu = 'bloklar' | 'dogal' | 'sozde' | 'akis' | 'python';
 
 /** Akış şeması bu sınıftan başlar; 1–2. sınıfta (okumaya yeni başlayanlar) kod paneli sözde kod ve kartlardır */
 export const AKIS_SEMASI_SINIFI = 3;
 
 /**
+ * Lise hazırlık sınıfı. Sınıflar sayıyla sıralanır; hazırlık 8. ile 9. sınıfın arasındadır (8,5). Ekranda
+ * "Hazırlık" yazılır (`sinifAdi`), kazanım kodu MAT.H.… ile başlar (`kazanimOneki`).
+ */
+export const HAZIRLIK = 8.5;
+/** Lise sınıfları (hazırlık dahil) bu sayıdan büyüktür */
+export const LISE_ESIGI = 8;
+
+export function liseMi(sinif: number): boolean {
+  return sinif > LISE_ESIGI;
+}
+
+/** "Hazırlık" · "9. sınıf" */
+export function sinifAdi(sinif: number): string {
+  return sinif === HAZIRLIK ? 'Hazırlık' : `${sinif}. sınıf`;
+}
+
+/** Kutudaki kısa ad: "H" · "9" */
+export function sinifKisaAdi(sinif: number): string {
+  return sinif === HAZIRLIK ? 'H' : String(sinif);
+}
+
+/** Sınıfın kazanım kodlarının öneki: "MAT.H." · "MAT.9." */
+export function kazanimOneki(sinif: number): string {
+  return sinif === HAZIRLIK ? 'MAT.H.' : `MAT.${sinif}.`;
+}
+
+/**
  * Kod panelinin sekmeleri, sırasıyla (kullanıcı kararı 2026-10-18): her sınıfta ilk açılan sözde koddur; akış şeması
  * yaşı yetenlerde ikinci, bloklar (1–2. sınıfta kartlar) her zaman üçüncü seçenektir. Doğal dil (5, 7–8) en sonda.
  * Sözde kod ve bloklar aynı programı düzenler; akış şeması ve doğal dil canlı aynadır.
+ * Lisede (kullanıcı kararı 2026-09-24): çalıştırılabilir Türkçe sözde kod ve salt okunur Python karşılığı.
  */
 export function kodGorunumleri(sinif: number, dogalDil: boolean): KodGorunumu[] {
+  if (liseMi(sinif)) return ['sozde', 'python'];
   return ['sozde', ...(sinif >= AKIS_SEMASI_SINIFI ? (['akis'] as const) : []), 'bloklar', ...(dogalDil ? (['dogal'] as const) : [])];
 }
 
@@ -40,7 +69,7 @@ export interface Kazanim {
   metin: string;
 }
 
-/** TYMM matematik kazanımları, 1–8. sınıf (scripts/veri/kazanim-metinleri.json) */
+/** TYMM matematik kazanımları: 1–8. sınıf ve lisenin algoritma çıktıları (kazanimlar.ts) */
 export const KAZANIMLAR: Record<string, Kazanim> = KAZANIM_LISTESI;
 
 export interface GorevSorusu {
@@ -85,6 +114,11 @@ export interface Gorev {
   olcumler?: OlcumTuru[];
   /** 7–8. sınıf: görev açılınca kod panelinin görünümü (yoksa sözde kod; okuma görevleri akış şemasıyla da açılabilir) */
   ilkGorunum?: KodGorunumu;
+  /**
+   * Gizli sınama tezgâhları (lise): görünen tezgâhta doğru olan kod bunlarda da doğru çalışmalı. Sonucu ezbere
+   * yazan kod ("var ← 1") başka bir listede yakalanır. Her birinin kendi hedefi vardır.
+   */
+  ekSinamalar?: { dunya: DunyaTanimi; hedef: Hedef }[];
 }
 
 export interface FissizEtkinlik {
@@ -121,7 +155,7 @@ export interface Unite {
   kazanimlar: string[];
   sure: string;
   uygunluk?: string;
-  /** Blok görünümünün biçimi: 1–2. sınıfta numaralı kartlar · 3–6 bloklar · 7–8 ifadeli bloklar (sekmeler: kodGorunumleri) */
+  /** Blok görünümünün biçimi: 1–2. sınıfta numaralı kartlar · 3–6 bloklar · 7–8 ve lise ifadeli bloklar (sekmeler: kodGorunumleri) */
   gorunum: 'kart' | 'blok' | 'ifade';
   /** Görev açılınca yönerge kendiliğinden okunur (okumaya yeni başlayanlar) */
   sesliYonerge: boolean;

@@ -11,6 +11,7 @@ import { arac3BGorunurMu } from './kademeDuzeyleri3B';
 import { CISIM_ADLARI } from './treeToolDefinitions3D';
 import { aracAdi } from './toolDefinitions';
 import { eskiDuzeniCevir } from './gorunumDuzenleri';
+import { useAracCubuguKonumu } from './aracCubuguKonumu';
 import { useKademeDuzeyi } from '@/hooks/useKademeDuzeyi';
 import { useCurriculum } from '@/state/CurriculumContext';
 import { useOturum } from '@/state/OturumContext';
@@ -63,6 +64,8 @@ import { useWorkspace } from '@/state/WorkspaceContext';
 import { syncUserFunctions } from '@/math/functionNames';
 import { createId } from '@/state/ids';
 import { validateProjectSolids } from '@/math/projectFile';
+import { cisimdenSurguye, cisimleriTuret } from '@/math/cisimBaglari';
+import type { MathObject } from '@/types/math';
 import { VARSAYILAN_KAMERA_3B, bosKonumBul, cisimOlculeriniBirlestir } from './cisimYerlesimi';
 import { CISIM_RENKLERI } from './cisimRenkleri';
 
@@ -96,6 +99,8 @@ type SceneAction =
   | { type: 'dragEnd' }
   | { type: 'dragCancel' }
   | { type: 'restore'; solids: Solid3DObject[] }
+  /** Türetilen değişiklik (kaydırıcıya bağlı özellik, dönel cismin 2B kaynağı): geçmişe yazılmaz, zaman damgası korunur */
+  | { type: 'turet'; updater: SceneUpdater }
   | { type: 'undo' }
   | { type: 'redo' };
 
@@ -165,6 +170,13 @@ function sceneReducer(state: SceneState, action: SceneAction): SceneState {
     }
     case 'restore': {
       return { solids: action.solids, past: [], future: [], lastKey: null, lastTime: 0, dragKey: null };
+    }
+    case 'turet': {
+      const nextSolids = action.updater(state.solids);
+      if (nextSolids === state.solids) return state;
+      const zaman = sahneZamani.get(state.solids);
+      if (zaman !== undefined) sahneZamani.set(nextSolids, zaman);
+      return { ...state, solids: nextSolids };
     }
     case 'undo': {
       if (state.past.length === 0) return state;
@@ -254,6 +266,7 @@ export function WorkspaceView() {
     redoWorkspace,
     canUndoWorkspace,
     canRedoWorkspace,
+    handleSliderChange,
   } = useWorkspace();
 
   // Eski kayıtlardaki üç bölmeli 'default' düzeni "2D + 3D + Cebir" olarak açılır (gorunumDuzenleri.eskiDuzeniCevir)
@@ -411,6 +424,38 @@ export function WorkspaceView() {
       return filtered.length === prev.length ? prev : filtered;
     });
   }, [solids]);
+
+  // Kaydırıcı ile cisim bağları ve dönel cisimlerin 2B kaynakları (cisimBaglari.ts, donelCisim.ts). Tek doğru kaynak
+  // kaydırıcıdır: bağlı özellik (açınım, döndürme açısı, ölçü) her değişiklikte ondan türetilir; cisim 3B'de değiştirilirse
+  // (açınım çubuğu, büyütme) önce kaydırıcı yeni değeri alır. Türetilen değişiklik geçmişe yazılmaz: 3B geri alma bağlı
+  // özelliği eski değerine döndürürse kaydırıcı da onu izler. Silinen cismin bağı kaydırıcıda kalır (geri alınınca sürer).
+  const baglarOncekiRef = useRef<{ objects: readonly MathObject[]; solids: Solid3DObject[] } | null>(null);
+  // Cisimden kaydırıcıya yazılan son değerler: bu yankı kaydırıcı değişikliği sayılmaz (oynatmada cisim arada yine
+  // değiştiyse cisim kazanır; yoksa son karede kaydırıcının bir önceki değeri cismi geri çekerdi)
+  const surguYankisiRef = useRef(new Map<string, number>());
+  useEffect(() => {
+    if (yuklenenDepoAnahtari !== depoAnahtari) {
+      baglarOncekiRef.current = null;
+      return;
+    }
+    const onceki = baglarOncekiRef.current ?? { objects, solids };
+    baglarOncekiRef.current = { objects, solids };
+    const yanki = surguYankisiRef.current;
+    const oncekiNesneler = yanki.size === 0 ? onceki.objects : onceki.objects.map((o) => {
+      const simdi = o.type === 'slider' && yanki.has(o.id) ? objects.find((x) => x.id === o.id) : undefined;
+      return simdi?.type === 'slider' && o.type === 'slider' && simdi.value === yanki.get(o.id) ? { ...o, value: simdi.value } : o;
+    });
+    yanki.clear();
+    const surguye = cisimdenSurguye(solids, onceki.solids, objects, oncekiNesneler);
+    if (surguye.size > 0) {
+      surguye.forEach((deger, surguId) => {
+        yanki.set(surguId, deger);
+        handleSliderChange(surguId, deger);
+      });
+      return;
+    }
+    dispatch({ type: 'turet', updater: (guncel) => cisimleriTuret(guncel, objects, oncekiNesneler) });
+  }, [objects, solids, yuklenenDepoAnahtari, depoAnahtari, handleSliderChange]);
 
   /* ------------------- Bölücüleri Fare ile Boyutlandırma ------------------- */
   const handleMouseDownSplitterY = useCallback((e: React.MouseEvent) => {
@@ -692,6 +737,9 @@ export function WorkspaceView() {
   const is2DLayout = layoutMode === '2d_only' || layoutMode === 'algebra_2d';
   const isMultiView = !is3DLayout && !is2DLayout;
   const show3DToolbar = is3DLayout || (isMultiView && studioDimension === '3D');
+  // 2B araç çubuğu solda ya da tuvallerin üstünde (TEGM, Kasım 2026; kural: aracCubuguKonumu.ts). 3B paneli hep soldadır.
+  const [aracCubuguYeri] = useAracCubuguKonumu(layoutMode);
+  const ustCubuk = !show3DToolbar && aracCubuguYeri === 'ust';
 
   const handleSwitchTo3D = useCallback(() => {
     setStudioDimension('3D');
@@ -861,9 +909,9 @@ export function WorkspaceView() {
       {studioDimension === '2D' && !is3DLayout && <ActivityPanel />}
 
       {/* ANA ÇALIŞMA ALANI */}
-      <div className="flex flex-1 min-h-0 relative overflow-hidden">
-        {/* SOL ARAÇ ÇUBUĞU */}
-        <div className="relative flex flex-col shrink-0 h-full min-h-0 z-30">
+      <div className={`flex flex-1 min-h-0 relative overflow-hidden ${ustCubuk ? 'flex-col' : ''}`}>
+        {/* SOL ARAÇ ÇUBUĞU (üst çubukta: tuvallerin üstünde tam genişlikte; açılır listeleri tuvalin üstündeki çubukları örter) */}
+        <div className={ustCubuk ? 'relative flex flex-col shrink-0 w-full z-[45]' : 'relative flex flex-col shrink-0 h-full min-h-0 z-30'}>
           {/* Çoklu görünümde araç paneli, tıklanan tuvale (2B / 3B) göre kendiliğinden değişir; ayrı seçim şeridi yok (8 Ekim 2026). */}
           <div className="flex-1 min-h-0 flex relative">
             {show3DToolbar ? (
@@ -915,6 +963,7 @@ export function WorkspaceView() {
                 onLayoutModeChange={setLayoutMode}
                 initialTab={solSekme}
                 onTabChange={setSolSekme}
+                konum={ustCubuk ? 'ust' : 'sol'}
               />
             )}
           </div>

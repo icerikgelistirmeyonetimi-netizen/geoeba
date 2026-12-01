@@ -2,7 +2,7 @@ import type { MathObject } from '@/types/math';
 import { CommandError, CommandScene, NotApplicable } from './scene';
 import { type Clause, fold, parseClause, splitClauses } from './text';
 import { HANDLERS } from './handlers';
-import { calledUserFunctions, evaluateNumericInput, getUserFunctions, setUserFunctions } from '../parser';
+import { calledUserFunctions, evaluateNumericInput, extractVariableNames, getUserFunctions, setUserFunctions } from '../parser';
 import type { CommandHandler, CommandResult, EngineOptions } from './types';
 
 export const MAX_COMMAND_LENGTH = 2000;
@@ -59,6 +59,26 @@ function withFunctionValues(text: string, state: CommandScene): string {
   });
 }
 
+/**
+ * Koordinatında kaydırıcı ya da fonksiyon geçen nokta yazımları: "P = (a + h; f(a + h))". Bu cümleyle oluşan nokta
+ * ifadeleriyle CANLI kalır (PointObject.ifadeKonumu; fonksiyonAraligi.ifadeliNoktalariGuncelle): kaydırıcı oynadıkça
+ * yeni yerine geçer. Limit benzetimi için (TEGM, Kasım 2026). Önceden değer bir kez hesaplanıp nokta sabitleniyordu.
+ */
+function ifadeliKoordinatlar(text: string, state: CommandScene): { x: string; y: string; xv: number; yv: number }[] {
+  const scope: Record<string, number> = {};
+  for (const s of state.sliders()) scope[s.variableName] = s.value;
+  const degisken = (e: string) => calledUserFunctions(e).length > 0 || extractVariableNames(e).some((v) => v in scope);
+  const part = String.raw`(?:[^(),;]|\([^()]*\))+`;
+  const sonuc: { x: string; y: string; xv: number; yv: number }[] = [];
+  for (const m of text.matchAll(new RegExp(String.raw`\(\s*(${part})\s*[,;]\s*(${part})\s*\)`, 'g'))) {
+    const a = m[1].trim(), b = m[2].trim();
+    if (!degisken(a) && !degisken(b)) continue;
+    const x = evaluateNumericInput(a, scope), y = evaluateNumericInput(b, scope);
+    if (x.ok && y.ok) sonuc.push({ x: a, y: b, xv: x.value, yv: y.value });
+  }
+  return sonuc;
+}
+
 function runOnScene(raw: string, scene: MathObject[], selection: string[], options: EngineOptions, handlers: CommandHandler[]): CommandResult {
   const input = (raw ?? '').trim();
   if (!input || input.length > MAX_COMMAND_LENGTH) return { ok: false, message: `1–${MAX_COMMAND_LENGTH} karakterlik bir komut yazın.` };
@@ -69,6 +89,8 @@ function runOnScene(raw: string, scene: MathObject[], selection: string[], optio
   const state = new CommandScene(scene, selection, options);
   for (let i = 0; i < clauses.length; i++) {
     const prefix = clauses.length > 1 ? `${i + 1}. işlem (“${clauses[i]}”): ` : '';
+    const ifadeliler = ifadeliKoordinatlar(clauses[i], state);
+    const oncekiKimlikler = ifadeliler.length ? new Set(state.objects.map((o) => o.id)) : null;
     const clause = parseClause(withFunctionValues(clauses[i], state), state.known());
     if (clause.negated) {
       return { ok: false, message: `${prefix}Olumsuz ifadeyi işlem olarak uygulamadım. Yapılmasını istediğiniz işlemi açıkça yazın.` };
@@ -89,6 +111,14 @@ function runOnScene(raw: string, scene: MathObject[], selection: string[], optio
       const snapshot = state.snapshot();
       try {
         handler.run(clause, state);
+        // Bu cümleyle oluşan ve koordinatı ifadeli yazılan nokta ifadesiyle canlı kalır
+        if (oncekiKimlikler) {
+          for (const o of state.objects) {
+            if (o.type !== 'point' || oncekiKimlikler.has(o.id)) continue;
+            const e = ifadeliler.find((c) => Math.abs(c.xv - o.x) < 1e-6 && Math.abs(c.yv - o.y) < 1e-6);
+            if (e) state.update(o.id, { ifadeKonumu: { x: e.x, y: e.y }, isIndependent: false });
+          }
+        }
         state.resolve();
         state.endClause();
         applied = true;

@@ -11,7 +11,7 @@
  * eksen x'i ve üst y'si verilerek çizilir.
  */
 import React from 'react';
-import { EYLEM_ADI, atamaMetni, kezMetni, kosulMetni, type Blok, type Program } from './program';
+import { EYLEM_ADI, atamaMetni, blokBasligi, icinAraligi, kezMetni, kosulMetni, type Blok, type Program } from './program';
 import { SULAMA_LITRE } from './dunya';
 import { KATEGORI_RENGI, kategori, type AktifDurum } from './BlokDuzenleyici';
 
@@ -161,6 +161,8 @@ function yapi(b: Blok, bg: Baglam): Yapi {
       return kutu(b.eylem === 'sula' ? `${EYLEM_ADI.sula} (${SULAMA_LITRE} litre)` : EYLEM_ADI[b.eylem], b, bg, 'islem');
     case 'ata':
       return kutu(atamaMetni(b), b, bg, 'islem');
+    case 'yaz':
+      return kutu(blokBasligi(b), b, bg, 'islem');
     case 'cagir':
       return kutu(b.ad, b, bg, 'cagri');
     case 'tanim':
@@ -213,9 +215,15 @@ function yapi(b: Blok, bg: Baglam): Yapi {
       };
     }
     case 'tekrarlaKadar':
+    case 'icin':
     case 'tekrarlaKez': {
-      const kez = b.tur === 'tekrarlaKez';
-      const d = kez ? bas(`${kezMetni(b)} kez tekrarla`, b, bg, 'altigen') : bas(`${kosulMetni(b.kosul, 'kisa')}?`, b, bg, 'karar');
+      const kez = b.tur !== 'tekrarlaKadar';
+      const d =
+        b.tur === 'tekrarlaKez'
+          ? bas(`${kezMetni(b)} kez tekrarla`, b, bg, 'altigen')
+          : b.tur === 'icin'
+            ? bas(`her ${b.degisken} için ${icinAraligi(b)}`, b, bg, 'altigen')
+            : bas(`${kosulMetni(b.kosul, 'kisa')}?`, b, bg, 'karar');
       const govde = dizi(b.govde, bg);
       const solX = Math.max(d.en / 2, govde.sol) + PAY;
       const sagX = Math.max(d.en / 2, govde.sag) + PAY;

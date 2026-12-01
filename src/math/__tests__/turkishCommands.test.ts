@@ -62,7 +62,10 @@ describe('offline Turkish geometry commands', () => {
     expect(calculateDistance(point(next,'A'),point(next,'B'))).toBeCloseTo(4);
     expect(calculateDistance(point(next,'B'),point(next,'C'))).toBeCloseTo(4);
     expect(calculateDistance(point(next,'C'),point(next,'A'))).toBeCloseTo(5);
-    expect(()=>resolveCommandBindings(r.objects.map(o=>o.id===sliders[0].id?{...o,value:20} as MathObject:o))).toThrow('üçgen');
+    // Üçgen eşitsizliğini bozan değer reddedilmez: köşeler son geçerli konumda bekler (TEGM, Aralık 2026)
+    const frozen=resolveCommandBindings(r.objects.map(o=>o.id===sliders[0].id?{...o,value:20} as MathObject:o));
+    expect(point(frozen,'C')).toEqual(point(r.objects,'C'));
+    expect(point(frozen,'B')).toEqual(point(r.objects,'B'));
     expect(sliders[0].value).toBe(3);
     const reloaded = resolveCommandBindings(JSON.parse(JSON.stringify(next)));
     expect(point(reloaded,'C')).toEqual(point(next,'C'));
@@ -101,7 +104,11 @@ describe('offline Turkish geometry commands', () => {
     const b=run('üçgen uzunluklarını kaydırıcıya bağla',a.objects);
     const c=run('ab = 4',b.objects);
     expect(calculateDistance(point(c.objects,'A'),point(c.objects,'B'))).toBeCloseTo(4);
-    expect(executeTurkishCommand('ab = 10',c.objects).ok).toBe(false);
+    // Üçgen eşitsizliğini bozan atama uygulanır, iletisi nedenini söyler; köşeler son geçerli konumda bekler
+    const impossible=executeTurkishCommand('ab = 10',c.objects);
+    expect(impossible.ok).toBe(true);
+    expect(impossible.message).toContain('üçgeni oluşmaz');
+    if (impossible.ok) expect(point(impossible.objects,'C')).toEqual(point(c.objects,'C'));
     const d=run('üçgenin kaydırıcı bağını kaldır',c.objects);
     expect(point(d.objects,'B').construction).toBeUndefined();
     expect(point(d.objects,'B').x).toBe(point(c.objects,'B').x);

@@ -7,10 +7,13 @@ import type {
 import { createId } from '@/state/ids';
 import { applyDeletionPlan, collectDependentIds, planDeletion, type DeletionOptions, type DeletionPlan } from '@/state/WorkspaceContext';
 import { commandCircleGeometry, resolveCommandBindings } from '../commandBindings';
+import { cozumUyarilari } from '../canliIliski';
 import { generateNextPointLabel } from '../geometry';
 import { formatTurkishNumber, getVisibleWorldBounds } from '../coordinates';
 import { extractVariableNames, validateMathExpression } from '../parser';
-import { functionLabel, functionNameOf, nextFunctionName, syncUserFunctions } from '../functionNames';
+import { functionLabel, functionNameOf, nextFunctionColor, nextFunctionName, syncUserFunctions } from '../functionNames';
+import { uydurmalariGuncelle } from '../polinomUydurma';
+import { ifadeliNoktalariGuncelle } from '../fonksiyonAraligi';
 import type { AppAction, EngineOptions } from './types';
 import { type Clause, type KnownNames, type LabelRef, labelKey } from './text';
 
@@ -112,10 +115,15 @@ export class CommandScene {
   messages: string[] = [];
   dirty = false;
 
+  /** Komut başındaki sahne: kaydırıcılı üçgenin bu komutla bozulduğunu söylemek için (yeniUyarilariSoyle) */
+  private readonly ilkNesneler: readonly MathObject[];
+  private ilkUyarilar?: ReadonlySet<string>;
+
   constructor(objects: MathObject[], selection: string[] = [], options: EngineOptions = {}) {
     this.objects = [...objects];
     this.selection = selection.filter(id => objects.some(o => o.id === id));
     this.options = options;
+    this.ilkNesneler = objects;
   }
 
   // ------------------------------------------------------------------ çıktı
@@ -123,7 +131,18 @@ export class CommandScene {
   act(action: AppAction) { this.actions.push(action); }
   setFocus(ids: string[]) { this.focus = unique(ids).filter(id => this.get(id)); this.focusSet = true; }
   beginClause() { this.clauseCreated = []; this.focusSet = false; }
+  /**
+   * Kaydırıcılara bağlı üçgen bu komutla OLUŞMAZ hâle geldiyse ("ab = 10") nedeni iletiye eklenir; komut reddedilmez
+   * (üçgen son geçerli hâlinde bekler, canliIliski.cozumUyarilari).
+   */
+  private yeniUyarilariSoyle() {
+    const simdi = cozumUyarilari(this.objects);
+    if (!simdi.length) return;
+    this.ilkUyarilar ??= new Set(cozumUyarilari(this.ilkNesneler));
+    for (const uyari of simdi) if (!this.ilkUyarilar.has(uyari) && !this.messages.includes(uyari)) this.messages.push(uyari);
+  }
   endClause() {
+    this.yeniUyarilariSoyle();
     if (this.focusSet) return;
     const alive = this.clauseCreated.filter(id => this.get(id));
     if (!alive.length) return;
@@ -461,7 +480,8 @@ export class CommandScene {
   }
   /** Canlı inşaları yeniden hesaplar; geçersizse komut açıklamayla reddedilir. */
   resolve() {
-    try { this.objects = resolveCommandBindings(this.objects); }
+    // Noktalara uydurulmuş polinomlar da noktaların yeni konumuna göre yenilenir (tuvaldeki zincirle aynı sıra)
+    try { this.objects = uydurmalariGuncelle(resolveCommandBindings(ifadeliNoktalariGuncelle(this.objects))); }
     catch (error) { fail(error instanceof Error ? error.message : 'Geometrik ilişki geçersiz.'); }
   }
 
@@ -630,14 +650,15 @@ export class CommandScene {
     } as SliderObject);
   }
   /** Fonksiyon; ifadede kaydırıcısı olmayan parametreler için kaydırıcı da oluşturur (Fonksiyon penceresiyle aynı). */
-  addFunction(expression: string, o: { label?: string; color?: string } = {}): { fn: FunctionObject; sliders: SliderObject[] } {
+  addFunction(expression: string, o: { label?: string; color?: string; uydurma?: FunctionObject['uydurma'] } = {}): { fn: FunctionObject; sliders: SliderObject[] } {
     const check = validateMathExpression(expression);
     if (!check.ok) fail(check.error);
     const existing = new Set(this.sliders().map(s => s.variableName));
     const sliders = extractVariableNames(expression).filter(n => !existing.has(n)).map(n => this.addSlider(n, { min: -5, max: 5, step: 1, value: 1 }));
     const fn = this.add({
       id: createId('fn'), type: 'function', label: o.label ?? functionLabel(nextFunctionName(this.objects), expression), showLabel: true, expression,
-      color: o.color ?? COLORS.function, thickness: 2.5, visible: true, createdAt: Date.now(),
+      color: o.color ?? nextFunctionColor(this.objects), thickness: 2.5, visible: true, createdAt: Date.now(),
+      ...(o.uydurma ? { uydurma: o.uydurma } : {}),
     } as FunctionObject);
     return { fn, sliders };
   }

@@ -35,7 +35,9 @@ describe('Ekle > Görsel görsel aracını seçer (proje dosyası seçicisini de
     expect(madde).toContain("onSelectTool('image')");
     expect(madde).not.toContain('fileInputRef');
     expect(menu.slice(menu.indexOf('<span>Görsel</span>'), menu.indexOf('<span>Görsel</span>') + 120)).toContain('<AracKisayolu arac="image" />');
-    expect(aracGorunurMu('ortaokul', 'image')).toBe(false);
+    // Görsel Ekle ortaokulda da açık (TEGM geri bildirimi, Kasım 2026); panelde olmayan kademe kalmadı: ilkokul, ortaokul, lise
+    expect(aracGorunurMu('ortaokul', 'image')).toBe(true);
+    expect(aracGorunurMu('lise', 'image')).toBe(true);
     expect(aracGorunurMu('tum', 'image')).toBe(true);
   });
 });
@@ -46,7 +48,9 @@ describe('[166] ortaokulda komut kutusu kapalı aracı seçen öneriyi gösterme
   it('kapalı aracı seçen öneriler süzülür; açık araç ve şekil kurma önerileri kalır', () => {
     expect(kapaliAraciOnerir('Elips aracını seç', ortaokul)).toBe(true);
     expect(kapaliAraciOnerir('elips aracına geç ve eksenleri gizle', ortaokul)).toBe(true);
-    expect(kapaliAraciOnerir('Görsel Ekle aracını seç', ortaokul)).toBe(true);
+    expect(kapaliAraciOnerir('Kalem aracını seç', ortaokul)).toBe(true);
+    // Görsel Ekle ortaokulda açıldı (TEGM geri bildirimi, Kasım 2026)
+    expect(kapaliAraciOnerir('Görsel Ekle aracını seç', ortaokul)).toBe(false);
     expect(kapaliAraciOnerir('Nokta aracını seç', ortaokul)).toBe(false);
     expect(kapaliAraciOnerir('Açıölçer aracını seç', ortaokul)).toBe(false);
     expect(kapaliAraciOnerir('Merkezi (0;0) olan elips çiz', ortaokul)).toBe(false);

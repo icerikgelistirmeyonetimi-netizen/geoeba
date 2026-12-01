@@ -95,7 +95,9 @@ describe('Polinom uydurma (uydurpolinom)', () => {
 
 describe('Katsayıları ifadeye çevirme', () => {
   it('okunabilir bir ifade üretir', () => {
-    expect(polynomialToExpression([2, -3, 1])).toBe('1*x^2 - 3*x + 2');
+    expect(polynomialToExpression([2, -3, 1])).toBe('x^2 - 3*x + 2');
+    expect(polynomialToExpression([0, -1])).toBe('-x');
+    expect(polynomialToExpression([4, 1, -1])).toBe('-x^2 + x + 4');
   });
 
   it('sıfır katsayıları atar', () => {

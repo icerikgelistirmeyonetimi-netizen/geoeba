@@ -12,6 +12,11 @@
  *
  * Değişkenler (5. sınıftan): `ata` bloğu bir değişkene ifade değerini verir (sayaç ← sayaç + 1).
  * İfade: sayı · değişken · ölçüm (buradaki domatesin kütlesi, depo, x, y) · iki ifade arasında işlem.
+ *
+ * Lise (hazırlık, 9, 10; TEGM geri bildirimi, Kasım 2026): koşullar mantık bağlaçlarıyla birleşir (VE, VEYA,
+ * DEĞİL) ve niceleyici alır ("HER x ∈ L İÇİN x > 0", "EN AZ BİR x ∈ L İÇİN …"); `icin` döngüsü bir sayı aralığını
+ * ("HER i İÇİN 1 ≤ i ≤ n") ya da tezgâhtaki bir listeyi ("HER h ∈ M İÇİN") dolaşır; `yaz` çıktıya yazar (YAZDIR).
+ * Harfler 29 harfli Türk alfabesindeki sıralarıyla tutulur (A = 1 … Z = 29): SIRA(h) harfin sırası, HARF(n) n. harf.
  */
 import { SULAMA_LITRE } from './dunya';
 
@@ -37,7 +42,13 @@ export type Ifade =
   | { tur: 'sayi'; deger: number }
   | { tur: 'degisken'; ad: string }
   | { tur: 'olcum'; olcum: OlcumTuru }
-  | { tur: 'islem'; op: IslemOp; sol: Ifade; sag: Ifade };
+  | { tur: 'islem'; op: IslemOp; sol: Ifade; sag: Ifade }
+  /** UZUNLUK(L): tezgâhtaki listenin eleman sayısı */
+  | { tur: 'uzunluk'; liste: string }
+  /** SIRA(h): harfin alfabedeki sırası (A = 1 … Z = 29) */
+  | { tur: 'sira'; ifade: Ifade }
+  /** HARF(n): alfabenin n. harfi (1 ≤ n ≤ 29) */
+  | { tur: 'harf'; ifade: Ifade };
 export type KarsilastirmaOp = '<' | '>' | '=' | '≠' | '≤' | '≥';
 export interface Karsilastirma {
   tur: 'karsilastir';
@@ -45,8 +56,31 @@ export interface Karsilastirma {
   op: KarsilastirmaOp;
   sag: Ifade;
 }
-/** Duyu koşulu (robot bakar) ya da iki ifadenin karşılaştırılması */
-export type Kosul = KosulTuru | Karsilastirma;
+export type MantikOp = 've' | 'veya';
+/** her: bütün elemanlar için (∀) · enAzBir: en az bir eleman için (∃) */
+export type Nicelik = 'her' | 'enAzBir';
+/** İki koşulun VE / VEYA ile birleşimi (soldan sağa, kısa devreli: sonuç belliyse sağa bakılmaz) */
+export interface MantikKosulu {
+  tur: 'mantik';
+  op: MantikOp;
+  sol: Kosul;
+  sag: Kosul;
+}
+export interface DegilKosulu {
+  tur: 'degil';
+  kosul: Kosul;
+}
+/** Niceleyici: "HER x ∈ L İÇİN x > 0" · "EN AZ BİR x ∈ L İÇİN x mod 7 = 0" (x yalnız koşulun içinde geçerlidir) */
+export interface NiceleyiciKosulu {
+  tur: 'niceleyici';
+  nicelik: Nicelik;
+  degisken: string;
+  liste: string;
+  kosul: Kosul;
+}
+export type BilesikKosul = MantikKosulu | DegilKosulu | NiceleyiciKosulu;
+/** Duyu koşulu (robot bakar), iki ifadenin karşılaştırılması ya da bağlaçlı / niceleyicili bileşik koşul */
+export type Kosul = KosulTuru | Karsilastirma | BilesikKosul;
 
 export interface EylemBlogu {
   id: string;
@@ -92,8 +126,28 @@ export interface CagirBlogu {
   tur: 'cagir';
   ad: string;
 }
-export type GovdeliBlok = KezBlogu | KadarBlogu | EgerBlogu | TanimBlogu;
-export type YalinBlok = EylemBlogu | AtaBlogu | CagirBlogu;
+/**
+ * "HER i İÇİN 1 ≤ i ≤ n TEKRARLA" (sayı aralığı, uçlar dahil, birer artarak) ya da "HER h ∈ M İÇİN TEKRARLA"
+ * (tezgâhtaki listenin elemanları sırayla). `liste` verilmişse liste döngüsüdür; değilse `bas` ve `son` gerekir.
+ * Döngü değişkeni sıradan bir değişkendir: döngüden sonra son değerini taşır (Python'daki `for` gibi).
+ */
+export interface IcinBlogu {
+  id: string;
+  tur: 'icin';
+  degisken: string;
+  liste?: string;
+  bas?: Ifade;
+  son?: Ifade;
+  govde: Blok[];
+}
+/** YAZDIR: ifadelerin değerleri çıktıya bir öğe olarak yazılır (birden çoksa sıralı n'li: "(1, 2)") */
+export interface YazBlogu {
+  id: string;
+  tur: 'yaz';
+  ifadeler: Ifade[];
+}
+export type GovdeliBlok = KezBlogu | KadarBlogu | EgerBlogu | TanimBlogu | IcinBlogu;
+export type YalinBlok = EylemBlogu | AtaBlogu | CagirBlogu | YazBlogu;
 export type Blok = YalinBlok | GovdeliBlok;
 export type Program = Blok[];
 
@@ -105,7 +159,9 @@ export type BlokSablonu =
   | { tur: 'eger'; kosul: Kosul; degilse?: boolean }
   | { tur: 'ata'; degisken: string; ifade: Ifade }
   | { tur: 'tanim'; ad: string }
-  | { tur: 'cagir'; ad: string };
+  | { tur: 'cagir'; ad: string }
+  | { tur: 'icin'; degisken: string; liste?: string; bas?: Ifade; son?: Ifade }
+  | { tur: 'yaz'; ifadeler: Ifade[] };
 
 export const KEZ_EN_AZ = 1;
 export const KEZ_EN_COK = 20;
@@ -114,7 +170,7 @@ export const KEZ_IFADE_EN_COK = 60;
 export const DEGILSE = ':degilse';
 
 export function govdeliMi(b: Blok): b is GovdeliBlok {
-  return b.tur === 'tekrarlaKez' || b.tur === 'tekrarlaKadar' || b.tur === 'eger' || b.tur === 'tanim';
+  return b.tur === 'tekrarlaKez' || b.tur === 'tekrarlaKadar' || b.tur === 'eger' || b.tur === 'tanim' || b.tur === 'icin';
 }
 
 /** Bloğun iç listeleri: gövde ve (varsa) değilse kolu, konum anahtarlarıyla */
@@ -134,6 +190,16 @@ export function karsilastirmaMi(k: Kosul): k is Karsilastirma {
   return typeof k === 'object' && k !== null && k.tur === 'karsilastir';
 }
 
+/** Robotun baktığı duyu koşulu mu ("toprak kuru") */
+export function duyuKosuluMu(k: Kosul): k is KosulTuru {
+  return typeof k === 'string';
+}
+
+/** Bağlaçlı ya da niceleyicili koşul mu */
+export function bilesikMi(k: Kosul): k is BilesikKosul {
+  return typeof k === 'object' && k !== null && (k.tur === 'mantik' || k.tur === 'degil' || k.tur === 'niceleyici');
+}
+
 // ---------------------------------------------------------------------------
 // Kimlik
 // ---------------------------------------------------------------------------
@@ -144,8 +210,21 @@ export function yeniKimlik(): string {
   return `b${Date.now().toString(36)}${sayac.toString(36)}`;
 }
 
-const ifadeKopya = (i: Ifade): Ifade => (i.tur === 'islem' ? { ...i, sol: ifadeKopya(i.sol), sag: ifadeKopya(i.sag) } : { ...i });
-const kosulKopya = (k: Kosul): Kosul => (karsilastirmaMi(k) ? { ...k, sol: ifadeKopya(k.sol), sag: ifadeKopya(k.sag) } : k);
+const ifadeKopya = (i: Ifade): Ifade =>
+  i.tur === 'islem' ? { ...i, sol: ifadeKopya(i.sol), sag: ifadeKopya(i.sag) } : i.tur === 'sira' || i.tur === 'harf' ? { ...i, ifade: ifadeKopya(i.ifade) } : { ...i };
+const kosulKopya = (k: Kosul): Kosul => {
+  if (typeof k === 'string') return k;
+  switch (k.tur) {
+    case 'karsilastir':
+      return { ...k, sol: ifadeKopya(k.sol), sag: ifadeKopya(k.sag) };
+    case 'mantik':
+      return { ...k, sol: kosulKopya(k.sol), sag: kosulKopya(k.sag) };
+    case 'degil':
+      return { ...k, kosul: kosulKopya(k.kosul) };
+    case 'niceleyici':
+      return { ...k, kosul: kosulKopya(k.kosul) };
+  }
+};
 
 /** Şablondan yeni blok (boş gövdeyle). */
 export function sablondanBlok(s: BlokSablonu, kimlik: () => string = yeniKimlik): Blok {
@@ -165,6 +244,12 @@ export function sablondanBlok(s: BlokSablonu, kimlik: () => string = yeniKimlik)
       return { id, tur: 'tanim', ad: s.ad, govde: [] };
     case 'cagir':
       return { id, tur: 'cagir', ad: s.ad };
+    case 'icin':
+      return s.liste
+        ? { id, tur: 'icin', degisken: s.degisken, liste: s.liste, govde: [] }
+        : { id, tur: 'icin', degisken: s.degisken, bas: ifadeKopya(s.bas ?? { tur: 'sayi', deger: 1 }), son: ifadeKopya(s.son ?? { tur: 'sayi', deger: 5 }), govde: [] };
+    case 'yaz':
+      return { id, tur: 'yaz', ifadeler: s.ifadeler.map(ifadeKopya) };
   }
 }
 
@@ -172,10 +257,18 @@ export function sablondanBlok(s: BlokSablonu, kimlik: () => string = yeniKimlik)
 // Kısa yazım (görev verisi ve testler için)
 // ---------------------------------------------------------------------------
 
-/** İfade: sayı · "sayaç" (değişken) · "@kutle" (ölçüm) · [sol, işlem, sağ] */
-export type IfadeKisa = number | string | [IfadeKisa, IslemOp, IfadeKisa];
-/** Koşul: duyu koşulu ya da [sol, karşılaştırma, sağ] */
-export type KosulKisa = KosulTuru | [IfadeKisa, KarsilastirmaOp, IfadeKisa];
+/** İfade: sayı · "sayaç" (değişken) · "@kutle" (ölçüm) · [sol, işlem, sağ] · ['SIRA', h] · ['HARF', n] · ['UZUNLUK', 'L'] */
+export type IfadeKisa = number | string | [IfadeKisa, IslemOp, IfadeKisa] | ['SIRA', IfadeKisa] | ['HARF', IfadeKisa] | ['UZUNLUK', string];
+/**
+ * Koşul: duyu koşulu · [sol, karşılaştırma, sağ] · ['VE', k1, k2] · ['VEYA', k1, k2] · ['DEĞİL', k] ·
+ * ['HER', 'x', 'L', k] · ['ENAZBIR', 'x', 'L', k]
+ */
+export type KosulKisa =
+  | KosulTuru
+  | [IfadeKisa, KarsilastirmaOp, IfadeKisa]
+  | ['VE' | 'VEYA', KosulKisa, KosulKisa]
+  | ['DEĞİL', KosulKisa]
+  | ['HER' | 'ENAZBIR', string, string, KosulKisa];
 
 /**
  * Kısa yazımla program kurma:
@@ -192,7 +285,12 @@ export type KisaBlok =
   | ['eger', KosulKisa, KisaBlok[], KisaBlok[]]
   | ['ata', string, IfadeKisa]
   | ['tanim', string, KisaBlok[]]
-  | ['cagir', string];
+  | ['cagir', string]
+  /** HER i İÇİN bas ≤ i ≤ son */
+  | ['her', string, IfadeKisa, IfadeKisa, KisaBlok[]]
+  /** HER x ∈ L İÇİN */
+  | ['herEleman', string, string, KisaBlok[]]
+  | ['yaz', IfadeKisa[]];
 
 const OLCUMLER: readonly OlcumTuru[] = ['kutle', 'depo', 'x', 'y'];
 const ISLEMLER: readonly IslemOp[] = ['+', '-', '×', '÷', 'mod'];
@@ -208,12 +306,36 @@ export function ifadeKur(k: IfadeKisa): Ifade {
     }
     return { tur: 'degisken', ad: k };
   }
+  if (k.length === 2) {
+    if (k[0] === 'UZUNLUK') return { tur: 'uzunluk', liste: k[1] };
+    return { tur: k[0] === 'SIRA' ? 'sira' : 'harf', ifade: ifadeKur(k[1]) };
+  }
   return { tur: 'islem', op: k[1], sol: ifadeKur(k[0]), sag: ifadeKur(k[2]) };
 }
 
 export function kosulKur(k: KosulKisa): Kosul {
   if (typeof k === 'string') return k;
-  return { tur: 'karsilastir', sol: ifadeKur(k[0]), op: k[1], sag: ifadeKur(k[2]) };
+  switch (k[0]) {
+    case 'VE':
+    case 'VEYA':
+      if (!KARSILASTIRMALAR.includes(k[1] as KarsilastirmaOp)) {
+        const m = k as ['VE' | 'VEYA', KosulKisa, KosulKisa];
+        return { tur: 'mantik', op: m[0] === 'VE' ? 've' : 'veya', sol: kosulKur(m[1]), sag: kosulKur(m[2]) };
+      }
+      break;
+    case 'DEĞİL':
+      if (k.length === 2) return { tur: 'degil', kosul: kosulKur(k[1]) };
+      break;
+    case 'HER':
+    case 'ENAZBIR':
+      if (k.length === 4) {
+        const n = k as ['HER' | 'ENAZBIR', string, string, KosulKisa];
+        return { tur: 'niceleyici', nicelik: n[0] === 'HER' ? 'her' : 'enAzBir', degisken: n[1], liste: n[2], kosul: kosulKur(n[3]) };
+      }
+      break;
+  }
+  const c = k as [IfadeKisa, KarsilastirmaOp, IfadeKisa];
+  return { tur: 'karsilastir', sol: ifadeKur(c[0]), op: c[1], sag: ifadeKur(c[2]) };
 }
 
 export function programKur(kisa: readonly KisaBlok[], onek = 'p'): Program {
@@ -242,6 +364,12 @@ export function programKur(kisa: readonly KisaBlok[], onek = 'p'): Program {
           return { id, tur: 'tanim', ad: k[1], govde: kur(k[2]) };
         case 'cagir':
           return { id, tur: 'cagir', ad: k[1] };
+        case 'her':
+          return { id, tur: 'icin', degisken: k[1], bas: ifadeKur(k[2]), son: ifadeKur(k[3]), govde: kur(k[4]) };
+        case 'herEleman':
+          return { id, tur: 'icin', degisken: k[1], liste: k[2], govde: kur(k[3]) };
+        case 'yaz':
+          return { id, tur: 'yaz', ifadeler: k[1].map(ifadeKur) };
       }
     });
   return kur(kisa);
@@ -300,25 +428,58 @@ export function iceriyorMu(p: Program, ata: string, id: string): boolean {
   return altListeler(a).some((l) => blokBul(l.liste, id) !== null);
 }
 
-/** Programda kullanılan eylem ve duyu koşulu türleri, değişkenler ve komutlar. */
-export function kullanilanlar(p: Program): { eylemler: Set<EylemTuru>; kosullar: Set<KosulTuru>; turler: Set<Blok['tur']>; degiskenler: Set<string>; komutlar: Set<string> } {
+/** Programda kullanılan eylem ve duyu koşulu türleri, değişkenler, komutlar ve tezgâh listeleri. */
+export function kullanilanlar(p: Program): {
+  eylemler: Set<EylemTuru>;
+  kosullar: Set<KosulTuru>;
+  turler: Set<Blok['tur']>;
+  degiskenler: Set<string>;
+  komutlar: Set<string>;
+  listeler: Set<string>;
+  /** Bileşik koşul parçaları: 've', 'veya', 'degil', 'her', 'enAzBir' */
+  baglaclar: Set<string>;
+} {
   const eylemler = new Set<EylemTuru>();
   const kosullar = new Set<KosulTuru>();
   const turler = new Set<Blok['tur']>();
   const degiskenler = new Set<string>();
   const komutlar = new Set<string>();
+  const listeler = new Set<string>();
+  const baglaclar = new Set<string>();
   const ifade = (i: Ifade) => {
     if (i.tur === 'degisken') degiskenler.add(i.ad);
     else if (i.tur === 'islem') {
       ifade(i.sol);
       ifade(i.sag);
-    }
+    } else if (i.tur === 'sira' || i.tur === 'harf') ifade(i.ifade);
+    else if (i.tur === 'uzunluk') listeler.add(i.liste);
   };
   const kosul = (k: Kosul) => {
-    if (karsilastirmaMi(k)) {
-      ifade(k.sol);
-      ifade(k.sag);
-    } else kosullar.add(k);
+    if (typeof k === 'string') {
+      kosullar.add(k);
+      return;
+    }
+    switch (k.tur) {
+      case 'karsilastir':
+        ifade(k.sol);
+        ifade(k.sag);
+        return;
+      case 'mantik':
+        baglaclar.add(k.op);
+        kosul(k.sol);
+        kosul(k.sag);
+        return;
+      case 'degil':
+        baglaclar.add('degil');
+        kosul(k.kosul);
+        return;
+      case 'niceleyici':
+        baglaclar.add(k.nicelik);
+        degiskenler.add(k.degisken);
+        listeler.add(k.liste);
+        kosul(k.kosul);
+        return;
+    }
   };
   for (const b of bloklar(p)) {
     turler.add(b.tur);
@@ -329,8 +490,14 @@ export function kullanilanlar(p: Program): { eylemler: Set<EylemTuru>; kosullar:
       degiskenler.add(b.degisken);
       ifade(b.ifade);
     } else if (b.tur === 'tanim' || b.tur === 'cagir') komutlar.add(b.ad);
+    else if (b.tur === 'icin') {
+      degiskenler.add(b.degisken);
+      if (b.liste) listeler.add(b.liste);
+      if (b.bas) ifade(b.bas);
+      if (b.son) ifade(b.son);
+    } else if (b.tur === 'yaz') b.ifadeler.forEach(ifade);
   }
-  return { eylemler, kosullar, turler, degiskenler, komutlar };
+  return { eylemler, kosullar, turler, degiskenler, komutlar, listeler, baglaclar };
 }
 
 // ---------------------------------------------------------------------------
@@ -426,6 +593,11 @@ export interface BlokDegisimi {
   kezIfade?: Ifade;
   ifade?: Ifade;
   degisken?: string;
+  /** HER … İÇİN döngüsünün uçları */
+  bas?: Ifade;
+  son?: Ifade;
+  /** YAZDIR bloğunun ifadeleri */
+  ifadeler?: Ifade[];
 }
 
 /** Bloğun alanlarını günceller (koşul, tekrar sayısı / ifadesi, atamanın değişkeni ve ifadesi). */
@@ -447,6 +619,10 @@ export function guncelle(p: Program, id: string, degisim: BlokDegisimi): Program
             return degisim.kosul ? { ...b, kosul: degisim.kosul } : b;
           case 'ata':
             return { ...b, degisken: degisim.degisken ?? b.degisken, ifade: degisim.ifade ?? b.ifade };
+          case 'icin':
+            return { ...b, degisken: degisim.degisken ?? b.degisken, ...(b.liste ? {} : { bas: degisim.bas ?? b.bas, son: degisim.son ?? b.son }) };
+          case 'yaz':
+            return degisim.ifadeler ? { ...b, ifadeler: degisim.ifadeler } : b;
           default:
             return b;
         }
@@ -477,11 +653,27 @@ export function ifadeAnahtari(i: Ifade): string {
       return `@${i.olcum}`;
     case 'islem':
       return `(${ifadeAnahtari(i.sol)}${i.op}${ifadeAnahtari(i.sag)})`;
+    case 'uzunluk':
+      return `#${i.liste}`;
+    case 'sira':
+      return `sira(${ifadeAnahtari(i.ifade)})`;
+    case 'harf':
+      return `harf(${ifadeAnahtari(i.ifade)})`;
   }
 }
 
 export function kosulAnahtari(k: Kosul): string {
-  return karsilastirmaMi(k) ? `[${ifadeAnahtari(k.sol)}${k.op}${ifadeAnahtari(k.sag)}]` : k;
+  if (typeof k === 'string') return k;
+  switch (k.tur) {
+    case 'karsilastir':
+      return `[${ifadeAnahtari(k.sol)}${k.op}${ifadeAnahtari(k.sag)}]`;
+    case 'mantik':
+      return `{${kosulAnahtari(k.sol)} ${k.op} ${kosulAnahtari(k.sag)}}`;
+    case 'degil':
+      return `!${kosulAnahtari(k.kosul)}`;
+    case 'niceleyici':
+      return `${k.nicelik}(${k.degisken}∈${k.liste}:${kosulAnahtari(k.kosul)})`;
+  }
 }
 
 /** Kimliklerden bağımsız yapısal eşitlik (çözüm karşılaştırması, testler). */
@@ -503,6 +695,10 @@ export function yapiAnahtari(p: Program): string {
           return `tanim(${b.ad})[${yapiAnahtari(b.govde)}]`;
         case 'cagir':
           return `cagir(${b.ad})`;
+        case 'icin':
+          return `icin(${b.degisken}${b.liste ? `∈${b.liste}` : `:${b.bas ? ifadeAnahtari(b.bas) : ''}..${b.son ? ifadeAnahtari(b.son) : ''}`})[${yapiAnahtari(b.govde)}]`;
+        case 'yaz':
+          return `yaz(${b.ifadeler.map(ifadeAnahtari).join(';')})`;
       }
     })
     .join(',');
@@ -529,16 +725,32 @@ export function ifadeGecerli(x: unknown, derinlik = 0): x is Ifade {
       return OLCUMLER.includes(o.olcum as OlcumTuru);
     case 'islem':
       return ISLEMLER.includes(o.op as IslemOp) && ifadeGecerli(o.sol, derinlik + 1) && ifadeGecerli(o.sag, derinlik + 1);
+    case 'uzunluk':
+      return adGecerli(o.liste);
+    case 'sira':
+    case 'harf':
+      return ifadeGecerli(o.ifade, derinlik + 1);
     default:
       return false;
   }
 }
 
-export function kosulGecerli(x: unknown): x is Kosul {
+export function kosulGecerli(x: unknown, derinlik = 0): x is Kosul {
   if (typeof x === 'string') return KOSULLAR.includes(x as KosulTuru);
-  if (!x || typeof x !== 'object') return false;
+  if (!x || typeof x !== 'object' || derinlik > 8) return false;
   const o = x as Record<string, unknown>;
-  return o.tur === 'karsilastir' && KARSILASTIRMALAR.includes(o.op as KarsilastirmaOp) && ifadeGecerli(o.sol) && ifadeGecerli(o.sag);
+  switch (o.tur) {
+    case 'karsilastir':
+      return KARSILASTIRMALAR.includes(o.op as KarsilastirmaOp) && ifadeGecerli(o.sol) && ifadeGecerli(o.sag);
+    case 'mantik':
+      return (o.op === 've' || o.op === 'veya') && kosulGecerli(o.sol, derinlik + 1) && kosulGecerli(o.sag, derinlik + 1);
+    case 'degil':
+      return kosulGecerli(o.kosul, derinlik + 1);
+    case 'niceleyici':
+      return (o.nicelik === 'her' || o.nicelik === 'enAzBir') && adGecerli(o.degisken) && adGecerli(o.liste) && kosulGecerli(o.kosul, derinlik + 1);
+    default:
+      return false;
+  }
 }
 
 /** Kalıcı kayıttan okunan programı doğrular (bozuk kayıt → null). */
@@ -563,6 +775,14 @@ export function programGecerli(x: unknown, derinlik = 0): x is Program {
         return adGecerli(o.ad) && programGecerli(o.govde, derinlik + 1);
       case 'cagir':
         return adGecerli(o.ad);
+      case 'icin':
+        return (
+          adGecerli(o.degisken) &&
+          (o.liste !== undefined ? adGecerli(o.liste) : ifadeGecerli(o.bas) && ifadeGecerli(o.son)) &&
+          programGecerli(o.govde, derinlik + 1)
+        );
+      case 'yaz':
+        return Array.isArray(o.ifadeler) && o.ifadeler.length > 0 && o.ifadeler.length <= 4 && o.ifadeler.every((i) => ifadeGecerli(i));
       default:
         return false;
     }
@@ -650,6 +870,12 @@ export function ifadeMetni(i: Ifade, ust = 0, sagda = false): string {
       const m = `${ifadeMetni(i.sol, o)} ${OP_YAZI[i.op]} ${ifadeMetni(i.sag, o, true)}`;
       return o < ust || (sagda && o === ust) ? `(${m})` : m;
     }
+    case 'uzunluk':
+      return `UZUNLUK(${i.liste})`;
+    case 'sira':
+      return `SIRA(${ifadeMetni(i.ifade)})`;
+    case 'harf':
+      return `HARF(${ifadeMetni(i.ifade)})`;
   }
 }
 
@@ -659,13 +885,50 @@ export function karsilastirmaMetni(k: Karsilastirma): string {
   return `${ifadeMetni(k.sol)} ${KARSILASTIRMA_YAZI[k.op]} ${ifadeMetni(k.sag)}`;
 }
 
+/** Bağlaçların yazımı: sözde kodda büyük harfle (VE, VEYA, DEĞİL), bloklarda ve anlatımda küçük harfle */
+export const BAGLAC_YAZI: Record<MantikOp, [string, string]> = { ve: ['VE', 've'], veya: ['VEYA', 'veya'] };
+export const NICELIK_YAZI: Record<Nicelik, [string, string]> = { her: ['HER', 'her'], enAzBir: ['EN AZ BİR', 'en az bir'] };
+
+/** Niceleyicinin başı: "HER x ∈ L İÇİN" · "en az bir x ∈ L için" */
+export function niceleyiciBasi(k: { nicelik: Nicelik; degisken: string; liste: string }, buyuk: boolean): string {
+  return `${NICELIK_YAZI[k.nicelik][buyuk ? 0 : 1]} ${k.degisken} ∈ ${k.liste} ${buyuk ? 'İÇİN' : 'için'}`;
+}
+
+/**
+ * Koşulun yazımı (bileşik koşullar dahil). `buyuk`: sözde kod. VE ile VEYA iç içe geçince içteki parantezlenir;
+ * DEĞİL her zaman parantez alır; niceleyici (DEĞİL'in hemen içi dışında) parantez içinde yazılır.
+ */
+export function kosulYazisi(k: Kosul, buyuk: boolean, ust: MantikOp | 'degil' | null = null): string {
+  if (typeof k === 'string') return buyuk ? SOZDE_KOSUL[k] : KOSUL_ADI[k];
+  switch (k.tur) {
+    case 'karsilastir':
+      return karsilastirmaMetni(k);
+    case 'mantik': {
+      const m = `${kosulYazisi(k.sol, buyuk, k.op)} ${BAGLAC_YAZI[k.op][buyuk ? 0 : 1]} ${kosulYazisi(k.sag, buyuk, k.op)}`;
+      return ust && ust !== 'degil' && ust !== k.op ? `(${m})` : m;
+    }
+    case 'degil':
+      return `${buyuk ? 'DEĞİL' : 'değil'} (${kosulYazisi(k.kosul, buyuk, 'degil')})`;
+    case 'niceleyici': {
+      const m = `${niceleyiciBasi(k, buyuk)} ${kosulYazisi(k.kosul, buyuk)}`;
+      return ust === 'degil' ? m : `(${m})`;
+    }
+  }
+}
+
 /** Koşulun yazımı: "eğer" başlığında ("toprak kuruysa", "sıra mod 3 = 0 ise") ya da "kadar" başlığında */
 export function kosulMetni(k: Kosul, bicim: 'eger' | 'kadar' | 'kisa'): string {
-  if (karsilastirmaMi(k)) {
-    const m = karsilastirmaMetni(k);
+  if (typeof k !== 'string') {
+    const m = kosulYazisi(k, false);
     return bicim === 'eger' ? `${m} ise` : bicim === 'kadar' ? `${m} olana kadar` : m;
   }
   return bicim === 'eger' ? KOSUL_EGER[k] : bicim === 'kadar' ? KOSUL_KADAR[k] : KOSUL_ADI[k];
+}
+
+/** HER … İÇİN döngüsünün aralığı ya da listesi: "1 ≤ i ≤ n" · "h ∈ M" */
+export function icinAraligi(b: { degisken: string; liste?: string; bas?: Ifade; son?: Ifade }): string {
+  if (b.liste) return `${b.degisken} ∈ ${b.liste}`;
+  return `${b.bas ? ifadeMetni(b.bas) : '?'} ≤ ${b.degisken} ≤ ${b.son ? ifadeMetni(b.son) : '?'}`;
 }
 
 export function kezMetni(b: { kez: number; kezIfade?: Ifade }): string {
@@ -692,6 +955,10 @@ export function blokBasligi(b: Blok | BlokSablonu): string {
       return `${b.ad} komutu`;
     case 'cagir':
       return b.ad;
+    case 'icin':
+      return b.liste ? `her ${b.degisken} ∈ ${b.liste} için tekrarla` : `her ${b.degisken} için ${icinAraligi(b)} tekrarla`;
+    case 'yaz':
+      return `yazdır ${b.ifadeler.map((i) => ifadeMetni(i)).join(', ')}`;
   }
 }
 
@@ -746,7 +1013,7 @@ export interface SozdeSatir {
 }
 
 function sozdeKosul(k: Kosul): string {
-  return karsilastirmaMi(k) ? karsilastirmaMetni(k) : SOZDE_KOSUL[k];
+  return kosulYazisi(k, true);
 }
 
 /** "KEZ TEKRARLA", "OLANA KADAR TEKRARLA" ve "EĞER … İSE" satırlarındaki koşul yazımı (sözde kod düzenleyicisinin çipleri) */
@@ -765,11 +1032,15 @@ export function sozdeBasligi(b: Blok | BlokSablonu): string {
     case 'tekrarlaKez':
       return `${kezMetni(b)} KEZ TEKRARLA`;
     case 'tekrarlaKadar':
-      return karsilastirmaMi(b.kosul) ? `${karsilastirmaMetni(b.kosul)} OLANA KADAR TEKRARLA` : `${SOZDE_KOSUL_KADAR[b.kosul]} TEKRARLA`;
+      return typeof b.kosul === 'string' ? `${SOZDE_KOSUL_KADAR[b.kosul]} TEKRARLA` : `${sozdeKosul(b.kosul)} OLANA KADAR TEKRARLA`;
     case 'eger':
       return `EĞER ${sozdeKosul(b.kosul)} İSE`;
     case 'tanim':
       return `TANIMLA ${b.ad}`;
+    case 'icin':
+      return b.liste ? `HER ${b.degisken} ∈ ${b.liste} İÇİN TEKRARLA` : `HER ${b.degisken} İÇİN ${icinAraligi(b)} TEKRARLA`;
+    case 'yaz':
+      return `YAZDIR ${b.ifadeler.map((i) => ifadeMetni(i)).join(', ')}`;
   }
 }
 

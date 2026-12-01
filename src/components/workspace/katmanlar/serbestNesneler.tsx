@@ -322,8 +322,12 @@ export function gorselKatmani(gorseller: readonly ImageObject[], b: SerbestKatma
     const y = gorsel.height * b.viewport.zoom;
     const sol = e.x - g / 2;
     const ust = e.y - y / 2;
+    // Dönme (saat yönünün tersine; ekranda y aşağı olduğu için eksi) ve aynalama merkez çevresinde (gorselDonusumu.ts)
+    const donusum = gorsel.donme || gorsel.aynali
+      ? `translate(${e.x} ${e.y}) rotate(${-(gorsel.donme ?? 0)}) scale(${gorsel.aynali ? -1 : 1} 1) translate(${-e.x} ${-e.y})`
+      : undefined;
     return (
-      <g key={gorsel.id} className={`select-none ${b.imlec}`} {...b.olaylar(gorsel)}>
+      <g key={gorsel.id} className={`select-none ${b.imlec}`} {...b.olaylar(gorsel)} transform={donusum}>
         <image href={gorsel.src} x={sol} y={ust} width={g} height={y} preserveAspectRatio="xMidYMid meet" />
         {b.seciliMi(gorsel.id) && (
           <rect

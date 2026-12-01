@@ -313,6 +313,7 @@ export function AtolyeEkrani({
     akis: ['Akış şeması', SIMGE.akis],
     bloklar: [kart ? 'Kartlar' : 'Bloklar', SIMGE.bloklar],
     dogal: ['Doğal dil', SIMGE.sozde],
+    python: ['Python', SIMGE.kod],
   };
   const kod = (
     <aside className={`${dar ? 'mx-3 mb-4 min-h-[460px] rounded-[calc(var(--radius)-2px)] border' : 'w-[clamp(340px,34%,460px)] shrink-0 border-l'} flex min-h-0 flex-col border-border bg-card`} aria-label="Kod">

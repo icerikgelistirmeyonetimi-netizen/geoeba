@@ -9,6 +9,8 @@ export interface TreeToolItem {
   icon: React.ReactNode;
   /** Kategori simge rengi (ARAC_KATEGORI_RENKLERI) — 2D araç listesiyle aynı. */
   iconColor: string;
+  /** Aynı aracın başka gruptaki ikinci satırı (toolDefinitions.AracKaydi.ikinciGorunum); sayaçlara girmez */
+  ikinciGorunum?: true;
 }
 
 export interface TreeToolGroup {
@@ -23,11 +25,12 @@ export const TREE_TOOL_GROUPS: TreeToolGroup[] = ARAC_GRUPLARI.map((grup) => ({
   id: grup.agacKimligi,
   name: grup.groupName,
   defaultExpanded: grup.acik,
-  tools: grup.tools.map(({ id, name, description, agacAciklamasi, icon, kategori }) => ({
+  tools: grup.tools.map(({ id, name, description, agacAciklamasi, icon, kategori, ikinciGorunum }): TreeToolItem => ({
     id,
     name,
     description: agacAciklamasi ?? description,
     icon,
     iconColor: ARAC_KATEGORI_RENKLERI[kategori],
+    ...(ikinciGorunum ? { ikinciGorunum } : {}),
   })),
 }));

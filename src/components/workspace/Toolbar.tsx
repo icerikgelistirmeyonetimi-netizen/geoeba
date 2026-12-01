@@ -33,7 +33,7 @@ import { PanelOlcusu } from './PanelOlcusu';
 import { MatematikMetni } from './MatematikMetni';
 import { YazimKopyala } from './YazimKopyala';
 import { validateMathExpression, extractVariableNames, compileMathExpression, evaluateNumericInput } from '@/math/parser';
-import { functionDefinitionCycle, functionNameOf, functionNameOwner, relabelFunction, undefinedFunctionCalls } from '@/math/functionNames';
+import { functionDefinitionCycle, functionNameOf, functionNameOwner, katsayilariAc, relabelFunction, undefinedFunctionCalls } from '@/math/functionNames';
 import {
   Trash2,
   Search,
@@ -79,6 +79,9 @@ import { LayoutMode } from './PropertiesPanel';
 import { GorunumDuzeniPaneli } from './gorunumDuzenleri';
 import { DONUSUM_ADLARI, donusumTuru } from '@/math/insaYardimcilari';
 import { ayirtEdiciAdlar, fonksiyonSatiri, nesneGorunenAdi, nesneTuruAdi } from './nesneListesi';
+import { UST_PANEL_DUGMELERI, UstAracCubugu, type UstPanelSekmesi } from './UstAracCubugu';
+import type { AracCubuguKonumu } from './aracCubuguKonumu';
+import { isAnyModalOpen } from '@/components/ui/modalState';
 
 interface ToolbarProps {
   onSelectTool?: (tool: ToolMode) => void;
@@ -96,6 +99,11 @@ interface ToolbarProps {
   initialTab?: SolSekme;
   /** Sol sekme değişince bildirilir (WorkspaceView diğer panele aynı sekmeyi verir) */
   onTabChange?: (sekme: SolSekme) => void;
+  /**
+   * Araç çubuğunun yeri (aracCubuguKonumu.ts): 'sol' dikey sekme şeridi + içerik paneli; 'ust' tuvalin üstünde tek
+   * sıra grup düğmeleri (UstAracCubugu), diğer sekmeler sağ uçtaki düğmelerle tuvalin üstünde yaprak olarak açılır.
+   */
+  konum?: AracCubuguKonumu;
 }
 
 /** Sol dikey menünün sekmeleri (2B ve 3B panelde aynı) */
@@ -146,6 +154,7 @@ export function Toolbar({
   onLayoutModeChange,
   initialTab = 'araclar',
   onTabChange,
+  konum = 'sol',
 }: ToolbarProps) {
   const {
     activeTool,
@@ -187,6 +196,46 @@ export function Toolbar({
     onTabChangeRef.current?.(sidebarTab);
     if (sidebarTab !== 'ara') setToolSearch('');
   }, [sidebarTab]);
+
+  // ÜST ÇUBUK (konum 'ust'): araçlar çubuktadır; Araçlar dışındaki sekmeler (Nesneler, Bağlamlar, Görünümler, Ara)
+  // çubuğun sağ ucundan tuvalin üstünde bir yaprak olarak açılır. Yaprak, seçili sekme Araçlar değilken açıktır;
+  // kapatmak Araçlar sekmesine dönmektir. Üst çubuğa geçilince yaprak kapalı başlar.
+  const ustte = konum === 'ust';
+  const ustPanel: UstPanelSekmesi | null = ustte && sidebarTab !== 'araclar' ? sidebarTab : null;
+  useEffect(() => {
+    if (konum === 'ust') setSidebarTab('araclar');
+  }, [konum]);
+  // Esc yaprağı kapatır (açık bir iletişim kutusu varsa Esc onundur)
+  useEffect(() => {
+    if (!ustPanel) return;
+    const tus = (olay: KeyboardEvent) => {
+      if (olay.key === 'Escape' && !isAnyModalOpen()) setSidebarTab('araclar');
+    };
+    window.addEventListener('keydown', tus);
+    return () => window.removeEventListener('keydown', tus);
+  }, [ustPanel]);
+  // Yaprağın yüksekliği: çubuğun altından çalışma alanının altına kadar (pencere büyüyüp küçülünce yeniden ölçülür).
+  // Ölçü pencere açılış / büyütme dönüşümünden (scale) bağımsız olsun diye ekran ölçüsü düzen ölçüsüne bölünür.
+  const kokRef = useRef<HTMLDivElement>(null);
+  const [yaprakYuksekligi, setYaprakYuksekligi] = useState<number | null>(null);
+  useEffect(() => {
+    if (!ustPanel) return;
+    const kok = kokRef.current;
+    const alan = kok?.closest<HTMLElement>('[data-calisma-alani]');
+    if (!kok || !alan) return;
+    const olc = () => {
+      const alanKutusu = alan.getBoundingClientRect();
+      const olcek = alan.offsetHeight > 0 ? alanKutusu.height / alan.offsetHeight : 1;
+      const bosluk = (alanKutusu.bottom - kok.getBoundingClientRect().bottom) / (olcek || 1);
+      setYaprakYuksekligi(Math.max(220, Math.round(bosluk - 14)));
+    };
+    olc();
+    if (typeof ResizeObserver === 'undefined') return;
+    const gozcu = new ResizeObserver(olc);
+    gozcu.observe(alan);
+    gozcu.observe(kok);
+    return () => gozcu.disconnect();
+  }, [ustPanel]);
 
   const selectedObject = objects.find((o) => o.id === selectedObjectId);
 
@@ -323,7 +372,8 @@ export function Toolbar({
 
   const commitRowEdit = (obj: MathObject) => {
     if (obj.type === 'function') {
-      const ifade = rowDraft.a.trim();
+      // Katsayı yazımı açılır: "mx + n" → "m*x + n" (m, n kaydırıcıları)
+      const ifade = katsayilariAc(rowDraft.a.trim(), kaynakNesneler);
       if (!ifade) {
         setRowError('İfade boş olamaz.');
         return;
@@ -466,6 +516,8 @@ export function Toolbar({
   };
 
   const handleToolClick = (toolId: ToolMode) => {
+    // Üst çubukta: Ara yaprağından araç seçilince yaprak kapanır, tuval açık kalır
+    if (ustte) setSidebarTab('araclar');
     if (onSelectTool) { onSelectTool(toolId); return; }
     if (toolId === 'function') {
       onOpenFunctionDialog?.();
@@ -538,7 +590,8 @@ export function Toolbar({
     if (sag.includes('=')) return null; // "a = b = 2" gibi çoklu atama desteklenmiyor
 
     // Sağ taraf x'e bağlıysa ya da sol taraf y ise bu bir fonksiyon tanımıdır
-    const degiskenler = extractVariableNames(sag);
+    // "m = ax + 1" gibi katsayı yazımlarında x de görülsün
+    const degiskenler = extractVariableNames(katsayilariAc(sag, objects));
     if (ad === 'y' || degiskenler.includes('x')) return { tur: 'fonksiyon', sag };
     return { tur: 'kaydirici', ad, sag };
   };
@@ -590,7 +643,8 @@ export function Toolbar({
 
     // 2) Fonksiyon tanımı: "g(x) = x^2" adıyla eklenir, aynı adlı fonksiyon varsa yeniden tanımlanır.
     //    "y = x^2" ve yalnız "x^2" sıradaki boş adı alır (f, g, h …).
-    const ifade = cozum && cozum.tur === 'fonksiyon' ? cozum.sag : expr;
+    // Katsayı yazımı açılır: "y = mx + n" → m, n kaydırıcıları ("mx" adlı tek kaydırıcı değil)
+    const ifade = katsayilariAc(cozum && cozum.tur === 'fonksiyon' ? cozum.sag : expr, objects);
     const ad = cozum && cozum.tur === 'fonksiyon' ? cozum.ad : undefined;
     const validation = validateMathExpression(ifade);
     if (!validation.ok) {
@@ -906,9 +960,37 @@ export function Toolbar({
   const tumAraclaraDon = () => setKademeDuzeyi('tum');
 
   return (
-    <div className="flex h-full min-h-0 bg-card/95 backdrop-blur-md border-r border-border select-none z-30 shadow-sm shrink-0 relative">
+    <div
+      ref={kokRef}
+      data-arac-cubugu={konum}
+      className={
+        ustte
+          ? 'relative w-full shrink-0 bg-card border-b border-border select-none shadow-sm'
+          : 'flex h-full min-h-0 bg-card/95 backdrop-blur-md border-r border-border select-none z-30 shadow-sm shrink-0 relative'
+      }
+    >
 
-      {/* 1. SOL DİKEY MENÜ SEÇİCİ */}
+      {/* 1. ÜST ÇUBUK (konum 'ust'): grup düğmeleri + sağ uçta panel düğmeleri; panel içerikleri aşağıdaki yapraktadır */}
+      {ustte ? (
+        <UstAracCubugu
+          gruplar={aracGruplari}
+          etkinArac={activeTool}
+          kademe={kademeDuzeyi}
+          onAracSec={(arac) => {
+            if (arac.id === 'add_object') {
+              onOpenAddObjectDialog?.();
+              return;
+            }
+            handleToolClick(arac.id);
+          }}
+          acikPanel={ustPanel}
+          onPanelSec={(sekme) => setSidebarTab((onceki) => (onceki === sekme ? 'araclar' : sekme))}
+          onGrupListesiAcildi={() => setSidebarTab('araclar')}
+          nesneSayisi={objects.length}
+          seciliNesneVar={!!selectedObject}
+        />
+      ) : (
+      /* 1. SOL DİKEY MENÜ SEÇİCİ */
       <div className="w-[68px] shrink-0 h-full border-r border-border flex flex-col items-center py-4 justify-between bg-muted/60">
         {/* Üst Kısım: Araçlar, Nesneler, Bağlamlar, Görünümler Butonları */}
         <div className="flex flex-col items-center gap-3 w-full px-1">
@@ -1021,12 +1103,20 @@ export function Toolbar({
           </button>
         </div>
       </div>
+      )}
 
-      {/* 2. SAĞ KISIM: İÇERİK PANELİ */}
+      {/* 2. SAĞ KISIM: İÇERİK PANELİ (üst çubukta: sağ uçtaki düğmenin altında, tuvalin üstünde açılan yaprak) */}
+      {(!ustte || ustPanel) && (
       <div
-        className={`h-full flex flex-col min-h-0 overflow-hidden transition-[width] duration-200 ${
-          isPanelCollapsed ? 'w-0' : 'w-64 sm:w-72'
-        }`}
+        data-arac-yapragi={ustte ? ustPanel ?? undefined : undefined}
+        role={ustte ? 'dialog' : undefined}
+        aria-label={ustte ? UST_PANEL_DUGMELERI.find((d) => d.sekme === ustPanel)?.ad : undefined}
+        style={ustte && yaprakYuksekligi ? { height: yaprakYuksekligi } : undefined}
+        className={
+          ustte
+            ? 'absolute top-full right-2 mt-1.5 z-50 w-72 max-w-[calc(100%-1rem)] h-[min(560px,70vh)] flex flex-col min-h-0 overflow-hidden rounded-xl border border-border/90 bg-card shadow-2xl animate-in fade-in-0 zoom-in-95 duration-100'
+            : `h-full flex flex-col min-h-0 overflow-hidden transition-[width] duration-200 ${isPanelCollapsed ? 'w-0' : 'w-64 sm:w-72'}`
+        }
       >
 
           {/* A. NESNELER GÖRÜNÜMÜ */}
@@ -1580,7 +1670,7 @@ export function Toolbar({
 
           {/* C. GÖRÜNÜMLER SEKMESİ: 3B panelle ortak liste ve düzen (gorunumDuzenleri.tsx) */}
           {sidebarTab === 'gorunumler' && (
-            <GorunumDuzeniPaneli layoutMode={layoutMode} onLayoutModeChange={onLayoutModeChange} />
+            <GorunumDuzeniPaneli layoutMode={layoutMode} onLayoutModeChange={onLayoutModeChange} aracCubuguSecimi />
           )}
 
           {/* D. ARAÇLAR GÖRÜNÜMÜ (Ağaç Menü — Tek Tek Alt Alta) */}
@@ -1768,7 +1858,7 @@ export function Toolbar({
 
                     return (
                       <button
-                        key={tool.id}
+                        key={tool.ikinciGorunum ? `${tool.id}-ikinci` : tool.id}
                         type="button"
                         onClick={() => {
                           if (tool.id === 'add_object') {
@@ -1815,9 +1905,10 @@ export function Toolbar({
             </div>
           )}
         </div>
+      )}
 
-      {/* Kapatma / Açma Kulakçığı */}
-      <button
+      {/* Kapatma / Açma Kulakçığı (yalnız soldaki panelde) */}
+      {!ustte && <button
         type="button"
         onClick={togglePanelCollapse}
         className="absolute top-1/2 -translate-y-1/2 flex items-center justify-center w-5 h-12 rounded-r-md bg-card border border-l-0 border-border/80 shadow-md text-muted-foreground hover:text-foreground hover:bg-muted transition-all cursor-pointer group z-40"
@@ -1830,7 +1921,7 @@ export function Toolbar({
         ) : (
           <ChevronLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" />
         )}
-      </button>
+      </button>}
 
     </div>
   );

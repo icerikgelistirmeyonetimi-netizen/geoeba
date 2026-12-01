@@ -57,7 +57,9 @@ function readQuery(c: Clause, scene: CommandScene): Query | null {
   // "f(5)'in", "f(5)'i" → f(5)
   expression = expression.replace(/\)\s*['’]\s*\p{L}+$/u, ')').trim();
   if (!expression || /(?<![\p{L}])x(?![\p{L}])/iu.test(expression)) return null;
-  const valid = validateMathExpression(expression, Object.keys(sliderScope(scene))).ok;
+  // Derece işaretli sorular ("sin(30°) kaç") trigonometri ailesinindir; buradaki "sin(30) derece sayılır" kuralı
+  // 30°'yi ikinci kez dereceye çevirirdi. Ayrıştırıcı ° işaretini artık tanısa da bu sorular eskisi gibi oraya gider.
+  const valid = !/[°º˚]/.test(expression) && validateMathExpression(expression, Object.keys(sliderScope(scene))).ok;
   // Tanımsız çağrı: fonksiyonu da kaydırıcısı da olmayan ad ("k(5) kaç" ama k yok)
   const missing = calledNames(expression).filter(name => !functionNameOwner(scene.objects, name));
   return { expression, asked, calls: calledUserFunctions(expression), missing, valid };
@@ -92,7 +94,8 @@ export const evaluateHandler: CommandHandler = {
     // "h(5) kaç" ama h yok: açıklamayla reddet
     if (!q.valid && q.asked && q.missing.length && /^\s*\p{L}[\p{L}\p{N}]?\s*\(/u.test(q.expression)) return 56;
     // Hesap makinesi: "2^10 kaç", "3 + 4 * 2 hesapla", "sqrt(2) nedir"
-    if (q.valid && q.asked && /\d/.test(q.expression) && /[-+*/^√]|\p{L}{2,}\s*\(/u.test(q.expression)) return 57;
+    // Tabanlı logaritma da bir çağrıdır: "log_2(8) kaç", "log2(8) nedir"
+    if (q.valid && q.asked && /\d/.test(q.expression) && /[-+*/^√∛]|\p{L}{2,}(?:_[\p{L}\p{N}]+|\p{N}+)?\s*\(/u.test(q.expression)) return 57;
     return 0;
   },
   run(c, scene) {

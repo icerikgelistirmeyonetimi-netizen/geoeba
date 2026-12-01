@@ -3,6 +3,7 @@ import { constructionDependencies, resolveCommandBindings } from './commandBindi
 import { DUZGUN_COKGEN_EN_AZ_KENAR, DUZGUN_COKGEN_EN_COK_KENAR, donusYonu, duzgunMu } from './duzgunCokgen';
 import { extractVariableNames } from './parser';
 import { withUserFunctions } from './functionNames';
+import { nesneDegiskenleri } from './fonksiyonAraligi';
 
 export interface SliderBindingTarget {
   id: string;
@@ -308,13 +309,70 @@ export function sliderIsBound(objects: readonly MathObject[], sliderId: string):
   if (slider.cisimBagi && !slider.cisimBagi.askida) return true;
   return objects.some(o => (o.type === 'point' && constructionDependencies(o).includes(sliderId)) ||
     (o.type === 'ellipse' && Object.values(o.sliderBindings ?? {}).includes(sliderId)) ||
-    (o.type === 'function' && extractVariableNames(o.expression).includes(slider.variableName)));
+    // Fonksiyon ifadesi, tanım aralığı sınırları ve ifadeli nokta koordinatları (fonksiyonAraligi.nesneDegiskenleri)
+    ((o.type === 'function' || o.type === 'curve' || (o.type === 'point' && !!o.ifadeKonumu)) && nesneDegiskenleri(o).includes(slider.variableName)));
+}
+
+type Construction = NonNullable<PointObject['construction']>;
+
+/**
+ * Sürgülü öteleme, homotete ve kutupsal / A-K-A köşelerinde silinen kaydırıcının değerini sabit sayıya çevirir (kural
+ * korunur, nokta yerinden oynamaz). Silinen kaydırıcı kurala girmiyorsa null.
+ */
+function freezeSliderRule(rule: Construction | undefined, removed: ReadonlySet<string>, values: ReadonlyMap<string, number>,
+  point: PointObject, byId: ReadonlyMap<string, MathObject>): Construction | null {
+  const gone = (id: string | undefined): id is string => !!id && removed.has(id);
+  if (rule?.kind === 'dilate' && gone(rule.sliderId)) {
+    const { sliderId, ...fixed } = rule;
+    return { ...fixed, factor: values.get(sliderId)! };
+  }
+  if (rule?.kind === 'polar' && (gone(rule.distanceSliderId) || gone(rule.angleSliderId))) {
+    const { distanceSliderId, angleSliderId, ...fixed } = rule;
+    return {
+      ...fixed,
+      ...(gone(distanceSliderId) ? { distance: values.get(distanceSliderId)! } : distanceSliderId ? { distanceSliderId } : {}),
+      ...(gone(angleSliderId) ? { degrees: values.get(angleSliderId)! } : angleSliderId ? { angleSliderId } : {}),
+    };
+  }
+  if (rule?.kind === 'asaVertex' && (gone(rule.firstSliderId) || gone(rule.secondSliderId))) {
+    const { firstSliderId, secondSliderId, ...fixed } = rule;
+    return {
+      ...fixed,
+      ...(gone(firstSliderId) ? { firstDegrees: values.get(firstSliderId)! } : firstSliderId ? { firstSliderId } : {}),
+      ...(gone(secondSliderId) ? { secondDegrees: values.get(secondSliderId)! } : secondSliderId ? { secondSliderId } : {}),
+    };
+  }
+  if (rule?.kind === 'translate' && (gone(rule.xSliderId) || gone(rule.ySliderId) || gone(rule.lengthSliderId))) {
+    const { xSliderId, ySliderId, lengthSliderId, ...fixed } = rule;
+    if (gone(lengthSliderId)) {
+      // Uzunluk kaydırıcısı: o anki öteleme sabit vektör olur (görüntü − kaynak)
+      const source = byId.get(rule.sourceId);
+      if (source?.type !== 'point') return null;
+      const { vectorPointIds: _vektor, ...base } = fixed;
+      return { ...base, vector: { x: point.x - source.x, y: point.y - source.y } };
+    }
+    const vector = { x: rule.vector?.x ?? 1, y: rule.vector?.y ?? 1 };
+    return {
+      ...fixed,
+      vector: { x: gone(xSliderId) ? vector.x * values.get(xSliderId)! : vector.x, y: gone(ySliderId) ? vector.y * values.get(ySliderId)! : vector.y },
+      ...(xSliderId && !gone(xSliderId) ? { xSliderId } : {}),
+      ...(ySliderId && !gone(ySliderId) ? { ySliderId } : {}),
+      ...(lengthSliderId ? { lengthSliderId } : {}),
+    };
+  }
+  return null;
 }
 
 /** Çağıran, dondurulacak koordinatları eski kaydırıcı değerleriyle önceden çözer. */
 function detachSliderGeometry(objects: readonly MathObject[], removed: ReadonlySet<string>): MathObject[] {
   const values = new Map(objects.flatMap(o => o.type === 'slider' ? [[o.id, o.value] as const] : []));
+  const byId = new Map(objects.map(o => [o.id, o]));
   return objects.map(o => {
+    // Canlı ilişki yazısı kaydırıcı değerleri yerine köşelerden ölçmeye döner (kayıtta silinmiş başvuru kalmasın)
+    if (o.type === 'text' && o.canliIliski?.sliderIds?.some(id => removed.has(id))) {
+      const { sliderIds: _kaydiricilar, ...iliski } = o.canliIliski;
+      return { ...o, canliIliski: iliski };
+    }
     if (o.type === 'slider' && removed.has(o.id) && (o.bindingTarget || o.cisimBagi)) {
       // Cisim bağı da çözülür: cisim son değerinde kalır
       const { bindingTarget: _bindingTarget, cisimBagi: _cisim, cisimBagOncekiDeger: _onceki, ...rest } = o;
@@ -335,10 +393,12 @@ function detachSliderGeometry(objects: readonly MathObject[], removed: ReadonlyS
         return { ...rest, isIndependent: !rest.onObjectId && !rest.dependsOn?.length };
       }
       if (rule?.kind === 'rotate' && rule.sliderId && removed.has(rule.sliderId)) {
-        const { sliderId, sliderVariableName: _sliderVariableName, ...fixed } = rule;
+        const { sliderId, sliderVariableName: _sliderVariableName, sliderSign = 1, ...fixed } = rule;
         const { preBindingDegrees: _onceki, ...rest } = next;
-        return { ...rest, construction: { ...fixed, degrees: values.get(sliderId)! } };
+        return { ...rest, construction: { ...fixed, degrees: sliderSign * values.get(sliderId)! } };
       }
+      const frozen = freezeSliderRule(rule, removed, values, next, byId);
+      if (frozen) return { ...next, construction: frozen };
       if (next !== o && !rule && !next.onObjectId && !next.dependsOn?.length) return { ...next, isIndependent: true };
       return next;
     }

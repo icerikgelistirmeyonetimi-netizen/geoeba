@@ -113,17 +113,17 @@ export const TOOLBAR_OPERATIONS: OperationEntry[] = [
     params: ['merkez', 'yatay yarıçap', 'dikey yarıçap'],
     examples: ['yarıçapları 4 ve 2 olan elips çiz', 'elips çiz'] },
 
-  // Çokgen Araçları
-  { tool: 'polygon', name: 'Çokgen', group: 'Çokgen Araçları', family: 'polygons', verbs: ['çiz', 'oluştur'], nouns: ['çokgen', 'üçgen', 'dörtgen', 'paralelkenar', 'yamuk', 'eşkenar dörtgen', 'deltoid'],
+  // Çokgen (Temel Çizim Araçları) ve Düzgün Çokgenler (TEGM geri bildirimi, Kasım 2026: "Çokgen Araçları" grubu kaldırıldı)
+  { tool: 'polygon', name: 'Çokgen', group: 'Temel Çizim Araçları', family: 'polygons', verbs: ['çiz', 'oluştur'], nouns: ['çokgen', 'üçgen', 'dörtgen', 'paralelkenar', 'yamuk', 'eşkenar dörtgen', 'deltoid'],
     params: ['köşeler', 'kenar uzunlukları', 'açılar', 'yükseklik'],
     examples: ['kenarları 3, 4 ve 5 olan üçgen çiz', 'kenarı 6 olan eşkenar üçgen çiz', '(0,0), (4,0), (4,3) ve (0,3) köşeli çokgen çiz', 'tabanları 6 ve 4, yüksekliği 3 olan yamuk çiz'] },
-  { tool: 'rectangle', name: 'Dikdörtgen', group: 'Çokgen Araçları', family: 'polygons', verbs: ['çiz', 'oluştur'], nouns: ['dikdörtgen'],
+  { tool: 'rectangle', name: 'Dikdörtgen', group: 'Düzgün Çokgenler', family: 'polygons', verbs: ['çiz', 'oluştur'], nouns: ['dikdörtgen'],
     params: ['en', 'boy', 'alan'],
     examples: ['eni 3 boyu 5 olan dikdörtgen çiz', '3x4 dikdörtgen çiz'] },
-  { tool: 'square', name: 'Kare', group: 'Çokgen Araçları', family: 'polygons', verbs: ['çiz', 'oluştur'], nouns: ['kare'],
+  { tool: 'square', name: 'Kare', group: 'Düzgün Çokgenler', family: 'polygons', verbs: ['çiz', 'oluştur'], nouns: ['kare'],
     params: ['kenar', 'alan', 'köşegen'],
     examples: ['kenar uzunluğu 4 olan kare çiz', 'alanı 16 olan kare çiz'] },
-  { tool: 'regular_polygon', name: 'Düzgün Çokgen', group: 'Çokgen Araçları', family: 'polygons', verbs: ['çiz', 'oluştur'], nouns: ['düzgün çokgen', 'beşgen', 'altıgen', 'sekizgen'],
+  { tool: 'regular_polygon', name: 'Düzgün Çokgen', group: 'Düzgün Çokgenler', family: 'polygons', verbs: ['çiz', 'oluştur'], nouns: ['düzgün çokgen', 'beşgen', 'altıgen', 'sekizgen'],
     params: ['kenar sayısı', 'kenar uzunluğu', 'yarıçap'],
     examples: ['6 kenarlı düzgün çokgen çiz', 'düzgün beşgen çiz', 'kenar uzunluğu 2 olan düzgün sekizgen çiz'] },
 
@@ -131,7 +131,7 @@ export const TOOLBAR_OPERATIONS: OperationEntry[] = [
   { tool: 'function', name: 'Fonksiyon', group: 'Cebir & Fonksiyon', family: 'algebra', verbs: ['çiz', 'oluştur', 'göster'], nouns: ['fonksiyon', 'grafik', 'parabol'],
     params: ['ifade', 'sözle ifade (x kare, karekök x…)'],
     examples: ['f(x) = x^2', 'x kare fonksiyonu çiz', 'g(x) = sin(x) grafiğini çiz', 'y = 2x + 1 doğrusunu çiz'] },
-  { tool: 'slider', name: 'Sürgü', group: 'Cebir & Fonksiyon', family: 'algebra', verbs: ['oluştur', 'ekle', 'yap', 'ayarla', 'oynat'], nouns: ['kaydırıcı', 'sürgü', 'parametre'],
+  { tool: 'slider', name: 'Sürgü', group: 'Düzenleme Araçları', family: 'algebra', verbs: ['oluştur', 'ekle', 'yap', 'ayarla', 'oynat'], nouns: ['kaydırıcı', 'sürgü', 'parametre'],
     params: ['ad', 'en küçük', 'en büyük', 'adım', 'değer'],
     examples: ['a kaydırıcısı oluştur', '0 ile 10 arasında adımı 0,5 olan b kaydırıcısı ekle', 'k = 3'] },
 
@@ -162,13 +162,13 @@ export const TOOLBAR_OPERATIONS: OperationEntry[] = [
     examples: ['AB ve CD doğrularının kesişim noktasını bul'] },
 
   // Dönüşüm Araçları
-  { tool: 'rotate', name: 'Şekli Döndür', group: 'Dönüşüm Araçları', family: 'transforms', verbs: ['döndür', 'çevir'], nouns: ['dönme', 'döndürme'],
+  { tool: 'rotate', name: 'Döndürme', group: 'Dönüşüm Araçları', family: 'transforms', verbs: ['döndür', 'çevir'], nouns: ['dönme', 'döndürme'],
     params: ['şekil', 'merkez', 'derece', 'yön'], setup: 'A(0; 0), B(4; 0) ve C(0; 3) noktalarını oluştur, ABC üçgenini çiz',
     examples: ['ABC üçgenini A noktası etrafında 90 derece döndür', 'ABC üçgenini saat yönünde 45 derece döndür'] },
   { tool: 'translate', name: 'Öteleme', group: 'Dönüşüm Araçları', family: 'transforms', verbs: ['ötele'], nouns: ['öteleme', 'vektör'],
     params: ['şekil', 'vektör'], setup: 'A(0; 0), B(4; 0) ve C(0; 3) noktalarını oluştur, ABC üçgenini çiz',
     examples: ['ABC üçgenini (3; 2) vektörüyle ötele', 'ABC üçgenini 3 birim sağa ötele'] },
-  { tool: 'reflect', name: 'Yansıt', group: 'Dönüşüm Araçları', family: 'transforms', verbs: ['yansıt', 'simetriğini al'], nouns: ['yansıma', 'simetri'],
+  { tool: 'reflect', name: 'Yansıma', group: 'Dönüşüm Araçları', family: 'transforms', verbs: ['yansıt', 'simetriğini al'], nouns: ['yansıma', 'simetri'],
     params: ['şekil', 'eksen', 'nokta'], setup: 'A(1; 1), B(4; 1) ve C(1; 3) noktalarını oluştur, ABC üçgenini çiz',
     examples: ['ABC üçgenini x eksenine göre yansıt', 'ABC üçgeninin y = x doğrusuna göre simetriğini al'] },
   { tool: 'symmetry', name: 'Simetri Keşfet', group: 'Dönüşüm Araçları', family: 'transforms', verbs: ['yansıt', 'simetriğini al'], nouns: ['simetri'],
@@ -243,6 +243,19 @@ export const EXTRA_OPERATIONS: OperationEntry[] = [
   { tool: null, name: 'İki çemberin ortak teğetleri', group: 'Teoremler ve klasik şekiller', family: 'teoremler', verbs: ['çiz', 'oluştur'], nouns: ['ortak teğet', 'iç ortak teğet', 'dış ortak teğet'],
     params: ['iki çember (c1 ve c2)'], setup: 'M(0; 0) ve N(8; 0) noktalarını oluştur, M merkezli yarıçapı 3 olan çember çiz, N merkezli yarıçapı 2 olan çember çiz',
     examples: ['iki çemberin ortak teğetlerini çiz', 'iç ortak teğetleri çiz'] },
+  // Sürgülü geometri (TEGM, Aralık 2026): sayı yerine kaydırıcı adı; kaydırıcı yoksa oluşturulur, şekil canlı değişir
+  { tool: null, name: 'Sürgülü dönüşümler', group: 'Sürgülü geometri', family: 'transforms', verbs: ['döndür', 'büyüt', 'küçült', 'ötele'], nouns: ['sürgü', 'kaydırıcı', 'dönme açısı', 'benzerlik oranı', 'vektör'],
+    params: ['açı kaydırıcısı (α, θ …)', 'benzerlik oranı (k)', 'vektör bileşenleri (a; b)', 'doğrultu ve uzunluk (AB yönünde t birim)'], setup: 'A(0; 0), B(4; 0) ve C(0; 3) noktalarını oluştur, ABC üçgenini çiz',
+    examples: ['ABC üçgenini A etrafında α kadar döndür', 'ABC üçgenini O merkezli k oranında büyüt', "ABC'yi (a; b) vektörüyle ötele", 'ABC üçgenini AB yönünde t birim ötele'] },
+  { tool: null, name: 'Sürgülü üçgen', group: 'Sürgülü geometri', family: 'polygons', verbs: ['çiz', 'oluştur'], nouns: ['sürgülü üçgen', 'kaydırıcılı üçgen', 'sürgülü dik üçgen'],
+    params: ['kenar kaydırıcıları (a, b, c)', 'açı kaydırıcıları (α, β)', 'başlangıç değerleri'],
+    examples: ['kenarları a, b ve c olan sürgülü üçgen çiz', 'kenarları b ve c, aradaki açısı α olan sürgülü üçgen çiz', 'açıları α ve β, aradaki kenarı c olan sürgülü üçgen çiz', 'sürgülü dik üçgen çiz'] },
+  { tool: null, name: 'Sürgülü özel dörtgenler', group: 'Sürgülü geometri', family: 'polygons', verbs: ['çiz', 'oluştur'], nouns: ['paralelkenar', 'eşkenar dörtgen', 'dikdörtgen', 'kare'],
+    params: ['kenar kaydırıcıları (a, b)', 'açı kaydırıcısı (α)'],
+    examples: ['sürgülü paralelkenar çiz', 'sürgülü eşkenar dörtgen çiz', 'sürgülü dikdörtgen çiz', 'sürgülü kare çiz'] },
+  { tool: null, name: 'Canlı bağıntı yazıları', group: 'Sürgülü geometri', family: 'teoremler', verbs: ['göster', 'izle'], nouns: ['Pisagor bağıntısı', 'kosinüs teoremi', 'sinüs teoremi', 'üçgen eşitsizliği', 'dörtgenin türü'],
+    params: ['üçgen ya da dörtgen adı', 'köşe (kosinüs teoremi)'], setup: 'A(0; 0), B(4; 0) ve C(0; 3) noktalarını oluştur, ABC üçgenini çiz',
+    examples: ['ABC üçgeninde Pisagor bağıntısını canlı göster', 'kosinüs teoremini canlı göster', 'üçgen eşitsizliğini canlı göster'] },
 
   { tool: null, name: 'Geri al / yinele / temizle', group: 'Uygulama', family: 'app', verbs: ['geri al', 'yinele', 'temizle'], nouns: ['işlem', 'tuval'], params: ['adım sayısı'],
     examples: ['geri al', 'yinele', 'tuvali temizle'] },

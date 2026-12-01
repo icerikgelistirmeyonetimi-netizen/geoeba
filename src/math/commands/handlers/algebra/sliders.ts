@@ -418,4 +418,63 @@ export const playbackHandler: CommandHandler = {
   },
 };
 
-export const sliderHandlers: CommandHandler[] = [assignHandler, sliderEditHandler, sliderQueryHandler, playbackHandler, sliderCreateHandler];
+// ---------------------------------------------------------------------------
+// a kaydırıcısının hızını 2 yap, a kaydırıcısını salınan yap
+// ---------------------------------------------------------------------------
+
+/** Animasyon yönü sözcükleri (sağ tık "Animasyon yönü" ve Kaydırıcı penceresindeki "Canlandırma Türü" ile aynı değerler). */
+function animasyonKipi(t: string): [NonNullable<SliderObject['animMode']>, string] | undefined {
+  if (/\bartan/.test(t) && /\bbir (?:kez|kere|defa)\b|\btek sefer/.test(t)) return ['increasing_once', 'artan (bir kez)'];
+  if (/\bsalinan|\bsalinim|\bgidip gel|\bileri geri/.test(t)) return ['oscillating', 'salınan'];
+  if (/\bazalan|\bazalarak/.test(t)) return ['decreasing', 'azalan'];
+  if (/\bartan|\bartarak/.test(t)) return ['increasing', 'artan'];
+  return undefined;
+}
+
+/**
+ * Kaydırıcının animasyon hızı ve yönü. Önceden "a kaydırıcısının hızını 2 yap" kaydırıcının DEĞERİNİ 2 yapıyordu;
+ * "salınan yap" hiç anlaşılmıyordu (TEGM geri bildirimi, Kasım 2026: hız ve salınım yönü ayarlanabilmeli).
+ */
+export const sliderAnimationHandler: CommandHandler = {
+  id: 'algebra.slider.animation',
+  examples: [
+    'a kaydırıcısının hızını 2 yap',
+    "a'nın animasyon hızını 0,5 yap",
+    'a kaydırıcısını salınan yap',
+    "k'nın animasyon yönünü azalan yap",
+    'a kaydırıcısı artan olsun',
+    'b kaydırıcısı bir kez artan olsun',
+  ],
+  match(c, scene) {
+    if (c.definition || c.assignment || HAS_QUOTE.test(c.raw) || WIDGET_NOUN.test(c.text) || FUNCTION_NOUN.test(c.text)) return 0;
+    const hiz = /\bhiz/.test(c.text) && c.numbers.length > 0;
+    if (!hiz && !animasyonKipi(c.text)) return 0;
+    const { sliders } = slidersInClause(c, scene);
+    if (sliders.length) return 93;
+    return (SLIDER_NOUN.test(c.text) || ANIMATION_WORD.test(c.text)) && scene.sliders().length ? 91 : 0;
+  },
+  run(c, scene) {
+    let targets = slidersInClause(c, scene).sliders;
+    if (!targets.length) targets = focusSliders(scene).length ? focusSliders(scene) : contextSliders(c, scene);
+    if (!targets.length) fail('Hangi kaydırıcı? Adını yazın (ör. “a kaydırıcısının hızını 2 yap”).');
+    const patch: Partial<SliderObject> = {};
+    const parcalar: string[] = [];
+    if (/\bhiz/.test(c.text)) {
+      const hiz = c.numbers[0];
+      if (hiz === undefined) fail('Hızı sayıyla yazın (ör. “a kaydırıcısının hızını 2 yap”; 1 normal hızdır).');
+      if (!(hiz > 0) || hiz > 20) fail('Animasyon hızı 0’dan büyük ve en çok 20 olmalı (1 normal hızdır).');
+      patch.animSpeed = hiz;
+      parcalar.push(`hız ${trNum(hiz)}×`);
+    }
+    const kip = animasyonKipi(c.text);
+    if (kip) {
+      patch.animMode = kip[0];
+      parcalar.push(`yön ${kip[1]}`);
+    }
+    for (const s of targets) scene.update(s.id, patch);
+    scene.setFocus(targets.map(s => s.id));
+    scene.say(`${plural(targets.map(s => s.variableName), 'kaydırıcısının', 'kaydırıcılarının')} animasyonu güncellendi: ${parcalar.join(', ')}. Başlatmak için “oynat” yazın.`);
+  },
+};
+
+export const sliderHandlers: CommandHandler[] = [assignHandler, sliderEditHandler, sliderAnimationHandler, sliderQueryHandler, playbackHandler, sliderCreateHandler];

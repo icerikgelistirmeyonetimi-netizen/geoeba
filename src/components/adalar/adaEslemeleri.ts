@@ -22,12 +22,22 @@ export const KADEME_ADALARI: readonly KademeAdasi[] = [
 ];
 
 /**
- * Ana sayfadaki Matematik Atölyesi adası: uygulamaların açıldığı 3B sınıfı (Serbest Çizim
- * Stüdyosu) açar. `tabela`, atölyenin önündeki 3B tabelanın yazısıdır; sahneyi üreten
- * scripts/adalar/web_aktar.py aynı yazıyı modele işler ve ana-sayfa.json'a yazar
- * (adaVerisi.test.ts ikisini karşılaştırır).
+ * Ana sayfadaki Dinamik Matematik adası (eski adı Matematik Atölyesi): dinamik matematik
+ * uygulamalarının (Serbest Çizim Stüdyosu, Veri ve Grafik, Olasılık, Algoritma) açıldığı 3B
+ * sınıfı açar. TEGM geri bildirimi (Kasım 2026): "Atölye" adı, uygulamanın dinamik geometri ve
+ * matematik yazılımı olduğunu ilk bakışta göstermiyordu. Kimlik ('atolye') ve sabit adı değişmedi.
+ * `aciklama` ana sayfa kartının alt satırıdır ("Dinamik Matematik / Geometri ve cebir yazılımı");
+ * "Dinamik geometri ve cebir yazılımı" 290 px'lik kartta iki satıra kırıldığı için kısa tutuldu.
+ * `tabela`, adanın önündeki 3B tabelanın yazısıdır; sahneyi üreten scripts/adalar/web_aktar.py
+ * aynı yazıyı modele işler ve ana-sayfa.json'a yazar (adaVerisi.test.ts ikisini karşılaştırır).
  */
-export const ATOLYE = { id: 'atolye', ad: 'Matematik Atölyesi', renk: '#c99a52', tabela: 'ATÖLYE' } as const;
+export const ATOLYE = {
+  id: 'atolye',
+  ad: 'Dinamik Matematik',
+  aciklama: 'Geometri ve cebir yazılımı',
+  renk: '#c99a52',
+  tabela: 'DİNAMİK MATEMATİK',
+} as const;
 
 /** Kademe adasındaki sınıf binalarının rıhtımdaki sırası. */
 export const ADA_SINIFLARI: Record<LevelId, readonly GradeId[]> = {

@@ -7,13 +7,21 @@
 import { expect } from 'vitest';
 import { calistir } from '../yorumlayici';
 import { sonucIletisi } from '../degerlendirme';
-import { izgara } from '../dunya';
-import { blokSayisi, bloklar, karsilastirmaMi, kullanilanlar, type Blok, type BlokSablonu, type Ifade, type Program } from '../program';
+import { izgara, listeDegerleri } from '../dunya';
+import { blokSayisi, bloklar, kullanilanlar, type Blok, type BlokSablonu, type Ifade, type Kosul, type Program } from '../program';
 import { KAZANIM_LISTESI } from '../kazanimlar';
 import { kalipBul } from '../kaliplar';
 import { FISSIZ_KOMUTLARI } from '../yazdir';
 import { sina, sinaAyri } from '../degerlendirme';
-import type { Atolye, Gorev, Unite } from '../gorev';
+import { kazanimOneki, type Atolye, type Gorev, type Unite } from '../gorev';
+
+/**
+ * Koşul şablona uyuyor mu: duyu koşulu aynı olmalı; karşılaştırma ya da bileşik koşul (VE, VEYA, DEĞİL, niceleyici)
+ * herhangi bir karşılaştırmalı / bileşik şablondan kurulabilir (bağlaç, karşılaştırma işaretinin menüsünden eklenir).
+ */
+function kosulUyar(s: Kosul, b: Kosul): boolean {
+  return typeof b === 'string' ? s === b : typeof s !== 'string';
+}
 
 /** Çözümdeki bir bloğun araç kutusunda karşılığı var mı */
 function sablonVarMi(kutu: BlokSablonu[], b: Blok): boolean {
@@ -23,15 +31,19 @@ function sablonVarMi(kutu: BlokSablonu[], b: Blok): boolean {
     case 'tekrarlaKez':
       return kutu.some((s) => s.tur === 'tekrarlaKez' && !!s.kezIfade === !!b.kezIfade);
     case 'tekrarlaKadar':
-      return kutu.some((s) => s.tur === 'tekrarlaKadar' && (karsilastirmaMi(b.kosul) ? karsilastirmaMi(s.kosul) : s.kosul === b.kosul));
+      return kutu.some((s) => s.tur === 'tekrarlaKadar' && kosulUyar(s.kosul, b.kosul));
     case 'eger':
-      return kutu.some((s) => s.tur === 'eger' && !!s.degilse === !!b.degilse && (karsilastirmaMi(b.kosul) ? karsilastirmaMi(s.kosul) : s.kosul === b.kosul));
+      return kutu.some((s) => s.tur === 'eger' && !!s.degilse === !!b.degilse && kosulUyar(s.kosul, b.kosul));
     case 'ata':
       return kutu.some((s) => s.tur === 'ata' && s.degisken === b.degisken);
     case 'tanim':
       return kutu.some((s) => s.tur === 'tanim' && s.ad === b.ad);
     case 'cagir':
       return kutu.some((s) => s.tur === 'cagir' && s.ad === b.ad);
+    case 'icin':
+      return kutu.some((s) => s.tur === 'icin' && !!s.liste === !!b.liste && (!b.liste || s.liste === b.liste));
+    case 'yaz':
+      return kutu.some((s) => s.tur === 'yaz' && s.ifadeler.length === b.ifadeler.length);
   }
 }
 
@@ -43,14 +55,24 @@ function olcumler(p: Program): Set<string> {
       ifade(i.sol);
       ifade(i.sag);
     }
+    if (i.tur === 'sira' || i.tur === 'harf') ifade(i.ifade);
+  };
+  const kosul = (k: Kosul) => {
+    if (typeof k === 'string') return;
+    if (k.tur === 'karsilastir') {
+      ifade(k.sol);
+      ifade(k.sag);
+    } else if (k.tur === 'mantik') {
+      kosul(k.sol);
+      kosul(k.sag);
+    } else kosul(k.kosul);
   };
   for (const b of bloklar(p)) {
     if (b.tur === 'ata') ifade(b.ifade);
     if (b.tur === 'tekrarlaKez' && b.kezIfade) ifade(b.kezIfade);
-    if ((b.tur === 'eger' || b.tur === 'tekrarlaKadar') && karsilastirmaMi(b.kosul)) {
-      ifade(b.kosul.sol);
-      ifade(b.kosul.sag);
-    }
+    if (b.tur === 'eger' || b.tur === 'tekrarlaKadar') kosul(b.kosul);
+    if (b.tur === 'icin') [b.bas, b.son].forEach((i) => i && ifade(i));
+    if (b.tur === 'yaz') b.ifadeler.forEach(ifade);
   }
   return s;
 }
@@ -75,8 +97,18 @@ function gorevDenetle(u: Unite, g: Gorev, onceki: Gorev | undefined) {
   expect(g.kazanimlar.length, `${ad} kazanım`).toBeGreaterThan(0);
   for (const kod of g.kazanimlar) {
     expect(KAZANIM_LISTESI[kod], `${ad}: ${kod} listede yok`).toBeTruthy();
-    expect(kod.startsWith(`MAT.${u.sinif}.`), `${ad}: ${kod} bu sınıfın değil`).toBe(true);
+    expect(kod.startsWith(kazanimOneki(u.sinif)), `${ad}: ${kod} bu sınıfın değil`).toBe(true);
     expect(u.kazanimlar, `${ad}: ${kod} ünitenin kazanımlarında yok`).toContain(kod);
+  }
+
+  // 3b. Tezgâh: kodun kullandığı listeler tezgâhta var; hedef bir şey sınıyor; gizli sınamalarda da çözüm doğru
+  if (g.dunya.tezgah) {
+    for (const l of kullanilanlar(g.cozum).listeler) expect(listeDegerleri(g.dunya, l), `${ad}: ${l} listesi tezgâhta yok`).toBeTruthy();
+    expect(!!g.hedef.cikti || !!g.hedef.degiskenler, `${ad}: tezgâh hedefi (çıktı ya da değişken) yok`).toBe(true);
+  }
+  for (const s of g.ekSinamalar ?? []) {
+    const si = calistir(g.cozum, s.dunya, s.hedef);
+    expect(si.sonuc.basarili, `${ad} gizli sınama ${s.dunya.id}: ${sonucIletisi(si.sonuc, s.dunya, g.bitkiAdi)}`).toBe(true);
   }
 
   // 4. Başlangıç kodu: hazır kod hatalı ya da eksik; tahmin görevinde doğru
@@ -154,7 +186,7 @@ export function atolyeleriDenetle(atolyeler: readonly Atolye[]) {
     expect(a.gorunum, ad).toBe(a.sinif <= 2 ? 'kart' : a.sinif >= 7 ? 'ifade' : 'blok');
     for (const kod of a.kazanimlar) {
       expect(KAZANIM_LISTESI[kod], `${ad}: ${kod}`).toBeTruthy();
-      expect(kod.startsWith(`MAT.${a.sinif}.`), `${ad}: ${kod} bu sınıfın değil`).toBe(true);
+      expect(kod.startsWith(kazanimOneki(a.sinif)), `${ad}: ${kod} bu sınıfın değil`).toBe(true);
     }
     const ayar = { gorunen: a.dunyalar[0], sinama: a.dunyalar.slice(1), hedef: a.hedef, enFazlaBlok: a.enCokBlok, bitkiAdi: a.bitkiAdi };
     // Dünya başına kodlu atölye: her dünyanın kendi çözümü var; çözümlerin her biri yalnız kendi dünyasında sınanır

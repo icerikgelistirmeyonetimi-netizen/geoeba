@@ -19,7 +19,18 @@ type Belirtec =
   | { t: 'op'; s: string };
 
 const SAYI = /^(?:\d+(?:[.,]\d+)?|[.,]\d+)/;
-const AD = /^[A-Za-zÇĞİÖŞÜçğıöşüπ_][A-Za-z0-9ÇĞİÖŞÜçğıöşü_]*/u;
+const AD = /^[A-Za-zÇĞİÖŞÜçğıöşüπα-ω_][A-Za-z0-9ÇĞİÖŞÜçğıöşüα-ω_]*/u;
+
+/** Kısa adların ders kitabındaki yazımı (yalnız çağrı konumunda): asin(x) → arcsin(x), tg(x) → tan(x) … */
+const OKUL_ADLARI: Record<string, string> = {
+  asin: 'arcsin', acos: 'arccos', atan: 'arctan', acot: 'arccot', tg: 'tan', ctg: 'cot', cotg: 'cot', cosec: 'csc', lg: 'log', sign: 'sgn',
+};
+const ALT_RAKAM = '₀₁₂₃₄₅₆₇₈₉';
+/** log_2 ve log2 → log₂ (tabanı rakamlarla yazılmış logaritma) */
+const tabanliLog = (ad: string) => {
+  const m = /^log_?(\d+)$/i.exec(ad);
+  return m ? `log${[...m[1]].map((d) => ALT_RAKAM[Number(d)]).join('')}` : null;
+};
 const HAZIR_UST = /^[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/u;
 
 /** root çağrısının kendi düzeyindeki ayırıcılar; iç gruplardaki virgüller korunur. */
@@ -138,7 +149,8 @@ function yaz(b: readonly Belirtec[]): string {
           continue;
         }
       }
-      ekle(ad === 'pi' ? 'π' : x.s, x);
+      const okulAdi = parantez ? (OKUL_ADLARI[ad] ?? tabanliLog(ad)) : null;
+      ekle(ad === 'pi' ? 'π' : okulAdi ?? x.s, x);
       continue;
     }
     // İşleçler
@@ -187,7 +199,7 @@ function yaz(b: readonly Belirtec[]): string {
       ekle('|', { t: 'op', s: kapanir ? ')' : '(' });
       continue;
     }
-    if (s === ',') { ekle('; ', x); continue; }
+    if (s === ',' || s === ';') { ekle('; ', x); continue; }
     ekle(s, x);
   }
   return out.replace(/ {2,}/g, ' ').trim();
@@ -209,12 +221,25 @@ const AD_ETIKETI = /^\s*([A-Za-zÇĞİÖŞÜçğıöşü][A-Za-zÇĞİÖŞÜçğ
  * Fonksiyonun ekrandaki adı ve denklemi: "f(x) = 2*x + 1" etiketli fonksiyon → "f(x) = 2x + 1";
  * "y = …" → "y = 2x + 1"; özel ad ("Parabol") olduğu gibi kalır; etiket yoksa "y = …".
  */
-export function fonksiyonEtiketiYazimi(fn: { label?: string; expression: string }): string {
+export function fonksiyonEtiketiYazimi(fn: { label?: string; expression: string; tanimAraligi?: TanimAraligiYazimi }): string {
   const etiket = (fn.label ?? '').trim();
   const ad = AD_ETIKETI.exec(etiket);
-  if (ad) return `${ad[1]}(x) = ${ifadeYazimi(fn.expression)}`;
-  if (!etiket || /^\s*y\s*=/i.test(etiket)) return `y = ${ifadeYazimi(fn.expression)}`;
-  return etiket;
+  const govde = ad
+    ? `${ad[1]}(x) = ${ifadeYazimi(fn.expression)}`
+    : !etiket || /^\s*y\s*=/i.test(etiket) ? `y = ${ifadeYazimi(fn.expression)}` : etiket;
+  const aralik = tanimAraligiYazimi(fn.tanimAraligi);
+  return aralik ? `${govde}, x ∈ ${aralik}` : govde;
+}
+
+interface TanimAraligiYazimi { alt?: string; ust?: string; altKapali?: boolean; ustKapali?: boolean }
+
+/** Tanım aralığı "[0; t]", "(−∞; 2)"; aralık yoksa ya da iki sınır da boşsa null (fonksiyonAraligi.ts). */
+export function tanimAraligiYazimi(a: TanimAraligiYazimi | undefined): string | null {
+  const bos = (s: string | undefined) => !s || !s.trim();
+  if (!a || (bos(a.alt) && bos(a.ust))) return null;
+  const sol = bos(a.alt) || a.altKapali === false ? '(' : '[';
+  const sag = bos(a.ust) || a.ustKapali === false ? ')' : ']';
+  return `${sol}${bos(a.alt) ? '−∞' : ifadeYazimi(a.alt!.trim())}; ${bos(a.ust) ? '+∞' : ifadeYazimi(a.ust!.trim())}${sag}`;
 }
 
 /** Etiketteki fonksiyon adı ("f(x) = …" → "f(x)"); adsız fonksiyonda null. */

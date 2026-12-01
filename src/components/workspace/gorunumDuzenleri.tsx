@@ -10,9 +10,61 @@
  * (three_col); eski kayıtlardaki üç bölmeli 'default' düzeni de ona çevrilir (eskiDuzeniCevir).
  */
 import React, { useState } from 'react';
-import { Box, Calculator, Check, Columns2, Columns3, LayoutGrid, PanelLeft, PanelRight, Square, type LucideIcon } from 'lucide-react';
+import { Box, Calculator, Check, Columns2, Columns3, LayoutGrid, PanelLeft, PanelRight, PanelTop, Square, type LucideIcon } from 'lucide-react';
 import type { LayoutMode } from '@/types/workspace';
 import { useIlkokulKipi } from '@/hooks/useKademeDuzeyi';
+import { ARAC_CUBUGU_SECENEKLERI, aracCubuguKonumu, useAracCubuguTercihi, type AracCubuguKonumu } from './aracCubuguKonumu';
+
+/** "Araç çubuğu: Solda / Üstte" seçeneklerinin simgeleri (Görünüm menüsü de bunları kullanır) */
+export const ARAC_CUBUGU_SIMGELERI: Record<AracCubuguKonumu, LucideIcon> = { sol: PanelLeft, ust: PanelTop };
+
+/**
+ * Görünümler sekmesindeki "Araç çubuğu" seçimi (yalnız 2B panelde; aracCubuguKonumu.ts). Seçim yapılmamışsa etkin yer
+ * kuraldan gelir ve altta kısa bir not bunu söyler.
+ */
+export function AracCubuguSecimi({ layoutMode }: { layoutMode: LayoutMode }) {
+  const [secim, setSecim] = useAracCubuguTercihi();
+  const etkin = aracCubuguKonumu(secim, eskiDuzeniCevir(layoutMode));
+  return (
+    <div className="pt-3 mt-1 border-t border-border/60" data-arac-cubugu-secimi>
+      <div id="arac-cubugu-secimi-basligi" className="px-0.5 pb-2 text-[12px] font-bold text-foreground">
+        Araç çubuğu
+      </div>
+      <div
+        role="radiogroup"
+        aria-labelledby="arac-cubugu-secimi-basligi"
+        className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-muted/50 border border-border/70"
+      >
+        {ARAC_CUBUGU_SECENEKLERI.map(({ konum, ad, aciklama }) => {
+          const Simge = ARAC_CUBUGU_SIMGELERI[konum];
+          const secili = etkin === konum;
+          return (
+            <button
+              key={konum}
+              type="button"
+              role="radio"
+              aria-checked={secili}
+              title={aciklama}
+              data-arac-cubugu-konumu={konum}
+              onClick={() => setSecim(konum)}
+              className={`min-h-[44px] px-2 rounded-xl flex items-center justify-center gap-2 text-[13px] font-bold transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                secili ? 'bg-card text-foreground shadow-sm ring-1 ring-primary/40' : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+              }`}
+            >
+              <Simge className={`w-4 h-4 shrink-0 ${secili ? 'text-primary' : ''}`} aria-hidden="true" />
+              <span>{ad}</span>
+            </button>
+          );
+        })}
+      </div>
+      {secim === null && (
+        <p className="mt-1.5 px-0.5 text-[11px] leading-snug text-muted-foreground">
+          Seçim yapılmadı: Cebir paneli açıkken üstte, diğer düzenlerde solda durur.
+        </p>
+      )}
+    </div>
+  );
+}
 
 export interface GorunumDuzeni {
   mode: LayoutMode;
@@ -49,9 +101,12 @@ export function eskiDuzeniCevir(mode: LayoutMode): LayoutMode {
 export function GorunumDuzeniPaneli({
   layoutMode,
   onLayoutModeChange,
+  aracCubuguSecimi = false,
 }: {
   layoutMode: LayoutMode;
   onLayoutModeChange?: (mode: LayoutMode) => void;
+  /** Listenin altında "Araç çubuğu: Solda / Üstte" seçimi (yalnız 2B araç paneli; 3B paneli hep soldadır) */
+  aracCubuguSecimi?: boolean;
 }) {
   const [ipucu, setIpucu] = useState<{ text: string; x: number; y: number } | null>(null);
   const etkin = eskiDuzeniCevir(layoutMode);
@@ -106,6 +161,7 @@ export function GorunumDuzeniPaneli({
             </button>
           );
         })}
+        {aracCubuguSecimi && <AracCubuguSecimi layoutMode={layoutMode} />}
       </div>
 
       {/* Fareyle üzerine gelince çıkan açıklama (dokunmatik tahtada title / aria-label yeter) */}

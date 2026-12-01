@@ -1,6 +1,7 @@
 import { CircleObject, MathObject, Point2D, PointObject } from '@/types/math';
 import { angleBisectorPoint, calculateCircumcircle, intersectCircles, intersectLineCircle, intersectLineEllipse, intersectLines } from './geometry';
 import { duzgunCokgenKoseleriniEsle, duzgunKose, kenarSayisi } from './duzgunCokgen';
+import { akaKosesi, canliIliskileriGuncelle, ucgenEsitsizligi } from './canliIliski';
 
 export function commandCircleGeometry(circle: CircleObject, point: (id: string) => PointObject): { center: Point2D; radius: number } {
   if (circle.throughPointIds?.length === 3) {
@@ -37,10 +38,12 @@ export function constructionDependencies(point: PointObject): string[] {
     case 'intersection': return rule.objectIds;
     case 'reflect': return [rule.sourceId, ...(rule.axisPointIds ?? []), ...(rule.centerId ? [rule.centerId] : [])];
     case 'rotate': return [rule.sourceId, ...(rule.centerId ? [rule.centerId] : []), ...(rule.sliderId ? [rule.sliderId] : [])];
-    case 'translate': return [rule.sourceId, ...(rule.vectorPointIds ?? [])];
-    case 'dilate': return [rule.sourceId, ...(rule.centerId ? [rule.centerId] : [])];
+    case 'translate': return [rule.sourceId, ...(rule.vectorPointIds ?? []), ...[rule.xSliderId, rule.ySliderId, rule.lengthSliderId].filter((id): id is string => !!id)];
+    case 'dilate': return [rule.sourceId, ...(rule.centerId ? [rule.centerId] : []), ...(rule.sliderId ? [rule.sliderId] : [])];
     case 'triangleCenter': return rule.pointIds;
     case 'regularVertex': return [rule.firstId, rule.secondId, rule.sliderId];
+    case 'polar': return [rule.anchorId, ...[rule.referenceId, rule.distanceSliderId, rule.angleSliderId].filter((id): id is string => !!id)];
+    case 'asaVertex': return [rule.firstId, rule.secondId, ...[rule.firstSliderId, rule.secondSliderId].filter((id): id is string => !!id)];
     default: return [];
   }
 }
@@ -110,8 +113,15 @@ export function rotateAround(p: Point2D, center: Point2D, degrees: number): Poin
 export function resolveCommandBindings(objects: MathObject[]): MathObject[] {
   // Kenar sayısı kaydırıcıya bağlı düzgün çokgenlerde önce köşe SAYISI eşlenir (noktalar eklenir / silinir)
   objects = duzgunCokgenKoseleriniEsle(objects);
-  if (!objects.some(o => (o.type === 'point' && o.construction) || (o.type === 'ellipse' && o.sliderBindings))) return objects;
+  if (!objects.some(o => (o.type === 'point' && o.construction) || (o.type === 'ellipse' && o.sliderBindings) || (o.type === 'text' && o.canliIliski))) return objects;
   const byId = new Map(objects.map(o => [o.id, o]));
+  /** Kurulumun okuduğu kaydırıcının değeri (yoksa ya da sonlu değilse açıklayıcı hata). */
+  const sliderValue = (id: string, what: string): number => {
+    const slider = byId.get(id);
+    if (!slider || slider.type !== 'slider') throw new Error(`${what} kaydırıcısı bulunamadı.`);
+    if (!Number.isFinite(slider.value)) throw new Error('Kaydırıcı değeri sonlu bir sayı olmalı.');
+    return slider.value;
+  };
   // Şekil parametreleri nokta inşalarından önce çözülür: elips kesişimleri aynı
   // işlemde yeni yarıçapları görür, sahnedeki nesne sırası sonucu değiştirmez.
   for (const object of objects) if (object.type === 'ellipse' && object.sliderBindings) {
@@ -170,6 +180,13 @@ export function resolveCommandBindings(objects: MathObject[]): MathObject[] {
           if (!slider || slider.type !== 'slider') throw new Error('Üçgenin kaydırıcısı bulunamadı.');
           return slider.value;
         });
+        if (!lengths.every(Number.isFinite)) throw new Error('Kaydırıcı değeri sonlu bir sayı olmalı.');
+        // Üçgen eşitsizliğini bozan üçlü REDDEDİLMEZ (TEGM, Aralık 2026: eşitsizlik sürgüyle keşfedilebilsin): kaydırıcı
+        // hareket eder, iki köşe de son geçerli konumunda bekler; canlı ilişki yazısı ve komut iletisi nedenini söyler.
+        if (ucgenEsitsizligi([lengths[0], lengths[1], lengths[2]], 1e-8).durum !== 'olusur' || lengths.some(l => l > 10000)) {
+          position = { x: original.x, y: original.y };
+          break;
+        }
         const c = triangleCoordinates(lengths[0], lengths[1], lengths[2]);
         const local = r.vertex === 1 ? { x: lengths[0], y: 0 } : { x: c.x, y: c.y * r.orientation };
         const anchor = point(r.anchorId);
@@ -233,21 +250,54 @@ export function resolveCommandBindings(objects: MathObject[]): MathObject[] {
       case 'rotate': {
         const center = r.centerId ? point(r.centerId) : r.center ?? { x: 0, y: 0 };
         const slider = r.sliderId ? byId.get(r.sliderId) : undefined;
-        const deg = slider && slider.type === 'slider' ? (slider as { value: number }).value : r.degrees;
+        const deg = slider && slider.type === 'slider' ? (r.sliderSign ?? 1) * (slider as { value: number }).value : r.degrees;
         position = rotateAround(point(r.sourceId), center, deg);
         break;
       }
       case 'translate': {
         const p = point(r.sourceId);
-        const vector = r.vectorPointIds
+        let vector = r.vectorPointIds
           ? { x: point(r.vectorPointIds[1]).x - point(r.vectorPointIds[0]).x, y: point(r.vectorPointIds[1]).y - point(r.vectorPointIds[0]).y }
           : r.vector ?? { x: 0, y: 0 };
+        // Bileşen kaydırıcıları: vector bileşeni katsayıdır (1 ya da -1), değer kaydırıcıdan gelir
+        if (r.xSliderId) vector = { ...vector, x: (r.vector?.x ?? 1) * sliderValue(r.xSliderId, 'Öteleme vektörünün x bileşeni') };
+        if (r.ySliderId) vector = { ...vector, y: (r.vector?.y ?? 1) * sliderValue(r.ySliderId, 'Öteleme vektörünün y bileşeni') };
+        if (r.lengthSliderId) {
+          const length = sliderValue(r.lengthSliderId, 'Öteleme uzunluğu'), current = Math.hypot(vector.x, vector.y);
+          // Doğrultu geçici olarak kaybolursa (vektörün iki ucu üst üste) öteleme sıfır olur
+          vector = current > 1e-12 ? { x: vector.x * length / current, y: vector.y * length / current } : { x: 0, y: 0 };
+        }
         position = { x: p.x + vector.x, y: p.y + vector.y };
         break;
       }
       case 'dilate': {
         const p = point(r.sourceId), center = r.centerId ? point(r.centerId) : r.center ?? { x: 0, y: 0 };
-        position = { x: center.x + (p.x - center.x) * r.factor, y: center.y + (p.y - center.y) * r.factor };
+        const factor = r.sliderId ? sliderValue(r.sliderId, 'Homotete oranı') : r.factor;
+        position = { x: center.x + (p.x - center.x) * factor, y: center.y + (p.y - center.y) * factor };
+        break;
+      }
+      case 'polar': {
+        const anchor = point(r.anchorId);
+        const distance = r.distanceSliderId ? sliderValue(r.distanceSliderId, 'Uzunluk') : r.distance;
+        const degrees = r.angleSliderId ? sliderValue(r.angleSliderId, 'Açı') : r.degrees;
+        if (![distance, degrees].every(Number.isFinite)) throw new Error('Noktanın uzaklığı ve açısı sonlu sayılar olmalı.');
+        let base = 0;
+        if (r.referenceId) {
+          const reference = point(r.referenceId);
+          base = Math.hypot(reference.x - anchor.x, reference.y - anchor.y) > 1e-12 ? Math.atan2(reference.y - anchor.y, reference.x - anchor.x) : NaN;
+        }
+        // Eksi uzunluk ya da çakışan referans kolu: nokta son geçerli konumunda bekler (kaydırıcı yine de hareket eder)
+        if (distance < 0 || Number.isNaN(base)) { position = { x: original.x, y: original.y }; break; }
+        const theta = base + (r.orientation ?? 1) * degrees * Math.PI / 180;
+        position = { x: anchor.x + distance * Math.cos(theta), y: anchor.y + distance * Math.sin(theta) };
+        break;
+      }
+      case 'asaVertex': {
+        if (![1, -1].includes(r.orientation)) throw new Error('Üçgen köşesinin yönü geçersiz.');
+        const alfa = r.firstSliderId ? sliderValue(r.firstSliderId, 'Açı') : r.firstDegrees;
+        const beta = r.secondSliderId ? sliderValue(r.secondSliderId, 'Açı') : r.secondDegrees;
+        // Açılar toplamı 180°'ye ulaşınca üçgen oluşmaz: köşe son geçerli konumunda bekler (canlı yazı nedenini söyler)
+        position = akaKosesi(point(r.firstId), point(r.secondId), alfa, beta, r.orientation) ?? { x: original.x, y: original.y };
         break;
       }
       case 'triangleCenter': {
@@ -288,7 +338,8 @@ export function resolveCommandBindings(objects: MathObject[]): MathObject[] {
     visiting.delete(id);
     return result;
   };
-  return objects.map(o => {
+  // Son adım: canlı ilişki yazıları (üçgen eşitsizliği, Pisagor, kosinüs …) çözülmüş noktalardan yeniden yazılır
+  return canliIliskileriGuncelle(objects.map(o => {
     if (o.type === 'point') return point(o.id);
     if (o.type === 'ellipse') return byId.get(o.id)!;
     if (o.type === 'angle') {
@@ -302,5 +353,5 @@ export function resolveCommandBindings(objects: MathObject[]): MathObject[] {
       }
     }
     return o;
-  });
+  }));
 }
