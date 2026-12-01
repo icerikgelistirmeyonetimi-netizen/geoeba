@@ -23,6 +23,7 @@ const ucBoyut: YardimKonusu = {
     '3b', '3d', 'üç boyut', 'uzay', 'katı cisim', 'cisim', 'küp', 'küre', 'silindir', 'prizma', 'kare prizma',
     'üçgen prizma', 'koni', 'piramit', 'açınım', 'açınımı', 'yüzey', 'yüz', 'ayrıt', 'köşe', 'hacim', 'yüzey alanı',
     'kamera', 'döndür ve incele', 'önden görünüm', 'üstten görünüm', 'mıknatıs', 'dönel cisim', 'dönel', '360 derece',
+    'yandan görünüm', '2b görünüm', 'izdüşüm', 'dik izdüşüm', 'farklı yönlerden görünüm', 'kareli kağıt', 'perspektif',
   ],
   bolumler: [
     {
@@ -89,6 +90,15 @@ const ucBoyut: YardimKonusu = {
       ],
     },
     {
+      baslik: 'Önden, üstten ve yandan görünüm',
+      kademeler: ['ilkokul'],
+      maddeler: [
+        'Sağ alttaki «2B» düğmesine dokun: sağda kareli bir pencere açılır.',
+        'Penceredeki «Üstten», «Önden» ve «Yandan» düğmeleri cisimlerin o yönden görünüşünü kareli kâğıda çizilmiş gibi gösterir. Büyük sahne olduğu gibi kalır.',
+        'Kareleri sayarak görünümü defterine çizebilirsin. Kapatmak için penceredeki çarpıya dokun.',
+      ],
+    },
+    {
       baslik: 'Kamerayı yönetme',
       kademeler: ['ortaokul', 'lise'],
       maddeler: [
@@ -96,6 +106,16 @@ const ucBoyut: YardimKonusu = {
         'Sağ tuşla sürüklemek ya da Görünümü Kaydır aracı sahneyi kaydırır; tekerlek ve sağ alttaki + / − düğmeleri yakınlaştırır.',
         'Görünüm grubunda Önden, Üstten, Sağdan ve İzometrik Görünüm hazır bakış açılarıdır; Zemin Izgarası ve Eksenler açılıp kapatılır.',
         'Görünüm > «Görünümü Sıfırla (Yakınlaştır)» 3D kamerayı varsayılan açıya ve %100 ölçeğe döndürür. Ölçek ve cisim sayısı sol alt köşede yazar.',
+      ],
+    },
+    {
+      baslik: '2B görünüm penceresi: üstten, önden, yandan',
+      kademeler: ['ortaokul', 'lise'],
+      maddeler: [
+        'Sağ alttaki «2B» düğmesi sağda kare bir pencere açar; büyük 3D görünüm perspektif olarak kalır.',
+        'Penceredeki «Üstten», «Önden» ve «Yandan» sekmeleri cisimlerin o yönden dik izdüşümünü (uzaklık küçültmesi olmadan) kareli kâğıt üzerinde gösterir: her kare 1 birimdir, koyu çizgiler eksenlerdir. Önden bakış y ekseni yönünde, yandan bakış sağdan (x ekseninin artı yanından) yapılır.',
+        'Pencere bütün cisimleri sığdıracak biçimde kendiliğinden ortalanır; cisim taşındıkça, eklendikçe ya da döndürüldükçe görünüm de değişir. Birim küplerle kurulan yapıların görünümlerini kareleri sayarak çizmek için kullanılır.',
+        'Pencerenin çarpısı ya da «2B» düğmesine yeniden basmak pencereyi kapatır.',
       ],
     },
     {

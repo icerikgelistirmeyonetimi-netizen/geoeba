@@ -172,6 +172,7 @@ import {
   Grid3x3,
   Magnet,
   SquareMousePointer,
+  FileText,
   Ruler,
 } from 'lucide-react';
 import { EksenSimgesi, IzgaraSimgesi } from './GrafikMenuSimgeleri';
@@ -181,7 +182,8 @@ import { bolgeRozetleri, eksenler, izgaraKonumlari, izometrikIzgara, kareliIzgar
 import { izKatmani, noktaKatmani } from './katmanlar/noktalarVeIzler';
 import { gorselKatmani, kalemKatmani, kalemOnizlemesi, kesirKatmani, notKatmani, NOT_EN_DAR, NOT_EN_GENIS, NOT_VARSAYILAN_GENISLIGI, type SerbestKatmanBaglami } from './katmanlar/serbestNesneler';
 import { tuvalNotDizgisi } from './FormulCizimi';
-import { A4_KENAR_MM, A4_MM, a4EkranDikdortgeni, olcekYazisi } from './a4Sayfa';
+import { A4_KENAR_MM, A4_MM, a4EkranDikdortgeni, a4Sayfalari, nesneKutulari, olcekYazisi, sayfayaOdakla } from './a4Sayfa';
+import { a4Yerlesimi, otelemeleriUygula } from './a4Yerlesim';
 import { canliOlcmeAraciMi, olcmeOnizlemesi, pergelOnizlemesi, secimKutusu, surukleOnizlemesi, tiklaOnizlemesi } from './katmanlar/onizlemeler';
 import { pergelIlerlet, type PergelDurumu } from './pergel';
 import { surguKapsami } from '@/math/surguKapsami';
@@ -2832,6 +2834,33 @@ export function Canvas({
   );
 
   /** Sağ tıklanan nesnenin türüne göre menü maddelerini üretir. */
+  /**
+   * A4'E SIĞDIR (a4Yerlesim.ts): seçili şekiller 1 ya da 2 sütun hâlinde A4 sayfalarına dizilir; gerekirse sayfa ölçeği
+   * büyür. Görünüm ilk sayfaya odaklanır. Tek geçmiş adımı (Geri Al eski yerlerine döndürür).
+   */
+  const a4eSigdirMaddesi = (ids: readonly string[], etiket: string): ContextMenuItem | null => {
+    const sayfa = viewport.a4Sayfa;
+    if (!sayfa) return null;
+    const yer = a4Yerlesimi(objects, ids, sayfa);
+    if (!yer) return null;
+    const ayrinti = `${yer.sutun} sütun${yer.sayfaSayisi > 1 ? `, ${yer.sayfaSayisi} sayfa` : ''}`;
+    return {
+      id: 'a4e-sigdir',
+      label: `${etiket} (${ayrinti})`,
+      icon: <FileText className="w-4 h-4" />,
+      separatorBefore: true,
+      onSelect: () => {
+        commit((prev) => otelemeleriUygula(prev, yer.oteleme), `Şekiller A4 sayfasına dizildi (${ayrinti})`);
+        setViewport((prev) => ({ ...prev, a4Sayfa: yer.sayfa, ...sayfayaOdakla(prev, yer.sayfa) }));
+        setHintMessage(
+          `${yer.sekilSayisi} şekil ${yer.sutun} sütun hâlinde ${yer.sayfaSayisi > 1 ? `${yer.sayfaSayisi} sayfaya` : 'sayfaya'} dizildi` +
+            (yer.sayfa.genislik !== sayfa.genislik ? '; en büyük şekil sığsın diye sayfanın ölçeği büyütüldü' : '') +
+            '. Geri Al eski yerlerine döndürür.'
+        );
+      },
+    };
+  };
+
   const contextMenuItems = useMemo<ContextMenuItem[]>(() => {
     const hedef = objects.find(o => o.id === contextTarget?.obj?.id);
     const pasteItem: ContextMenuItem = {
@@ -2956,6 +2985,12 @@ export function Canvas({
       // İlkokulda zemin seçeneklerinde koordinat ekseni sunulmaz (kareli, noktalı, izometrik kalır)
       if (ilkokul) bostaMaddeler.splice(bostaMaddeler.findIndex((m) => m.id === 'eksenleri-goster'), 1);
       if (izMaddesi.length) bostaMaddeler[0] = { ...bostaMaddeler[0], separatorBefore: true };
+      // A4 düzeni açıkken: seçim varsa seçili şekiller, yoksa bütün şekiller A4'e dizilir
+      const a4Maddesi = a4eSigdirMaddesi(
+        selectedObjectIds.length ? selectedObjectIds : objects.filter((o) => o.visible !== false).map((o) => o.id),
+        selectedObjectIds.length ? "Seçili şekilleri A4'e sığdır" : "Tüm şekilleri A4'e sığdır"
+      );
+      if (a4Maddesi) bostaMaddeler.splice(bostaMaddeler.findIndex((m) => m.id === 'tum-nesneleri-goster') + 1, 0, a4Maddesi);
       return [...izMaddesi, ...(objectClipboard?.objects.length ? [pasteItem] : []), ...bostaMaddeler];
     }
     const targetIds = selectedObjectIds.includes(hedef.id) ? selectedObjectIds : [hedef.id];
@@ -3768,6 +3803,10 @@ export function Canvas({
     if (Object.keys(traces).length > 0) {
       maddeler.push({ id: 'izleri-temizle', label: 'Tüm İzleri Temizle', separatorBefore: !kendiIzi, onSelect: () => clearTraces() });
     }
+
+    // A4 düzeni açıkken seçili şekiller (tek şekil de olur) 1–2 sütun hâlinde A4 sayfalarına dizilir
+    const a4Maddesi = a4eSigdirMaddesi(targetIds, targetIds.length > 1 ? "Seçili şekilleri A4'e sığdır" : "A4'e sığdır");
+    if (a4Maddesi) maddeler.push(a4Maddesi);
 
     // "Sil" her nesne türünde bulunur. Delete tuşuyla aynı kümeyi siler: tıklanan nesne seçimin
     // içindeyse seçimin tamamı (Kopyala ile aynı targetIds). Şekil silinince kendi kullanılmayan noktaları da gider.
@@ -4806,9 +4845,17 @@ export function Canvas({
    * İlkokul yansıtması: simetri doğrusu şeklin yanına (dikey: sağ kenar, yatay: alt kenar; ızgara çizgisinde) kesikli
    * çizgiyle çizilir ve şeklin simetriği doğrunun öbür yanına eklenir. "x ekseni" yok (alan uzmanı, 3. sınıf).
    */
+  const sonIlkokulSimetrisiRef = useRef<{ sekilId: string; yon: SimetriYonu; dogruId: string } | null>(null);
   const ilkokulSimetrisiniCiz = (poly: PolygonObject, yon: SimetriYonu) => {
     const koseler = poly.pointIds.map((id) => pointsById.get(id)).filter(Boolean) as PointObject[];
     if (koseler.length < 3) return;
+    // Aynı şekle aynı yönde ikinci kez basılınca (seçili düğmeye yeniden basmak, şekle yeniden dokunmak) özdeş bir
+    // kopya daha eklenmesin; geri alınmışsa simetri doğrusu sahnede olmadığından yeniden çizilir.
+    const son = sonIlkokulSimetrisiRef.current;
+    if (son && son.sekilId === poly.id && son.yon === yon && objects.some((o) => o.id === son.dogruId)) {
+      setHintMessage(`Bu şeklin ${yon} simetriği zaten çizili. Öbür simetri doğrusunu da deneyebilirsin.`);
+      return;
+    }
     const { p1, p2 } = ilkokulSimetriDogrusu(koseler, yon);
     const [la, lb] = generateNextPointLabels(existingPointLabels(), 2);
     const uc1: PointObject = { ...makePoint(la, p1.x, p1.y, NESNE_RENGI.mor), showLabel: false, visible: false };
@@ -4826,6 +4873,7 @@ export function Canvas({
       visible: true,
       createdAt: Date.now(),
     };
+    sonIlkokulSimetrisiRef.current = { sekilId: poly.id, yon, dogruId: dogru.id };
     reflectPolygonAcrossSymmetryLine(poly, p1, p2, 'simetri doğrusu', {
       ek: [uc1, uc2, dogru],
       aciklama: `${poly.label || 'Şekil'}: simetri doğrusuna göre simetriği çizildi`,
@@ -5024,6 +5072,8 @@ export function Canvas({
   const gorunenler = <T extends MathObject>(tur: T['type']) => objects.filter((n): n is T => n.type === tur && n.visible);
   /** A4 sayfa görünümünün ekran dikdörtgeni (kapalıysa null) */
   const a4Dikdortgeni = viewport.a4Sayfa ? a4EkranDikdortgeni(viewport.a4Sayfa, viewport) : null;
+  // Excel gibi sayfa düzeni: çizimin taştığı komşu A4 sayfaları (a4Sayfalari); dışa aktarım bu sırayla sayfa sayfa iner
+  const a4Hucreleri = useMemo(() => (viewport.a4Sayfa ? a4Sayfalari(viewport.a4Sayfa, nesneKutulari(objects)) : []), [viewport.a4Sayfa, objects]);
 
   const serbestBaglam: SerbestKatmanBaglami = {
     viewport,
@@ -7160,25 +7210,33 @@ export function Canvas({
         <InsaGosterimleri objects={objects} viewport={viewport} />
         {/* A4 SAYFA GÖRÜNÜMÜ (a4Sayfa.ts): sayfanın dışı soluk, kenarı çizgili, içte 1 cm baskı güvenli alanı.
             Çerçeve çıktıya girmez (data-a4-cerceve); tıklamaları engellemez. */}
-        {viewport.a4Sayfa && a4Dikdortgeni && (
-          <g data-a4-cerceve="" pointerEvents="none" aria-hidden="true">
-            <path
-              d={`M0 0 H${viewport.width} V${viewport.height} H0 Z M${a4Dikdortgeni.x} ${a4Dikdortgeni.y} h${a4Dikdortgeni.w} v${a4Dikdortgeni.h} h${-a4Dikdortgeni.w} Z`}
-              fillRule="evenodd"
-              className="fill-ada-murekkep/10 dark:fill-black/30"
-            />
-            <rect x={a4Dikdortgeni.x} y={a4Dikdortgeni.y} width={a4Dikdortgeni.w} height={a4Dikdortgeni.h} fill="none" className="stroke-ada-murekkep/45" strokeWidth={1.4} />
-            {(() => {
-              const pay = (a4Dikdortgeni.w * A4_KENAR_MM) / (viewport.a4Sayfa.yon === 'dikey' ? A4_MM.kisa : A4_MM.uzun);
-              return (
-                <rect x={a4Dikdortgeni.x + pay} y={a4Dikdortgeni.y + pay} width={Math.max(0, a4Dikdortgeni.w - 2 * pay)} height={Math.max(0, a4Dikdortgeni.h - 2 * pay)} fill="none" className="stroke-ada-murekkep/25" strokeWidth={1} strokeDasharray="5 4" />
-              );
-            })()}
-            <text x={a4Dikdortgeni.x + 2} y={a4Dikdortgeni.y - 7} fontSize={11} className="fill-muted-foreground font-sans font-semibold">
-              {`A4 ${viewport.a4Sayfa.yon} · ${olcekYazisi(viewport.a4Sayfa)}`}
-            </text>
-          </g>
-        )}
+        {viewport.a4Sayfa && a4Dikdortgeni && (() => {
+          const a4 = viewport.a4Sayfa;
+          const sayfaSayisi = a4Hucreleri.length;
+          const kutular = a4Hucreleri.map((h) => ({ h, r: a4EkranDikdortgeni(h.sayfa, viewport) }));
+          const delikler = kutular.map(({ r }) => `M${r.x} ${r.y} h${r.w} v${r.h} h${-r.w} Z`).join(' ');
+          const pay = (a4Dikdortgeni.w * A4_KENAR_MM) / (a4.yon === 'dikey' ? A4_MM.kisa : A4_MM.uzun);
+          return (
+            <g data-a4-cerceve="" data-a4-sayfa-sayisi={sayfaSayisi} pointerEvents="none" aria-hidden="true">
+              {/* Sayfaların dışı soluk (her sayfa bir delik) */}
+              <path d={`M0 0 H${viewport.width} V${viewport.height} H0 Z ${delikler}`} fillRule="evenodd" className="fill-ada-murekkep/10 dark:fill-black/30" />
+              {kutular.map(({ h, r }) => (
+                <g key={`${h.sutun},${h.satir}`} data-a4-sayfa={h.no}>
+                  <rect x={r.x} y={r.y} width={r.w} height={r.h} fill="none" className={h.ana ? 'stroke-ada-murekkep/45' : 'stroke-ada-murekkep/35'} strokeWidth={h.ana ? 1.4 : 1.1} strokeDasharray={h.ana ? undefined : '10 5'} />
+                  <rect x={r.x + pay} y={r.y + pay} width={Math.max(0, r.w - 2 * pay)} height={Math.max(0, r.h - 2 * pay)} fill="none" className="stroke-ada-murekkep/20" strokeWidth={1} strokeDasharray="5 4" />
+                  {sayfaSayisi > 1 && (
+                    <text x={r.x + r.w - 6} y={r.y + r.h - 8} textAnchor="end" fontSize={11} className="fill-muted-foreground font-sans font-semibold">
+                      {`Sayfa ${h.no}`}
+                    </text>
+                  )}
+                </g>
+              ))}
+              <text x={a4Dikdortgeni.x + 2} y={a4Dikdortgeni.y - 7} fontSize={11} className="fill-muted-foreground font-sans font-semibold">
+                {`A4 ${a4.yon} · ${olcekYazisi(a4)}${sayfaSayisi > 1 ? ` · ${sayfaSayisi} sayfa` : ''}`}
+              </text>
+            </g>
+          );
+        })()}
         </CanvasLayers>
 
         {/* 14. İNTERAKTİF ÖLÇME ARAÇLARI KATMANI (Açıölçer / İletki, Cetvel, Gönye, Alan Modeli) */}

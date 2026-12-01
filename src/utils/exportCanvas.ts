@@ -343,3 +343,122 @@ export async function exportWord(svg: SVGSVGElement, baslik = 'geoeba-cizim') {
   const blob = await Packer.toBlob(belge);
   indir(blob, `${guvenliAd(baslik)}.docx`);
 }
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * A4 ÇOK SAYFA (kullanıcı, 2026-12-01: "Excel'deki gibi … taşan bölüm diğer sayfaya aktarılsa; docx indir dediğimde
+ * buna göre sayfalara bölüp indirebilsem"). Sayfalar a4Sayfa.ts a4Sayfalari ile bulunur, WorkspaceMenuBar her sayfayı
+ * sırayla ekrana getirip a4SayfasiniYakala ile yakalar; aşağıdakiler yakalanan sayfalardan dosya üretir.
+ * ------------------------------------------------------------------------------------------------------------- */
+
+/** Yakalanmış tek A4 sayfa: kâğıdın tamamı PNG olarak ve (Word'de vektör kalsın diye) bağımsız SVG olarak */
+export interface A4SayfaGoruntusu { png: string; svg: string; genislik: number; yukseklik: number; yatay: boolean }
+
+/** Tuvalin şu an gösterdiği A4 sayfasını yakalar (svg data-a4-kirp); A4 görünümü kapalıysa null */
+export async function a4SayfasiniYakala(svg: SVGSVGElement): Promise<A4SayfaGoruntusu | null> {
+  const kirp = a4Kirpimi(svg);
+  if (!kirp) return null;
+  const { dataUrl, genislik, yukseklik } = await svgToPngDataUrl(svg);
+  const { xml } = svgToStandaloneXml(svg);
+  return { png: dataUrl, svg: xml, genislik, yukseklik, yatay: kirp.yatay };
+}
+
+const sayfaAdi = (baslik: string, i: number, n: number) => (n > 1 ? `${guvenliAd(baslik)}-sayfa-${i + 1}` : guvenliAd(baslik));
+
+/** Her sayfa ayrı PNG (tek sayfada tek dosya). Tarayıcı birden çok indirme için bir kez izin isteyebilir. */
+export async function a4PngIndir(sayfalar: readonly A4SayfaGoruntusu[], baslik = 'geoeba-cizim') {
+  for (let i = 0; i < sayfalar.length; i++) {
+    indir(sayfalar[i].png, `${sayfaAdi(baslik, i, sayfalar.length)}.png`);
+    if (i < sayfalar.length - 1) await new Promise((r) => setTimeout(r, 350));
+  }
+}
+
+/** Her sayfa ayrı bağımsız SVG (vektör) */
+export async function a4SvgIndir(sayfalar: readonly A4SayfaGoruntusu[], baslik = 'geoeba-cizim') {
+  for (let i = 0; i < sayfalar.length; i++) {
+    indir(new Blob([sayfalar[i].svg], { type: 'image/svg+xml;charset=utf-8' }), `${sayfaAdi(baslik, i, sayfalar.length)}.svg`);
+    if (i < sayfalar.length - 1) await new Promise((r) => setTimeout(r, 350));
+  }
+}
+
+/** Sayfaları tek PDF'e koyar: her sayfa kâğıdın tamamı, ölçek korunur (1 birim = 1 cm ise kâğıtta da 1 cm) */
+export async function a4PdfIndir(sayfalar: readonly A4SayfaGoruntusu[], baslik = 'geoeba-cizim') {
+  if (!sayfalar.length) return;
+  const { jsPDF } = await import('jspdf');
+  const yon = sayfalar[0].yatay ? 'landscape' : 'portrait';
+  const pdf = new jsPDF({ orientation: yon, unit: 'mm', format: 'a4' });
+  sayfalar.forEach((s, i) => {
+    if (i > 0) pdf.addPage('a4', yon);
+    pdf.addImage(s.png, 'PNG', 0, 0, pdf.internal.pageSize.getWidth(), pdf.internal.pageSize.getHeight(), undefined, 'FAST');
+  });
+  pdf.save(`${guvenliAd(baslik)}.pdf`);
+}
+
+/** A4 kâğıdı twip (1/1440 inç) ve 96 dpi piksel olarak (docx ImageRun boyutu pikseldir) */
+const A4_TWIP = { kisa: 11906, uzun: 16838 } as const;
+const A4_PIKSEL = { kisa: 793, uzun: 1122 } as const;
+
+/**
+ * Word belgesi: her A4 sayfa Word'de ayrı bir sayfa; kenar boşluğu 0 (sayfanın kendi 1 cm baskı payı çizimdedir).
+ * Çizim vektör (SVG) gömülür, Office 2016 öncesi için PNG yedeğiyle (exportWord ile aynı yol: "Şekle Dönüştür").
+ */
+export async function a4WordBelgesi(sayfalar: readonly A4SayfaGoruntusu[]): Promise<Blob> {
+  const { Document, Packer, Paragraph, ImageRun, PageOrientation } = await import('docx');
+  const yatay = sayfalar[0]?.yatay ?? false;
+  const g = yatay ? A4_PIKSEL.uzun : A4_PIKSEL.kisa;
+  // Görsel kâğıttan 2 px kısa: tam boyda Word paragraf işaretini sonraki sayfaya itip araya boş sayfa koyuyordu
+  const y = (yatay ? A4_PIKSEL.kisa : A4_PIKSEL.uzun) - 2;
+  const belge = new Document({
+    sections: [
+      {
+        properties: {
+          page: {
+            // docx yatayda en ve boyu kendisi çevirir: dikey ölçüler verilir
+            size: { width: A4_TWIP.kisa, height: A4_TWIP.uzun, orientation: yatay ? PageOrientation.LANDSCAPE : PageOrientation.PORTRAIT },
+            margin: { top: 0, right: 0, bottom: 0, left: 0, header: 0, footer: 0, gutter: 0 },
+          },
+        },
+        children: sayfalar.map((s, i) =>
+          new Paragraph({
+            pageBreakBefore: i > 0,
+            spacing: { before: 0, after: 0, line: 240 },
+            children: [
+              new ImageRun({
+                type: 'svg',
+                data: xmlToBytes(s.svg),
+                transformation: { width: g, height: y },
+                fallback: { type: 'png', data: dataUrlToBytes(s.png) },
+              }),
+            ],
+          })
+        ),
+      },
+    ],
+  });
+  return Packer.toBlob(belge);
+}
+
+export async function a4WordIndir(sayfalar: readonly A4SayfaGoruntusu[], baslik = 'geoeba-cizim') {
+  if (!sayfalar.length) return;
+  indir(await a4WordBelgesi(sayfalar), `${guvenliAd(baslik)}.docx`);
+}
+
+/** Yazdırma: her sayfa kâğıdın tamamı, sayfa sonlarıyla */
+export function a4Yazdir(sayfalar: readonly A4SayfaGoruntusu[]): void {
+  if (!sayfalar.length) return;
+  const yon = sayfalar[0].yatay ? 'landscape' : 'portrait';
+  const frame = document.createElement('iframe');
+  frame.title = 'Çizimi yazdır';
+  frame.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0';
+  document.body.appendChild(frame);
+  const doc = frame.contentDocument;
+  if (!doc) { frame.remove(); throw new Error('Yazdırma görünümü açılamadı.'); }
+  frame.onload = () => {
+    frame.contentWindow?.addEventListener('afterprint', () => frame.remove(), { once: true });
+    frame.contentWindow?.focus(); frame.contentWindow?.print();
+  };
+  doc.open();
+  const govde = sayfalar.map((s) => `<img src="${s.png}" alt="">`).join('');
+  doc.write(`<!doctype html><html lang="tr"><head><title>EBA Matematik Çizimi</title><style>@page{size:A4 ${yon};margin:0}html,body{margin:0}img{display:block;width:100vw;height:100vh;object-fit:fill;page-break-after:always;break-after:page;print-color-adjust:exact;-webkit-print-color-adjust:exact}img:last-child{page-break-after:auto;break-after:auto}</style></head><body>${govde}</body></html>`);
+  doc.close();
+  window.setTimeout(() => frame.remove(), 120_000);
+}

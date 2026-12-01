@@ -1,4 +1,5 @@
 'use client';
+import { fonksiyonEtiketiYazimi } from '@/math/fonksiyonYazimi';
 import { NESNE_RENGI } from '@/utils/nesneRenkleri';
 import { resolveCommandBindings, constructionDependencies, commandCircleGeometry } from '@/math/commandBindings';
 import { detachSliderBindings } from '@/math/sliderBindings';
@@ -2821,7 +2822,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       setSelectedObjectId(fn.id);
       setHintMessage(
         // R² 4 basamakla: varsayılan 2 basamak 0,9994'ü "1" gösterip tam uyum sanısı veriyordu
-        `${degree === 1 ? 'En uygun doğru' : 'Uydurulan fonksiyon'}: ${fn.label}  ·  R² = ${formatTurkishNumber(r2, 4)}` +
+        // Tuvaldeki etiketle aynı yazım (ondalık virgül, üs, çarpma işaretsiz): "f(x) = −0,2708x³ + 0,75x² …"
+        `${degree === 1 ? 'En uygun doğru' : 'Uydurulan fonksiyon'}: ${fonksiyonEtiketiYazimi(fn)}  ·  R² = ${formatTurkishNumber(r2, 4)}` +
           (noktalardanTamGeciyor(noktalar, katsayilar) ? ' (noktalardan tam geçiyor)' : '')
       );
     },

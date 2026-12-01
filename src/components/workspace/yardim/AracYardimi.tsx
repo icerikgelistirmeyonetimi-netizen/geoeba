@@ -1,21 +1,18 @@
 'use client';
 
 /**
- * Araç yardımı (kullanıcı, Aralık 2026: "araç seçildiğinde sağ en köşede yardım ikonu belirmeli ve neler
- * yapabileceği görsel desteklerle açılan panelle anlatılmalı"). 2B tuvalin sağ üst köşesinde, 2D / 3D anahtarının
- * hemen solunda yuvarlak "?" düğmesi belirir; basınca aracın bütün yardımı (adımlar, görseller, sağ tık menüsü,
- * yazarak komut örnekleri, kısayol) tuvalin sağında açılan panelde gösterilir. Panel açıkken araç değişirse içerik de
- * değişir; Esc kapatır; "Keşfet'te aç" aynı konuyu Keşfet penceresinde açar.
- *
- * Düğme Canvas.tsx'e dokunmadan konumlanır: tuvalin üst şeridindeki 2D / 3D anahtar grubunu ölçer (ofset zinciriyle;
- * pencere açılış animasyonunun ölçeği getBoundingClientRect'i bozardı) ve onun soluna yerleşir. Şerit dar tuvalde
- * sola sığmazsa düğme anahtarın altına iner.
+ * Araç yardımı (kullanıcı, Aralık 2026: "araç seçildiğinde yardım ikonu belirmeli ve neler yapabileceği görsel
+ * desteklerle açılan panelle anlatılmalı"). "?" düğmesi araç panelindeki satırda, kısayol harfinin yanındadır
+ * (AracYardimDugmesi; kullanıcı, 2026-12-01: "ekranın sağ üst köşesinde değil, kısayol harfinin yanında"); basınca
+ * aracın bütün yardımı (adımlar, görseller, sağ tık menüsü, yazarak komut örnekleri, kısayol) tuvalin sağında açılan
+ * panelde gösterilir. Panel açıkken araç değişirse içerik de değişir; Esc kapatır; "Keşfet'te aç" aynı konuyu
+ * Keşfet penceresinde açar.
  *
  * Hangi aracın yardımı: etkin araç (Seç ve Taşı / El dışında); Fonksiyon ve Sürgü pencereyle açıldığı için
  * (etkin araç Seç'e döner) pencere açılınca onların yardımı gösterilir ve başka araç seçilene kadar kalır. Seç ve
  * Taşı yalnız panelden açıkça seçilince (ARAC_SECILDI_OLAYI) yardım düğmesi gösterir; varsayılan durumda düğme yoktur.
  */
-import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Compass, X } from 'lucide-react';
 import type { ToolMode } from '@/types/workspace';
 import { useWorkspace } from '@/state/WorkspaceContext';
@@ -25,67 +22,14 @@ import { ARAC_SECILDI_OLAYI } from '../olcmeAraclari';
 import { YARDIM_KONULARI } from './konular';
 import type { YardimKonusu } from './yardimTurleri';
 import { arac3BKonusu, aracKonusu, gorunurKonular, konuBasligi, konuBul } from './yardimSecimi';
-import { kesfetiAc, komutuDene, panoyaYaz } from './yardimOlaylari';
+import { ARAC_YARDIMI_AC_OLAYI, kesfetiAc, komutuDene, panoyaYaz, type AracYardimIstegi } from './yardimOlaylari';
 import { KonuSimgesi } from './KonuSimgesi';
 import { YardimKonuGovdesi, type DenemeSonucu } from './YardimKonuGovdesi';
 
 /** Pencereyle açılan araçlar: etkin araç olmazlar, yardımları pencere açılınca gösterilir */
 const PENCERE_ARACLARI: ReadonlySet<ToolMode> = new Set<ToolMode>(['function', 'slider']);
-const DUGME = 36;
-const ARA = 8;
 /** Bu genişlikten dar tuvalde panel neredeyse bütün tuvali kaplar */
 const DAR_TUVAL = 640;
-/** Sunucuda useLayoutEffect uyarı verir; ölçüm yalnız tarayıcıda gerekir */
-const useTarayiciEtkisi = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
-
-/** Öğenin kap içindeki konumu (offset zinciri; CSS dönüşümünden etkilenmez) */
-function kaptakiKonum(el: HTMLElement, kap: HTMLElement): { x: number; y: number } | null {
-  let x = 0;
-  let y = 0;
-  let o: HTMLElement | null = el;
-  while (o && o !== kap) {
-    x += o.offsetLeft;
-    y += o.offsetTop;
-    o = o.offsetParent as HTMLElement | null;
-  }
-  return o === kap ? { x, y } : null;
-}
-
-/** "?" düğmesinin yeri (kap içinde, sağdan ve üstten px) */
-export function dugmeYeri(
-  kapGenisligi: number,
-  anahtar: { x: number; y: number; en: number; boy: number } | null,
-  solGrup: { x: number; y: number; en: number; boy: number } | null,
-): { ust: number; sag: number } {
-  if (!anahtar) return { ust: 14, sag: 16 };
-  const ust = anahtar.y + (anahtar.boy - DUGME) / 2;
-  const sag = kapGenisligi - anahtar.x + ARA;
-  const solKenar = kapGenisligi - sag - DUGME;
-  // Aynı satırdaki sol düğmelerle (seç, el, geri al, yinele) çakışıyor mu?
-  const ayniSatirdaCakisir =
-    solGrup !== null &&
-    solGrup.y < anahtar.y + anahtar.boy &&
-    solGrup.y + solGrup.boy > anahtar.y &&
-    solKenar < solGrup.x + solGrup.en + ARA;
-  if (solKenar >= ARA && !ayniSatirdaCakisir) return { ust, sag };
-  // Dar tuvalde (telefon) şerit iki satıra bölünür ve anahtar alt satırın soluna düşer: düğme o satırın sağ köşesine
-  const sagdaBosluk = kapGenisligi - (anahtar.x + anahtar.en);
-  if (sagdaBosluk >= DUGME + 2 * ARA + 16) return { ust, sag: 16 };
-  // Hiç yer yoksa anahtarın altına
-  return { ust: anahtar.y + anahtar.boy + ARA, sag: kapGenisligi - anahtar.x - anahtar.en };
-}
-
-/** Tuval şeridinde 2D / 3D anahtarı ve onun solundaki düğme grubu (2B'de anahtar "3B cisimler" düğmesiyle bir sağ grupta) */
-function seritGruplari(kap: HTMLElement): { sag: HTMLElement | null; sol: HTMLElement | null } {
-  const anahtar = kap.querySelector<HTMLElement>('[role="group"][aria-label="2D / 3D görünüm"]');
-  const ebeveyn = anahtar?.parentElement;
-  if (!anahtar || !ebeveyn) return { sag: null, sol: null };
-  const kardesler = [...ebeveyn.children].filter((c): c is HTMLElement => c instanceof HTMLElement && c !== anahtar);
-  // 3B tuvalde anahtar doğrudan şeritte durur: geri al düğmeli kardeş sol gruptur
-  const solKardes = kardesler.find((c) => c.querySelector('[aria-label="Geri Al"]'));
-  if (solKardes) return { sag: anahtar, sol: solKardes };
-  return { sag: ebeveyn, sol: (ebeveyn.previousElementSibling as HTMLElement | null) ?? null };
-}
 
 /** 3B araçlarda yardım düğmesi gösterilmeyen varsayılan gezinme araçları */
 const VARSAYILAN_3B_ARACLARI: ReadonlySet<string> = new Set(['select_move', 'orbit', 'pan']);
@@ -107,8 +51,10 @@ export function AracYardimi({ konular = YARDIM_KONULARI, boyut = '2D', arac3B }:
   const [darTuval, setDarTuval] = useState(false);
   /** Panelde son gösterilen konu: araç Seç'e dönünce panel boşalmasın */
   const [sonKonuId, setSonKonuId] = useState<string | null>(null);
-  const [yer, setYer] = useState<{ ust: number; sag: number } | null>(null);
-  const dugmeRef = useRef<HTMLButtonElement>(null);
+  /** Paneli açan araç satırı düğmesi: kapanınca odak ona döner */
+  const tetikleyenRef = useRef<HTMLElement | null>(null);
+  /** 3B'de "?" ile istenen araç (etkin araçtan başka olabilir) */
+  const [istenen3B, setIstenen3B] = useState<string | null>(null);
   const panelRef = useRef<HTMLElement>(null);
   const isaretRef = useRef<HTMLSpanElement>(null);
   const odakGeriDonsun = useRef(false);
@@ -132,11 +78,33 @@ export function AracYardimi({ konular = YARDIM_KONULARI, boyut = '2D', arac3B }:
     window.addEventListener(ARAC_SECILDI_OLAYI, dinle);
     return () => window.removeEventListener(ARAC_SECILDI_OLAYI, dinle);
   }, []);
+  // Araç satırındaki "?" (AracYardimDugmesi): o aracın yardımını açar; 2B ve 3B örnekleri kendi boyutunu dinler
+  useEffect(() => {
+    const dinle = (olay: Event) => {
+      const istek = (olay as CustomEvent<AracYardimIstegi>).detail;
+      if (!istek || istek.boyut !== boyut) return;
+      tetikleyenRef.current = istek.tetikleyen ?? null;
+      if (boyut === '3D') setIstenen3B(istek.arac);
+      else setBaglam(istek.arac as ToolMode);
+      const tuval = isaretRef.current?.parentElement;
+      setDarTuval((tuval?.clientWidth ?? Infinity) < DAR_TUVAL);
+      setAcik(true);
+    };
+    window.addEventListener(ARAC_YARDIMI_AC_OLAYI, dinle);
+    return () => window.removeEventListener(ARAC_YARDIMI_AC_OLAYI, dinle);
+  }, [boyut]);
+  // 3B'de etkin araç değişince "?" ile istenen araç bırakılır (panel etkin aracın yardımına döner)
+  useEffect(() => {
+    setIstenen3B(null);
+  }, [arac3B]);
 
   const konu = useMemo(() => {
-    if (boyut === '3D') return arac3B && !VARSAYILAN_3B_ARACLARI.has(arac3B) ? arac3BKonusu(arac3B, kademe, konular) : null;
+    if (boyut === '3D') {
+      const arac = istenen3B ?? arac3B;
+      return arac && (istenen3B || !VARSAYILAN_3B_ARACLARI.has(arac)) ? arac3BKonusu(arac, kademe, konular) : null;
+    }
     return baglam ? aracKonusu(baglam, kademe, konular) : null;
-  }, [boyut, arac3B, baglam, kademe, konular]);
+  }, [boyut, arac3B, istenen3B, baglam, kademe, konular]);
   useEffect(() => {
     if (konu) setSonKonuId(konu.id);
   }, [konu]);
@@ -174,44 +142,9 @@ export function AracYardimi({ konular = YARDIM_KONULARI, boyut = '2D', arac3B }:
     if (acik) panelRef.current?.focus({ preventScroll: true });
     else if (odakGeriDonsun.current) {
       odakGeriDonsun.current = false;
-      dugmeRef.current?.focus({ preventScroll: true });
+      tetikleyenRef.current?.focus({ preventScroll: true });
     }
   }, [acik]);
-
-  // "?" düğmesinin yeri: 2D / 3D anahtarının solu (ölçülür; anahtar grubu "3B cisimler" düğmesiyle genişleyebilir)
-  const dugmeGorunur = !!konu && !acik;
-  useTarayiciEtkisi(() => {
-    if (!dugmeGorunur) return;
-    const kap = isaretRef.current?.parentElement;
-    if (!kap) return;
-    let kare = 0;
-    const olc = () => {
-      const { sag: sagGrup, sol: solGrup } = seritGruplari(kap);
-      const kutu = (el: HTMLElement | null) => {
-        if (!el) return null;
-        const k = kaptakiKonum(el, kap);
-        return k ? { ...k, en: el.offsetWidth, boy: el.offsetHeight } : null;
-      };
-      const yeni = dugmeYeri(kap.clientWidth, kutu(sagGrup), kutu(solGrup));
-      setYer((eski) => (eski && eski.ust === yeni.ust && eski.sag === yeni.sag ? eski : yeni));
-      return !!sagGrup;
-    };
-    // Tuval henüz kurulmadıysa sonraki karelerde yeniden ölçülür (en çok ~1 sn; bulunamazsa sağ üst köşede kalır)
-    let kalanDeneme = 60;
-    const dene = () => {
-      if (!olc() && --kalanDeneme > 0) kare = requestAnimationFrame(dene);
-    };
-    dene();
-    if (typeof ResizeObserver === 'undefined') return () => cancelAnimationFrame(kare);
-    const gozlem = new ResizeObserver(() => olc());
-    gozlem.observe(kap);
-    const anahtarGrubu = seritGruplari(kap).sag;
-    if (anahtarGrubu) gozlem.observe(anahtarGrubu);
-    return () => {
-      cancelAnimationFrame(kare);
-      gozlem.disconnect();
-    };
-  }, [dugmeGorunur]);
 
   // İlgili konular Keşfet'te açılır
   const ilgiliBasliklari = useMemo(() => new Map(gorunurKonular(kademe, konular).map((k) => [k.id, konuBasligi(k, kademe)])), [kademe, konular]);
@@ -230,24 +163,6 @@ export function AracYardimi({ konular = YARDIM_KONULARI, boyut = '2D', arac3B }:
     <>
       {/* Ölçüm için kabın içindeki işaret (görünmez) */}
       <span ref={isaretRef} aria-hidden="true" className="hidden" />
-      {dugmeGorunur && konu && (
-        <button
-          ref={dugmeRef}
-          type="button"
-          onClick={() => {
-            setDarTuval((isaretRef.current?.parentElement?.clientWidth ?? Infinity) < DAR_TUVAL);
-            setAcik(true);
-          }}
-          aria-label={`${konuBasligi(konu, kademe)}: yardım`}
-          aria-haspopup="dialog"
-          title={`${konuBasligi(konu, kademe)}: neler yapabilirsiniz?`}
-          data-arac-yardim-dugmesi={boyut === '3D' ? arac3B : konu.arac}
-          style={yer ? { top: yer.ust, right: yer.sag } : { top: 14, right: 16 }}
-          className="absolute z-20 grid h-9 w-9 place-items-center rounded-full border border-border bg-card/95 text-[17px] font-black leading-none text-ada-deniz shadow-md backdrop-blur-md transition-colors hover:border-primary/40 hover:bg-primary/10 dark:text-ada-vurgu animate-in fade-in zoom-in-90 duration-200"
-        >
-          <span aria-hidden="true">?</span>
-        </button>
-      )}
       {acik && paneldeki && (
         <aside
           ref={panelRef}

@@ -6,8 +6,8 @@ import { VARSAYILAN_GORUNUM_AYARLARI, useWorkspace } from '@/state/WorkspaceCont
 import { useTheme } from '@/state/ThemeContext';
 import { DEFAULT_STYLE_SETTINGS, ToolMode } from '@/types/workspace';
 import { LayoutMode } from './PropertiesPanel';
-import { exportPng, exportSvg, exportPdf, exportWord, printSvg } from '@/utils/exportCanvas';
-import { gorunumeSigdir, olcekYazisi, santimetreOlcegi, sayfayaOdakla, yonuDegistir } from './a4Sayfa';
+import { exportPng, exportSvg, exportPdf, exportWord, printSvg, a4SayfasiniYakala, a4PngIndir, a4PdfIndir, a4WordIndir, a4Yazdir, a4SvgIndir, type A4SayfaGoruntusu } from '@/utils/exportCanvas';
+import { a4Sayfalari, gorunumeSigdir, nesneKutulari, olcekYazisi, santimetreOlcegi, sayfaDisaAktarimGorunumu, sayfayaOdakla, yonuDegistir } from './a4Sayfa';
 import { parseProjectFile } from '@/math/projectFile';
 import { formatTurkishNumber, visibleGridStep } from '@/math/coordinates';
 import { workspaceOwnsKeyboard, TOOL_SHORTCUTS } from './toolShortcuts';
@@ -335,6 +335,33 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
     return root.querySelector<SVGSVGElement>(`svg[data-workspace-canvas="${studioDimension.toLowerCase()}"]`);
   };
 
+  /**
+   * A4 SAYFA DÜZENİ (a4Sayfa.ts a4Sayfalari): dışa aktarım ve yazdırma sayfa sayfadır. Her sayfa sırayla ekrana getirilip
+   * yakalanır (ekran dışındaki ızgara, eksen ve eğriler çizilmediği için), sonra görünüm eski hâline döner.
+   */
+  const [sayfaIlerlemesi, setSayfaIlerlemesi] = useState<string | null>(null);
+  const kareBekle = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => window.setTimeout(r, 80))));
+  const a4SayfalariniYakala = async (): Promise<A4SayfaGoruntusu[] | null> => {
+    const ilk = viewport;
+    if (!ilk.a4Sayfa || studioDimension !== '2D') return null;
+    const hucreler = a4Sayfalari(ilk.a4Sayfa, nesneKutulari(objects));
+    const sonuc: A4SayfaGoruntusu[] = [];
+    try {
+      for (const h of hucreler) {
+        setSayfaIlerlemesi(hucreler.length > 1 ? `Sayfa ${h.no} / ${hucreler.length} hazırlanıyor…` : 'Sayfa hazırlanıyor…');
+        setViewport((prev) => ({ ...prev, ...sayfaDisaAktarimGorunumu(ilk, h.sayfa) }));
+        await kareBekle();
+        const svg = getCanvasSvg();
+        const goruntu = svg ? await a4SayfasiniYakala(svg) : null;
+        if (goruntu) sonuc.push(goruntu);
+      }
+    } finally {
+      setViewport((prev) => ({ ...prev, zoom: ilk.zoom, panX: ilk.panX, panY: ilk.panY, a4Sayfa: ilk.a4Sayfa }));
+      setSayfaIlerlemesi(null);
+    }
+    return sonuc;
+  };
+
   // Dışa aktarma eylemi
   const handleExport = async (format: 'png' | 'svg' | 'pdf' | 'word') => {
     closeMenu();
@@ -345,6 +372,15 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
     }
     const title = 'EBA Matematik Çizimi';
     try {
+      // A4 sayfa görünümü açıksa her biçim sayfa sayfa (Word ve PDF tek belgede, PNG ve SVG sayfa başına bir dosya)
+      const sayfalar = await a4SayfalariniYakala();
+      if (sayfalar && sayfalar.length) {
+        if (format === 'png') await a4PngIndir(sayfalar, title);
+        else if (format === 'svg') await a4SvgIndir(sayfalar, title);
+        else if (format === 'pdf') await a4PdfIndir(sayfalar, title);
+        else await a4WordIndir(sayfalar, title);
+        return;
+      }
       if (format === 'png') await exportPng(svg, title);
       else if (format === 'svg') exportSvg(svg, title);
       else if (format === 'pdf') await exportPdf(svg, title);
@@ -414,8 +450,10 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
   };
 
   // Yazdır
-  const handlePrint = () => {
+  const handlePrint = async () => {
     closeMenu();
+    const sayfalar = await a4SayfalariniYakala();
+    if (sayfalar && sayfalar.length) { a4Yazdir(sayfalar); return; }
     const svg = getCanvasSvg();
     if (svg) printSvg(svg);
   };
@@ -494,6 +532,13 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
         ref={menuBarRef}
         className="flex-1 flex items-center justify-between z-30 select-none min-w-0 relative"
       >
+        {/* A4 sayfaları sırayla yakalanırken: tuval sayfadan sayfaya kayar, ne olduğu yazılır */}
+        {sayfaIlerlemesi && (
+          <div role="status" aria-live="polite" data-a4-yakalama
+            className="fixed left-1/2 top-16 z-[1000] -translate-x-1/2 rounded-full border border-border bg-popover px-4 py-2 text-[13px] font-semibold text-popover-foreground shadow-xl">
+            {sayfaIlerlemesi}
+          </div>
+        )}
         {/* Dar pencerede menü başlıklarını açan düğme; geniş pencerede ve pencere dışında gizli */}
         <button
           type="button"
@@ -642,6 +687,22 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
                   </div>
                   <span className="text-[10px] text-muted-foreground">.pdf</span>
                 </button>
+                <button
+                  onClick={() => handleExport('word')}
+                  data-disa-aktar="word"
+                  className="w-full min-h-[44px] px-3 py-1.5 flex items-center justify-between gap-3 text-left text-[13px] [&_svg]:shrink-0 text-foreground hover:bg-muted/70 transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center gap-2">
+                    <FileText className="w-3.5 h-3.5 text-ada-deniz" />
+                    <span>Word belgesi</span>
+                  </div>
+                  <span className="text-[10px] text-muted-foreground">.docx</span>
+                </button>
+                {viewport.a4Sayfa && studioDimension === '2D' && (
+                  <p className="px-3 pb-1 text-[11px] leading-snug text-muted-foreground" data-a4-disa-aktarim-notu>
+                    A4 sayfa düzeni açık: her biçim sayfa sayfa iner (Word ve PDF tek belgede).
+                  </p>
+                )}
 
                 <div className="my-1 border-t border-border/60" />
 

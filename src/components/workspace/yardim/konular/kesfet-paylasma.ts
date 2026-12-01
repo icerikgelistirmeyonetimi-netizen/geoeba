@@ -5,7 +5,9 @@
  * Dosya > Bağlantıyla paylaş (PaylasimModal.tsx, math/cizimPaylasimi.ts: 8 000 karakter uyarısı, 1 000 000 karakter
  * sınırı, 'z' / 'j' biçimleri ve kendi açıcımızla eski tarayıcıda açılış), açılış (sinif/PaylasimAcilisi.tsx: oturum
  * ekranı atlanır, Geri Al kendi çizime döner), Dosya menüsü ve dışa aktarma (WorkspaceMenuBar.tsx, utils/exportCanvas.ts:
- * PNG iki kat çözünürlük, SVG bağımsız vektör, PDF tek sayfa A4, yazdırma A4; dışa aktarma 2D tuvali alır).
+ * PNG iki kat çözünürlük, SVG bağımsız vektör, PDF tek sayfa A4, Word .docx (vektör + PNG yedeği), yazdırma A4; dışa
+ * aktarma 2D tuvali alır). A4 sayfa düzeni (components/workspace/a4Sayfa.ts; Görünüm > A4 Sayfa): taşan çizim komşu
+ * sayfalara geçer, Word ve PDF tek belgede sayfa sayfa, PNG ve SVG sayfa başına bir dosya iner (kullanıcı, 2026-12-01).
  */
 import type { YardimKonusu } from '../yardimTurleri';
 
@@ -62,6 +64,17 @@ const paylasma: YardimKonusu = {
       },
     },
     {
+      baslik: 'Bağlantının içinde ne var?',
+      kademeler: ['ortaokul', 'lise'],
+      metin:
+        'Paylaşım bağlantısı «…#/studyo/paylas/<kademe>/<çizim>» biçimindedir: <kademe> stüdyonun hangi oturumda açılacağını (ilkokul, ortaokul, lise) söyler, sondaki uzun kısım da sıkıştırılmış çizimin kendisidir. Çizim bir sunucuda saklanmaz; bağlantı onu taşır. Bu yüzden paylaştıktan sonra yaptığınız değişiklikler eski bağlantıda görünmez: değişiklikten sonra yeniden paylaşın.',
+      maddeler: [
+        'Bağlantıda olanlar: noktalar, şekiller, fonksiyonlar, sürgüler ve değerleri, sürgü bağları, yazılar ve formüller (genişlikleriyle), görseller, 3D cisimler.',
+        'Görünüm de taşınır: yakınlaştırma ve kaydırma, ızgara, eksenler, ölçüler, stil ayarları ve açıksa A4 sayfa düzeni.',
+        'Bağlantıyı açan herkes çizimi görebilir; kişisel bilgi taşımaz ama paylaşmak istemediğiniz bir şey eklemeyin.',
+      ],
+    },
+    {
       baslik: 'Bağlantı açılınca',
       kademeler: ['ortaokul', 'lise'],
       maddeler: [
@@ -99,13 +112,17 @@ const kaydetmeIndirme: YardimKonusu = {
   id: 'kesfet-kaydetme-indirme',
   tur: 'kesfet',
   kategori: 'Paylaşma, kaydetme ve indirme',
-  baslik: 'Kaydetme, açma, indirme ve yazdırma',
-  ozet: 'Çizimi .geoeba dosyası olarak kaydetmek ve açmak; PNG, SVG ya da PDF olarak indirmek; yazdırmak.',
+  baslik: 'Kaydetme, indirme (PNG, SVG, PDF, Word), A4 sayfa ve paylaşma',
+  ozet: 'Çizimi .geoeba dosyası olarak kaydetmek ve açmak; PNG, SVG, PDF ya da Word (.docx) olarak indirmek; A4 sayfa düzeniyle sayfalara bölmek; yazdırmak ve bağlantıyla paylaşmak.',
   kademeler: ['ilkokul', 'ortaokul', 'lise'],
   anahtarSozcukler: [
     'kaydet', 'kaydetme', 'farklı kaydet', 'dosya', 'proje', '.geoeba', 'aç', 'dosya aç', 'içe aktar', 'dışa aktar',
     'indir', 'indirme', 'png', 'png kaydet', 'resim olarak kaydet', 'görsel olarak kaydet', 'ekran görüntüsü', 'svg',
     'vektör', 'pdf', 'belge', 'yazdır', 'çıktı al', 'yazıcı', 'ctrl+s', 'ctrl+p', 'yeni', 'otomatik kayıt',
+    'word', 'docx', 'word belgesi', 'word indir', 'docx indir', 'a4', 'a4 sayfa', 'sayfa düzeni', 'sayfalara böl',
+    'çok sayfa', 'sayfa sonu', 'taşan', 'excel gibi', '1 birim 1 cm', 'santimetre', 'kenar boşluğu', 'sayfa yönü',
+    'dikey sayfa', 'yatay sayfa', 'çözünürlük', 'paylaşım bağlantısı', 'url', 'a4e sığdır', 'sığdır', 'sütun', 'iki sütun',
+    'çalışma kâğıdı',
   ],
   bolumler: [
     {
@@ -121,7 +138,9 @@ const kaydetmeIndirme: YardimKonusu = {
       kademeler: ['ilkokul'],
       maddeler: [
         'Dosya > Görsel (PNG): Tuvalde gördüğün çizim resim olarak iner.',
+        'Dosya > Word belgesi: Çizimin Word dosyası (.docx) olarak iner; çalışma kâğıdına ekleyebilirsin.',
         'Dosya > Yazdır: Çizimini kâğıda basar.',
+        'Görünüm > A4 Sayfa > Dikey sayfa: Tuvalde bir kâğıt belirir. Kâğıdın içindekiler indirilir ve yazdırılır.',
       ],
     },
     {
@@ -147,20 +166,45 @@ const kaydetmeIndirme: YardimKonusu = {
       },
     },
     {
-      baslik: 'Dışa aktarma: PNG, SVG, PDF',
+      baslik: 'Dışa aktarma: PNG, SVG, PDF, Word',
       kademeler: ['ortaokul', 'lise'],
       maddeler: [
-        'Görsel (PNG): tuvalin o anki görüntüsü ekran çözünürlüğünün iki katı netlikte «EBA-Matematik-Çizimi.png» olarak iner; sunuya, çalışma kâğıdına ya da EBA’ya eklenebilir.',
-        'Vektör (SVG): büyütülünce bozulmayan vektör çizim iner; tarayıcıda, Office’te ve çizim programlarında renkleriyle açılır.',
-        'Belge (PDF): çizim, başında «EBA Matematik Çizimi» başlığıyla tek sayfalık A4 belgeye sığdırılır; sayfa yatay ya da dikey kendiliğinden seçilir.',
+        'Görsel (PNG): tuvalin o anki görüntüsü ekran çözünürlüğünün iki katı netlikte «EBA-Matematik-Çizimi.png» olarak iner; sunuya, çalışma kâğıdına ya da EBA’ya eklenebilir. A4 sayfa düzeni açıkken her sayfa baskı çözünürlüğünde (uzun kenarı yaklaşık 3500 piksel, 300 dpi) ayrı bir dosyadır: «…-sayfa-1.png», «…-sayfa-2.png».',
+        'Vektör (SVG): büyütülünce bozulmayan vektör çizim iner; tarayıcıda, Office’te ve çizim programlarında renkleriyle açılır. A4 düzeninde sayfa başına bir SVG iner.',
+        'Belge (PDF): A4 düzeni kapalıyken çizim, başında «EBA Matematik Çizimi» başlığıyla tek sayfalık A4 belgeye sığdırılır ve sayfa yönü kendiliğinden seçilir. A4 düzeni açıkken her sayfa kâğıdın tamamına, ölçek korunarak basılır; bütün sayfalar tek PDF’tedir.',
+        'Word belgesi (.docx): çizim Word’e vektör olarak gömülür; Microsoft 365, Office 2021, 2019 ve güncel 2016’da görsele sağ tıklayıp «Şekle Dönüştür» ile her parça (doğru, çember, yazı) ayrı düzenlenebilir, eski sürümler PNG kopyasını gösterir. A4 düzeni açıkken her A4 sayfa Word’de ayrı bir sayfadır ve kenar boşluğu sıfırdır (sayfanın kendi 1 cm payı çizimin içindedir).',
         'İndirilen görüntü tuvalde ne görünüyorsa odur: zemin rengi, ızgara, eksenler ve ölçüler dahil. Önce ev düğmesiyle ya da boş alana sağ tık > «Tüm Nesneleri Göster» ile çizimi ortalayın; ölçüler görünmesin istiyorsanız Sade Görünüm’e geçin.',
+      ],
+    },
+    {
+      baslik: 'A4 sayfa düzeni ve sayfalara bölme',
+      kademeler: ['ortaokul', 'lise'],
+      adimlar: [
+        'Görünüm > A4 Sayfa > «Dikey sayfa» ya da «Yatay sayfa»yı seçin: tuvalde A4 kâğıt belirir, dışı soluklaşır, içteki kesikli çizgi 1 cm baskı payıdır.',
+        'Kâğıt çizimle birlikte kayar ve yakınlaşır: kâğıdın içinde ne varsa kâğıda o çıkar. Çizimi kâğıda göre yerleştirin.',
+        '«1 birim = 1 cm» seçilirse kâğıt 21 × 29,7 birim olur (yatayda 29,7 × 21): ızgaranın her karesi kâğıtta gerçek 1 cm’dir. Görünüm kâğıda odaklanır.',
+        'Çizim kâğıttan taşarsa taşan bölüm, Excel’deki gibi komşu kâğıtlara geçer: kesikli çerçeveli yeni sayfalar ve köşelerinde «Sayfa 2», «Sayfa 3» yazar. Boş kalan ara sayfalar basılmaz; sıra soldan sağa, yukarıdan aşağıdır.',
+        'Dosya > Word belgesi ya da Belge (PDF): bütün sayfalar tek belgede, sırayla iner. PNG ve SVG’de her sayfa ayrı bir dosyadır. Hazırlanırken tuval sayfadan sayfaya kayar ve «Sayfa 2 / 3 hazırlanıyor…» yazar; bitince görünüm eski hâline döner.',
+        'Kapatmak için Görünüm > A4 Sayfa > «Kapalı».',
+      ],
+      maddeler: [
+        '«Sayfaya odaklan»: görünümü kâğıda ortalar. «Sayfayı ekrana yerleştir»: kâğıdı görünen alanın ortasına taşır (ölçek değişebilir).',
+        'Yön değişince (dikeyden yataya ya da yataydan dikeye) kâğıdın ortası ve ölçeği korunur.',
+        '«A4’e sığdır»: A4 düzeni açıkken şekilleri seçip birine sağ tıklayın (ya da boş alana sağ tıklayıp bütün şekiller için seçin). Şekiller çalışma kâğıdı gibi dizilir: hepsi yarım sayfaya sığıyorsa iki sütun, sığmıyorsa tek sütun; sayfa dolunca sonraki sayfaya geçilir. Şekillerin biçimi ve boyu değişmez, yalnız yerleri değişir; en büyük şekil sığmıyorsa sayfanın ölçeği büyür. Geri Al eski yerlerine döndürür.',
+        'A4 düzeni dosyaya ve paylaşım bağlantısına da yazılır: bağlantıyı açan kişi aynı kâğıdı görür.',
       ],
     },
     {
       baslik: 'Yazdırma',
       kademeler: ['ortaokul', 'lise'],
       metin:
-        'Dosya > Yazdır... (Ctrl+P) yalnız çizimi, menüler ve paneller olmadan A4 sayfaya sığdırarak yazıcıya gönderir; sayfa yönü çizimin biçimine göre seçilir.',
+        'Dosya > Yazdır... (Ctrl+P) yalnız çizimi, menüler ve paneller olmadan yazıcıya gönderir. A4 düzeni kapalıyken çizim bir A4 sayfaya sığdırılır ve sayfa yönü çizimin biçimine göre seçilir; A4 düzeni açıkken her sayfa ayrı bir kâğıda, kenar boşluksuz basılır.',
+    },
+    {
+      baslik: 'Bağlantıyla paylaşma',
+      kademeler: ['ortaokul', 'lise'],
+      metin:
+        'Dosya > «Bağlantıyla paylaş» çizimi taşıyan bir bağlantı (URL) hazırlar ve panoya kopyalar: «…#/studyo/paylas/<kademe>/<çizim>». Bağlantıyı açan kişi aynı çizimi, aynı kademe oturumunda görür; dosya indirmesi gerekmez. Çizim büyüdükçe bağlantı uzar; görseller bağlantıyı en çok uzatandır. Ayrıntılar «Çizimi bağlantıyla paylaşma» konusundadır.',
     },
     {
       baslik: '2D tuvali dışa aktarın',
@@ -172,8 +216,14 @@ const kaydetmeIndirme: YardimKonusu = {
       baslik: 'Yazarak kaydedilmez',
       kademeler: ['ortaokul', 'lise'],
       metin:
-        'Kaydetme, dışa aktarma ve yazdırma yazılı ya da sesli komutla yapılmaz; Dosya menüsünü ya da kısayolları kullanın.',
+        'Kaydetme, dışa aktarma ve yazdırma yazılı ya da sesli komutla yapılmaz; Dosya menüsünü ya da kısayolları kullanın. A4 sayfa düzeni ise yazarak da açılır ve ayarlanır (aşağıdaki örnekler).',
     },
+  ],
+  komutlar: [
+    { ornek: 'A4 sayfa görünümünü aç', aciklama: 'Görünen alana dikey A4 kâğıt koyar.' },
+    { ornek: 'sayfayı yatay yap' },
+    { ornek: '1 birim 1 cm olsun', aciklama: 'Kâğıtta ızgaranın her karesi 1 cm olur.' },
+    { ornek: 'A4 görünümünü kapat' },
   ],
   ilgili: ['kesfet-paylasma', 'kesfet-gorunum-ayarlar', 'kesfet-baslarken'],
 };

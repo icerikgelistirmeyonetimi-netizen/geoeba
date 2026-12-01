@@ -827,7 +827,7 @@ export function WorkspaceView() {
             onDragEnd={handleDragEnd}
           />
           <CommandAssistant onSelectTool={activateTool} />
-          {/* Araç yardımı: araç seçilince tuvalin sağ üstünde "?" düğmesi ve aracın yardım paneli (yardim/AracYardimi) */}
+          {/* Araç yardımı: araç panelindeki satırın "?" düğmesiyle açılan yardım paneli (yardim/AracYardimi, AracYardimDugmesi) */}
           <AracYardimi />
           {/* Kesir Göster: pay, payda ve model seçimi (araç etkinken ya da kesir modeli seçiliyken) */}
           <KesirAraciCubugu />

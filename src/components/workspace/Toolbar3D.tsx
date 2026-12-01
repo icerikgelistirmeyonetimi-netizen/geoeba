@@ -1,5 +1,6 @@
 'use client';
 
+import { AracYardimDugmesi } from './yardim/AracYardimDugmesi';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Tool3DMode, Solid3DType, Solid3DObject, UCGEN_TABANLARI, type UcgenTabani } from '@/types/workspace3d';
 import { LayoutMode } from '@/types/workspace';
@@ -780,14 +781,14 @@ export function Toolbar3D({
                         {group.tools.map((tool) => {
                           const isActive = aracEtkinMi(tool);
                           return (
+                            <div key={tool.id} className="group/arac relative">
                             <button
-                              key={tool.id}
                               type="button"
                               onClick={() => aracTikla(tool)}
                               title={aracBasligi(tool)}
                               aria-label={tool.name}
                               aria-pressed={isActive}
-                              className={`w-full flex items-center gap-3 min-h-[44px] px-2.5 py-1.5 rounded-lg text-left transition-all cursor-pointer select-none text-[13px] ${
+                              className={`w-full flex items-center gap-3 min-h-[44px] pl-2.5 pr-10 py-1.5 rounded-lg text-left transition-all cursor-pointer select-none text-[13px] ${
                                 isActive ? 'bg-accent text-foreground font-semibold shadow-xs ring-1 ring-primary/25' : 'text-foreground/80 hover:bg-muted/70 hover:text-foreground font-medium'
                               }`}
                             >
@@ -798,6 +799,8 @@ export function Toolbar3D({
                                 <span className="text-[11px] text-muted-foreground/60 shrink-0">{creationMethod === 'draw' ? 'Çiz' : 'Ekle'}</span>
                               )}
                             </button>
+                            <AracYardimDugmesi arac={tool.id} boyut="3D" etkin={isActive} className="absolute right-2 top-1/2 -translate-y-1/2" />
+                            </div>
                           );
                         })}
                       </div>

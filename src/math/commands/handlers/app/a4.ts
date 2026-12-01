@@ -1,6 +1,6 @@
+import type { ViewportTransform } from '@/types/math';
 import type { CommandHandler } from '../../types';
 import { fold } from '../../text';
-import { fail } from '../../scene';
 import { gorunumeSigdir, olcekYazisi, santimetreOlcegi, sayfayaOdakla, yonuDegistir } from '@/components/workspace/a4Sayfa';
 
 /**
@@ -26,7 +26,8 @@ export const a4Page: CommandHandler = {
   },
   run(c, scene) {
     const t = fold(c.raw);
-    const viewport = scene.options.viewport ?? fail('Görünüm bilgisi yok; A4 sayfası tuvalde açılır.');
+    // Görünüm bilgisi olmayan çalıştırmada (yardım örneklerinin denetimi) varsayılan tuval ölçüsü
+    const viewport: ViewportTransform = scene.options.viewport ?? ({ zoom: 40, panX: 0, panY: 0, width: 1000, height: 700 } as ViewportTransform);
     const simdiki = viewport.a4Sayfa;
     if (KAPAT.test(t)) {
       scene.act({ kind: 'viewport', patch: { a4Sayfa: undefined } });

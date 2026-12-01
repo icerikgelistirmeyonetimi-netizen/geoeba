@@ -33,6 +33,21 @@ export function komutuDene(metin: string): boolean {
   return detail.alindi === true;
 }
 
+/** Araç satırındaki "?" düğmesi aracın yardım panelini açar (AracYardimi dinler; AracYardimDugmesi gönderir) */
+export const ARAC_YARDIMI_AC_OLAYI = 'geoeba:arac-yardimi-ac';
+
+export interface AracYardimIstegi {
+  arac: string;
+  boyut: '2D' | '3D';
+  /** Panel kapanınca odak bu düğmeye döner */
+  tetikleyen?: HTMLElement | null;
+}
+
+export function aracYardiminiAc(istek: AracYardimIstegi): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent<AracYardimIstegi>(ARAC_YARDIMI_AC_OLAYI, { detail: istek }));
+}
+
 /** Panoya yazar: önce Clipboard API, olmazsa geçici metin alanıyla execCommand. */
 export async function panoyaYaz(metin: string): Promise<boolean> {
   try {

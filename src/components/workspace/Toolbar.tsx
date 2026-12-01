@@ -1,4 +1,5 @@
 'use client';
+import { AracYardimDugmesi } from './yardim/AracYardimDugmesi';
 import { NESNE_RENGI, NESNE_RENKLERI } from '@/utils/nesneRenkleri';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -1262,8 +1263,17 @@ export function Toolbar({
                             const shortcut = gorunenKisayol(tool.id, kademeDuzeyi);
 
                             return (
-                              <button
+                              // Satır: [simge, ad] [?] [kısayol harfi] — harf en sonda, "?" hemen solunda (kullanıcı, 2026-12-01).
+                              // Düğme içinde düğme olamayacağı için satır bir kap; aracı seçen asıl düğme ve harf aynı işi yapar.
+                              <div
                                 key={tool.id}
+                                className={`group/arac flex items-center rounded-lg transition-all select-none text-[13px] ${
+                                  isActive
+                                    ? 'bg-accent text-foreground font-semibold shadow-xs ring-1 ring-primary/25'
+                                    : 'text-foreground/80 hover:bg-muted/70 hover:text-foreground font-medium'
+                                }`}
+                              >
+                              <button
                                 type="button"
                                 onClick={() => {
                                   if (tool.id === 'add_object') {
@@ -1275,11 +1285,7 @@ export function Toolbar({
                                 title={`${tool.name}${shortcut ? ` (${shortcut})` : ''} — ${tool.description}`}
                                 aria-label={tool.name}
                                 aria-pressed={isActive}
-                                className={`w-full flex items-center gap-3 min-h-[44px] px-2.5 py-1.5 rounded-lg text-left transition-all cursor-pointer select-none text-[13px] ${
-                                  isActive
-                                    ? 'bg-accent text-foreground font-semibold shadow-xs ring-1 ring-primary/25'
-                                    : 'text-foreground/80 hover:bg-muted/70 hover:text-foreground font-medium'
-                                }`}
+                                className="flex-1 min-w-0 flex items-center gap-3 min-h-[44px] pl-2.5 pr-1 py-1.5 rounded-lg text-left cursor-pointer"
                               >
                                 {/* Orijinal Logolar/İkonlar */}
                                 <div
@@ -1291,13 +1297,20 @@ export function Toolbar({
                                 <span className="flex-1 truncate leading-tight">
                                   {tool.name}
                                 </span>
-
-                                {shortcut && (
-                                  <kbd className="text-[11px] font-mono text-muted-foreground/60 opacity-60 ml-auto shrink-0">
-                                    {shortcut}
-                                  </kbd>
-                                )}
                               </button>
+                              {tool.id !== 'add_object' && <AracYardimDugmesi arac={tool.id} etkin={isActive} className="mr-1.5" />}
+                              {shortcut ? (
+                                <kbd
+                                  aria-hidden="true"
+                                  onClick={() => (tool.id === 'add_object' ? onOpenAddObjectDialog?.() : handleToolClick(tool.id as ToolMode))}
+                                  className="pr-2.5 text-[11px] font-mono text-muted-foreground/60 opacity-60 shrink-0 cursor-pointer"
+                                >
+                                  {shortcut}
+                                </kbd>
+                              ) : (
+                                <span className="w-1.5 shrink-0" aria-hidden="true" />
+                              )}
+                              </div>
                             );
                           })}
                         </div>
@@ -1364,8 +1377,15 @@ export function Toolbar({
                     const shortcut = gorunenKisayol(tool.id, kademeDuzeyi);
 
                     return (
-                      <button
+                      <div
                         key={tool.ikinciGorunum ? `${tool.id}-ikinci` : tool.id}
+                        className={`group/arac flex items-center rounded-xl transition-all select-none text-[13px] ${
+                          isActive
+                            ? 'bg-primary/10 text-primary font-bold shadow-xs ring-1 ring-primary/30'
+                            : 'text-foreground/90 hover:bg-muted/70 hover:text-foreground font-medium'
+                        }`}
+                      >
+                      <button
                         type="button"
                         onClick={() => {
                           if (tool.id === 'add_object') {
@@ -1377,11 +1397,7 @@ export function Toolbar({
                         title={`${tool.name}${shortcut ? ` (${shortcut})` : ''} — ${tool.description}`}
                         aria-label={tool.name}
                         aria-pressed={isActive}
-                        className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-left transition-all cursor-pointer select-none text-[13px] ${
-                          isActive
-                            ? 'bg-primary/10 text-primary font-bold shadow-xs ring-1 ring-primary/30'
-                            : 'text-foreground/90 hover:bg-muted/70 hover:text-foreground font-medium'
-                        }`}
+                        className="flex-1 min-w-0 flex items-center pl-3 pr-1 py-2 rounded-xl text-left cursor-pointer"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <div className={`w-6 h-6 rounded-lg bg-muted flex items-center justify-center shrink-0 [&>svg]:w-3.5 [&>svg]:h-3.5 ${tool.iconColor}`}>
@@ -1392,12 +1408,20 @@ export function Toolbar({
                             <div className="truncate text-[11px] text-muted-foreground">{tool.description}</div>
                           </div>
                         </div>
-                        {shortcut && (
-                          <kbd className="px-1.5 py-0.5 rounded bg-muted/80 border border-border text-[11px] font-mono text-muted-foreground shrink-0">
-                            {shortcut}
-                          </kbd>
-                        )}
                       </button>
+                      {tool.id !== 'add_object' && <AracYardimDugmesi arac={tool.id} etkin={isActive} className="mr-1.5" />}
+                      {shortcut ? (
+                        <kbd
+                          aria-hidden="true"
+                          onClick={() => (tool.id === 'add_object' ? onOpenAddObjectDialog?.() : handleToolClick(tool.id as ToolMode))}
+                          className="mr-3 px-1.5 py-0.5 rounded bg-muted/80 border border-border text-[11px] font-mono text-muted-foreground shrink-0 cursor-pointer"
+                        >
+                          {shortcut}
+                        </kbd>
+                      ) : (
+                        <span className="w-2 shrink-0" aria-hidden="true" />
+                      )}
+                      </div>
                     );
                   })}
               </div>

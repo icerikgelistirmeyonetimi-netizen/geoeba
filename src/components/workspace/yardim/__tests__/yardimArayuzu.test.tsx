@@ -4,7 +4,6 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { YardimKonuGovdesi, konuKisayolu, sagTikMaddesi, yardimGorselAdresi } from '../YardimKonuGovdesi';
-import { dugmeYeri } from '../AracYardimi';
 import { YARDIM_GORSELLERI } from '../gorselDizini';
 import { konuBul } from '../yardimSecimi';
 import { FIKSTUR } from './yardimFiksturu';
@@ -66,32 +65,6 @@ describe('konu gövdesi', () => {
     const nokta = konuBul('arac-point', 'tum', FIKSTUR)!;
     expect(konuKisayolu(nokta, 'lise')).toBe('N');
     expect(konuKisayolu(nokta, 'ilkokul')).toBeUndefined();
-  });
-});
-
-describe('araç yardım düğmesinin yeri', () => {
-  const anahtar = { x: 1090, y: 12, en: 140, boy: 38 };
-  it('2D / 3D anahtarının soluna, aynı satırın ortasına', () => {
-    const solGrup = { x: 16, y: 12, en: 168, boy: 36 };
-    expect(dugmeYeri(1240, anahtar, solGrup)).toEqual({ ust: 13, sag: 1240 - 1090 + 8 });
-  });
-  it('dar tuvalde sol düğmelerle çakışırsa anahtarın altına iner', () => {
-    const dar = { x: 150, y: 12, en: 140, boy: 38 };
-    const solGrup = { x: 16, y: 12, en: 168, boy: 36 };
-    expect(dugmeYeri(306, dar, solGrup)).toEqual({ ust: 12 + 38 + 8, sag: 306 - 150 - 140 });
-  });
-  it('şerit iki satıra bölünmüşse (anahtar alt satırda) yine anahtarın solundadır', () => {
-    const altSatir = { x: 200, y: 56, en: 140, boy: 38 };
-    const solGrup = { x: 16, y: 12, en: 168, boy: 36 };
-    expect(dugmeYeri(360, altSatir, solGrup).ust).toBe(57);
-  });
-  it('telefonda şerit bölünüp anahtar alt satırın soluna düşerse düğme o satırın sağ köşesine gider', () => {
-    const solda = { x: 16, y: 56, en: 140, boy: 38 };
-    const solGrup = { x: 16, y: 12, en: 168, boy: 36 };
-    expect(dugmeYeri(320, solda, solGrup)).toEqual({ ust: 57, sag: 16 });
-  });
-  it('anahtar bulunamazsa sağ üst köşe', () => {
-    expect(dugmeYeri(800, null, null)).toEqual({ ust: 14, sag: 16 });
   });
 });
 

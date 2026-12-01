@@ -146,7 +146,7 @@ const baslarken: YardimKonusu = {
       maddeler: [
         'Yardım menüsünde Kullanım Kılavuzu, Klavye Kısayolları ve Keşfet vardır.',
         'Keşfet’te konuları kategorilere göre gezebilir ya da ne yapmak istediğinizi yazarak arayabilirsiniz.',
-        'Bir araç seçiliyken o aracın kendi yardımına da ulaşabilirsiniz; yardım yalnız bulunduğunuz kademenin araçlarını ve özelliklerini anlatır.',
+        'Araç panelinde her aracın satırında, kısayol harfinin yanında yuvarlak bir soru işareti düğmesi vardır (seçili araçta hep, öbürlerinde üzerine gelince görünür): basınca o aracın yardımı tuvalin sağında açılır. Yardım yalnız bulunduğunuz kademenin araçlarını ve özelliklerini anlatır.',
         'Komut kutusuna “yardım” ya da “neler yapabilirsin?” yazarsanız yazarak verilebilecek komutların başlıkları ve örnekleri listelenir.',
       ],
     },
@@ -164,7 +164,7 @@ const baslarken: YardimKonusu = {
       baslik: 'Yardım nerede?',
       kademeler: ['ilkokul'],
       metin:
-        'Yukarıdaki Yardım menüsünde Keşfet’i aç. Merak ettiğin şeyi yaz, örneğin «kare çizme» ya da «kesir». Bir aracı seçtiğinde o aracın yardımına da bakabilirsin.',
+        'Yukarıdaki Yardım menüsünde Keşfet’i aç. Merak ettiğin şeyi yaz, örneğin «kare çizme» ya da «kesir». Bir aracı seçtiğinde satırındaki soru işaretine dokunursan o aracın yardımı açılır.',
     },
   ],
   ilgili: ['kesfet-secme-duzenleme', 'kesfet-gorunum-ayarlar', 'kesfet-yazarak-komut', 'kesfet-kaydetme-indirme', 'kesfet-paylasma'],

@@ -12,6 +12,7 @@
  *
  * Dar ekranda çubuk alt satıra kayar (flex-wrap): sayfa yatay taşmaz. Düğmeler 44 px (akıllı tahta).
  */
+import { AracYardimDugmesi } from './yardim/AracYardimDugmesi';
 import React, { useEffect, useRef, useState } from 'react';
 import { Layers, LayoutGrid, Search, Sparkles, type LucideIcon } from 'lucide-react';
 import type { ToolMode } from '@/types/workspace';
@@ -202,23 +203,33 @@ export function UstAracCubugu({
                   const secili = etkin && arac.id === etkinArac;
                   const harf = gorunenKisayol(arac.id, kademe);
                   return (
-                    <button
+                    <div
                       key={arac.ikinciGorunum ? `${arac.id}-ikinci` : arac.id}
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={secili}
-                      onClick={() => aracSec(grup.id, arac)}
-                      title={arac.description}
-                      className={`w-full min-h-[44px] px-2.5 py-1.5 flex items-center gap-3 rounded-lg text-left text-[13px] transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                      className={`group/arac flex items-center rounded-lg text-[13px] transition-colors select-none ${
                         secili
                           ? 'bg-accent text-foreground font-semibold ring-1 ring-primary/25'
                           : 'text-foreground/85 hover:bg-muted/70 hover:text-foreground font-medium'
                       }`}
                     >
+                    <button
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={secili}
+                      onClick={() => aracSec(grup.id, arac)}
+                      title={arac.description}
+                      className="flex-1 min-w-0 min-h-[44px] pl-2.5 pr-1 py-1.5 flex items-center gap-3 rounded-lg text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
                       <span className={`${SIMGE_KUTUSU} w-5 h-5 [&>svg]:w-4 [&>svg]:h-4 text-xs font-bold ${arac.iconColor}`}>{arac.icon}</span>
                       <span className="flex-1 min-w-0 truncate leading-tight">{arac.name}</span>
-                      {harf && <kbd className="shrink-0 text-[11px] font-mono text-muted-foreground/70">{harf}</kbd>}
                     </button>
+                    {/* Yardım "?" kısayol harfinin solunda; harf en sonda (AracYardimDugmesi) */}
+                    {arac.id !== 'add_object' && <AracYardimDugmesi arac={arac.id} etkin={secili} className="mr-1.5" />}
+                    {harf ? (
+                      <kbd aria-hidden="true" onClick={() => aracSec(grup.id, arac)} className="pr-2.5 shrink-0 text-[11px] font-mono text-muted-foreground/70 cursor-pointer">{harf}</kbd>
+                    ) : (
+                      <span className="w-1.5 shrink-0" aria-hidden="true" />
+                    )}
+                    </div>
                   );
                 })}
                 {kademe !== 'tum' && (

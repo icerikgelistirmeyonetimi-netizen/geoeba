@@ -263,6 +263,48 @@ function buildCameraBasis(cam: Camera3D, width: number, height: number): CameraB
   return { camera, forward, up, right, target, distance };
 }
 
+/* -------------------------------------------------------------------------- */
+/*  2B GÖRÜNÜM PENCERESİ (izdüşüm)                                             */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Kullanıcı, 2026-12-01: "3B görünümde üstten, yandan vs. görünümü 2B olarak görebileceğimiz sağda bir buton olsun …
+ * yanda bir kare alan içinde çizecek sadece". Ana görünüm perspektif kalır; sağdaki kare pencereye cisimlerin seçilen
+ * yönden DİK İZDÜŞÜMÜ (ortografik) aynı sahneden, tuvalin yalnız o karesine (scissor) çizilir. Kare kareli kâğıttır:
+ * birim kareler HTML'de tuvalin arkasındadır (tuval saydam), cisimler üstüne çizilir. Ortaokul "önden, yandan ve
+ * üstten görünüm" çizimlerinin karşılığıdır.
+ */
+export type IzdusumYonu = 'ustten' | 'onden' | 'yandan';
+
+/** Bakış: ekranın sağı (u) ve yukarısı (v) hangi dünya ekseni; kamera nereye bakar (z yukarı) */
+const IZDUSUM_YONLERI: Record<IzdusumYonu, { ad: string; ileri: [number, number, number]; yukari: [number, number, number]; u: 'x' | 'y'; v: 'y' | 'z' }> = {
+  ustten: { ad: 'Üstten', ileri: [0, 0, -1], yukari: [0, 1, 0], u: 'x', v: 'y' },
+  onden: { ad: 'Önden', ileri: [0, 1, 0], yukari: [0, 0, 1], u: 'x', v: 'z' },
+  yandan: { ad: 'Yandan', ileri: [-1, 0, 0], yukari: [0, 0, 1], u: 'y', v: 'z' },
+};
+
+/** Kare pencerenin dünya çerçevesi: merkez (u, v) ve yarım boy (birim); cisimler payıyla sığar */
+export function izdusumCercevesi(kutu: { min: Point3D; max: Point3D } | null, yon: IzdusumYonu): { cu: number; cv: number; h: number } {
+  const t = IZDUSUM_YONLERI[yon];
+  if (!kutu) return { cu: 0, cv: 0, h: 4 };
+  const orta = (a: 'x' | 'y' | 'z') => (kutu.min[a] + kutu.max[a]) / 2;
+  const boy = (a: 'x' | 'y' | 'z') => kutu.max[a] - kutu.min[a];
+  const h = Math.max(2, Math.ceil((Math.max(boy(t.u), boy(t.v)) / 2) * 1.2 + 0.5));
+  return { cu: orta(t.u), cv: orta(t.v), h };
+}
+
+function izdusumKamerasi(yon: IzdusumYonu, merkez: THREE.Vector3, h: number): THREE.OrthographicCamera {
+  const t = IZDUSUM_YONLERI[yon];
+  const kamera = new THREE.OrthographicCamera(-h, h, h, -h, 0.1, 10000);
+  const ileri = new THREE.Vector3(...t.ileri);
+  kamera.position.copy(merkez).addScaledVector(ileri, -4000);
+  kamera.up.set(...t.yukari);
+  kamera.lookAt(merkez);
+  kamera.updateProjectionMatrix();
+  kamera.updateMatrixWorld(true);
+  return kamera;
+}
+
 function projectToScreen(
   p: Point3D | THREE.Vector3,
   camera: THREE.Camera,
@@ -1737,6 +1779,16 @@ export function Canvas3D(props: Canvas3DProps) {
 
   const basis = useMemo(() => buildCameraBasis(camera, dimensions.width, dimensions.height), [camera, dimensions]);
 
+  // 2B görünüm penceresi (izdüşüm): yön, karenin tuvaldeki yeri ve çizilen dünya çerçevesi (kareli kâğıt hizası)
+  const [izdusum, setIzdusum] = useState<IzdusumYonu | null>(null);
+  const [izdusumCerceve, setIzdusumCerceve] = useState<{ cu: number; cv: number; h: number } | null>(null);
+  const izdusumKaresi = useMemo(() => {
+    if (!izdusum) return null;
+    // Telefonda da başlık (üç sekme ve kapat) sığsın: en az 200 px, tuvalden taşmadan; geniş ekranda en çok 260 px
+    const kenar = Math.round(Math.min(Math.max(200, Math.min(260, dimensions.width * 0.42, dimensions.height * 0.45)), Math.max(120, dimensions.width - 24)));
+    return { yon: izdusum, x: Math.max(8, dimensions.width - 12 - kenar), y: 64 + 40, s: kenar };
+  }, [izdusum, dimensions]);
+
   // En güncel prop/durumları olay dinleyicilerine taşımak için
   const latest = useRef({
     ilkokul3B,
@@ -1767,6 +1819,7 @@ export function Canvas3D(props: Canvas3DProps) {
     creationPreset,
     selectionMode,
     pikselOrani,
+    izdusumKaresi,
   });
   latest.current = {
     ilkokul3B,
@@ -1797,6 +1850,7 @@ export function Canvas3D(props: Canvas3DProps) {
     creationPreset,
     selectionMode,
     pikselOrani,
+    izdusumKaresi,
   };
 
   const setInteractionBoth = useCallback((next: Interaction | null) => {
@@ -1954,8 +2008,46 @@ export function Canvas3D(props: Canvas3DProps) {
       noktalariOlcekle3B(t.mathObjectsGroup, l.basis.camera, l.basis.forward, l.dimensions.height);
       etiketleriYerlestir(t.scene, l.basis, l.dimensions.width, l.dimensions.height, l.pikselOrani, l.yaziOlcegi);
       t.renderer.render(t.scene, l.basis.camera);
+      if (l.izdusumKaresi) izdusumuCiz(t, l.izdusumKaresi, l.dimensions);
     });
   }, []);
+
+  /**
+   * Kare pencereye dik izdüşüm: yalnız cisimler (nokta, eksen, ızgara, tutamak ve yazılar gizlenir), karenin içi önce
+   * saydam temizlenir (arkadaki kareli kâğıt görünsün). Çerçeve değişince kareli kâğıt hizası için durum güncellenir.
+   */
+  const izdusumuCiz = (
+    t: NonNullable<typeof threeRef.current>,
+    kare: { yon: IzdusumYonu; x: number; y: number; s: number },
+    boyut: { width: number; height: number },
+  ) => {
+    const kutu3 = new THREE.Box3();
+    t.solidsGroup.traverse((o) => { if ((o as THREE.Mesh).isMesh && o.visible) kutu3.expandByObject(o); });
+    const kutu = kutu3.isEmpty() ? null : { min: { x: kutu3.min.x, y: kutu3.min.y, z: kutu3.min.z }, max: { x: kutu3.max.x, y: kutu3.max.y, z: kutu3.max.z } };
+    const cerceve = izdusumCercevesi(kutu, kare.yon);
+    const merkez = kutu3.isEmpty() ? new THREE.Vector3(0, 0, 0) : kutu3.getCenter(new THREE.Vector3());
+    const kamera = izdusumKamerasi(kare.yon, merkez, cerceve.h);
+    const gizlenen: THREE.Object3D[] = [];
+    for (const g of [t.mathObjectsGroup, t.gizmoGroup, t.previewGroup, t.donelOnizlemeGroup, t.gridGroup, t.axesGroup]) {
+      if (g && g.visible) { g.visible = false; gizlenen.push(g); }
+    }
+    t.solidsGroup.traverse((o) => { if ((o as THREE.Sprite).isSprite && o.visible) { o.visible = false; gizlenen.push(o); } });
+    const r = t.renderer;
+    const altY = boyut.height - kare.y - kare.s;
+    r.setScissorTest(true);
+    r.setViewport(kare.x, altY, kare.s, kare.s);
+    r.setScissor(kare.x, altY, kare.s, kare.s);
+    r.clear();
+    r.render(t.scene, kamera);
+    r.setScissorTest(false);
+    r.setViewport(0, 0, boyut.width, boyut.height);
+    for (const o of gizlenen) o.visible = true;
+    setIzdusumCerceve((eski) => (eski && eski.cu === cerceve.cu && eski.cv === cerceve.cv && eski.h === cerceve.h ? eski : cerceve));
+  };
+  // Pencere açılınca, yön değişince ya da boyut değişince yeniden çiz
+  useEffect(() => {
+    requestRender();
+  }, [izdusumKaresi, requestRender]);
 
   /* ---------------------------- Tema takibi ---------------------------- */
   useEffect(() => {
@@ -4247,8 +4339,68 @@ export function Canvas3D(props: Canvas3DProps) {
       }}
       className={`flex-1 w-full h-full min-h-0 relative select-none overflow-hidden touch-none bg-background ${cursorClass}`}
     >
+      {/* 2B GÖRÜNÜM PENCERESİNİN KARELİ KÂĞIDI: tuvalin ARKASINDA; tuval bu karede saydam temizlenir, cisimler üstüne çizilir */}
+      {izdusumKaresi && (() => {
+        const { x, y, s: kenar } = izdusumKaresi;
+        const c = izdusumCerceve ?? izdusumCercevesi(null, izdusumKaresi.yon);
+        const birim = kenar / (2 * c.h);
+        const cizgiler: React.ReactNode[] = [];
+        for (let u = Math.ceil(c.cu - c.h); u <= Math.floor(c.cu + c.h); u++) {
+          const px = (u - (c.cu - c.h)) * birim;
+          cizgiler.push(<line key={`u${u}`} x1={px} y1={0} x2={px} y2={kenar} className={u === 0 ? 'stroke-foreground/55' : 'stroke-foreground/25'} strokeWidth={u === 0 ? 1.4 : 1} />);
+        }
+        for (let v = Math.ceil(c.cv - c.h); v <= Math.floor(c.cv + c.h); v++) {
+          const py = (c.cv + c.h - v) * birim;
+          cizgiler.push(<line key={`v${v}`} x1={0} y1={py} x2={kenar} y2={py} className={v === 0 ? 'stroke-foreground/55' : 'stroke-foreground/25'} strokeWidth={v === 0 ? 1.4 : 1} />);
+        }
+        return (
+          <svg aria-hidden="true" data-izdusum-kagidi className="absolute bg-card" style={{ left: x, top: y, width: kenar, height: kenar }} width={kenar} height={kenar}>
+            {cizgiler}
+          </svg>
+        );
+      })()}
+
       {/* WebGL tuvali */}
       <canvas ref={canvasRef} className="absolute inset-0 w-full h-full block" />
+
+      {/* 2B GÖRÜNÜM PENCERESİ: başlık, yön sekmeleri ve çerçeve (tuvalin üstünde) */}
+      {izdusumKaresi && (
+        <div
+          role="region"
+          aria-label={`${IZDUSUM_YONLERI[izdusumKaresi.yon].ad} görünüm`}
+          data-izdusum={izdusumKaresi.yon}
+          className="absolute z-30 pointer-events-none"
+          style={{ left: izdusumKaresi.x, top: izdusumKaresi.y - 40, width: izdusumKaresi.s, height: izdusumKaresi.s + 40 }}
+        >
+          <div className="pointer-events-auto flex h-10 items-center gap-1 rounded-t-2xl border border-b-0 border-border bg-card/95 px-1.5 shadow-sm backdrop-blur-md" onMouseDown={stopMouseDown}>
+            {(Object.keys(IZDUSUM_YONLERI) as IzdusumYonu[]).map((yon) => (
+              <button
+                key={yon}
+                type="button"
+                data-izdusum-yonu={yon}
+                aria-pressed={izdusumKaresi.yon === yon}
+                onClick={() => setIzdusum(yon)}
+                className={`h-7 min-w-0 flex-1 rounded-lg px-0.5 text-[12px] font-bold transition-colors cursor-pointer ${
+                  izdusumKaresi.yon === yon ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-accent'
+                }`}
+              >
+                {IZDUSUM_YONLERI[yon].ad}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => setIzdusum(null)}
+              aria-label="2B görünümü kapat"
+              title="Kapat"
+              className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer"
+            >
+              <CarpiSimgesi className="h-4 w-4" />
+            </button>
+          </div>
+          {/* Kare tuvalin üstündedir: içine basmak arkadaki 3B sahneye geçmez */}
+          <div className="h-[calc(100%-2.5rem)] rounded-b-2xl border border-border shadow-sm pointer-events-auto" onMouseDown={stopMouseDown} onWheel={(e) => e.stopPropagation()} />
+        </div>
+      )}
 
       {webglError && (
         <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm font-bold text-muted-foreground">
@@ -5072,6 +5224,20 @@ export function Canvas3D(props: Canvas3DProps) {
       {/* Yakınlaştır / uzaklaştır — sağ alt köşe, 2B tuvalle birebir aynı iki düğme. Izgara, eksenler ve kamera
           açıları araç panelinin Görünüm grubunda; sahneyi temizleme panel başlığında. */}
       <div className="absolute bottom-3 right-3 z-30 flex flex-col gap-1.5 pointer-events-auto" onMouseDown={stopMouseDown}>
+        {/* 2B görünüm penceresi (üstten / önden / yandan dik izdüşüm) */}
+        <button
+          type="button"
+          onClick={() => setIzdusum((y) => (y ? null : 'ustten'))}
+          aria-pressed={!!izdusum}
+          data-izdusum-dugmesi
+          title="2B görünüm: cisimlerin üstten, önden ve yandan görünümü (kare pencerede)"
+          aria-label="2B görünüm penceresi"
+          className={`w-9 h-9 rounded-xl flex items-center justify-center border shadow-sm backdrop-blur-md transition-colors cursor-pointer text-[11px] font-black ${
+            izdusum ? 'bg-primary text-primary-foreground border-primary' : 'bg-card/95 border-border text-foreground hover:bg-accent'
+          }`}
+        >
+          2B
+        </button>
         <button
           type="button"
           onClick={() => setCamera((prev) => ({ ...prev, zoom: clampZoom(prev.zoom * 1.2) }))}
