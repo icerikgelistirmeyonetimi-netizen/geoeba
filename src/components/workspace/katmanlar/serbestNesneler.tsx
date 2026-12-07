@@ -33,6 +33,8 @@ export interface SerbestKatmanBaglami {
   notuDuzenle: (not: TextObject) => void;
   /** Notun sağ kenarındaki genişlik tutamağına basıldı (Canvas sürüklemeyi yürütür) */
   notGenisliginiBaslat?: (not: TextObject, olay: React.PointerEvent) => void;
+  /** Belge çizimi (Word / PDF): notun kartı basılmaz, yalnız yazısı basılır */
+  belge?: boolean;
 }
 
 /** Genişliği ayarlanmamış notun kaydırma genişliği (ekran pikseli, yazı ölçeği 1'de) */
@@ -307,8 +309,8 @@ export function notKatmani(notlar: readonly TextObject[], b: SerbestKatmanBaglam
           width={genislik}
           height={yukseklik}
           rx={8}
-          fill={secili ? '#e4f3f0' : '#ffffff'}
-          stroke={secili ? b.secimRengi : '#cbd5e1'}
+          fill={b.belge ? 'none' : secili ? '#e4f3f0' : '#ffffff'}
+          stroke={b.belge ? 'none' : secili ? b.secimRengi : '#cbd5e1'}
           strokeWidth={secili ? 2 : 1.2}
           className="shadow-sm transition-colors group-hover/txt:stroke-primary dark:fill-card dark:stroke-border"
         />

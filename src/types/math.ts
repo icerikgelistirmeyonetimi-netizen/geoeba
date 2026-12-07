@@ -646,7 +646,7 @@ export interface ViewportTransform {
   showMeasurements?: boolean;
   showQuadrants?: boolean;
   /**
-   * Siyah–beyaz (gri tonlamalı) gösterim. Açıkken hem ekrandaki çizim hem de
+   * Siyah–beyaz gösterim: çizgi, nokta ve yazılar siyah. Açıkken hem ekrandaki çizim hem de
    * PNG/SVG/PDF/Word çıktıları renksiz üretilir; fotokopi ve baskı için uygundur.
    */
   blackWhite?: boolean;

@@ -9,6 +9,7 @@
 import type { MathObject, Point2D, ViewportTransform } from '@/types/math';
 import { getVisibleWorldBounds, worldToScreen } from '@/math/coordinates';
 import { nesneKutusu, type DunyaKutusu } from '@/math/commands/viewActions';
+import { surguEngelleri } from './surguYerlesimi';
 
 export type A4Yonu = 'dikey' | 'yatay';
 export type A4Sayfa = NonNullable<ViewportTransform['a4Sayfa']>;
@@ -121,17 +122,80 @@ export function a4Sayfalari(s: A4Sayfa, kutular: readonly DunyaKutusu[], sinir =
   return hucreler.map(([sutun, satir], i) => ({ sayfa: komsuSayfa(s, sutun, satir), sutun, satir, no: i + 1, ana: sutun === 0 && satir === 0 }));
 }
 
+/* --------------------------------------------------------------------------------------------- belge (Word / PDF) */
+
+/** A4 kâğıdın 96 dpi piksel ölçüsü: 1 cm ≈ 37,8 px. Belgede 13 px yazı ≈ 10 punto, 1,3 px çizgi ≈ 1 puntodur. */
+export const A4_PX = { kisa: 794, uzun: 1123 } as const;
+/** 96 dpi'de 1 cm */
+const CM_PX = A4_PX.kisa / 21;
+
 /**
- * Bir sayfayı dışa aktarmak için görünüm: kullanıcının yakınlığı korunur (yazılar çizimle aynı oranda kalır); sayfa
- * o yakınlıkta ekrana sığmıyorsa sayfaya sığdırılır. Sayfa ekranın ortasına gelir: sayfanın dışında kalan çizim
- * (ızgara, eksen, eğri) ekranda olmadığında çizilmeyebileceği için her sayfa sırayla ekrana getirilip yakalanır.
+ * Sayfanın BELGE görünümü (kullanıcı, 7 Aralık 2026: "çizim standart geometrik görünümde olmalı"): tuval, ekranın
+ * boyuyla değil kâğıdın kendi boyuyla (A4_PX) çizilir; sayfa görünümü tam doldurur. Ekranda 700 px boyunda duran bir
+ * sayfa kâğıda 297 mm basılınca yazılar, çizgiler ve noktalar %60 irileşiyordu.
  */
-export function sayfaDisaAktarimGorunumu(viewport: ViewportTransform, s: A4Sayfa): Pick<ViewportTransform, 'zoom' | 'panX' | 'panY' | 'a4Sayfa'> {
-  const h = a4Yuksekligi(s);
-  const sigar = s.genislik * viewport.zoom <= viewport.width - 4 && h * viewport.zoom <= viewport.height - 4;
-  const zoom = sigar ? viewport.zoom : sayfayaOdakla(viewport, s).zoom;
-  const cx = s.x + s.genislik / 2, cy = s.y - h / 2;
-  return { zoom, panX: -cx * zoom, panY: cy * zoom, a4Sayfa: s };
+export function belgeSayfasiGorunumu(s: A4Sayfa): Pick<ViewportTransform, 'width' | 'height' | 'zoom' | 'panX' | 'panY' | 'a4Sayfa'> {
+  const dikey = s.yon === 'dikey';
+  const width = dikey ? A4_PX.kisa : A4_PX.uzun;
+  const zoom = width / s.genislik;
+  const cx = s.x + s.genislik / 2, cy = s.y - a4Yuksekligi(s) / 2;
+  return { width, height: dikey ? A4_PX.uzun : A4_PX.kisa, zoom, panX: -cx * zoom, panY: cy * zoom, a4Sayfa: s };
+}
+
+/** Uzun not bu genişlikte alt satıra geçer (NOT_VARSAYILAN_GENISLIGI + kart payı) */
+const NOT_EN_COK_PX = 460;
+/** Uçsuz çizimler (fonksiyon, eğri, eşitsizlik): sayfaya ekranda görünen bölümleri alınır */
+const UCSUZ = new Set<string>(['function', 'curve', 'inequality']);
+
+/**
+ * Sayfaya alınacak çizimin dünya kutuları: nesneler, notların ve sürgülerin kâğıttaki boyu, uçsuz grafiklerde (ya da
+ * boş tuvalde) görünen alanın ortasındaki kare.
+ */
+export function belgeKutulari(objects: readonly MathObject[], viewport: ViewportTransform): DunyaKutusu[] {
+  const kutular = nesneKutulari(objects);
+  // Notlar ve sürgüler piksel boyludur: kutuları 1 birim = 1 cm kâğıtta (orijin sol üstte değil ortada) ölçülür
+  const kagit = { zoom: CM_PX, panX: 0, panY: 0, width: A4_PX.kisa, height: A4_PX.uzun } as ViewportTransform;
+  for (const k of surguEngelleri(objects.filter((o) => o.type === 'text' || o.type === 'slider'), kagit)) {
+    const x = (k.x - kagit.width / 2) / CM_PX, y = (kagit.height / 2 - k.y) / CM_PX;
+    kutular.push({ minX: x, maxX: x + Math.min(k.w, NOT_EN_COK_PX) / CM_PX, minY: y - k.h / CM_PX, maxY: y });
+  }
+  if (!kutular.length || objects.some((o) => o.visible !== false && UCSUZ.has(o.type))) {
+    const b = getVisibleWorldBounds(viewport);
+    const kenar = Math.min(b.maxX - b.minX, b.maxY - b.minY);
+    const yari = (kenar <= 30 ? Math.min(kenar, 17) : kenar) / 2;
+    const cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2;
+    kutular.push({ minX: cx - yari, maxX: cx + yari, minY: cy - yari, maxY: cy + yari });
+  }
+  return kutular;
+}
+
+/** Çizimin sayfa kenarına en az uzaklığı (cm): köşe adları ve ölçüler de sayfada kalsın */
+const BELGE_PAYI_CM = 2;
+
+/**
+ * Word / PDF önizlemesi açılınca kendiliğinden kurulan sayfa: çizim ortada, 1 birim = 1 cm ve dikey sayfa. Sığmazsa yatay
+ * sayfa, o da yetmezse ölçek küçülür (her şey tek sayfada); 3 cm'den küçük kalacak çizim 2, 5 ya da 10 kat büyür.
+ */
+export function icerigeGoreSayfa(kutular: readonly DunyaKutusu[]): A4Sayfa {
+  const minX = Math.min(...kutular.map((k) => k.minX)), maxX = Math.max(...kutular.map((k) => k.maxX));
+  const minY = Math.min(...kutular.map((k) => k.minY)), maxY = Math.max(...kutular.map((k) => k.maxY));
+  const w = maxX - minX, h = maxY - minY;
+  /** Sayfaya sığan en büyük ölçek (bir birimin santimetresi) */
+  const enCok = (yon: A4Yonu) => {
+    const [g, y] = yon === 'dikey' ? [A4_MM.kisa, A4_MM.uzun] : [A4_MM.uzun, A4_MM.kisa];
+    return Math.min((g / 10 - 2 * BELGE_PAYI_CM) / Math.max(w, 1e-9), (y / 10 - 2 * BELGE_PAYI_CM) / Math.max(h, 1e-9)) + 1e-9;
+  };
+  const dikey = enCok('dikey'), yatay = enCok('yatay');
+  const yon: A4Yonu = dikey >= 1 ? 'dikey' : yatay >= 1 || yatay > dikey * 1.3 ? 'yatay' : 'dikey';
+  const sinir = yon === 'dikey' ? dikey : yatay;
+  let cm = 1;
+  if (sinir < 1) cm = sinir >= 0.1 ? Math.floor(sinir * 20) / 20 : sinir;
+  else {
+    const boy = Math.max(w, h);
+    if (boy > 0 && boy < 3) cm = [1, 2, 5, 10].filter((k) => k <= sinir).find((k) => boy * k >= 3) ?? cm;
+  }
+  const genislik = (yon === 'dikey' ? A4_MM.kisa : A4_MM.uzun) / 10 / cm;
+  return { yon, genislik, x: (minX + maxX) / 2 - genislik / 2, y: (minY + maxY) / 2 + a4Yuksekligi({ yon, genislik }) / 2 };
 }
 
 /** Ölçek yazısı: "1 birim = 1 cm" ya da "1 birim ≈ 7,5 mm" */

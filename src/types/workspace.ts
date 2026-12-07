@@ -1,6 +1,6 @@
 // Çalışma Alanı Araç ve Durum Tipleri
 
-import { MathObject } from './math';
+import { MathObject, ViewportTransform } from './math';
 import { ACI_YAZIMLARI, OLCU_YAZIMLARI, type AciYazimi, type OlcuYazimi } from '@/math/matematikYazimi';
 
 export type ToolMode =
@@ -101,6 +101,15 @@ export interface WorkspaceState {
  * genel `fontScale` ile ÇARPILIR: genel ayar hepsini birden, ayrıntılı ayar tek bir
  * grubu değiştirir.
  */
+/**
+ * BELGE ÇİZİMİ (Word / PDF önizlemesi ve A4 çıktısı): sayfalar yakalanırken tuval bu görünüm ve stille, seçimsiz ve beyaz
+ * kâğıda çizilir. Kullanıcının görünümü ve stil ayarları değişmez; kaydedilmez.
+ */
+export interface BelgeCizimi {
+  gorunum: Partial<ViewportTransform>;
+  stil: Partial<StyleSettings>;
+}
+
 export interface StyleSettings {
   /** Şekil çizgilerinin kalınlık çarpanı (0,5 – 3) */
   strokeScale: number;

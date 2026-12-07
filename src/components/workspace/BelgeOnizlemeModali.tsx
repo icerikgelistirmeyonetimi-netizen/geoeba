@@ -4,8 +4,8 @@
  * BELGE ÖNİZLEME (kullanıcı, 2026-12-01: "Word / PDF indirde ilk modal olarak önizleme seçeneği açılmalı; koordinat
  * düzlemi istendiğinde kaldırılabilmeli; şekiller vektörel olarak eklenmeli, resim olarak değil").
  *
- * Dosya > Word belgesi / Belge (PDF) önce bu pencereyi açar: sayfalar (A4 düzeninde sayfa sayfa, değilse görünen alan)
- * küçük resim olarak gösterilir; "Izgara" ve "Eksenler" kapatılınca sayfalar düzlemsiz yeniden hazırlanır. İndir:
+ * Dosya > Word belgesi / Belge (PDF) önce bu pencereyi açar; görünüm kendiliğinden A4 sayfaya geçer ve çizim soru kâğıdı
+ * ölçüsündedir: ince çizgi, küçük nokta (kullanıcı, 7 Aralık 2026). Sayfalar küçük resim olarak gösterilir; "Izgara" ve "Eksenler" kapatılınca sayfalar düzlemsiz yeniden hazırlanır. İndir:
  * PDF vektör (vektorPdf.ts), Word SVG vektör (Office 2016 öncesi için PNG kopyasıyla). Sayfalar hazırlanırken tuval
  * arkada sayfadan sayfaya kayar; bitince eski hâline döner.
  */
@@ -58,7 +58,7 @@ export function BelgeOnizlemeModali({ acik, bicim, onBicim, onKapat, varsayilan,
     setHata(null);
     try {
       const yeni = await yakala(s);
-      const kucuk = await Promise.all(yeni.map((p) => kucukResim(p.png, 900)));
+      const kucuk = await Promise.all(yeni.map((p) => kucukResim(p.png, yeni.length > 1 ? 900 : 1700)));
       if (no !== sira.current) return;
       setSayfalar(yeni);
       setResimler(kucuk);
@@ -157,7 +157,7 @@ export function BelgeOnizlemeModali({ acik, bicim, onBicim, onKapat, varsayilan,
             {kutu('Renksiz (siyah–beyaz)', secenek.renksiz, 'renksiz')}
             {kutu('Dolguları kaldır', secenek.dolgusuz, 'dolgusuz')}
             <p className="text-[12px] leading-snug text-muted-foreground">
-              Renksiz, siyah–beyaz yazıcı ve fotokopi içindir; dolgusuz şekillerin yalnız çizgileri kalır. Tuvaldeki görünüm değişmez.
+              Renksiz seçilince çizgiler, noktalar ve yazılar siyah basılır; dolgusuz şekillerin yalnız çizgileri kalır. Tuvaldeki renkler değişmez.
             </p>
             <p className="mt-1 rounded-xl bg-muted/50 px-3 py-2 text-[12px] leading-snug text-muted-foreground">
               {bicim === 'pdf'
@@ -175,7 +175,7 @@ export function BelgeOnizlemeModali({ acik, bicim, onBicim, onKapat, varsayilan,
                 <Loader2 className="h-4 w-4 animate-spin" /> Sayfalar hazırlanıyor…
               </div>
             ) : (
-              <ol className={`grid gap-3 ${resimler.length > 1 ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-1'} ${hazirlaniyor ? 'opacity-50' : ''}`}>
+              <ol className={`grid gap-3 ${resimler.length > 4 ? 'grid-cols-2 sm:grid-cols-3' : resimler.length > 1 ? 'grid-cols-2' : 'grid-cols-1'} ${hazirlaniyor ? 'opacity-50' : ''}`}>
                 {resimler.map((r, i) => (
                   <li key={i} className="flex flex-col items-center gap-1.5" data-belge-sayfasi={i + 1}>
                     <div

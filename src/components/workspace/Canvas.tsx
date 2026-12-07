@@ -178,7 +178,7 @@ import {
 import { EksenSimgesi, IzgaraSimgesi } from './GrafikMenuSimgeleri';
 import { temaZemini, zeminTonu } from './zeminTonu';
 import { eksenSayilariniYerlestir, tuvalEngelleri, type EksenCentigi } from './eksenSayilari';
-import { bolgeRozetleri, eksenler, izgaraKonumlari, izometrikIzgara, kareliIzgara, noktaliIzgara } from './katmanlar/izgaraVeEksenler';
+import { belgeEksenEngelleri, belgeEksenleri, bolgeRozetleri, eksenler, izgaraKonumlari, izometrikIzgara, kareliIzgara, noktaliIzgara } from './katmanlar/izgaraVeEksenler';
 import { izKatmani, noktaKatmani } from './katmanlar/noktalarVeIzler';
 import { gorselKatmani, kalemKatmani, kalemOnizlemesi, kesirKatmani, notKatmani, NOT_EN_DAR, NOT_EN_GENIS, NOT_VARSAYILAN_GENISLIGI, type SerbestKatmanBaglami } from './katmanlar/serbestNesneler';
 import { tuvalNotDizgisi } from './FormulCizimi';
@@ -311,6 +311,8 @@ function fareKonumu(e: { clientX: number; clientY: number }, svg: SVGSVGElement,
 
 /** İzdüşüm kapalıyken tuvalin gördüğü sabit boş diziler */
 const BOS_CISIMLER: Solid3DObject[] = [];
+/** Belge çiziminde (Word / PDF) hiçbir nesne seçili değildir */
+const BOS_SECIM: string[] = [];
 const BOS_CISIM_KIMLIKLERI: string[] = [];
 
 export function Canvas({
@@ -346,12 +348,13 @@ export function Canvas({
     objectClipboard, setObjectClipboard,
     objects,
     kaynakNesneler,
-    selectedObjectId,
-    selectedObjectIds,
+    selectedObjectId: canliSeciliId,
+    selectedObjectIds: canliSeciliIdler,
     activeTool,
     setActiveTool,
-    viewport,
-    pendingPointIds,
+    viewport: canliGorunum,
+    belgeCizimi,
+    pendingPointIds: canliBekleyenler,
     setViewport,
     setSelectedObjectId,
     setSelectedObjectIds,
@@ -387,7 +390,7 @@ export function Canvas({
     setLabelOffset,
     measureArcLength,
     measureArcBetween,
-    styleSettings,
+    styleSettings: canliStil,
     splitPolygon,
     splitSegmentAtPoint,
     splitCircleAtPoints,
@@ -410,6 +413,14 @@ export function Canvas({
     setLengthMeasurement,
     setValuePrompt,
   } = useWorkspace();
+  // BELGE ÇİZİMİ (kullanıcı, 7 Aralık 2026): Word / PDF / A4 sayfası yakalanırken tuval kâğıdın boyuyla, seçimsiz ve beyaz
+  // zemine çizilir (WorkspaceMenuBar.belgeSayfalariniYakala). Kullanıcının görünümü, stili ve seçimi değişmez.
+  const belge = !!belgeCizimi;
+  const viewport = useMemo(() => (belgeCizimi ? { ...canliGorunum, ...belgeCizimi.gorunum } : canliGorunum), [canliGorunum, belgeCizimi]);
+  const styleSettings = useMemo(() => (belgeCizimi ? { ...canliStil, ...belgeCizimi.stil } : canliStil), [canliStil, belgeCizimi]);
+  const selectedObjectIds = belge ? BOS_SECIM : canliSeciliIdler;
+  const selectedObjectId = belge ? null : canliSeciliId;
+  const pendingPointIds = belge ? BOS_SECIM : canliBekleyenler;
   // İzdüşüm kapalıyken 2B'ye geçilince (ya da anahtar kapatılınca) 3B'den kalan cisim seçimi bırakılır: yoksa 2B'de
   // Sil (menü ya da tuş: deleteSelection) görünmeyen cisimleri silerdi (3B'deki [172] kuralının eşi; denetim, 4. tur S3).
   const izdusumDurumuRef = useRef<AyrimDurumu | null>(null);
@@ -4965,8 +4976,15 @@ export function Canvas({
   // Temaya duyarlı zemin: koyu temada açık renk seçimi koyu bir tona dönüşür, koordinat sistemi koyu kalır
   const { isDark: koyuTema } = useTheme();
   const secimRengi = koyuTema ? NESNE_SECIM_RENGI_KOYU_TEMA : NESNE_SECIM_RENGI;
-  const tuvalZemini = useMemo(() => temaZemini(viewport.backgroundColor, koyuTema), [viewport.backgroundColor, koyuTema]);
+  const tuvalZemini = useMemo(
+    () => (belge ? '#ffffff' : temaZemini(viewport.backgroundColor, koyuTema)), // belge beyaz kâğıttır
+    [belge, viewport.backgroundColor, koyuTema]
+  );
   const zeminTonuDegeri = useMemo(() => zeminTonu(tuvalZemini), [tuvalZemini]);
+  // SİYAH–BEYAZ (kullanıcı, 7 Aralık 2026: "renkler gri olmasın, siyah olsun hepsi"): nesne renkleri (parlaklık 0,5–0,65)
+  // siyaha iner, ızgara soluk gri ve dolgular neredeyse beyaz kalır. Koyu zeminde tersi: çizgiler beyazlaşır.
+  const siyahBeyazEgrisi =
+    zeminTonuDegeri === 'koyu' || (!zeminTonuDegeri && koyuTema) ? '0 0.1 0.2 0.32 0.5 0.9 1 1 1 1 1' : '0 0 0 0 0 0 0 0.5 0.78 0.94 1';
 
   // Kökenin ekrandaki yeri (eksenler, ızgara ve bölge rozetleri buna göre çizilir)
   const originScreen = useMemo(() => worldToScreen({ x: 0, y: 0 }, viewport), [viewport]);
@@ -5014,9 +5032,10 @@ export function Canvas({
       yaziBoyu: fs(11, 'axis'),
       // Eksenin hemen yanındaki görünen noktalar da engeldir: üstüne düşen sayı ("-3") noktayı örtmesin, yazılmaz
       // (denetim, 4. tur: eksenin hemen altındaki kesişim noktası F sayının arkasında kalıyordu)
-      engeller: [...tuvalEngelleri(viewport.width, viewport.height, { cisimSecici: toplamCisim > 0 }), ...eksenYakiniNoktalar],
+      engeller: [...(belge ? belgeEksenEngelleri(viewport, originScreen, fs(11, 'axis')) : tuvalEngelleri(viewport.width, viewport.height, { cisimSecici: toplamCisim > 0 })), ...eksenYakiniNoktalar],
+      rozetsiz: belge,
     });
-  }, [viewport, originScreen, gridLines, gridInfo.step, fs, toplamCisim, eksenYakiniNoktalar]);
+  }, [viewport, originScreen, gridLines, gridInfo.step, fs, toplamCisim, eksenYakiniNoktalar, belge]);
 
   // FONKSİYON GRAFİĞİ ETİKETLERİ (alan uzmanı, 4. tur, satır 157: "f(x) = 2x + 1"): etiketler birbirine, tuvalin
   // düğmelerine, eksen çizgisine ve sayılarına, +x / +y / -y ve (0; 0) rozetlerine, noktalara, sürgülere, yazılara
@@ -5028,13 +5047,13 @@ export function Canvas({
     const cizgiler = cizimler.flatMap((c) => c.parcalar.flat());
     // Düğmeler, eksen çizgisi / sayıları / rozetleri ve nesnelerin kutuları (noktalar adlarıyla, sürgüler, yazılar…)
     // Açık nitel özellikler kartları sağ üstte (top-16 right-3, 19rem genişlik) durur: etiket altlarında kalmasın
-    const kartSutunu = objects.some((o) => o.type === 'function' && o.visible !== false && (o as FunctionObject).nitelOzellikler)
+    const kartSutunu = !belge && objects.some((o) => o.type === 'function' && o.visible !== false && (o as FunctionObject).nitelOzellikler)
       ? [{ x: viewport.width - 12 - 304 - 8, y: 64 - 8, w: 304 + 16, h: Math.max(0, viewport.height - 144) + 16 }]
       : [];
     const engeller = fonksiyonEtiketiEngelleri(
       { genislik: viewport.width, yukseklik: viewport.height },
       eksenYerlesimi,
-      [...tuvalEngelleri(viewport.width, viewport.height, { cisimSecici: toplamCisim > 0 }), ...kartSutunu],
+      belge ? [] : [...tuvalEngelleri(viewport.width, viewport.height, { cisimSecici: toplamCisim > 0 }), ...kartSutunu],
       surguEngelleri(objects, viewport)
     );
     const px = fs(13, 'label') * yaziOlcegi;
@@ -5054,7 +5073,7 @@ export function Canvas({
       sonuc.set(fn.id, { ...yer, metin, px });
     }
     return sonuc;
-  }, [fonksiyonCizimleri, objects, sliderScope, viewport, isSade, fs, yaziOlcegi, toplamCisim, eksenYerlesimi]);
+  }, [fonksiyonCizimleri, objects, sliderScope, viewport, isSade, fs, yaziOlcegi, toplamCisim, eksenYerlesimi, belge]);
   // Sayıların zemin renginde halesi: ızgara çizgileri ve şekiller üstünde okunur kalır (özel zemin, koyu tema, zemin-acik)
   const eksenSayiHalesi = {
     stroke: tuvalZemini || 'hsl(var(--background))',
@@ -5115,6 +5134,7 @@ export function Canvas({
 
   const serbestBaglam: SerbestKatmanBaglami = {
     viewport,
+    belge,
     seciliMi: (id) => selectedObjectIds.includes(id),
     secimRengi,
     imlec: imlecSinifi(activeTool, 'nesne'),
@@ -5456,6 +5476,7 @@ export function Canvas({
       <svg
         ref={svgRef}
         data-workspace-canvas="2d"
+        data-belge={belge ? '' : undefined}
         // A4 sayfa görünümü: dışa aktarım ve yazdırma yalnız sayfanın ekran dikdörtgenini verir (exportCanvas.a4Kirpimi)
         data-a4-kirp={a4Dikdortgeni ? `${a4Dikdortgeni.x} ${a4Dikdortgeni.y} ${a4Dikdortgeni.w} ${a4Dikdortgeni.h}` : undefined}
         className="w-full h-full block transition-colors duration-200"
@@ -5510,9 +5531,16 @@ export function Canvas({
       >
         <CanvasLayers>
         <defs>
-          {/* saturate=0: parlaklığı koruyarak renkleri gri tona indirger */}
+          {/* saturate=0 renkleri gri tona indirger; eğri (siyahBeyazEgrisi) gri tonları siyaha ya da beyaza iter */}
           <filter id="geoeba-siyah-beyaz" colorInterpolationFilters="sRGB">
             <feColorMatrix type="saturate" values="0" />
+            {viewport.blackWhite && (
+              <feComponentTransfer>
+                <feFuncR type="table" tableValues={siyahBeyazEgrisi} />
+                <feFuncG type="table" tableValues={siyahBeyazEgrisi} />
+                <feFuncB type="table" tableValues={siyahBeyazEgrisi} />
+              </feComponentTransfer>
+            )}
           </filter>
         </defs>
 
@@ -5524,7 +5552,9 @@ export function Canvas({
         {viewport.showGrid && viewport.gridStyle === 'izometrik' && izometrikIzgara(viewport, gridInfo.step, originScreen)}
         {viewport.showGrid && (viewport.gridStyle ?? 'kareli') === 'kareli' && kareliIzgara(viewport, gridLines)}
         {viewport.showQuadrants && viewport.showAxes && !isSade && bolgeRozetleri(viewport, originScreen, fs)}
-        {viewport.showAxes && eksenler(viewport, originScreen, eksenYerlesimi, fs, eksenSayiHalesi, orijinYazisiGizli)}
+        {viewport.showAxes && (belge
+          ? belgeEksenleri(viewport, originScreen, eksenYerlesimi, fs, eksenSayiHalesi)
+          : eksenler(viewport, originScreen, eksenYerlesimi, fs, eksenSayiHalesi, orijinYazisiGizli))}
 
         {/* 2.5 İZLER KATMANI (İzi Göster; katmanlar/noktalarVeIzler.tsx): ize sağ tık "Bu izi sil" menüsünü açar */}
         {izKatmani(traces, viewport, (e, izId) => setContextTarget({ obj: null, x: e.clientX, y: e.clientY, edgeIndex: null, izId }))}
@@ -5672,7 +5702,7 @@ export function Canvas({
                 8 * kutuOlcegi,
                 { w: viewport.width, h: viewport.height },
                 // Tuvalin üstündeki düğmeler (araçlar, 2D/3D ve cisim anahtarı, alt bilgi, yakınlaştırma) de engeldir
-                tuvalEngelleri(viewport.width, viewport.height, { cisimSecici: true }),
+                belge ? [] : tuvalEngelleri(viewport.width, viewport.height, { cisimSecici: true }),
               )
             : new Map<string, { x: number; y: number }>();
           return (
@@ -7188,6 +7218,7 @@ export function Canvas({
           noktaAraci: activeTool === 'point',
           olculerGorunur: showDetails,
           noktaYaricapi: styleSettings.pointRadius,
+          belge,
           secimRengi,
           imlec: imlecSinifi(activeTool, 'nokta'),
           olaylar: nesneOlaylari,

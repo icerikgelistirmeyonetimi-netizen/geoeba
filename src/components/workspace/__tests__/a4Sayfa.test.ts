@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { ViewportTransform } from '@/types/math';
+import type { MathObject, ViewportTransform } from '@/types/math';
 import { validateProjectObjects, parseProjectFile } from '@/math/projectFile';
-import { a4EkranDikdortgeni, a4Yuksekligi, birimMilimetresi, gorunumeSigdir, olcekYazisi, santimetreOlcegi, yonuDegistir } from '../a4Sayfa';
+import { a4EkranDikdortgeni, a4Sayfalari, a4Yuksekligi, belgeKutulari, belgeSayfasiGorunumu, birimMilimetresi, gorunumeSigdir, icerigeGoreSayfa, olcekYazisi, santimetreOlcegi, yonuDegistir, type A4Sayfa } from '../a4Sayfa';
 
 /* A4 sayfa görünümü (kullanıcı, Aralık 2026). */
 
@@ -89,15 +89,60 @@ describe('Excel gibi A4 sayfa düzeni (çok sayfa)', () => {
     expect(Math.max(...uzak.map((x) => x.sutun))).toBe(12);
   });
 
-  it('dışa aktarım görünümü: yakınlık sığarsa korunur, sığmazsa sayfaya sığdırılır; sayfa ortada', async () => {
-    const { sayfaDisaAktarimGorunumu, a4EkranDikdortgeni } = await import('../a4Sayfa');
-    const genis = { ...gorunum, zoom: 20 };
-    const v = { ...genis, ...sayfaDisaAktarimGorunumu(genis, ana) };
-    expect(v.zoom).toBe(20);
+  it('belge görünümü kâğıdın 96 dpi boyudur: sayfa tam dolar, 1 birim = 1 cm sayfada 1 birim 37,8 px', () => {
+    const v = { ...gorunum, ...belgeSayfasiGorunumu(ana) };
+    expect([v.width, v.height]).toEqual([794, 1123]);
+    expect(v.zoom).toBeCloseTo(37.81, 2);
     const r = a4EkranDikdortgeni(ana, v);
-    expect(r.x + r.w / 2).toBeCloseTo(500, 6);
-    expect(r.y + r.h / 2).toBeCloseTo(350, 6);
-    const yakin = { ...gorunum, zoom: 80 };
-    expect(sayfaDisaAktarimGorunumu(yakin, ana).zoom).toBeLessThan(80);
+    expect(r.x).toBeCloseTo(0, 6);
+    expect(r.w).toBeCloseTo(794, 6);
+    expect(Math.abs(r.y)).toBeLessThan(0.1);
+    expect(Math.abs(r.h - 1123)).toBeLessThan(0.2);
+    const y = { ...gorunum, ...belgeSayfasiGorunumu(yonuDegistir(ana, 'yatay')) };
+    expect([y.width, y.height]).toEqual([1123, 794]);
+    expect(y.zoom).toBeCloseTo(v.zoom, 1);
+  });
+});
+
+/* Kullanıcı, 7 Aralık 2026: "pdf word ön izleme açıldığında görünüm otomatik olarak sayfa görünüme geçmeli" */
+describe('önizleme açılınca kurulan sayfa (icerigeGoreSayfa)', () => {
+  const merkez = (s: A4Sayfa) => [s.x + s.genislik / 2, s.y - a4Yuksekligi(s) / 2];
+
+  it('şekil dikey sayfanın ortasında, 1 birim = 1 cm', () => {
+    const s = icerigeGoreSayfa([{ minX: 1, minY: 2, maxX: 7, maxY: 6 }]);
+    expect(s.yon).toBe('dikey');
+    expect(birimMilimetresi(s)).toBeCloseTo(10, 6);
+    expect(merkez(s)[0]).toBeCloseTo(4, 6);
+    expect(merkez(s)[1]).toBeCloseTo(4, 6);
+  });
+
+  it('geniş çizim yatay sayfaya, çok büyük çizim küçülerek tek sayfaya sığar', () => {
+    const genis = icerigeGoreSayfa([{ minX: -12, minY: -5, maxX: 12, maxY: 5 }]);
+    expect(genis.yon).toBe('yatay');
+    expect(birimMilimetresi(genis)).toBeCloseTo(10, 6);
+    const kutu = { minX: -40, minY: -30, maxX: 40, maxY: 30 };
+    const buyuk = icerigeGoreSayfa([kutu]);
+    expect(a4Sayfalari(buyuk, [kutu])).toHaveLength(1);
+    expect(birimMilimetresi(buyuk)).toBeLessThan(5);
+  });
+
+  it('çok küçük çizim büyür; tek nokta 1 cm ölçeğinde kalır', () => {
+    expect(birimMilimetresi(icerigeGoreSayfa([{ minX: 0, minY: 0, maxX: 1, maxY: 0.8 }]))).toBeCloseTo(50, 6);
+    expect(birimMilimetresi(icerigeGoreSayfa([{ minX: 3, minY: 3, maxX: 3, maxY: 3 }]))).toBeCloseTo(10, 6);
+  });
+
+  it('boş tuvalde ve fonksiyon grafiğinde görünen alanın ortası alınır; gizli nesne sayılmaz', () => {
+    expect(icerigeGoreSayfa(belgeKutulari([], gorunum))).toMatchObject({ yon: 'dikey', genislik: 21 });
+    const f = { id: 'f', type: 'function', visible: true, label: 'f', color: '#000', expression: 'x' } as unknown as MathObject;
+    const nokta = (visible: boolean) => ({ id: 'p', type: 'point', x: 100, y: 0, visible, label: 'A', color: '#000' }) as unknown as MathObject;
+    expect(belgeKutulari([f], { ...gorunum, panX: -400 })).toEqual([{ minX: 10 - 8.5, maxX: 10 + 8.5, minY: -8.5, maxY: 8.5 }]);
+    expect(icerigeGoreSayfa(belgeKutulari([nokta(false)], gorunum)).x).toBeCloseTo(-10.5, 6);
+    expect(icerigeGoreSayfa(belgeKutulari([nokta(true)], gorunum)).x).toBeCloseTo(89.5, 6);
+  });
+
+  it('not yazısının sağa uzanan boyu da sayfaya girer', () => {
+    const not = { id: 't', type: 'text', x: 0, y: 0, visible: true, label: '', color: '#000', text: 'Şekildeki üçgenin alanını bulunuz.', fontSize: 14 } as unknown as MathObject;
+    const enSag = Math.max(...belgeKutulari([not], gorunum).map((k) => k.maxX));
+    expect(enSag).toBeGreaterThan(6);
   });
 });

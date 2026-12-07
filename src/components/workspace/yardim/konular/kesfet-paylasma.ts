@@ -139,7 +139,7 @@ const kaydetmeIndirme: YardimKonusu = {
       kademeler: ['ilkokul'],
       maddeler: [
         'Dosya > Görsel (PNG): Tuvalde gördüğün çizim resim olarak iner.',
-        'Dosya > Word belgesi ya da Belge (PDF): Önce önizleme açılır. Izgarayı kaldırabilir, «Renksiz» ile siyah–beyaz yapabilir, «Dolguları kaldır» ile şekillerin içini boş bırakabilirsin. Sonra «İndir»e dokun.',
+        'Dosya > Word belgesi ya da Belge (PDF): Önce önizleme açılır ve tuvalde bir A4 kâğıdı belirir. Izgarayı kaldırabilir, «Renksiz» ile siyah–beyaz yapabilir, «Dolguları kaldır» ile şekillerin içini boş bırakabilirsin. Sonra «İndir»e dokun.',
         'Dosya > Yazdır: Çizimini kâğıda basar.',
         'Görünüm > A4 Sayfa > Dikey sayfa: Tuvalde bir kâğıt belirir. Kâğıdın içindekiler indirilir ve yazdırılır.',
       ],
@@ -175,20 +175,21 @@ const kaydetmeIndirme: YardimKonusu = {
       maddeler: [
         'Görsel (PNG): tuvalin o anki görüntüsü ekran çözünürlüğünün iki katı netlikte «EBA-Matematik-Çizimi.png» olarak iner; sunuya, çalışma kâğıdına ya da EBA’ya eklenebilir. A4 sayfa düzeni açıkken her sayfa baskı çözünürlüğünde (uzun kenarı yaklaşık 3500 piksel, 300 dpi) ayrı bir dosyadır: «…-sayfa-1.png», «…-sayfa-2.png».',
         'Vektör (SVG): büyütülünce bozulmayan vektör çizim iner; tarayıcıda, Office’te ve çizim programlarında renkleriyle açılır. A4 düzeninde sayfa başına bir SVG iner.',
-        'Belge (PDF): şekiller ve yazılar vektör olarak eklenir (resim olarak değil): büyütünce bulanıklaşmaz, yazılar seçilip aranabilir; Türkçe harfler gömülü yazı tipiyle basılır. A4 düzeni kapalıyken görünen alan 1 cm kenar boşluklu A4 sayfaya oranı korunarak sığdırılır ve sayfa yönü kendiliğinden seçilir; A4 düzeni açıkken her sayfa kâğıdın tamamına, ölçek korunarak basılır ve bütün sayfalar tek PDF’tedir. Gömülü yazı tipinde olmayan nadir simgeler (∠ gibi) küçük yüksek çözünürlüklü görüntü olarak konur.',
-        'Word belgesi (.docx): çizim Word’e vektör (SVG) olarak gömülür; Microsoft 365, Office 2021, 2019 ve güncel 2016’da çizime sağ tıklayıp «Şekle Dönüştür» ile her parça (doğru, çember, yazı) ayrı düzenlenebilir, eski sürümler PNG kopyasını gösterir. A4 düzeni açıkken her A4 sayfa Word’de ayrı bir sayfadır ve kenar boşluğu sıfırdır (sayfanın kendi 1 cm payı çizimin içindedir).',
-        'İndirilen görüntü tuvalde ne görünüyorsa odur: zemin rengi, ızgara, eksenler ve ölçüler dahil. Önce ev düğmesiyle ya da boş alana sağ tık > «Tüm Nesneleri Göster» ile çizimi ortalayın; ölçüler görünmesin istiyorsanız Sade Görünüm’e geçin.',
+        'Belge (PDF): şekiller ve yazılar vektör olarak eklenir (resim olarak değil): büyütünce bulanıklaşmaz, yazılar seçilip aranabilir; Türkçe harfler gömülü yazı tipiyle basılır. A4 düzeni kapalıysa kendiliğinden açılır; her sayfa kâğıdın tamamına, ölçek korunarak basılır ve bütün sayfalar tek PDF’tedir. Gömülü yazı tipinde olmayan nadir simgeler (∠ gibi) küçük yüksek çözünürlüklü görüntü olarak konur.',
+        'Word belgesi (.docx): çizim Word’e vektör (SVG) olarak gömülür; Microsoft 365, Office 2021, 2019 ve güncel 2016’da çizime sağ tıklayıp «Şekle Dönüştür» ile her parça (doğru, çember, yazı) ayrı düzenlenebilir, eski sürümler PNG kopyasını gösterir. Her A4 sayfa Word’de ayrı bir sayfadır ve kenar boşluğu sıfırdır (sayfanın kendi 1 cm payı çizimin içindedir).',
+        'Word, PDF ve A4 sayfaları soru kâğıdı ölçüsündedir: çizgiler yaklaşık 1 punto, noktalar 1,4 mm, yazılar 10–11 punto; eksenlerin ucunda x ve y yazar, zemin beyazdır.',
+        'A4 düzeni kapalıyken PNG ve SVG’de tuvalde ne görünüyorsa o iner: zemin rengi, ızgara, eksenler ve ölçüler dahil. Önce ev düğmesiyle ya da boş alana sağ tık > «Tüm Nesneleri Göster» ile çizimi ortalayın; ölçüler görünmesin istiyorsanız Sade Görünüm’e geçin.',
       ],
     },
     {
       baslik: 'Word ve PDF önizlemesi',
       kademeler: ['ortaokul', 'lise'],
       adimlar: [
-        'Dosya > «Word belgesi» ya da «Belge (PDF)»yi seçin: indirmeden önce önizleme penceresi açılır. Penceredeki «Word» / «PDF» düğmesiyle biçim değiştirilir.',
+        'Dosya > «Word belgesi» ya da «Belge (PDF)»yi seçin: indirmeden önce önizleme penceresi açılır. Görünüm kendiliğinden A4 sayfaya geçer: çizim sayfanın ortasında ve 1 birim = 1 cm ölçeğindedir; sığmazsa yatay sayfa seçilir ya da ölçek küçülür. Kapatmak için Görünüm > A4 Sayfa > «Kapalı». Penceredeki «Word» / «PDF» düğmesiyle biçim değiştirilir.',
         'Koordinat düzlemi: «Izgara» ve «Eksenler ve sayılar» işaretini kaldırınca belge koordinat düzlemi olmadan hazırlanır; yalnız şekiller, yazılar ve ölçüler kalır.',
-        'Renk: «Renksiz (siyah–beyaz)» bütün renkleri griye çevirir (siyah–beyaz yazıcı ve fotokopi için); «Dolguları kaldır» çokgen, çember ve elipslerin içini boş bırakır, yalnız çizgileri kalır.',
-        'Sayfalar küçük resim olarak görünür; seçenek değişince yeniden hazırlanır. A4 düzeni açıksa her sayfa ayrı gösterilir.',
-        '«Word olarak indir» ya da «PDF olarak indir»e basın. Seçenekler yalnız belgeye uygulanır: tuvaldeki görünüm değişmez.',
+        'Renk: «Renksiz (siyah–beyaz)» bütün çizgi, nokta ve yazıları siyah yapar, soluk dolguları kaldırır (siyah–beyaz yazıcı ve fotokopi için); «Dolguları kaldır» çokgen, çember ve elipslerin içini boş bırakır, yalnız çizgileri kalır.',
+        'Sayfalar küçük resim olarak görünür; seçenek değişince yeniden hazırlanır; her sayfa ayrı gösterilir.',
+        '«Word olarak indir» ya da «PDF olarak indir»e basın. Seçenekler yalnız belgeye uygulanır: tuvaldeki ızgara, eksenler ve renkler değişmez.',
       ],
     },
     {

@@ -65,6 +65,8 @@ export interface EksenSayilariGirdisi {
   solPay?: number;
   /** Alt kenarda alt bilgi satırının kapladığı bant (px) */
   altBosluk?: number;
+  /** Belgede (Word / PDF): ±x / ±y ve "(0; 0)" rozetleri çizilmez, sayılar onlara yer ayırmaz */
+  rozetsiz?: boolean;
 }
 
 export type Hiza = 'start' | 'middle' | 'end';
@@ -301,7 +303,7 @@ export function eksenSayilariniYerlestir(g: EksenSayilariGirdisi): EksenSayilari
   const ox = g.orijin.x;
   const oy = g.orijin.y;
   const engeller = g.engeller ?? [];
-  const orijinRozeti = orijinRozetiKutusu(g.orijin, W, H, fs > 0 ? fs : 10);
+  const orijinRozeti = g.rozetsiz ? null : orijinRozetiKutusu(g.orijin, W, H, fs > 0 ? fs : 10);
 
   const xDurum: EksenSayilariSonucu['x']['durum'] = oy < 0 ? 'ust' : oy > H ? 'alt' : 'ekranda';
   const yDurum: EksenSayilariSonucu['y']['durum'] = ox < 0 ? 'sol' : ox > W ? 'sag' : 'ekranda';
@@ -356,7 +358,7 @@ export function eksenSayilariniYerlestir(g: EksenSayilariGirdisi): EksenSayilari
   // ---- yön rozetleri (sayılardan önce: sayılar rozetlere yol verir)
   const yerlesenRozetler: Dikdortgen[] = [];
   const rozetYerlestir = (adaylar: Array<{ x: number; y: number }>, kendiYaninda: (r: Dikdortgen) => boolean): RozetYerlesimi => {
-    for (const a of adaylar) {
+    for (const a of g.rozetsiz ? [] : adaylar) {
       const r: Dikdortgen = { x: a.x, y: a.y, w: ROZET_GENISLIK, h: ROZET_YUKSEKLIK };
       if (r.x < ROZET_KENAR || r.y < ROZET_KENAR || r.x + r.w > W - ROZET_KENAR || r.y + r.h > H - ROZET_KENAR) continue;
       if (!kendiYaninda(r)) continue;

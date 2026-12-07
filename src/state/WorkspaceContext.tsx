@@ -41,6 +41,7 @@ import {
 } from '@/types/math';
 import { ToolMode, LayoutMode, WorkspaceHistoryStep,
   StyleSettings,
+  type BelgeCizimi,
   DEFAULT_STYLE_SETTINGS,
   STYLE_STORAGE_KEY,
   loadStyleSettings,
@@ -158,6 +159,9 @@ interface WorkspaceContextType {
   styleSettings: StyleSettings;
   setStyleSettings: React.Dispatch<React.SetStateAction<StyleSettings>>;
   viewport: ViewportTransform;
+  /** Word / PDF / A4 çıktısı hazırlanırken tuvalin kâğıda göre çizimi (Canvas); değilse null. Kaydedilmez. */
+  belgeCizimi: BelgeCizimi | null;
+  setBelgeCizimi: (cizim: BelgeCizimi | null) => void;
   pendingPointIds: string[];
   history: WorkspaceHistoryStep[];
   historyIndex: number;
@@ -1582,6 +1586,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
   const [activeTool, setActiveToolState] = useState<ToolMode>('select');
   const [viewport, setViewport] = useState<ViewportTransform>(DEFAULT_VIEWPORT);
+  const [belgeCizimi, setBelgeCizimi] = useState<BelgeCizimi | null>(null);
   // Stil ayarları tarayıcıda saklanır: sayfa yenilendiğinde kullanıcının seçimi korunur.
   // Sunucuda localStorage yok, bu yüzden varsayılanla başlanır ve okuma bağlanma anında yapılır.
   const [styleSettings, setStyleSettings] = useState<StyleSettings>(DEFAULT_STYLE_SETTINGS);
@@ -4622,7 +4627,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<WorkspaceContextType>(
     () => ({
-      objectClipboard, setObjectClipboard, sceneBridge, setSceneBridge, getProject, loadProject,
+      objectClipboard, setObjectClipboard, sceneBridge, setSceneBridge, getProject, loadProject, belgeCizimi, setBelgeCizimi,
       copySelection, cutSelection, pasteSelection, deleteSelection, selectAll, canPaste,
       undoWorkspace, redoWorkspace, canUndoWorkspace, canRedoWorkspace,
       constraintError: doc.constraintError ?? null,
@@ -4733,7 +4738,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       setCircleRadius,
     }),
     [
-      objectClipboard, sceneBridge, getProject, loadProject, copySelection, cutSelection, pasteSelection, deleteSelection, selectAll, canPaste,
+      objectClipboard, sceneBridge, getProject, loadProject, belgeCizimi, copySelection, cutSelection, pasteSelection, deleteSelection, selectAll, canPaste,
       undoWorkspace, redoWorkspace, canUndoWorkspace, canRedoWorkspace,
       doc.constraintError,
       objects, gorunenNesneler,

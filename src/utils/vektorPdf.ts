@@ -222,6 +222,29 @@ export function griyeCevir(r: Renk | null): Renk | null {
   return { r: g, g, b: g, a: r.a };
 }
 
+/** Bu parlaklığın üstü (0–255) kâğıt beyazıdır: hale, etiket kutusu, boş daire */
+const BEYAZ_SINIRI = 237;
+
+/** Zemin koyu mu (koyu tema) */
+export function koyuMu(zemin: string | null | undefined): boolean {
+  const r = griyeCevir(renkCozHam(zemin));
+  return !!r && r.r < 110;
+}
+
+/** Siyah–beyazda bundan soluk dolgu basılmaz (çokgen, çember, elips: 0,08–0,2); koyu dolgu (taralı bölge, kesir) kalır */
+export const SOLUK_DOLGU = 0.3;
+
+/**
+ * Siyah–beyaz (kullanıcı, 7 Aralık 2026: "siyah beyazda renkler gri olmasın, siyah olsun hepsi"): çizgi, nokta ve yazıların
+ * rengi griye değil siyaha döner, beyaz beyaz kalır. Koyu zeminde (koyu temadan PNG) siyah görünmeyeceği için beyaza döner.
+ */
+export function siyahaCevir(r: Renk | null, koyuZemin = false): Renk | null {
+  const gri = griyeCevir(r);
+  if (!gri) return null;
+  const ton = koyuZemin ? (gri.r < 90 ? gri.r : 255) : gri.r >= BEYAZ_SINIRI ? 255 : 0;
+  return { r: ton, g: ton, b: ton, a: gri.a };
+}
+
 /** Yazı PDF yazı tipiyle basılabilir mi; prime (′) en yakın gliflerle değiştirilir */
 export function pdfYazisi(metin: string): { metin: string; basilir: boolean } {
   const degisik = metin.replace(/′/g, PDF_YAZI_KAPSAMI.has('’') ? '’' : "'").replace(/″/g, '"');
@@ -242,9 +265,14 @@ const uygula = (m: Matris, x: number, y: number): [number, number] => [m.a * x +
  */
 export function svgdenVektor(svg: SVGSVGElement, kutu: { x: number; y: number; w: number; h: number }, zemin: string | null): VektorSayfa {
   const ogeler: VektorOge[] = [];
-  // Siyah–beyaz mod tuvalde kök SVG'ye saturate(0) süzgeci olarak uygulanır; PDF'te renkler griye çevrilir
+  // Siyah–beyaz mod tuvalde kök SVG süzgecidir; PDF'te çizgi, nokta ve yazılar siyaha, ızgara griye çevrilir
   const gri = /siyah-beyaz/.test(svg.getAttribute('filter') ?? '');
-  const renkCoz = (deger: string | null | undefined) => (gri ? griyeCevir(renkCozHam(deger)) : renkCozHam(deger));
+  const koyuZemin = gri && koyuMu(zemin);
+  let izgarada = false;
+  const renkCoz = (deger: string | null | undefined) => {
+    const ham = renkCozHam(deger);
+    return !gri ? ham : izgarada ? griyeCevir(ham) : siyahaCevir(ham, koyuZemin);
+  };
   const kok = svg.getScreenCTM();
   const kokTers = kok ? kok.inverse() : null;
   const matrisi = (el: SVGGraphicsElement): Matris | null => {
@@ -275,6 +303,7 @@ export function svgdenVektor(svg: SVGSVGElement, kutu: { x: number; y: number; w
     if (cs.visibility === 'hidden') return;
     const m = matrisi(el as SVGGraphicsElement);
     if (!m) return;
+    izgarada = gri && !!el.closest('[data-grid-style]');
     const olcek = Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) || 1;
 
     if (ad === 'text') {
@@ -286,6 +315,7 @@ export function svgdenVektor(svg: SVGSVGElement, kutu: { x: number; y: number; w
       const renk = renkCoz(cs.fill);
       if (!renk) return;
       renk.a *= Number(cs.fillOpacity || 1) * op;
+      if (gri) renk.a = 1; // yarı saydam yazı (eksen sayıları) da tam siyah
       const hizaHam = cs.textAnchor || el.getAttribute('text-anchor') || 'start';
       const tabanHam = (cs.dominantBaseline || el.getAttribute('dominant-baseline') || 'auto').toLowerCase();
       const taban = /middle|central/.test(tabanHam) ? 'middle' : /hanging/.test(tabanHam) ? 'hanging' : /text-before-edge|text-top/.test(tabanHam) ? 'top' : /text-after-edge|ideographic/.test(tabanHam) ? 'bottom' : 'alphabetic';
@@ -334,7 +364,7 @@ export function svgdenVektor(svg: SVGSVGElement, kutu: { x: number; y: number; w
     const kalinlik = (parseFloat(cs.strokeWidth) || 0) * olcek;
     if (cizgi) cizgi.a *= Number(cs.strokeOpacity || 1) * op;
     const cizgiVar = !!cizgi && cizgi.a > 0.002 && kalinlik > 0;
-    const dolguVar = !!dolgu && dolgu.a > 0.002;
+    const dolguVar = !!dolgu && dolgu.a > (gri && !izgarada && dolgu.r === 0 ? SOLUK_DOLGU : 0.002);
     if (!cizgiVar && !dolguVar) return;
     const donusmus: YolKomutu[] = yol.map((k) => {
       const p: number[] = [];
@@ -351,7 +381,7 @@ export function svgdenVektor(svg: SVGSVGElement, kutu: { x: number; y: number; w
     });
   };
   gez(svg, 1);
-  return { genislik: kutu.w, yukseklik: kutu.h, zemin: renkCoz(zemin), ogeler };
+  return { genislik: kutu.w, yukseklik: kutu.h, zemin: gri ? griyeCevir(renkCozHam(zemin)) : renkCozHam(zemin), ogeler };
 }
 
 /* ---------------------------------------------------------------------------------------------- PDF çizimi */

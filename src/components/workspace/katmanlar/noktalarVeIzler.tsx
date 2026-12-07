@@ -67,6 +67,9 @@ function adYazimi(ad: string, px: number): React.ReactNode {
   );
 }
 
+/** Ekrandaki 6 px'lik nokta belgede 2,7 px (96 dpi'de çapı 1,4 mm): soru kâğıdındaki nokta */
+export const noktaBelgeYaricapi = (ekranYaricapi: number) => Number((ekranYaricapi * 0.45).toFixed(2));
+
 /** Noktalar katmanının Canvas'tan aldığı durum ve işlevler */
 export interface NoktaKatmaniBaglami {
   viewport: ViewportTransform;
@@ -80,6 +83,8 @@ export interface NoktaKatmaniBaglami {
   /** Koordinat eki yalnız ölçüler görünürken yazılır (Canvas.showDetails) */
   olculerGorunur: boolean;
   noktaYaricapi: number;
+  /** Belge çizimi (Word / PDF): nokta küçük ve çerçevesizdir (kâğıtta çapı yaklaşık 1,4 mm) */
+  belge?: boolean;
   secimRengi: string;
   /** Etkin araca göre imleç sınıfı (imlecSinifi(arac, 'nokta')) */
   imlec: string;
@@ -114,7 +119,7 @@ function noktaAdi(nokta: PointObject, b: NoktaKatmaniBaglami) {
     {
       genislik: ((nokta.label || '').length * adBoyu * 0.66 + koordinatEki.length * koordinatBoyu * 0.56) * b.yerlesimOrani,
       yukseklik: adBoyu * b.yerlesimOrani,
-      bosluk: Math.max(KOSE_BOSLUGU, ((nokta.size || b.noktaYaricapi) + 4) / (b.etiketOlcegi || 1)),
+      bosluk: Math.max(KOSE_BOSLUGU, ((b.belge ? noktaBelgeYaricapi(nokta.size || b.noktaYaricapi) : nokta.size || b.noktaYaricapi) + 4) / (b.etiketOlcegi || 1)),
     },
     b.oncekiYonler.get(nokta.id),
   );
@@ -172,9 +177,9 @@ export function noktaKatmani(noktalar: readonly PointObject[], b: NoktaKatmaniBa
           <circle
             cx={e.x}
             cy={e.y}
-            r={(nokta.size || b.noktaYaricapi) + (secili ? 1.5 : 0)}
+            r={b.belge ? noktaBelgeYaricapi(nokta.size || b.noktaYaricapi) : (nokta.size || b.noktaYaricapi) + (secili ? 1.5 : 0)}
             fill={b.kilitliMi(nokta) ? '#94a3b8' : nokta.color || NESNE_RENGI.mavi}
-            stroke="#ffffff"
+            stroke={b.belge ? 'none' : '#ffffff'}
             strokeWidth={secili ? 3 : 2}
             className="transition-[r,fill,stroke-width] pointer-events-none drop-shadow-sm"
           />

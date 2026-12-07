@@ -8,7 +8,7 @@ import { DEFAULT_STYLE_SETTINGS, ToolMode } from '@/types/workspace';
 import { LayoutMode } from './PropertiesPanel';
 import { exportPng, exportSvg, printSvg, a4SayfasiniYakala, a4PngIndir, a4WordIndir, a4Yazdir, a4SvgIndir, gorunenAlaniYakala, vektorPdfIndir, type A4SayfaGoruntusu } from '@/utils/exportCanvas';
 import { BelgeOnizlemeModali, type BelgeBicimi, type DuzlemSecenegi } from './BelgeOnizlemeModali';
-import { a4Sayfalari, gorunumeSigdir, nesneKutulari, olcekYazisi, santimetreOlcegi, sayfaDisaAktarimGorunumu, sayfayaOdakla, yonuDegistir } from './a4Sayfa';
+import { a4Sayfalari, gorunumeSigdir, nesneKutulari, olcekYazisi, santimetreOlcegi, belgeKutulari, belgeSayfasiGorunumu, icerigeGoreSayfa, sayfayaOdakla, yonuDegistir } from './a4Sayfa';
 import { parseProjectFile } from '@/math/projectFile';
 import { formatTurkishNumber, visibleGridStep } from '@/math/coordinates';
 import { workspaceOwnsKeyboard, TOOL_SHORTCUTS } from './toolShortcuts';
@@ -213,6 +213,7 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
     selectedObjectId,
     viewport,
     setViewport,
+    setBelgeCizimi,
     clearWorkspace,
     undoWorkspace: undo,
     redoWorkspace: redo,
@@ -350,40 +351,45 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
   const [sayfaIlerlemesi, setSayfaIlerlemesi] = useState<string | null>(null);
   const kareBekle = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => window.setTimeout(r, 80))));
   /**
-   * Belge sayfalarını yakalar: A4 düzeninde her sayfa sırayla ekrana getirilir, değilse görünen alan tek sayfadır.
-   * `duzlem` verilirse ızgara ve eksenler yakalama süresince ona göre açılır / kapanır (önizlemedeki "Koordinat düzlemi");
-   * bitince görünüm (yakınlık, kaydırma, sayfa, ızgara, eksenler) eski hâline döner.
+   * Belge sayfalarını yakalar: A4 düzeninde sayfalar sırayla KÂĞIT ÖLÇÜSÜNDE çizilir (a4Sayfa.belgeSayfasiGorunumu:
+   * yazılar 10–11 punto, çizgiler yaklaşık 1 punto, noktalar 1,4 mm; kullanıcı, 7 Aralık 2026: "standart geometrik
+   * görünüm"), değilse görünen alan tek sayfadır. `duzlem`: önizleme penceresinin seçenekleri. Tuval yalnız yakalama
+   * süresince böyle çizilir (belgeCizimi); kullanıcının görünümü ve stili değişmez. Yeni bir yakalama eskisini bırakır.
    */
+  const yakalamaSirasi = useRef(0);
   const belgeSayfalariniYakala = async (duzlem?: DuzlemSecenegi): Promise<A4SayfaGoruntusu[]> => {
-    const ilk = viewport;
-    const ilkStil = styleSettings;
+    const sira = ++yakalamaSirasi.current;
+    const gecerli = () => sira === yakalamaSirasi.current;
     const duzlemYamasi = duzlem ? { showGrid: duzlem.izgara, showAxes: duzlem.eksenler, blackWhite: duzlem.renksiz } : {};
+    const stil = duzlem ? { hideFills: duzlem.dolgusuz } : {};
     const sonuc: A4SayfaGoruntusu[] = [];
-    // Dolgusuz: yakalama süresince stilde dolgular kapanır
-    if (duzlem && duzlem.dolgusuz !== !!ilkStil.hideFills) setStyleSettings((prev) => ({ ...prev, hideFills: duzlem.dolgusuz }));
     try {
-      if (ilk.a4Sayfa && studioDimension === '2D') {
-        const hucreler = a4Sayfalari(ilk.a4Sayfa, nesneKutulari(objects));
+      if (viewport.a4Sayfa && studioDimension === '2D') {
+        const hucreler = a4Sayfalari(viewport.a4Sayfa, nesneKutulari(objects));
         for (const h of hucreler) {
           setSayfaIlerlemesi(hucreler.length > 1 ? `Sayfa ${h.no} / ${hucreler.length} hazırlanıyor…` : 'Sayfa hazırlanıyor…');
-          setViewport((prev) => ({ ...prev, ...sayfaDisaAktarimGorunumu(ilk, h.sayfa), ...duzlemYamasi }));
+          setBelgeCizimi({ gorunum: { ...belgeSayfasiGorunumu(h.sayfa), ...duzlemYamasi }, stil });
           await kareBekle();
+          if (!gecerli()) return [];
           const svg = getCanvasSvg();
           const goruntu = svg ? await a4SayfasiniYakala(svg) : null;
+          if (!gecerli()) return [];
           if (goruntu) sonuc.push(goruntu);
         }
       } else {
         if (duzlem) {
-          setViewport((prev) => ({ ...prev, ...duzlemYamasi }));
+          setBelgeCizimi({ gorunum: duzlemYamasi, stil });
           await kareBekle();
+          if (!gecerli()) return [];
         }
         const svg = getCanvasSvg();
         if (svg) sonuc.push(await gorunenAlaniYakala(svg));
       }
     } finally {
-      setViewport((prev) => ({ ...prev, zoom: ilk.zoom, panX: ilk.panX, panY: ilk.panY, a4Sayfa: ilk.a4Sayfa, showGrid: ilk.showGrid, showAxes: ilk.showAxes, blackWhite: ilk.blackWhite }));
-      if (duzlem && duzlem.dolgusuz !== !!ilkStil.hideFills) setStyleSettings((prev) => ({ ...prev, hideFills: ilkStil.hideFills }));
-      setSayfaIlerlemesi(null);
+      if (gecerli()) {
+        setBelgeCizimi(null);
+        setSayfaIlerlemesi(null);
+      }
     }
     return sonuc;
   };
@@ -409,6 +415,12 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
     const title = 'EBA Matematik Çizimi';
     // Word ve PDF: önce önizleme (düzlem aç / kapa, sayfalar); indirme pencereden yapılır
     if (format === 'word' || format === 'pdf') {
+      // Görünüm kendiliğinden A4 sayfaya geçer (kullanıcı, 7 Aralık 2026): çizim sayfanın ortasında; sayfa zaten açıksa kalır
+      if (studioDimension === '2D' && !viewport.a4Sayfa) {
+        const sayfa = icerigeGoreSayfa(belgeKutulari(objects, viewport));
+        setViewport((prev) => ({ ...prev, a4Sayfa: sayfa, ...sayfayaOdakla(prev, sayfa) }));
+        setHintMessage('Sayfa görünümü açıldı. Kapatmak için Görünüm > A4 Sayfa > Kapalı.');
+      }
       setBelgeOnizleme(format);
       return;
     }

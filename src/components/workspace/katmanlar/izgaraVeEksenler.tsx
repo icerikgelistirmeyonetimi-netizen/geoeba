@@ -164,6 +164,79 @@ export function bolgeRozetleri(viewport: ViewportTransform, orijin: Point2D, yaz
   );
 }
 
+/** Belgede (Word / PDF) eksen uçlarının sayfa kenarına uzaklığı (px): 96 dpi'de 1 cm */
+const BELGE_KENARI = 38;
+/** Belgede bu banttaki sayı ve çentikler yazılmaz: ok ucu ve eksen adı orada durur */
+const BELGE_BANDI = BELGE_KENARI + 16;
+const BELGE_EKSEN_RENGI = '#404040';
+
+/** Belgede eksen sayılarının giremeyeceği yerler: sayfanın kenar bantları ve orijindeki "0" */
+export function belgeEksenEngelleri(viewport: ViewportTransform, orijin: Point2D, px: number) {
+  const { width: w, height: h } = viewport;
+  return [
+    { x: 0, y: 0, w: BELGE_BANDI, h },
+    { x: w - BELGE_BANDI, y: 0, w: BELGE_BANDI, h },
+    { x: 0, y: 0, w, h: BELGE_BANDI },
+    { x: 0, y: h - BELGE_BANDI, w, h: BELGE_BANDI },
+    { x: orijin.x - 5 - px * 0.7, y: orijin.y + 4, w: px * 0.7, h: px * 1.3 },
+  ];
+}
+
+/**
+ * BELGE EKSENLERİ (kullanıcı, 7 Aralık 2026: Word / PDF'te "standart geometrik görünüm"): ders kitabındaki gibi ince
+ * eksenler, küçük oklar, x ve y harfleri, orijinde 0. Ekrandaki ±x / ±y rozetleri, orijin halkası ve "(0; 0)" kutusu
+ * basılmaz. Sayfada olmayan eksenin kenara yapışan sayıları da basılmaz. Kalınlıklar ekran pikselidir; yakalarken
+ * standartCizim.ts bütün çizgilerle birlikte yarıya indirir.
+ */
+export function belgeEksenleri(viewport: ViewportTransform, orijin: Point2D, yerlesim: EksenSayilariSonucu | null, yaziBoyu: YaziBoyu, sayiHalesi: SayiHalesi) {
+  const { width: w, height: h } = viewport;
+  const K = BELGE_KENARI;
+  const px = yaziBoyu(11, 'axis');
+  const xVar = orijin.y > K && orijin.y < h - K;
+  const yVar = orijin.x > K && orijin.x < w - K;
+  /** Ucu (x, y)'de, (dx, dy) yönüne bakan ok başı */
+  const ok = (x: number, y: number, dx: number, dy: number) => (
+    <polygon points={`${x},${y} ${x - dx * 9 - dy * 3.5},${y - dy * 9 + dx * 3.5} ${x - dx * 9 + dy * 3.5},${y - dy * 9 - dx * 3.5}`} fill={BELGE_EKSEN_RENGI} />
+  );
+  const yazi = (metin: string, x: number, y: number, hiza: 'start' | 'middle' | 'end', anahtar?: string) => (
+    <text key={anahtar} x={x} y={y} textAnchor={hiza} {...sayiHalesi} fontSize={px} className="fill-foreground select-none font-medium">{metin}</text>
+  );
+  const ogeler = (eksen: 'x' | 'y') =>
+    (yerlesim?.[eksen].ogeler ?? []).map((o) => {
+      const konum = eksen === 'x' ? o.centik.x1 : o.centik.y1;
+      if (konum < BELGE_BANDI || konum > (eksen === 'x' ? w : h) - BELGE_BANDI) return null;
+      return (
+        <g key={`t${eksen}-${o.deger}`}>
+          <line x1={o.centik.x1} y1={o.centik.y1} x2={o.centik.x2} y2={o.centik.y2} stroke={BELGE_EKSEN_RENGI} strokeWidth={1.6} />
+          {o.sayi.gorunur && yazi(o.sayi.metin, o.sayi.x, o.sayi.y, o.sayi.hiza)}
+        </g>
+      );
+    });
+  return (
+    <g data-belge-eksenleri="" className="axes pointer-events-none">
+      {xVar && (
+        <>
+          <line x1={K + 4} y1={orijin.y} x2={w - K - 4} y2={orijin.y} stroke={BELGE_EKSEN_RENGI} strokeWidth={2} />
+          {ok(w - K, orijin.y, 1, 0)}
+          {ok(K, orijin.y, -1, 0)}
+          {ogeler('x')}
+          {yazi('x', w - K - 2, yerlesim?.x.sayiYonu === 'ust' ? orijin.y + 8 + px : orijin.y - 9, 'end')}
+        </>
+      )}
+      {yVar && (
+        <>
+          <line x1={orijin.x} y1={K + 4} x2={orijin.x} y2={h - K - 4} stroke={BELGE_EKSEN_RENGI} strokeWidth={2} />
+          {ok(orijin.x, K, 0, -1)}
+          {ok(orijin.x, h - K, 0, 1)}
+          {ogeler('y')}
+          {yerlesim?.y.sayiYonu === 'sag' ? yazi('y', orijin.x - 10, K + px * 0.7, 'end') : yazi('y', orijin.x + 10, K + px * 0.7, 'start')}
+        </>
+      )}
+      {xVar && yVar && yazi('0', orijin.x - 5, orijin.y + 4 + px, 'end')}
+    </g>
+  );
+}
+
 /** Eksen sayısının zemin renginde halesi (Canvas.eksenSayiHalesi) */
 export interface SayiHalesi {
   stroke: string;

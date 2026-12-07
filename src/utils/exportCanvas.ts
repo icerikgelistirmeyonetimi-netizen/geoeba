@@ -1,4 +1,5 @@
-import { griyeCevir, renkCoz, svgdenVektor, vektorPdfOlustur, type VektorSayfa } from './vektorPdf';
+import { griyeCevir, koyuMu, renkCoz, siyahaCevir, SOLUK_DOLGU, svgdenVektor, vektorPdfOlustur, type VektorSayfa } from './vektorPdf';
+import { standartCizimUygula } from './standartCizim';
 /**
  * Tuvali görsel, PDF ve Word olarak dışa aktarma.
  *
@@ -32,6 +33,29 @@ export function canvasBackground(svg: SVGSVGElement): string {
     if (color && color !== 'transparent' && !/rgba\([^)]*,\s*0\s*\)/.test(color)) return color;
   }
   return '#ffffff';
+}
+
+/** Siyah–beyaz (Renksiz) açık mı: tuvalin kök süzgeci */
+const siyahBeyazMi = (svg: SVGSVGElement) => /siyah-beyaz/.test(svg.getAttribute('filter') ?? '');
+
+/**
+ * Siyah–beyazda bir öğenin renkleri kopyaya satır içi yazılır (Word SVG süzgecini uygulamayabilir): çizgi, nokta ve yazı
+ * siyah, soluk dolgu yok, ızgara gri (vektorPdf.siyahaCevir ile aynı kural).
+ */
+function siyahBeyazYaz(oge: SVGElement, cs: CSSStyleDeclaration, hedef: SVGElement, koyuZemin: boolean) {
+  const izgara = !!oge.closest('[data-grid-style]');
+  const yazi = /^t(ext|span)$/i.test(oge.tagName);
+  const cevir = (deger: string) => (izgara ? griyeCevir(renkCoz(deger)) : siyahaCevir(renkCoz(deger), koyuZemin));
+  const yaz = (r: NonNullable<ReturnType<typeof cevir>>) => `rgba(${r.r}, ${r.g}, ${r.b}, ${r.a})`;
+  if (cs.fill && cs.fill !== 'none') {
+    const r = cevir(cs.fill);
+    if (r && yazi) hedef.style.fill = yaz({ ...r, a: 1 });
+    else if (r) hedef.style.fill = !izgara && r.r === 0 && r.a * Number(cs.fillOpacity || 1) <= SOLUK_DOLGU ? 'none' : yaz(r);
+  }
+  if (cs.stroke && cs.stroke !== 'none') {
+    const r = cevir(cs.stroke);
+    if (r) hedef.style.stroke = yaz(r);
+  }
 }
 
 /** Bir Blob'u veya veri URL'sini indirir. */
@@ -73,6 +97,8 @@ export async function svgToPngDataUrl(
 
   // Tailwind sınıflarıyla gelen renkler dışa aktarımda kaybolur; hesaplanmış
   // renkleri satır içi stile kopyalayarak çıktıyı ekrandakine eşitliyoruz.
+  const siyahBeyaz = siyahBeyazMi(svg);
+  const koyuZemin = siyahBeyaz && koyuMu(options.arkaPlan ?? canvasBackground(svg));
   const kaynakOgeler = svg.querySelectorAll<SVGElement>('*');
   const kopyaOgeler = kopya.querySelectorAll<SVGElement>('*');
   for (let i = 0; i < kaynakOgeler.length && i < kopyaOgeler.length; i++) {
@@ -88,6 +114,7 @@ export async function svgToPngDataUrl(
     hedef.style.fontWeight = cs.fontWeight;
     if (cs.opacity !== '1') hedef.style.opacity = cs.opacity;
     if (cs.display === 'none') hedef.style.display = 'none';
+    if (siyahBeyaz) siyahBeyazYaz(kaynakOgeler[i], cs, hedef, koyuZemin);
   }
 
   // Açık ölçme aracı (cetvel, açıölçer, gönye, alan modeli) çizimin parçası değil: çıktıya girmesin.
@@ -137,7 +164,8 @@ export function svgToStandaloneXml(svg: SVGSVGElement): { xml: string; genislik:
 
   const kaynak = svg.querySelectorAll<SVGElement>('*');
   const hedefler = kopya.querySelectorAll<SVGElement>('*');
-  const griMi = /siyah-beyaz/.test(svg.getAttribute('filter') ?? '');
+  const griMi = siyahBeyazMi(svg);
+  const koyuZemin = griMi && koyuMu(canvasBackground(svg));
   for (let i = 0; i < kaynak.length && i < hedefler.length; i++) {
     // Süzgeç/gradyan tanımları çizilmez; hesaplanmış stil yazmak tanımı bozar
     if (kaynak[i].closest('defs')) continue;
@@ -151,12 +179,7 @@ export function svgToStandaloneXml(svg: SVGSVGElement): { xml: string; genislik:
     h.style.fontWeight = cs.fontWeight;
     if (cs.opacity !== '1') h.style.opacity = cs.opacity;
     if (cs.display === 'none') h.style.display = 'none';
-    // Siyah–beyaz (Renksiz): renkler satır içi griye çevrilir; Word SVG süzgecini uygulamayabilir
-    if (griMi) {
-      const griYaz = (deger: string) => { const r = griyeCevir(renkCoz(deger)); return r ? `rgba(${r.r}, ${r.g}, ${r.b}, ${r.a})` : deger; };
-      if (cs.fill && cs.fill !== 'none') h.style.fill = griYaz(cs.fill);
-      if (cs.stroke && cs.stroke !== 'none') h.style.stroke = griYaz(cs.stroke);
-    }
+    if (griMi) siyahBeyazYaz(kaynak[i], cs, h, koyuZemin);
     // Sınıf adları dışa aktarımda anlamsız; dosyayı da şişirirler
     h.removeAttribute('class');
   }
@@ -389,13 +412,25 @@ export interface A4SayfaGoruntusu {
   tamSayfa?: boolean;
 }
 
-/** Tuvalin şu an gösterdiği A4 sayfasını yakalar (svg data-a4-kirp); A4 görünümü kapalıysa null */
+/**
+ * Tuvalin şu an gösterdiği A4 sayfasını yakalar (svg data-a4-kirp); A4 görünümü kapalıysa null. Çizgiler soru kâğıdındaki
+ * kalınlıktadır (standartCizim.ts): PNG, SVG ve vektör aynı anda (eşzamanlı) okunur, tuval hemen eski hâline döner.
+ */
 export async function a4SayfasiniYakala(svg: SVGSVGElement): Promise<A4SayfaGoruntusu | null> {
   const kirp = a4Kirpimi(svg);
   if (!kirp) return null;
-  const { dataUrl, genislik, yukseklik } = await svgToPngDataUrl(svg);
-  const { xml } = svgToStandaloneXml(svg);
-  const vektor = svgdenVektor(svg, { x: kirp.x, y: kirp.y, w: kirp.w, h: kirp.h }, canvasBackground(svg));
+  const geriAl = standartCizimUygula(svg);
+  let png: ReturnType<typeof svgToPngDataUrl>, xml: string, vektor: VektorSayfa;
+  try {
+    // svgToPngDataUrl ilk beklemesinden önce SVG'yi kopyalar: geri alma onu etkilemez. Zemin de şimdi okunur.
+    const zemin = canvasBackground(svg);
+    png = svgToPngDataUrl(svg, { arkaPlan: zemin });
+    xml = svgToStandaloneXml(svg).xml;
+    vektor = svgdenVektor(svg, { x: kirp.x, y: kirp.y, w: kirp.w, h: kirp.h }, zemin);
+  } finally {
+    geriAl();
+  }
+  const { dataUrl, genislik, yukseklik } = await png;
   return { png: dataUrl, svg: xml, genislik, yukseklik, yatay: kirp.yatay, vektor, tamSayfa: true };
 }
 
