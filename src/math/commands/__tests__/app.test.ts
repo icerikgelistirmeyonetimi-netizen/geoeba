@@ -334,7 +334,7 @@ describe('app: zoom, fit, reset and pan', () => {
     const r = expectOk(handlers, 'yakınlaştır', [], [], opts({ zoom: 300 }));
     expect(r.actions).toEqual([]);
     expect(r.message).toContain('en yakın');
-    expect(expectOk(handlers, 'uzaklaştır', [], [], opts({ zoom: 5 })).message).toContain('en uzak');
+    expect(expectOk(handlers, 'uzaklaştır', [], [], opts({ zoom: 0.2 })).message).toContain('en uzak');
   });
   it('rejects invalid factors', () => {
     expect(expectFail(handlers, '0 kat yakınlaştır')).toContain('2 kat yakınlaştır');

@@ -1,77 +1,23 @@
 // @vitest-environment node
-import React from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
-import type { TextObject, ViewportTransform } from '@/types/math';
+import type { TextObject } from '@/types/math';
 import { notDizgisi, type FormulOgesi } from '@/math/formulDizgisi';
 import { parseProjectFile } from '@/math/projectFile';
 import { a4WordBelgesi } from '@/utils/exportCanvas';
 import type { NotKutusu, VektorOge } from '@/utils/vektorPdf';
-import { a4EkranDikdortgeni, belgeSayfasiGorunumu, sayfaKenarlari, sayfaOlcegi, sayfaUstPayi, sayfayaDegerMi, sayfayaOdakla, type A4Sayfa } from '../a4Sayfa';
+import { belgeSayfasiGorunumu, sayfaOlcegi, sayfayaDegerMi, type A4Sayfa } from '../a4Sayfa';
 import { notEni } from '../katmanlar/serbestNesneler';
-import { YaziAraclari } from '../YaziAracCubugu';
-import { PUNTOLAR, VARSAYILAN_YAZI, komsuPunto, notYamasi, notunBicimi, puntodanPx, pxtenPunto, yaziBicimiCoz, yeniNotBicimi } from '../yaziAraclari';
 
 /*
- * Kullanıcı, 7 Aralık 2026: "sayfa görünümüne geçildiğinde yukarıda yazı araçları da çıksa … hizalama seçenekleri, renk";
- * "solda ileri geri butonu yanına A4 şeklinde buton olsun, aktif pasif yapılabilsin".
+ * Notun biçimi (kalın, eğik, altı çizili, hiza) ve kâğıttaki yeri. Biçimi seçen yazı araçları çubuğu kaldırıldı (kullanıcı,
+ * 7 Aralık 2026); onunla yazılmış notlar aynı görünmeyi sürdürür.
  */
 const SAYFA: A4Sayfa = { yon: 'dikey', x: -10.5, y: 15, genislik: 21 };
 const not = (ek: Partial<TextObject> = {}): TextObject =>
   ({ id: 'n', type: 'text', label: 'n', showLabel: true, visible: true, color: '#0f172a', createdAt: 0, text: 'Yazı', x: 2, y: 3, fontSize: 16, ...ek });
 
-describe('yazı boyu', () => {
-  it('punto kâğıttaki boydur: 12 punto = 16 px', () => {
-    expect(puntodanPx(12)).toBe(16);
-    expect(pxtenPunto(14)).toBe(10.5);
-    for (const p of PUNTOLAR) expect(pxtenPunto(puntodanPx(p))).toBe(p);
-  });
-
-  it('büyüt ve küçült listedeki komşuya gider, uçlarda durur', () => {
-    expect(komsuPunto(12, 1)).toBe(14);
-    expect(komsuPunto(10.5, 1)).toBe(11);
-    expect(komsuPunto(10.5, -1)).toBe(10);
-    expect(komsuPunto(72, 1)).toBe(72);
-    expect(komsuPunto(8, -1)).toBe(8);
-  });
-});
-
 describe('yazının biçimi', () => {
-  it('eski notlar kalındır; yeni yazının kalınlığı açıkça yazılır', () => {
-    expect(notunBicimi(not()).kalin).toBe(true);
-    expect(notunBicimi(not({ kalin: false })).kalin).toBe(false);
-    expect(yeniNotBicimi(not(), VARSAYILAN_YAZI, SAYFA)).toMatchObject({ kalin: false, egik: false, altiCizili: false, x: 2 });
-  });
-
-  it('hizalama yazıyı sayfanın sol payına, ortasına ve sağ payına götürür', () => {
-    expect(notYamasi(not(), { hiza: 'sol' }, SAYFA)).toEqual({ hiza: 'sol', x: -9.5 });
-    expect(notYamasi(not(), { hiza: 'orta' }, SAYFA)).toEqual({ hiza: 'orta', x: 0 });
-    expect(notYamasi(not(), { hiza: 'sag' }, SAYFA)).toEqual({ hiza: 'sag', x: 9.5 });
-    expect(yeniNotBicimi(not(), { ...VARSAYILAN_YAZI, hiza: 'orta' }, SAYFA)).toMatchObject({ hiza: 'orta', x: 0 });
-  });
-
-  it('komşu sayfadaki yazı kendi sayfasında hizalanır', () => {
-    expect(sayfaKenarlari(SAYFA, 15).orta).toBeCloseTo(21, 9);
-    expect(sayfaKenarlari(SAYFA, -11).sag).toBeCloseTo(-11.5, 9);
-  });
-
-  it('genişliği ayarlanmış yazı yerinde kalır; sayfa kapalıyken de yeri değişmez', () => {
-    expect(notYamasi(not({ genislik: 200 }), { hiza: 'orta' }, SAYFA)).toEqual({ hiza: 'orta' });
-    expect(notYamasi(not(), { hiza: 'orta' })).toEqual({ hiza: 'orta' });
-  });
-
-  it('yalnız değişen özellik yazılır', () => {
-    expect(notYamasi(not(), { punto: 18 }, SAYFA)).toEqual({ fontSize: 24 });
-    expect(notYamasi(not(), { renk: '#1d4ed8', altiCizili: true }, SAYFA)).toEqual({ color: '#1d4ed8', altiCizili: true });
-  });
-
-  it('saklanan biçimde bozuk alan varsayılana döner, hiza hep soldan başlar', () => {
-    expect(yaziBicimiCoz(null)).toEqual(VARSAYILAN_YAZI);
-    expect(yaziBicimiCoz('{bozuk')).toEqual(VARSAYILAN_YAZI);
-    expect(yaziBicimiCoz('{"punto":18,"kalin":true,"renk":"kırmızı","hiza":"sag"}')).toEqual({ ...VARSAYILAN_YAZI, punto: 18, kalin: true });
-  });
-
   it('proje dosyasında saklanır; geçersiz değer reddedilir', () => {
     const dosya = (ek: Record<string, unknown>) => parseProjectFile({ version: '2.0', solids: [], objects: [{ ...not(), ...ek }] });
     expect(dosya({ kalin: false, egik: true, altiCizili: true, hiza: 'orta' }).objects[0]).toMatchObject({ kalin: false, egik: true, altiCizili: true, hiza: 'orta' });
@@ -111,20 +57,10 @@ describe('yazının çizimi', () => {
 });
 
 describe('sayfa görünümü', () => {
-  const gorunum = (width: number) => ({ zoom: 40, panX: 0, panY: 0, width, height: 700 }) as ViewportTransform;
-
   it('belgede yazı gerçek boyundadır; ekranda sayfayla birlikte küçülür', () => {
     expect(sayfaOlcegi(SAYFA, belgeSayfasiGorunumu(SAYFA))).toBeCloseTo(1, 9);
     expect(sayfaOlcegi({ ...SAYFA, yon: 'yatay', genislik: 29.7 }, belgeSayfasiGorunumu({ ...SAYFA, yon: 'yatay', genislik: 29.7 }))).toBeCloseTo(1, 9);
     expect(sayfaOlcegi(SAYFA, { zoom: 20 })).toBeCloseTo(420 / 794, 9);
-  });
-
-  it.each([700, 1400])('sayfa, %i px tuvalde yazı araçlarının altına yerleşir', (en) => {
-    const g = gorunum(en);
-    const r = a4EkranDikdortgeni(SAYFA, { ...g, ...sayfayaOdakla(g, SAYFA, sayfaUstPayi(g)) });
-    expect(r.y).toBeGreaterThanOrEqual(sayfaUstPayi(g));
-    expect(r.y + r.h).toBeLessThanOrEqual(700);
-    expect(r.x + r.w / 2).toBeCloseTo(en / 2, 6);
   });
 
   it('kapatılan sayfa, çizim ondan çıkmadıysa yeniden aynı yerdedir', () => {
@@ -162,15 +98,4 @@ describe('Word belgesinde yazı', () => {
   it('alt satıra kayan yazı Word\'de de kendi eninde kayar', async () => {
     expect(await belge({ metin: 'Uzun bir soru metni', hiza: 'left', sol: 100, genislik: 300, sar: true })).toContain('wrap="square"');
   });
-});
-
-it('çubukta boy, biçim, hiza ve renk vardır; seçili olanlar basılı görünür', () => {
-  const bos = () => {};
-  const html = renderToStaticMarkup(
-    <YaziAraclari bicim={{ ...VARSAYILAN_YAZI, punto: 10.5, kalin: true, hiza: 'orta' }} onBicim={bos} onRenkCanli={bos} onRenkBitti={bos} yaziAraciEtkin={false} onYaziAraci={bos} />,
-  );
-  for (const ad of ['Yazı ekle', 'Yazıyı küçült', 'Yazıyı büyüt', 'Kalın', 'Eğik (italik)', 'Altı çizili', 'Sola hizala', 'Ortala', 'Sağa hizala', 'Yazı rengi']) expect(html).toContain(`aria-label="${ad}"`);
-  const basili = [...html.matchAll(/aria-pressed="true" aria-label="([^"]+)"/g)].map((m) => m[1]);
-  expect(basili).toEqual(['Kalın', 'Ortala']);
-  expect(html).toContain('10,5');
 });

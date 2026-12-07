@@ -142,7 +142,6 @@ const kaydetmeIndirme: YardimKonusu = {
         'Dosya > Word belgesi ya da Belge (PDF): Önce önizleme açılır ve tuvalde bir A4 kâğıdı belirir. Belge siyah–beyazdır; renkli istersen «Renksiz» kutusunu kapat. Izgarayı ekleyebilir, «Dolguları kaldır» ile şekillerin içini boş bırakabilirsin. Sonra «İndir»e dokun.',
         'Dosya > Yazdır: Çizimini kâğıda basar.',
         'Sol üstteki A4 düğmesi: Tuvalde bir kâğıt belirir. Kâğıdın içindekiler indirilir ve yazdırılır. Düğmeye yeniden dokununca kâğıt kapanır.',
-        'Kâğıt açıkken üstte yazı araçları çıkar: T düğmesine dokun, sonra kâğıtta bir yere dokunup yaz. Yazını büyütebilir, kalın yapabilir, ortalayabilir, rengini değiştirebilirsin.',
       ],
     },
     {
@@ -194,23 +193,12 @@ const kaydetmeIndirme: YardimKonusu = {
       ],
     },
     {
-      baslik: 'Sayfada yazı araçları',
-      kademeler: ['ortaokul', 'lise'],
-      maddeler: [
-        'Sayfa görünümü açıkken tuvalin üstünde yazı araçları çıkar. T düğmesine, sonra kâğıtta yazının yerine dokunun; açılan pencerede yazın.',
-        'Seçili yazı varsa araçlar onu değiştirir; yoksa bundan sonra eklenecek yazının biçimini belirler. Birden çok yazı birlikte seçilip değiştirilebilir.',
-        'Boy puntodur ve kâğıttaki boydur: 12 punto yazı Word’de de 12 puntodur. K kalın, T eğik, A altı çizili yapar; renk düğmesi yazının rengini değiştirir.',
-        'Hizalama, yazıyı Word’deki gibi sayfanın sol kenarına, ortasına ya da sağ kenarına götürür. Genişliği sağ kenarındaki tutamakla ayarlanmış yazı yerinde kalır; satırları kendi içinde hizalanır.',
-        'Uzun yazı, sayfanın kenar çizgisine gelince alt satıra geçer. Word’de yazı tek metin kutusudur: tıklayıp düzenlenir.',
-      ],
-    },
-    {
       baslik: 'A4 sayfa düzeni ve sayfalara bölme',
       kademeler: ['ortaokul', 'lise'],
       adimlar: [
         'Sol üstte, yinele düğmesinin yanındaki A4 düğmesine dokunun (ya da Görünüm > A4 Sayfa > «Dikey sayfa» / «Yatay sayfa»yı seçin): tuvalde A4 kâğıt belirir, dışı soluklaşır, içteki kesikli çizgi 1 cm baskı payıdır.',
         'Kâğıt çizimle birlikte kayar ve yakınlaşır: kâğıdın içinde ne varsa kâğıda o çıkar. Çizimi kâğıda göre yerleştirin.',
-        'Sayfa açıkken ızgara kâğıtta nasılsa öyle çizilir: yakınlaşınca ya da uzaklaşınca karelerin kaç birim olduğu değişmez.',
+        'Sayfa açılınca ızgaranın kareleri kâğıttaki boydadır (1 birim = 1 cm sayfada 1 birim); yakınlaşınca sıklaşır, çok uzaklaşınca seyrelir.',
         '«1 birim = 1 cm» seçilirse kâğıt 21 × 29,7 birim olur (yatayda 29,7 × 21): ızgaranın her karesi kâğıtta gerçek 1 cm’dir. Görünüm kâğıda odaklanır.',
         'Çizim kâğıttan taşarsa taşan bölüm, Excel’deki gibi komşu kâğıtlara geçer: kesikli çerçeveli yeni sayfalar ve köşelerinde «Sayfa 2», «Sayfa 3» yazar. Boş kalan ara sayfalar basılmaz; sıra soldan sağa, yukarıdan aşağıdır.',
         'Dosya > Word belgesi ya da Belge (PDF): önizleme açılır, bütün sayfalar tek belgede, sırayla iner. PNG ve SVG’de her sayfa ayrı bir dosyadır. Hazırlanırken «Sayfa 2 / 3 hazırlanıyor…» yazar.',
@@ -220,6 +208,7 @@ const kaydetmeIndirme: YardimKonusu = {
         '«Sayfaya odaklan»: görünümü kâğıda ortalar. «Sayfayı ekrana yerleştir»: kâğıdı görünen alanın ortasına taşır (ölçek değişebilir).',
         'Yön değişince (dikeyden yataya ya da yataydan dikeye) kâğıdın ortası ve ölçeği korunur.',
         '«A4’e sığdır»: A4 düzeni açıkken şekilleri seçip birine sağ tıklayın (ya da boş alana sağ tıklayıp bütün şekiller için seçin). Şekiller çalışma kâğıdı gibi dizilir: hepsi yarım sayfaya sığıyorsa iki sütun, sığmıyorsa tek sütun; sayfa dolunca sonraki sayfaya geçilir. Şekillerin biçimi ve boyu değişmez, yalnız yerleri değişir; en büyük şekil sığmıyorsa sayfanın ölçeği büyür. Geri Al eski yerlerine döndürür.',
+        'Sayfaya eklenen uzun yazı, kenar çizgisine gelince alt satıra geçer. Word’de yazı tek metin kutusudur: tıklayıp düzenlenir.',
         'A4 düzeni dosyaya ve paylaşım bağlantısına da yazılır: bağlantıyı açan kişi aynı kâğıdı görür.',
       ],
     },

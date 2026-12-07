@@ -45,21 +45,22 @@ export function izgaraKonumlari(
   return { xKonumlari: adimKatlari(sinirlar.minX, sinirlar.maxX, adim), yKonumlari: adimKatlari(sinirlar.minY, sinirlar.maxY, adim) };
 }
 
-/** Kareli ızgara çizgisinin görünümü: 5'in katları kalın, tam birimler orta, ara adımlar ince */
+/** Kareli ızgara çizgisinin görünümü: 5'in katları kalın, tam birimler orta, ara adımlar ince; adım 5 ve üstündeyse her 5. çizgi kalın */
 const IZGARA_CIZGISI = {
   bes: { sinif: 'stroke-ada-murekkep-2/45 dark:stroke-ada-fildisi/25', kalinlik: 1.4 },
   tam: { sinif: 'stroke-ada-murekkep-2/25 dark:stroke-ada-fildisi/15', kalinlik: 1.0 },
   ara: { sinif: 'stroke-ada-murekkep-2/14 dark:stroke-ada-fildisi/8', kalinlik: 0.7 },
 } as const;
-const cizgiGorunumu = (d: number) =>
-  IZGARA_CIZGISI[Math.abs(d % 5) < 0.001 ? 'bes' : Math.abs(Math.round(d) - d) < 0.001 ? 'tam' : 'ara'];
+const cizgiGorunumu = (d: number, adim: number) =>
+  IZGARA_CIZGISI[Math.abs(d % (adim >= 5 ? adim * 5 : 5)) < 0.001 ? 'bes' : Math.abs(Math.round(d) - d) < 0.001 ? 'tam' : 'ara'];
 
 /** Kareli ızgara. Eksenler açıkken x = 0 ve y = 0 çizgileri eksen katmanında çizilir, burada atlanır. */
 export function kareliIzgara(viewport: ViewportTransform, konumlar: IzgaraKonumlari) {
   const alt = Math.max(viewport.height, 2000) + UZAK;
   const sag = Math.max(viewport.width, 3000) + UZAK;
+  const adim = konumlar.xKonumlari.length > 1 ? konumlar.xKonumlari[1] - konumlar.xKonumlari[0] : 1;
   const cizgi = (anahtar: string, d: number, x1: number, y1: number, x2: number, y2: number) => {
-    const g = cizgiGorunumu(d);
+    const g = cizgiGorunumu(d, adim);
     return <line key={anahtar} x1={x1} y1={y1} x2={x2} y2={y2} className={g.sinif} strokeWidth={g.kalinlik} />;
   };
   return (

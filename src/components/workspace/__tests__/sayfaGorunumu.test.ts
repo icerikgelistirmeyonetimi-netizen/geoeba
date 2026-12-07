@@ -21,7 +21,8 @@ vi.mock('@/state/ThemeContext', async (gercekModul) => ({
 
 import type { MathObject, PointObject, ViewportTransform } from '@/types/math';
 import { visibleGridStep } from '@/math/coordinates';
-import { acilacakSayfa, birimMilimetresi, icerigeGoreSayfa, yonuDegistir } from '../a4Sayfa';
+import { MIN_ZOOM, clampZoom } from '@/math/commands/viewActions';
+import { a4EkranDikdortgeni, acilacakSayfa, belgeSayfasiGorunumu, birimMilimetresi, icerigeGoreSayfa, sayfayaOdakla, yonuDegistir } from '../a4Sayfa';
 import { donukKopya } from '../tuvalOrtusu';
 import { tarayiciOrtamiKur } from './kancaKosumu';
 import { SABIT_AN, calismaKur } from './temelCizimKosumu';
@@ -35,14 +36,33 @@ const gorunum = { zoom: 44, panX: 0, panY: 0, width: 920, height: 620, gridStep:
 describe('sayfadaki ızgara', () => {
   const sayfa = icerigeGoreSayfa([{ minX: -3, maxX: 3, minY: -2, maxY: 3 }]);
 
-  it('ekrana sığsın diye uzaklaşınca da kâğıttaki adımdadır: 1 birim', () => {
+  it('sayfa ekrana sığsın diye uzaklaşınca kareler 1 birim kalır', () => {
     expect(visibleGridStep({ ...gorunum, zoom: 16 }).step).toBe(2);
-    for (const zoom of [10, 16, 44, 100]) expect(visibleGridStep({ ...gorunum, zoom, a4Sayfa: sayfa }).step).toBe(1);
+    for (const zoom of [10, 16, 25, 44]) expect(visibleGridStep({ ...gorunum, zoom, a4Sayfa: sayfa }).step).toBe(1);
   });
 
-  it('çizgiler birbirine yapışacaksa seyrelir; elle verilen aralık korunur', () => {
-    expect(visibleGridStep({ ...gorunum, zoom: 5, a4Sayfa: sayfa }).step).toBe(2);
+  it('yakınlaşınca sıklaşır, çok uzaklaşınca seyrelir; elle verilen aralık korunur', () => {
+    const adim = (zoom: number) => visibleGridStep({ ...gorunum, zoom, a4Sayfa: sayfa }).step;
+    expect([100, 7, 3, 1.5, 0.5, 0.2].map(adim)).toEqual([0.5, 2, 5, 10, 20, 50]);
+    // Kâğıtta da ekrandaki sayfayla aynı adım basılır
+    expect(adim(belgeSayfasiGorunumu(sayfa).zoom)).toBe(1);
     expect(visibleGridStep({ ...gorunum, zoom: 16, a4Sayfa: sayfa, gridStepAuto: false, gridStep: 0.5 }).step).toBe(0.5);
+  });
+});
+
+/* Kullanıcı, 7 Aralık 2026: "eskiden istediğim kadar uzaklaşabiliyordum, şimdi kısıtlı". */
+describe('uzaklaşma', () => {
+  it('yakınlık 5 pikselde durmaz; çok uzakta kareler 26 pikselden küçülmez', () => {
+    expect(clampZoom(1)).toBe(1);
+    for (const zoom of [3, 2.9, 1, 0.5, MIN_ZOOM]) expect(visibleGridStep({ ...gorunum, zoom }).step * zoom).toBeGreaterThanOrEqual(26);
+    expect([2, 1, 0.5, 0.2].map((zoom) => visibleGridStep({ ...gorunum, zoom }).step)).toEqual([20, 50, 100, 200]);
+  });
+
+  it('büyük çizimin sayfası da bütünüyle görünür', () => {
+    const buyuk = icerigeGoreSayfa([{ minX: -300, maxX: 300, minY: -400, maxY: 400 }]);
+    const r = a4EkranDikdortgeni(buyuk, { ...gorunum, ...sayfayaOdakla(gorunum, buyuk) });
+    expect(r.h).toBeLessThanOrEqual(gorunum.height);
+    expect(r.w).toBeLessThanOrEqual(gorunum.width);
   });
 });
 

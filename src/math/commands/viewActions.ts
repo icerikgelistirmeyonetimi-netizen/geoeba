@@ -7,8 +7,11 @@ import type { AppAction, CommandSuccess } from './types';
  * CommandPanel bunları setViewport(prev => …) içinde kullanır; Canvas'taki düğmelerle birebir aynı sonucu verir.
  */
 
-/** Canvas zoomAt ile aynı sınırlar. */
-export const MIN_ZOOM = 5;
+/**
+ * Yakınlık sınırları (bir birimin pikseli): tekerlek, düğmeler, sığdırma, A4 sayfa ve komutlar. En uzakta 1 birim 0,2 pikseldir:
+ * binlerce birim görünür (kullanıcı, 7 Aralık 2026: "istediğim kadar uzaklaşabileyim"; önceden 5 pikselde duruyordu).
+ */
+export const MIN_ZOOM = 0.2;
 export const MAX_ZOOM = 300;
 /** WorkspaceContext DEFAULT_ZOOM ile aynı (görünümü sıfırla / boş sahneyi sığdır). */
 export const RESET_ZOOM = 44;
@@ -43,7 +46,7 @@ export function resetViewportTransform(vp: ViewportTransform): ViewportTransform
 /**
  * Tüm görünür nesneleri ekrana sığdırır. Canvas fitToObjects ile aynı kurallar:
  * noktalar, yazılar, kesir (± yarıçap), görsel (± max(g, y)/2), kalem noktaları ve merkez noktası olan çemberler (± r).
- * 1,5 birim kenar boşluğu, en küçük kutu 2 birim; zoom [5, 300] aralığında. Nesne yoksa görünüm sıfırlanır.
+ * 1,5 birim kenar boşluğu, en küçük kutu 2 birim; zoom [MIN_ZOOM, MAX_ZOOM] aralığında. Nesne yoksa görünüm sıfırlanır.
  */
 export function fitViewport(vp: ViewportTransform, objects: MathObject[]): ViewportTransform {
   const kutu = nesneKutusu(objects);

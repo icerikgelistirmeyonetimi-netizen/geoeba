@@ -1,7 +1,7 @@
 import type { ViewportTransform } from '@/types/math';
 import type { CommandHandler } from '../../types';
 import { fold } from '../../text';
-import { acilacakSayfa, gorunumeSigdir, olcekYazisi, santimetreOlcegi, sayfaUstPayi, sayfayaOdakla, yonuDegistir } from '@/components/workspace/a4Sayfa';
+import { acilacakSayfa, gorunumeSigdir, olcekYazisi, santimetreOlcegi, sayfayaOdakla, yonuDegistir } from '@/components/workspace/a4Sayfa';
 
 /**
  * A4 sayfa görünümü komutları (kullanıcı, Aralık 2026: Görünüm menüsünde A4 modu): aç / kapat, dikey / yatay,
@@ -36,13 +36,13 @@ export const a4Page: CommandHandler = {
     }
     const istenenYon = /\byatay/.test(t) ? 'yatay' : /\bdikey/.test(t) ? 'dikey' : undefined;
     // Kapalıyken açılan sayfa A4 düğmesininkiyle aynıdır (çizime göre kurulur, görünüm ona odaklanır)
-    let sayfa = SIGDIR.test(t) ? gorunumeSigdir(viewport, istenenYon ?? simdiki?.yon ?? 'dikey', sayfaUstPayi(viewport))
+    let sayfa = SIGDIR.test(t) ? gorunumeSigdir(viewport, istenenYon ?? simdiki?.yon ?? 'dikey')
       : simdiki ? yonuDegistir(simdiki, istenenYon ?? simdiki.yon)
       : acilacakSayfa(scene.objects, viewport, null, istenenYon);
     if (SANTIM.test(t)) sayfa = santimetreOlcegi(sayfa);
     // "1 birim = 1 cm" sayfayı büyütür: görünüm sayfaya odaklanır ki sayfa ekrandan taşmasın
     if (SANTIM.test(t) || (!simdiki && !SIGDIR.test(t))) {
-      scene.act({ kind: 'viewport', patch: { a4Sayfa: sayfa, ...sayfayaOdakla(viewport, sayfa, sayfaUstPayi(viewport)) } });
+      scene.act({ kind: 'viewport', patch: { a4Sayfa: sayfa, ...sayfayaOdakla(viewport, sayfa) } });
     } else {
       scene.act({ kind: 'viewport', patch: { a4Sayfa: sayfa } });
     }

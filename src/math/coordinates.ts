@@ -78,9 +78,17 @@ export function getAdaptiveGridStep(zoom: number): { step: number; subStep: numb
     return { step: 5, subStep: 1 };
   } else if (zoom >= 3) {
     return { step: 10, subStep: 2 };
-  } else {
-    return { step: 20, subStep: 5 };
   }
+  // Daha uzakta 20, 50, 100, 200 …: kareler en az 26 piksel kalır
+  let step = 20;
+  while (step * zoom < 26 && Number.isFinite(step) && zoom > 0) step = sonrakiAdim(step);
+  return { step, subStep: step === 20 ? 5 : step / 5 };
+}
+
+/** Izgara adımları dizisinde sonraki: 0,5 · 1 · 2 · 5 · 10 · 20 · 50 · 100 … */
+function sonrakiAdim(adim: number): number {
+  const bas = adim / 10 ** Math.floor(Math.log10(adim) + 1e-9);
+  return Math.abs(bas - 2) < 0.01 ? adim * 2.5 : adim * 2;
 }
 
 /**
@@ -93,6 +101,9 @@ export function getSnapStep(transform: ViewportTransform): number {
 
 /** Sabit ızgara aralığında çizgiler arası en az bu kadar piksel kalır (daha sıksa aralık 2'nin katlarıyla seyreltilir) */
 export const MIN_GRID_PX = 6;
+
+/** A4 sayfa görünümünde ızgara karesinin ekrandaki en küçük boyu (px); daha uzakta kareler bir üst adıma geçer */
+export const SAYFA_KARESI_PX = 10;
 
 /** A4 kâğıdın 96 dpi piksel ölçüsü: 1 cm ≈ 37,8 px. Belgede 13 px yazı ≈ 10 punto, 1,3 px çizgi ≈ 1 puntodur. */
 export const A4_PX = { kisa: 794, uzun: 1123 } as const;
@@ -107,27 +118,25 @@ export function kagitYakinligi(s: Pick<NonNullable<ViewportTransform['a4Sayfa']>
  * (0,5 · 1 · 2 · 5 · 10 · 20); kullanıcı sabit bir aralık verdiyse (gridStepAuto === false) o aralık kullanılır,
  * yalnız çok uzaklaştırınca çizgiler birbirine yapışmasın diye 2'nin katlarıyla seyreltilir.
  *
- * A4 sayfa görünümünde ızgara kâğıdındır: yakınlık ne olursa olsun kâğıda basılacak adımla çizilir. Sayfa ekrana sığsın
- * diye uzaklaşınca 1 birimlik kareler 2 birime çıkıyordu (kullanıcı, 7 Aralık 2026: "önizleme ızgara ayarlarını değiştiriyor").
+ * A4 sayfa görünümünde kareler kâğıttaki boydan başlar: sayfa ekrana sığsın diye uzaklaşınca 1 birimlik kareler 2 birime
+ * çıkmaz (kullanıcı, 7 Aralık 2026: "önizleme ızgara ayarlarını değiştiriyor"). Yakınlaşınca her zamanki gibi sıklaşır,
+ * kareler SAYFA_KARESI_PX'ten küçülecek kadar uzaklaşınca seyrelir.
  */
 export function visibleGridStep(
   transform: Pick<ViewportTransform, 'zoom' | 'gridStep' | 'gridStepAuto' | 'a4Sayfa'>
 ): { step: number; subStep: number } {
-  const seyrelt = (aralik: number) => {
-    let step = aralik;
-    while (step * transform.zoom < MIN_GRID_PX) step *= 2;
-    return step;
-  };
   if (transform.gridStepAuto === false && transform.gridStep > 0 && Number.isFinite(transform.gridStep)) {
-    const step = seyrelt(transform.gridStep);
+    let step = transform.gridStep;
+    while (step * transform.zoom < MIN_GRID_PX) step *= 2;
     return { step, subStep: step / 2 };
   }
-  if (transform.a4Sayfa) {
-    const kagit = getAdaptiveGridStep(kagitYakinligi(transform.a4Sayfa));
-    const step = seyrelt(kagit.step);
-    return { step, subStep: step === kagit.step ? kagit.subStep : step / 2 };
-  }
-  return getAdaptiveGridStep(transform.zoom);
+  const ekran = getAdaptiveGridStep(transform.zoom);
+  if (!transform.a4Sayfa) return ekran;
+  const kagit = getAdaptiveGridStep(kagitYakinligi(transform.a4Sayfa));
+  if (ekran.step <= kagit.step) return ekran;
+  let step = kagit.step;
+  while (step < ekran.step && step * transform.zoom < SAYFA_KARESI_PX) step = sonrakiAdim(step);
+  return { step, subStep: step === kagit.step ? kagit.subStep : step / 2 };
 }
 
 /** İzometrik ızgaranın üçgen kenarı: otomatikte en az 1 birim, sabit aralıkta tam o aralık */

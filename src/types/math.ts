@@ -488,7 +488,7 @@ export interface TextObject extends BaseMathObject {
    * Kartın sağ kenarındaki tutamakla ayarlanır; verilmezse NOT_VARSAYILAN_GENISLIGI (kullanıcı, Aralık 2026).
    */
   genislik?: number;
-  /** Kalın yazı; verilmezse kalındır (eski notlar hep kalındı), sayfa görünümünün yazı araçları açıkça yazar */
+  /** Kalın yazı; verilmezse kalındır */
   kalin?: boolean;
   egik?: boolean;
   altiCizili?: boolean;

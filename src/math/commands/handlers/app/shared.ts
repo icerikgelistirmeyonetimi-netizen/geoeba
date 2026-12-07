@@ -22,8 +22,7 @@ export const DEFAULT_VIEWPORT: ViewportTransform = {
   zoom: 44, panX: 0, panY: 0, width: 1200, height: 700, showGrid: true, showAxes: true, showQuadrants: false,
   showCoordinates: true, showMeasurements: true, blackWhite: false, snapToGrid: false, gridStep: 1,
 };
-export const MIN_ZOOM = 5;
-export const MAX_ZOOM = 300;
+export { MAX_ZOOM, MIN_ZOOM } from '../../viewActions';
 
 export function viewportOf(scene: CommandScene): ViewportTransform {
   return { ...DEFAULT_VIEWPORT, ...(scene.options.viewport ?? {}) };

@@ -46,12 +46,12 @@ describe('zoomViewport', () => {
     expect(screen.y).toBeCloseTo(anchor.y, 9);
   });
 
-  it('clamps to [5, 300] and returns the same object at the limits', () => {
+  it('clamps to [MIN_ZOOM, MAX_ZOOM] and returns the same object at the limits', () => {
     expect(zoomViewport(vp(), 1000).zoom).toBe(MAX_ZOOM);
     expect(zoomViewport(vp(), 0.0001).zoom).toBe(MIN_ZOOM);
     const atMax = vp({ zoom: 300 });
     expect(zoomViewport(atMax, 1.2)).toBe(atMax);
-    const atMin = vp({ zoom: 5 });
+    const atMin = vp({ zoom: MIN_ZOOM });
     expect(zoomViewport(atMin, 0.5)).toBe(atMin);
   });
 
@@ -68,7 +68,7 @@ describe('zoomViewport', () => {
   });
 
   it('clampZoom bounds values', () => {
-    expect(clampZoom(1)).toBe(5);
+    expect(clampZoom(0.01)).toBe(MIN_ZOOM);
     expect(clampZoom(44)).toBe(44);
     expect(clampZoom(301)).toBe(300);
   });
@@ -110,9 +110,9 @@ describe('fitViewport', () => {
     expect(fit.panY).toBeCloseTo(-300, 9);
   });
 
-  it('clamps very large scenes to zoom 5', () => {
+  it('clamps very large scenes to MIN_ZOOM', () => {
     const fit = fitViewport(vp(), [pt('A', -5000, 0), pt('B', 5000, 0)]);
-    expect(fit.zoom).toBe(5);
+    expect(fit.zoom).toBe(MIN_ZOOM);
   });
 
   it('includes circles by fixed radius and by radius point', () => {

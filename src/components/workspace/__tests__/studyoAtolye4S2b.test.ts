@@ -290,7 +290,7 @@ describe('[160] yazı eklenince araç Seç ve Taşı\'ya döner', () => {
   it('Tuvale Ekle ve Vazgeç yazı aracını kapatır; düzenleme aracı değiştirmez', () => {
     const tuval = oku('Canvas.tsx');
     // Canvas.notuKaydet (davranışı fareBirakma.test.ts de sınar)
-    expect(tuval).toMatch(/notNesnesi\(metin, pendingTextWorldPos, renk, boy\);[\s\S]{0,200}addObject\(not, `"\$\{metin\}" notu eklendi`\);\s*if \(activeTool === 'text'\) setActiveTool\('select'\);/);
+    expect(tuval).toMatch(/addObject\(notNesnesi\(metin, pendingTextWorldPos, renk, boy\), `"\$\{metin\}" notu eklendi`\);\s*if \(activeTool === 'text'\) setActiveTool\('select'\);/);
     expect(tuval).toMatch(/if \(!editingTextObj && activeTool === 'text'\) setActiveTool\('select'\);/);
   });
 });

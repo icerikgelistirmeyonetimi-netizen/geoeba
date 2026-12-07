@@ -10,7 +10,7 @@ import { exportPng, exportSvg, printSvg, a4SayfasiniYakala, a4PngIndir, a4WordIn
 import { sekilGruplari } from '@/math/sekilGruplari';
 import { tuvaliOrt } from './tuvalOrtusu';
 import { BelgeOnizlemeModali, type BelgeBicimi, type DuzlemSecenegi } from './BelgeOnizlemeModali';
-import { a4Sayfalari, gorunumeSigdir, nesneKutulari, olcekYazisi, santimetreOlcegi, belgeSayfasiGorunumu, sayfaUstPayi, sayfayaOdakla } from './a4Sayfa';
+import { a4Sayfalari, gorunumeSigdir, nesneKutulari, olcekYazisi, santimetreOlcegi, belgeSayfasiGorunumu, sayfayaOdakla } from './a4Sayfa';
 import { parseProjectFile } from '@/math/projectFile';
 import { formatTurkishNumber, visibleGridStep } from '@/math/coordinates';
 import { workspaceOwnsKeyboard, TOOL_SHORTCUTS } from './toolShortcuts';
@@ -1086,7 +1086,7 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
                             setViewport((prev) => {
                               if (!prev.a4Sayfa) return prev;
                               const sayfa = santimetreOlcegi(prev.a4Sayfa);
-                              return { ...prev, a4Sayfa: sayfa, ...sayfayaOdakla(prev, sayfa, sayfaUstPayi(prev)) };
+                              return { ...prev, a4Sayfa: sayfa, ...sayfayaOdakla(prev, sayfa) };
                             })
                           }
                           className="w-full min-h-[44px] px-3 py-1.5 flex items-center justify-between gap-3 text-left text-[13px] [&_svg]:shrink-0 text-foreground hover:bg-muted/70 transition-colors cursor-pointer"
@@ -1099,7 +1099,7 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
                         </button>
                         <button
                           data-a4-secenegi="odaklan"
-                          onClick={() => setViewport((prev) => (prev.a4Sayfa ? { ...prev, ...sayfayaOdakla(prev, prev.a4Sayfa, sayfaUstPayi(prev)) } : prev))}
+                          onClick={() => setViewport((prev) => (prev.a4Sayfa ? { ...prev, ...sayfayaOdakla(prev, prev.a4Sayfa) } : prev))}
                           className="w-full min-h-[44px] px-3 py-1.5 flex items-center justify-between gap-3 text-left text-[13px] [&_svg]:shrink-0 text-foreground hover:bg-muted/70 transition-colors cursor-pointer"
                         >
                           <div className="flex items-center gap-2">
@@ -1109,7 +1109,7 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
                         </button>
                         <button
                           data-a4-secenegi="yerlestir"
-                          onClick={() => setViewport((prev) => (prev.a4Sayfa ? { ...prev, a4Sayfa: gorunumeSigdir(prev, prev.a4Sayfa.yon, sayfaUstPayi(prev)) } : prev))}
+                          onClick={() => setViewport((prev) => (prev.a4Sayfa ? { ...prev, a4Sayfa: gorunumeSigdir(prev, prev.a4Sayfa.yon) } : prev))}
                           className="w-full min-h-[44px] px-3 py-1.5 flex items-center justify-between gap-3 text-left text-[13px] [&_svg]:shrink-0 text-foreground hover:bg-muted/70 transition-colors cursor-pointer"
                         >
                           <div className="flex items-center gap-2">

@@ -113,7 +113,7 @@ import {
 import { kesirAyariniOku, kesirAyariniSinirla } from '@/components/workspace/kesirModeli';
 import { tamSayiOlcuSimdi, uzunlukOlcuBirimiSimdi } from '@/components/workspace/olcuYuvarlama';
 import { surguUzunlugu, yeniSurguYerleri } from '@/components/workspace/surguYerlesimi';
-import { a4Sayfalari, acilacakSayfa, nesneKutulari, sayfaUstPayi, sayfayaOdakla, yonuDegistir, type A4Yonu, type KapananSayfa } from '@/components/workspace/a4Sayfa';
+import { a4Sayfalari, acilacakSayfa, nesneKutulari, sayfayaOdakla, yonuDegistir, type A4Yonu, type KapananSayfa } from '@/components/workspace/a4Sayfa';
 import { ayniKonumdakiNokta, goruntuNoktaAdlari, kareKoseleri } from '@/math/insaYardimcilari';
 import {
   DIKDORTGEN_GORUNUMU, KARE_GORUNUMU, NOKTA_URETEN_ARACLAR, cokgenNesnesi, dikdortgenKoseleri, ikiNoktaliSekil, ikiNoktaliTemelAracMi,
@@ -1965,7 +1965,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const sayfaGorunumunuAc = useCallback((yon?: A4Yonu) => {
     const { viewport: v, objects: nesneler } = latest.current;
     const sayfa = v.a4Sayfa ? yonuDegistir(v.a4Sayfa, yon ?? v.a4Sayfa.yon) : acilacakSayfa(nesneler, v, kapananSayfaRef.current, yon);
-    setViewport((prev) => ({ ...prev, a4Sayfa: sayfa, ...(v.a4Sayfa ? {} : sayfayaOdakla(prev, sayfa, sayfaUstPayi(prev))) }));
+    setViewport((prev) => ({ ...prev, a4Sayfa: sayfa, ...(v.a4Sayfa ? {} : sayfayaOdakla(prev, sayfa)) }));
   }, []);
 
   const sayfaGorunumunuKapat = useCallback(() => {
