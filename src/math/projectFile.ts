@@ -422,7 +422,7 @@ export function parseProjectFile(input: unknown): ProjectFile {
     const v = row(data.viewport); finiteTree(v);
     const patch: Row = {};
     for (const key of ['zoom', 'panX', 'panY', 'width', 'height', 'gridStep']) if (v[key] !== undefined) { numbers(v, [key], !['panX', 'panY'].includes(key)); patch[key] = v[key]; }
-    for (const key of ['showGrid', 'showAxes', 'showCoordinates', 'showMeasurements', 'showQuadrants', 'blackWhite', 'snapToGrid', 'gridStepAuto', 'showEqualityMarks']) if (v[key] !== undefined) { if (typeof v[key] !== 'boolean') fail('düzlem görünümü geçersiz'); patch[key] = v[key]; }
+    for (const key of ['showGrid', 'showAxes', 'showCoordinates', 'showMeasurements', 'showQuadrants', 'showFunctionList', 'blackWhite', 'snapToGrid', 'gridStepAuto', 'showEqualityMarks']) if (v[key] !== undefined) { if (typeof v[key] !== 'boolean') fail('düzlem görünümü geçersiz'); patch[key] = v[key]; }
     // A4 sayfa görünümü (a4Sayfa.ts): yön ve dünya koordinatında sayfa
     if (v.a4Sayfa !== undefined && v.a4Sayfa !== null) {
       const a = row(v.a4Sayfa);

@@ -116,6 +116,22 @@ const baslarken: YardimKonusu = {
       },
     },
     {
+      baslik: 'Paletlerim: kendi araç paletiniz',
+      kademeler: ['ortaokul', 'lise'],
+      maddeler: [
+        'Araç çubuğunda ya da Görünüm menüsünde «Paletlerim»e basın; palet tuvalin altında açılır. İlk kez «Palet oluştur»a basın.',
+        '«Araç ekle» düğmesiyle istediğiniz araçları palete ekleyin. Araç listesindeki bir aracın yanındaki + düğmesi de ekler; aracı fareyle palete sürükleyebilirsiniz.',
+        '«Düzenle»ye basınca araçları sürükleyip yerini değiştirir, × ile çıkarırsınız; palete ad verebilir ya da paleti silebilirsiniz.',
+        'Birden çok paletiniz olabilir: paletin adına basıp seçin. Paletler bu tarayıcıda saklanır.',
+      ],
+    },
+    {
+      baslik: 'Kendi paletini yap',
+      kademeler: ['ilkokul'],
+      metin:
+        'Soldaki «Paletlerim»e, sonra «Palet oluştur»a dokun. Sevdiğin araçları seç; hepsi tuvalin altında yan yana durur. «Düzenle»ye dokununca araçların yerini değiştirebilir ya da çıkarabilirsin.',
+    },
+    {
       baslik: 'Tuvalde gezinme',
       kademeler: ['ortaokul', 'lise'],
       maddeler: [

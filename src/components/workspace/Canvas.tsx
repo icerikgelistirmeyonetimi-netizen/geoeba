@@ -198,6 +198,8 @@ import { surguEkranBoyu, surguEngelleri, surguUzunlugu, yeniSurguYerleri } from 
 import { fonksiyonParcalari, parcalardanYol } from '@/math/fonksiyonCizimi';
 import { fonksiyonAdiYazimi, fonksiyonEtiketiYazimi } from '@/math/fonksiyonYazimi';
 import { degerliFonksiyon } from '@/math/degerliYazim';
+import { fonksiyonAciklamalari, listeSigarMi } from './fonksiyonAciklamalari';
+import { FonksiyonListesi, type KutuYeri } from './FonksiyonListesi';
 import { fonksiyonEtiketiEngelleri, fonksiyonEtiketYeri, type FonksiyonEtiketYeri } from './fonksiyonEtiketi';
 import { useTheme } from '@/state/ThemeContext';
 import { NESNE_RENGI, NESNE_SECIM_RENGI, NESNE_SECIM_RENGI_KOYU_TEMA } from '@/utils/nesneRenkleri';
@@ -1963,6 +1965,16 @@ export function Canvas({
   }, [etiketKaymasi, etiketAyrikMi, etiketOlcegi, fs, objects]);
 
   const sliderScope = useMemo(() => surguKapsami(objects), [objects]);
+
+  // FONKSİYON LİSTESİ (sağ alt; fonksiyonAciklamalari.ts): her grafiğin rengi ve formülü. Yalnız ekranda; Sade görünümde,
+  // belge çiziminde, çok küçük tuvalde ve Görünüm menüsünden kapatılınca yoktur. Yeri ölçülür: grafik etiketleri altında
+  // kalmasın.
+  const listeAcik = !belge && !isSade && viewport.showFunctionList !== false && listeSigarMi(viewport.width, viewport.height);
+  const listeAciklamalari = useMemo(() => (listeAcik ? fonksiyonAciklamalari(objects, sliderScope) : []), [listeAcik, objects, sliderScope]);
+  const [listeYeri, setListeYeri] = useState<KutuYeri | null>(null);
+  const listeYeriniYaz = useCallback((yer: KutuYeri | null) => {
+    setListeYeri((onceki) => (onceki && yer && onceki.x === yer.x && onceki.y === yer.y && onceki.w === yer.w && onceki.h === yer.h ? onceki : yer));
+  }, []);
 
   // NİTEL ÖZELLİKLER KARTLARI (TEGM, Kasım 2026): yalnız kartı açık fonksiyonlar analiz edilir. Hesap kaydırıcı
   // sürüklenirken bir sonraki çizime ertelenir (useDeferredValue) ve yalnız ifade / kaydırıcı değeri değişince yenilenir.
@@ -5049,7 +5061,11 @@ export function Canvas({
     const engeller = fonksiyonEtiketiEngelleri(
       { genislik: viewport.width, yukseklik: viewport.height },
       eksenYerlesimi,
-      belge ? [] : [...tuvalEngelleri(viewport.width, viewport.height, { cisimSecici: toplamCisim > 0 }), ...kartSutunu],
+      belge ? [] : [
+        ...tuvalEngelleri(viewport.width, viewport.height, { cisimSecici: toplamCisim > 0 }),
+        ...kartSutunu,
+        ...(listeYeri ? [{ x: listeYeri.x - 6, y: listeYeri.y - 6, w: listeYeri.w + 12, h: listeYeri.h + 12 }] : []),
+      ],
       surguEngelleri(objects, viewport)
     );
     const px = fs(13, 'label') * yaziOlcegi;
@@ -5069,7 +5085,7 @@ export function Canvas({
       sonuc.set(fn.id, { ...yer, metin, px });
     }
     return sonuc;
-  }, [fonksiyonCizimleri, objects, sliderScope, viewport, isSade, fs, yaziOlcegi, toplamCisim, eksenYerlesimi, belge]);
+  }, [fonksiyonCizimleri, objects, sliderScope, viewport, isSade, fs, yaziOlcegi, toplamCisim, eksenYerlesimi, belge, listeYeri]);
   // Sayıların zemin renginde halesi: ızgara çizgileri ve şekiller üstünde okunur kalır (özel zemin, koyu tema, zemin-acik)
   const eksenSayiHalesi = {
     stroke: tuvalZemini || 'hsl(var(--background))',
@@ -7520,7 +7536,12 @@ export function Canvas({
 
       {/* NİTEL ÖZELLİKLER KARTLARI: sağ üstte, 2D / 3D anahtarının altında; her açık fonksiyon için bir kart */}
       {nitelKartlar.length > 0 && (
-        <div className="absolute top-16 right-3 z-20 flex max-h-[calc(100%-9rem)] flex-col gap-2 overflow-y-auto pointer-events-none" data-nitel-kartlar>
+        <div
+          className="absolute top-16 right-3 z-20 flex max-h-[calc(100%-9rem)] flex-col gap-2 overflow-y-auto pointer-events-none"
+          // Kartlar sağ alttaki fonksiyon listesinin üstünde biter
+          style={listeYeri ? { maxHeight: Math.max(0, listeYeri.y - 64 - 8) } : undefined}
+          data-nitel-kartlar
+        >
           {nitelKartlar.map(({ fn, satirlar }) => (
             <FonksiyonAnalizKarti
               key={fn.id}
@@ -7532,6 +7553,17 @@ export function Canvas({
             />
           ))}
         </div>
+      )}
+
+      {listeAciklamalari.length > 0 && (
+        <FonksiyonListesi
+          // Seçili grafik tuvalde seçim rengiyle çizilir: listedeki rengi de öyle
+          aciklamalar={listeAciklamalari.map((a) => (selectedObjectIds.includes(a.id) ? { ...a, renk: secimRengi } : a))}
+          renksiz={viewport.blackWhite}
+          tuvalGenisligi={viewport.width}
+          tuvalYuksekligi={viewport.height}
+          onYer={listeYeriniYaz}
+        />
       )}
 
       {/* 2. ANA GÖRÜNÜM / YAKINLAŞTIR / UZAKLAŞTIR — sağ alt köşe. Ana Görünüm (ev) düğmesi kaydırma ve yakınlaştırmadan

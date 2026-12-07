@@ -645,6 +645,8 @@ export interface ViewportTransform {
   showCoordinates: boolean;
   showMeasurements?: boolean;
   showQuadrants?: boolean;
+  /** Sağ alttaki fonksiyon listesi (renk + formül); undefined/true = açık, yalnız ekranda görünür */
+  showFunctionList?: boolean;
   /**
    * Siyah–beyaz (gri tonlamalı) gösterim. Açıkken hem ekrandaki çizim hem de
    * PNG/SVG/PDF/Word çıktıları renksiz üretilir; fotokopi ve baskı için uygundur.

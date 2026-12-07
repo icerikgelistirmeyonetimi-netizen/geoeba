@@ -1,6 +1,10 @@
 'use client';
 
 import { AracYardimDugmesi } from './yardim/AracYardimDugmesi';
+import { createPortal } from 'react-dom';
+import { PaletPaneli } from './PaletPaneli';
+import { PaleteEkleDugmesi, paletSurukleme, useAcikPalet } from './PaleteEkle';
+import { paletAnahtari, paletPaneliniAcKapat, usePaletler } from './paletler';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Tool3DMode, Solid3DType, Solid3DObject, UCGEN_TABANLARI, type UcgenTabani } from '@/types/workspace3d';
 import { LayoutMode } from '@/types/workspace';
@@ -21,6 +25,7 @@ import { useKademeDuzeyi } from '@/hooks/useKademeDuzeyi';
 import { KademeAramaBosNotu, KademeSuzgeciSeridi } from './KademeSuzgeci';
 import { CISIM_RENKLERI } from './cisimRenkleri';
 import {
+  arac3BBul,
   CISIM_ADLARI,
   TREE_TOOL_GROUPS_3D,
   TUM_3B_ARACLAR,
@@ -34,6 +39,7 @@ import { ilkokulCisimOzellikleri } from './ilkokul3B';
 import { GorunumDuzeniPaneli } from './gorunumDuzenleri';
 import { useYapisma3B } from './yapisma3BDurumu';
 import {
+  PanelBottom,
   Box,
   Check,
   ChevronDown,
@@ -125,6 +131,8 @@ interface Toolbar3DProps {
   onCreationMethodChange?: (method: CreationMethod) => void;
   creationPreset?: SolidPreset | null;
   onCreationPresetChange?: (preset: SolidPreset | null) => void;
+  /** Alttaki palet panelinin yerleşeceği yuva (WorkspaceView; PaletPaneli.tsx) */
+  paletYuvasi?: HTMLElement | null;
 }
 
 /** Gizlenen cismin geri yüklenecek görünüm değerleri (göz simgesi) */
@@ -354,7 +362,11 @@ export function Toolbar3D({
   onCreationMethodChange,
   creationPreset: creationPresetProp,
   onCreationPresetChange,
+  paletYuvasi = null,
 }: Toolbar3DProps) {
+  // Paletlerim: alttaki panel (PaletPaneli) ve açıkken satırlarda çıkan "+" düğmeleri
+  const paletPaneliAcik = usePaletler().acik;
+  const acikPalet = useAcikPalet();
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>(initialTab);
   const onTabChangeRef = useRef(onTabChange);
   onTabChangeRef.current = onTabChange;
@@ -606,7 +618,7 @@ export function Toolbar3D({
         aria-label={etiket}
         onClick={() => sekmeyeGit(sekme)}
         title={baslik}
-        className={`w-14 py-2 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition-all cursor-pointer relative ${
+        className={`w-14 py-2 basik:py-1 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition-all cursor-pointer relative ${
           etkin ? 'bg-primary text-primary-foreground shadow-md' : 'text-muted-foreground hover:text-foreground hover:bg-muted'
         }`}
       >
@@ -641,8 +653,8 @@ export function Toolbar3D({
   return (
     <div className="flex h-full min-h-0 bg-card/95 backdrop-blur-md border-r border-border select-none z-30 shadow-sm shrink-0 relative">
       {/* 1. SOL DİKEY MENÜ SEÇİCİ (68 px) */}
-      <div className="w-[68px] shrink-0 h-full border-r border-border flex flex-col items-center py-4 justify-between bg-muted/60" role="tablist" aria-label="3B panel sekmeleri">
-        <div className="flex flex-col items-center gap-3 w-full px-1">
+      <div className="w-[68px] shrink-0 h-full border-r border-border flex flex-col items-center py-4 basik:py-1 justify-between bg-muted/60" role="tablist" aria-label="3B panel sekmeleri">
+        <div className="flex flex-col items-center gap-3 basik:gap-0 w-full px-1">
           {sekmeDugmesi('araclar', 'Araçlar (Katı Cisim, Dönüşüm ve Ölçme Araçları)', 'Araçlar', <Box className="w-5 h-5 shrink-0" aria-hidden="true" />)}
           {sekmeDugmesi(
             'nesneler',
@@ -667,6 +679,20 @@ export function Toolbar3D({
             selectedSolid ? <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-ada-vurgu ring-2 ring-background animate-pulse" /> : undefined
           )}
           {sekmeDugmesi('gorunumler', 'Görünümler (2D, 3D, Cebir ve Çoklu Bölmeler)', 'Görünümler', <LayoutGrid className="w-5 h-5 shrink-0" aria-hidden="true" />)}
+          {/* Paletlerim: sekme değil, tuvalin altındaki paneli açar / kapatır (PaletPaneli.tsx) */}
+          <button
+            type="button"
+            data-palet-dugmesi
+            onClick={paletPaneliniAcKapat}
+            aria-pressed={paletPaneliAcik}
+            title="Paletlerim (Seçtiğiniz Araçlar Tuvalin Altında)"
+            className={`w-14 py-2 basik:py-1 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition-all cursor-pointer relative ${
+              paletPaneliAcik ? 'bg-primary/10 text-primary ring-1 ring-primary/40' : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+            }`}
+          >
+            <PanelBottom className="w-5 h-5 shrink-0" aria-hidden="true" />
+            <span className="text-[11px] font-bold leading-none">Paletlerim</span>
+          </button>
         </div>
 
         <div className="flex flex-col items-center gap-2 w-full px-1">
@@ -681,7 +707,7 @@ export function Toolbar3D({
             }}
             title="3B Araç Ara"
             aria-label="Ara"
-            className={`w-14 py-2 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition-all cursor-pointer relative ${
+            className={`w-14 py-2 basik:py-1 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition-all cursor-pointer relative ${
               sidebarTab === 'ara' && !isPanelCollapsed ? 'bg-primary text-primary-foreground shadow-md' : 'text-muted-foreground hover:text-foreground hover:bg-muted'
             }`}
           >
@@ -781,7 +807,7 @@ export function Toolbar3D({
                         {group.tools.map((tool) => {
                           const isActive = aracEtkinMi(tool);
                           return (
-                            <div key={tool.id} className="group/arac relative">
+                            <div key={tool.id} {...paletSurukleme(acikPalet, paletAnahtari('3D', tool.id))} className="group/arac relative">
                             <button
                               type="button"
                               onClick={() => aracTikla(tool)}
@@ -799,7 +825,8 @@ export function Toolbar3D({
                                 <span className="text-[11px] text-muted-foreground/60 shrink-0">{creationMethod === 'draw' ? 'Çiz' : 'Ekle'}</span>
                               )}
                             </button>
-                            <AracYardimDugmesi arac={tool.id} boyut="3D" etkin={isActive} className="absolute right-2 top-1/2 -translate-y-1/2" />
+                            <PaleteEkleDugmesi palet={acikPalet} anahtar={paletAnahtari('3D', tool.id)} ad={tool.name} className={`absolute top-1/2 -translate-y-1/2 ${acikPalet?.duzenleme ? 'right-1.5' : 'right-9 bg-card'}`} />
+                            {!acikPalet?.duzenleme && <AracYardimDugmesi arac={tool.id} boyut="3D" etkin={isActive} className="absolute right-2 top-1/2 -translate-y-1/2" />}
                             </div>
                           );
                         })}
@@ -1600,6 +1627,24 @@ export function Toolbar3D({
           <ChevronLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden="true" />
         )}
       </button>
+
+      {/* Paletlerim: tuvalin altındaki yuvada; araç seçimi bu çubuğunkiyle aynıdır */}
+      {paletYuvasi &&
+        createPortal(
+          <PaletPaneli
+            boyut="3D"
+            gruplar={aracGruplari}
+            etkinMi={(id) => {
+              const arac = arac3BBul(id);
+              return !!arac && aracEtkinMi(arac);
+            }}
+            onAracSec={(id) => {
+              const arac = arac3BBul(id);
+              if (arac) aracTikla(arac);
+            }}
+          />,
+          paletYuvasi
+        )}
     </div>
   );
 }

@@ -749,6 +749,8 @@ export function WorkspaceView() {
   // 2B araç çubuğu solda ya da tuvallerin üstünde (TEGM, Kasım 2026; kural: aracCubuguKonumu.ts). 3B paneli hep soldadır.
   const [aracCubuguYeri] = useAracCubuguKonumu(layoutMode);
   const ustCubuk = !show3DToolbar && aracCubuguYeri === 'ust';
+  // Tuvalin altındaki palet paneli (Paletlerim): araçları ve seçimi araç çubuğunda olduğu için onun tarafından çizilir
+  const [paletYuvasi, setPaletYuvasi] = useState<HTMLDivElement | null>(null);
 
   const handleSwitchTo3D = useCallback(() => {
     setStudioDimension('3D');
@@ -965,6 +967,7 @@ export function WorkspaceView() {
                 onLayoutModeChange={setLayoutMode}
                 initialTab={solSekme}
                 onTabChange={setSolSekme}
+                paletYuvasi={paletYuvasi}
               />
             ) : (
               <Toolbar
@@ -977,12 +980,14 @@ export function WorkspaceView() {
                 initialTab={solSekme}
                 onTabChange={setSolSekme}
                 konum={ustCubuk ? 'ust' : 'sol'}
+                paletYuvasi={paletYuvasi}
               />
             )}
           </div>
         </div>
 
         {/* ÇOKLU GÖRÜNÜM MERKEZİ ALAN */}
+        <div className="flex-1 min-w-0 min-h-0 flex flex-col">
         <div ref={containerRef} className="flex-1 min-w-0 min-h-0 relative flex flex-col overflow-hidden bg-background">
           {layoutMode === 'algebra_only' && (
             /* 1. YALNIZ CEBİR: cebir paneli tam alanda (üç bölmeli görünüm yalnız "2D + 3D + Cebir"dir) */
@@ -1063,6 +1068,9 @@ export function WorkspaceView() {
             /* 7. SADECE 3D */
             <div className="h-full w-full overflow-hidden">{render3DPanel}</div>
           )}
+        </div>
+        {/* Paletlerim: araç çubuğu palet panelini buraya yerleştirir (PaletPaneli.tsx); kapalıyken yer tutmaz */}
+        <div ref={setPaletYuvasi} data-palet-yuvasi className="shrink-0" />
         </div>
       </div>
 

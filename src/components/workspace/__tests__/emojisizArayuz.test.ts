@@ -22,6 +22,10 @@ const EMOJISIZ_DOSYALAR = [
   'etiketMetni.ts',
   // Üstteki araç çubuğu (TEGM geri bildirimi, Kasım 2026)
   'UstAracCubugu.tsx',
+  // Paletlerim (Aralık 2026)
+  'PaletPaneli.tsx',
+  'PaleteEkle.tsx',
+  'paletler.ts',
   'aracCubuguKonumu.ts',
   'gorunumDuzenleri.tsx',
   // 3B çalışma ortamı (Properties3D kaldırıldı; içeriği Toolbar3D'nin Bağlamlar sekmesinde)

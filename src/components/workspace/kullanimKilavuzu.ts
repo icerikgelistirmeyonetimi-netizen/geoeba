@@ -139,6 +139,16 @@ export function kilavuzBolumleri(kademe: KademeDuzeyi): KilavuzBolumu[] {
         `Araç çubuğu: Görünüm menüsünden ya da Görünümler sekmesinden ${ARAC_CUBUGU_SECENEKLERI.map((s) => `«${s.ad}»`).join(' ya da ')} seçin. Üstteyken her araç grubu tek düğmedir; dokununca grubun araçları açılır. Nesneler, Bağlamlar, Görünümler ve Ara çubuğun sağ ucundadır. Seçim yapılmadıysa Cebir paneli açıkken çubuk üstte durur.`,
       ],
     },
+    // Paletlerim (kullanıcı, 7 Aralık 2026; kurallar: paletler.ts)
+    {
+      baslik: 'Paletlerim',
+      metin: ['Sık kullandığınız araçları tuvalin altındaki bir palette toplayın. Paletler bu tarayıcıda saklanır.'],
+      maddeler: [
+        'Açma: Araç çubuğundaki ya da Görünüm menüsündeki «Paletlerim»e, sonra «Palet oluştur»a basın. Paletin adına basınca paletleriniz listelenir.',
+        'Ekleme: «Araç ekle»den araçları seçin. Araç satırındaki + düğmesi de ekler; satırı fareyle palete sürükleyebilirsiniz.',
+        'Düzenleme: «Düzenle»ye basın; araçları sürükleyip yerini değiştirin, × ile çıkarın, palete ad verin ya da çöp kutusuyla paleti silin. Bitince «Bitti»ye basın.',
+      ],
+    },
     // Araç seçilince alttaki çubuk ne yapılacağını söyler; burada çubukta görünmeyen yollar anlatılır (TEGM, Kasım 2026)
     {
       baslik: 'Görünüm ve görseller',

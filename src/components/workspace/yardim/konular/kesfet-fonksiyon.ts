@@ -36,7 +36,7 @@ const fonksiyonYazimi: YardimKonusu = {
         'Fonksiyon aracını (W) seçin ya da Ekle > «Denklem / Fonksiyon»a basın; «Fonksiyon Grafiği Ekle» penceresi açılır.',
         'Sol küçük kutuda fonksiyonun adı (f(x)) yazar; sağdaki kutuya ifadeyi yazın: 2x + 1, -3x + 4, 0,5x - 2 ya da x/2 + 1.',
         'İsterseniz «Hızlı Şablonlar»dan «Doğrusal» (ax + b) ya da «Eğim ve kesen» (mx + n) şablonunu seçin.',
-        '«Grafiği Çiz»e basın. Grafik koordinat düzlemine çizilir; adı ve denklemi grafiğin yanında yazar.',
+        '«Grafiği Çiz»e basın. Grafik koordinat düzlemine çizilir; adı ve denklemi grafiğin yanında ve sağ alttaki renkli listede yazar (Görünüm > «Fonksiyon Listesi»).',
       ],
       gorsel: {
         dosya: 'kesfet-fonksiyon-penceresi-ortaokul.webp',
@@ -72,7 +72,7 @@ const fonksiyonYazimi: YardimKonusu = {
         'Sol kutuda sıradaki boş ad yazar (f(x), g(x) …); isterseniz değiştirin. Sağdaki kutuya ifadeyi yazın.',
         '«Editör» düğmesi tuş takımını açar: «Tuşlar»da kesir, üs, kök, mutlak değer ve parantez; «İşlevler»de sin, cos, tan, cot (radyan ve derece), arcsin, arccos, arctan, arccot, sec, csc, ln, log, n. dereceden kök, π ve e vardır. Bir bölümü seçip kök ya da kesir içine alabilirsiniz.',
         '«Tanım aralığı (isteğe bağlı)» ile grafiği bir aralıkla sınırlayın; «Hızlı Şablonlar» parametreli hazır fonksiyonlar sunar.',
-        '«Grafiği Çiz»e basın. İfade hatalıysa kutunun altında nedeni yazar ve düğme kapalı kalır.',
+        '«Grafiği Çiz»e basın; denklem grafiğin yanında ve sağ alttaki renkli listede yazar (Görünüm > «Fonksiyon Listesi»). İfade hatalıysa kutunun altında nedeni yazar ve düğme kapalı kalır.',
       ],
       gorsel: {
         dosya: 'kesfet-fonksiyon-penceresi.webp',

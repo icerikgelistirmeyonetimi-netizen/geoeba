@@ -14,12 +14,14 @@
  */
 import { AracYardimDugmesi } from './yardim/AracYardimDugmesi';
 import React, { useEffect, useRef, useState } from 'react';
-import { Layers, LayoutGrid, Search, Sparkles, type LucideIcon } from 'lucide-react';
+import { Layers, LayoutGrid, PanelBottom, Search, Sparkles, type LucideIcon } from 'lucide-react';
 import type { ToolMode } from '@/types/workspace';
 import type { TreeToolGroup, TreeToolItem } from './treeToolDefinitions';
 import { gorunenKisayol } from './ilkokulKipi';
 import { kademeEtiketi, type KademeDuzeyi } from './kademeDuzeyleri';
 import { etkinGrubuBul, grupTemsilcisi } from './aracCubuguKonumu';
+import { PaleteEkleDugmesi, paletSurukleme, type AcikPalet } from './PaleteEkle';
+import { paletAnahtari } from './paletler';
 
 /** Üst çubuğun sağ ucundaki düğmelerin açtığı paneller (sol panelin Araçlar dışındaki sekmeleri) */
 export type UstPanelSekmesi = 'nesneler' | 'baglamlar' | 'gorunumler' | 'ara';
@@ -46,6 +48,11 @@ export interface UstAracCubuguProps {
   onGrupListesiAcildi?: () => void;
   nesneSayisi: number;
   seciliNesneVar: boolean;
+  /** Alttaki palet paneli açık mı (Paletlerim düğmesi) */
+  paletAcik?: boolean;
+  onPaletAcKapat?: () => void;
+  /** Panel açıkken seçili palet: grup listelerindeki satırlarda "+" düğmesi çıkar */
+  acikPalet?: AcikPalet | null;
   /** Sunucu çiziminde ya da testte açık gelecek grup listesi */
   baslangicAcikGrup?: string | null;
 }
@@ -82,6 +89,9 @@ export function UstAracCubugu({
   onGrupListesiAcildi,
   nesneSayisi,
   seciliNesneVar,
+  paletAcik = false,
+  onPaletAcKapat,
+  acikPalet = null,
   baslangicAcikGrup = null,
 }: UstAracCubuguProps) {
   const kokRef = useRef<HTMLDivElement>(null);
@@ -205,6 +215,7 @@ export function UstAracCubugu({
                   return (
                     <div
                       key={arac.ikinciGorunum ? `${arac.id}-ikinci` : arac.id}
+                      {...paletSurukleme(acikPalet, paletAnahtari('2D', arac.id))}
                       className={`group/arac flex items-center rounded-lg text-[13px] transition-colors select-none ${
                         secili
                           ? 'bg-accent text-foreground font-semibold ring-1 ring-primary/25'
@@ -222,9 +233,10 @@ export function UstAracCubugu({
                       <span className={`${SIMGE_KUTUSU} w-5 h-5 [&>svg]:w-4 [&>svg]:h-4 text-xs font-bold ${arac.iconColor}`}>{arac.icon}</span>
                       <span className="flex-1 min-w-0 truncate leading-tight">{arac.name}</span>
                     </button>
+                    <PaleteEkleDugmesi palet={acikPalet} anahtar={paletAnahtari('2D', arac.id)} ad={arac.name} className="mr-1" />
                     {/* Yardım "?" kısayol harfinin solunda; harf en sonda (AracYardimDugmesi) */}
-                    {arac.id !== 'add_object' && <AracYardimDugmesi arac={arac.id} etkin={secili} className="mr-1.5" />}
-                    {harf ? (
+                    {arac.id !== 'add_object' && !acikPalet?.duzenleme && <AracYardimDugmesi arac={arac.id} etkin={secili} className="mr-1.5" />}
+                    {harf && !acikPalet?.duzenleme ? (
                       <kbd aria-hidden="true" onClick={() => aracSec(grup.id, arac)} className="pr-2.5 shrink-0 text-[11px] font-mono text-muted-foreground/70 cursor-pointer">{harf}</kbd>
                     ) : (
                       <span className="w-1.5 shrink-0" aria-hidden="true" />
@@ -277,6 +289,23 @@ export function UstAracCubugu({
             </button>
           );
         })}
+        {/* Paletlerim: tuvalin altındaki paneli açar / kapatır (PaletPaneli.tsx) */}
+        {onPaletAcKapat && (
+          <button
+            type="button"
+            data-palet-dugmesi
+            onClick={onPaletAcKapat}
+            aria-pressed={paletAcik}
+            aria-label="Paletlerim"
+            title="Paletlerim: seçtiğiniz araçlar tuvalin altında"
+            className={`relative h-11 min-w-[44px] px-2.5 rounded-xl flex items-center justify-center gap-1.5 text-[12px] font-bold transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              paletAcik ? 'bg-primary/10 text-primary ring-1 ring-primary/40' : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+            }`}
+          >
+            <PanelBottom className="w-5 h-5 shrink-0" aria-hidden="true" />
+            <span className="hidden xl:inline">Paletlerim</span>
+          </button>
+        )}
       </div>
     </div>
   );

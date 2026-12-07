@@ -30,6 +30,7 @@ import { validateMathExpression, extractVariableNames, compileMathExpression } f
 import { functionDefinitionCycle, functionNameOwner, katsayilariAc, undefinedFunctionCalls } from '@/math/functionNames';
 import {
   Trash2,
+  PanelBottom,
   Search,
   ChevronDown,
   ChevronUp,
@@ -71,6 +72,9 @@ import { NesnelerPaneli } from './NesnelerPaneli';
 import { UST_PANEL_DUGMELERI, UstAracCubugu, type UstPanelSekmesi } from './UstAracCubugu';
 import type { AracCubuguKonumu } from './aracCubuguKonumu';
 import { isAnyModalOpen } from '@/components/ui/modalState';
+import { PaletPaneli } from './PaletPaneli';
+import { PaleteEkleDugmesi, paletSurukleme, useAcikPalet } from './PaleteEkle';
+import { paletAnahtari, paletPaneliniAcKapat, usePaletler } from './paletler';
 
 interface ToolbarProps {
   onSelectTool?: (tool: ToolMode) => void;
@@ -93,6 +97,8 @@ interface ToolbarProps {
    * sıra grup düğmeleri (UstAracCubugu), diğer sekmeler sağ uçtaki düğmelerle tuvalin üstünde yaprak olarak açılır.
    */
   konum?: AracCubuguKonumu;
+  /** Alttaki palet panelinin yerleşeceği yuva (WorkspaceView; PaletPaneli.tsx) */
+  paletYuvasi?: HTMLElement | null;
 }
 
 /** Sol dikey menünün sekmeleri (2B ve 3B panelde aynı) */
@@ -144,6 +150,7 @@ export function Toolbar({
   initialTab = 'araclar',
   onTabChange,
   konum = 'sol',
+  paletYuvasi = null,
 }: ToolbarProps) {
   const {
     activeTool,
@@ -171,6 +178,9 @@ export function Toolbar({
   // (ortaokulda kısayolla / komutla araç seçimi de süzülür: kademeDuzeyleri.aracSecilebilirMi, WorkspaceView).
   const [kademeDuzeyi, setKademeDuzeyi] = useKademeDuzeyi();
   const aracGruplari = useMemo(() => gruplariSuz(TREE_TOOL_GROUPS, kademeDuzeyi), [kademeDuzeyi]);
+  // Paletlerim: alttaki panel (PaletPaneli) ve açıkken satırlarda çıkan "+" düğmeleri
+  const paletPaneliAcik = usePaletler().acik;
+  const acikPalet = useAcikPalet();
   const [sidebarTab, setSidebarTab] = useState<SolSekme>(initialTab);
   // Sekme değişince: üst bileşene bildirilir; Ara sekmesinden çıkınca arama metni sıfırlanır (alan uzmanı, 4. tur:
   // Ara'da yazılan metin Araçlar sekmesinde de süzgeç olarak kalıyor, yalnız 4 araç görünüyordu)
@@ -713,12 +723,15 @@ export function Toolbar({
           onGrupListesiAcildi={() => setSidebarTab('araclar')}
           nesneSayisi={objects.length}
           seciliNesneVar={!!selectedObject}
+          paletAcik={paletPaneliAcik}
+          onPaletAcKapat={paletPaneliniAcKapat}
+          acikPalet={acikPalet}
         />
       ) : (
       /* 1. SOL DİKEY MENÜ SEÇİCİ */
-      <div className="w-[68px] shrink-0 h-full border-r border-border flex flex-col items-center py-4 justify-between bg-muted/60">
-        {/* Üst Kısım: Araçlar, Nesneler, Bağlamlar, Görünümler Butonları */}
-        <div className="flex flex-col items-center gap-3 w-full px-1">
+      <div className="w-[68px] shrink-0 h-full border-r border-border flex flex-col items-center py-4 basik:py-1 justify-between bg-muted/60">
+        {/* Üst Kısım: Araçlar, Nesneler, Bağlamlar, Görünümler, Paletlerim Butonları */}
+        <div className="flex flex-col items-center gap-3 basik:gap-0 w-full px-1">
           {/* 1. Araçlar Sekmesi (Varsayılan) */}
           <button
             onClick={() => {
@@ -726,7 +739,7 @@ export function Toolbar({
               setIsPanelCollapsed(false);
             }}
             title="Araçlar (Geometrik Çizim ve İnşa Araçları)"
-            className={`w-14 py-2 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition-all cursor-pointer relative ${
+            className={`w-14 py-2 basik:py-1 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition-all cursor-pointer relative ${
               sidebarTab === 'araclar'
                 ? 'bg-primary text-primary-foreground shadow-md'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted'
@@ -743,7 +756,7 @@ export function Toolbar({
               setIsPanelCollapsed(false);
             }}
             title="Nesneler (Sahnedeki Tüm Şekiller ve Konum Bilgileri)"
-            className={`w-14 py-2 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition-all cursor-pointer relative ${
+            className={`w-14 py-2 basik:py-1 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition-all cursor-pointer relative ${
               sidebarTab === 'nesneler'
                 ? 'bg-primary text-primary-foreground shadow-md'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted'
@@ -771,7 +784,7 @@ export function Toolbar({
               setIsPanelCollapsed(false);
             }}
             title="Bağlamlar (Seçili Nesneye Özel İşlemler & Ayarlar)"
-            className={`w-14 py-2 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition-all cursor-pointer relative ${
+            className={`w-14 py-2 basik:py-1 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition-all cursor-pointer relative ${
               sidebarTab === 'baglamlar'
                 ? 'bg-primary text-primary-foreground shadow-md'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted'
@@ -791,7 +804,7 @@ export function Toolbar({
               setIsPanelCollapsed(false);
             }}
             title="Görünümler (2D, 3D, Cebir ve Çoklu Bölmeler)"
-            className={`w-14 py-2 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition-all cursor-pointer relative ${
+            className={`w-14 py-2 basik:py-1 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition-all cursor-pointer relative ${
               sidebarTab === 'gorunumler'
                 ? 'bg-primary text-primary-foreground shadow-md'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted'
@@ -799,6 +812,21 @@ export function Toolbar({
           >
             <LayoutGrid className="w-5 h-5 shrink-0" />
             <span className="text-[11px] font-bold leading-none">Görünümler</span>
+          </button>
+
+          {/* 5. Paletlerim: sekme değil, tuvalin altındaki paneli açar / kapatır (PaletPaneli.tsx) */}
+          <button
+            type="button"
+            data-palet-dugmesi
+            onClick={paletPaneliniAcKapat}
+            aria-pressed={paletPaneliAcik}
+            title="Paletlerim (Seçtiğiniz Araçlar Tuvalin Altında)"
+            className={`w-14 py-2 basik:py-1 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition-all cursor-pointer relative ${
+              paletPaneliAcik ? 'bg-primary/10 text-primary ring-1 ring-primary/40' : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+            }`}
+          >
+            <PanelBottom className="w-5 h-5 shrink-0" />
+            <span className="text-[11px] font-bold leading-none">Paletlerim</span>
           </button>
         </div>
 
@@ -817,7 +845,7 @@ export function Toolbar({
             }}
             title="Araç ve Komut Ara (Ctrl+K)"
             aria-label="Ara"
-            className={`w-14 py-2 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition-all cursor-pointer relative ${
+            className={`w-14 py-2 basik:py-1 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition-all cursor-pointer relative ${
               sidebarTab === 'ara'
                 ? 'bg-primary text-primary-foreground shadow-md'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted'
@@ -1268,6 +1296,7 @@ export function Toolbar({
                               // Düğme içinde düğme olamayacağı için satır bir kap; aracı seçen asıl düğme ve harf aynı işi yapar.
                               <div
                                 key={tool.id}
+                                {...paletSurukleme(acikPalet, paletAnahtari('2D', tool.id))}
                                 className={`group/arac flex items-center rounded-lg transition-all select-none text-[13px] ${
                                   isActive
                                     ? 'bg-accent text-foreground font-semibold shadow-xs ring-1 ring-primary/25'
@@ -1299,8 +1328,9 @@ export function Toolbar({
                                   {tool.name}
                                 </span>
                               </button>
-                              {tool.id !== 'add_object' && <AracYardimDugmesi arac={tool.id} etkin={isActive} className="mr-1.5" />}
-                              {shortcut ? (
+                              <PaleteEkleDugmesi palet={acikPalet} anahtar={paletAnahtari('2D', tool.id)} ad={tool.name} className="mr-1" />
+                              {tool.id !== 'add_object' && !acikPalet?.duzenleme && <AracYardimDugmesi arac={tool.id} etkin={isActive} className="mr-1.5" />}
+                              {shortcut && !acikPalet?.duzenleme ? (
                                 <kbd
                                   aria-hidden="true"
                                   onClick={() => (tool.id === 'add_object' ? onOpenAddObjectDialog?.() : handleToolClick(tool.id as ToolMode))}
@@ -1380,6 +1410,7 @@ export function Toolbar({
                     return (
                       <div
                         key={tool.ikinciGorunum ? `${tool.id}-ikinci` : tool.id}
+                        {...paletSurukleme(acikPalet, paletAnahtari('2D', tool.id))}
                         className={`group/arac flex items-center rounded-xl transition-all select-none text-[13px] ${
                           isActive
                             ? 'bg-primary/10 text-primary font-bold shadow-xs ring-1 ring-primary/30'
@@ -1410,8 +1441,9 @@ export function Toolbar({
                           </div>
                         </div>
                       </button>
-                      {tool.id !== 'add_object' && <AracYardimDugmesi arac={tool.id} etkin={isActive} className="mr-1.5" />}
-                      {shortcut ? (
+                      <PaleteEkleDugmesi palet={acikPalet} anahtar={paletAnahtari('2D', tool.id)} ad={tool.name} className="mr-1" />
+                      {tool.id !== 'add_object' && !acikPalet?.duzenleme && <AracYardimDugmesi arac={tool.id} etkin={isActive} className="mr-1.5" />}
+                      {shortcut && !acikPalet?.duzenleme ? (
                         <kbd
                           aria-hidden="true"
                           onClick={() => (tool.id === 'add_object' ? onOpenAddObjectDialog?.() : handleToolClick(tool.id as ToolMode))}
@@ -1455,6 +1487,17 @@ export function Toolbar({
         )}
       </button>}
 
+      {/* Paletlerim: tuvalin altındaki yuvada; araç seçimi bu çubuğunkiyle aynıdır */}
+      {paletYuvasi &&
+        createPortal(
+          <PaletPaneli
+            boyut="2D"
+            gruplar={aracGruplari}
+            etkinMi={(id) => activeTool === id}
+            onAracSec={(id) => (id === 'add_object' ? onOpenAddObjectDialog?.() : handleToolClick(id as ToolMode))}
+          />,
+          paletYuvasi
+        )}
     </div>
   );
 }

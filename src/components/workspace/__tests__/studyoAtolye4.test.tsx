@@ -308,7 +308,7 @@ describe('[168] Kullanım Kılavuzu', () => {
 
   it('ortaokulda araç grupları, kademe, kaydet / dışa aktar, kısayollar ve Yazarak Oluştur anlatılır', () => {
     expect(bolumler.map((b) => b.baslik)).toEqual([
-      'Sol panel', 'Kademe seçimi', 'Araç grupları', 'Görünümler',
+      'Sol panel', 'Kademe seçimi', 'Araç grupları', 'Görünümler', 'Paletlerim',
       // TEGM (Kasım 2026): ana görünüm, görsel yapıştırma, fonksiyon yazımı, nitel özellikler, sürgü animasyonu
       'Görünüm ve görseller', 'Fonksiyonlar ve sürgüler',
       'Kaydetme ve dışa aktarma', 'Yazarak Oluştur', 'Kısayollar', 'Ayarlar',

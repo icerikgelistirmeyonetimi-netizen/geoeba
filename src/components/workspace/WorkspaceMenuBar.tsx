@@ -17,6 +17,7 @@ import { TREE_TOOL_GROUPS } from './treeToolDefinitions';
 import { yapistirmayiBeklet } from './panoYapistirma';
 import { kademeyeUygunGorunumler, eskiDuzeniCevir, ARAC_CUBUGU_SIMGELERI } from './gorunumDuzenleri';
 import { ARAC_CUBUGU_SECENEKLERI, useAracCubuguKonumu } from './aracCubuguKonumu';
+import { paletPaneliniAcKapat, usePaletler } from './paletler';
 import { YeniCalismaModal, calismaImzasi, yeniIcinSorulmaliMi } from './YeniCalismaModal';
 import { PaylasimModal, type PaylasimIstegi } from './PaylasimModal';
 import { KaydetModali, type KaydetIstegi } from './KaydetModali';
@@ -36,6 +37,7 @@ import { gorunenKisayol } from './ilkokulKipi';
 import { useKademeDuzeyi } from '@/hooks/useKademeDuzeyi';
 import { kamerayiSifirla } from './cisimYerlesimi';
 import {
+  PanelBottom,
   FileText,
   FolderOpen,
   Save,
@@ -242,6 +244,7 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
   const onLayoutModeChange = props.onLayoutModeChange ?? ctxSetLayoutMode;
   // Görünüm > Araç çubuğu: Solda / Üstte (yalnız 2B araç paneli; seçim yoksa Cebir paneli açıkken üstte: aracCubuguKonumu.ts)
   const [aracCubuguYeri, setAracCubuguYeri] = useAracCubuguKonumu(eskiDuzeniCevir(layoutMode));
+  const paletPaneliAcik = usePaletler().acik;
   const yalniz3BDuzen = layoutMode === '3d_only' || layoutMode === 'algebra_3d';
   const onSelectTool = props.onSelectTool ?? activateTool;
   const onOpenFunctionDialog = props.onOpenFunctionDialog ?? (() => setIsFunctionDialogOpen(true));
@@ -966,6 +969,27 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
                   </>
                 )}
 
+                {/* Paletlerim: tuvalin altındaki araç paneli (PaletPaneli.tsx) */}
+                <div className="my-1 border-t border-border/60" />
+                <button
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={paletPaneliAcik}
+                  data-palet-menusu
+                  title="Seçtiğiniz araçlar tuvalin altındaki panelde durur"
+                  onClick={() => {
+                    closeMenu();
+                    paletPaneliniAcKapat();
+                  }}
+                  className="w-full min-h-[44px] px-3 py-1.5 flex items-center justify-between gap-3 text-left text-[13px] [&_svg]:shrink-0 text-foreground hover:bg-muted/70 transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center gap-2">
+                    <PanelBottom className="w-3.5 h-3.5 text-ada-deniz dark:text-ada-vurgu" />
+                    <span>Paletlerim</span>
+                  </div>
+                  {paletPaneliAcik && <Check className="w-3.5 h-3.5 text-primary" />}
+                </button>
+
                 <div className="my-1 border-t border-border/60" />
 
                 <div className="px-3 py-1 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
@@ -997,6 +1021,23 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
                     <span>Eksenler</span>
                   </div>
                   {viewport.showAxes && <Check className="w-3.5 h-3.5 text-primary" />}
+                </button>
+                )}
+
+                {/* Sağ alttaki renk + formül kutusu (kullanıcı, 2026-12-07; FonksiyonListesi.tsx): varsayılan açık */}
+                {!ilkokul && studioDimension !== '3D' && (
+                <button
+                  data-fonksiyon-listesi-menusu
+                  onClick={() => {
+                    setViewport((prev) => ({ ...prev, showFunctionList: prev.showFunctionList === false }));
+                  }}
+                  className="w-full min-h-[44px] px-3 py-1.5 flex items-center justify-between gap-3 text-left text-[13px] [&_svg]:shrink-0 text-foreground hover:bg-muted/70 transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center gap-2">
+                    <FunctionSquare className="w-3.5 h-3.5 text-ada-vurgu" />
+                    <span>Fonksiyon Listesi</span>
+                  </div>
+                  {viewport.showFunctionList !== false && <Check className="w-3.5 h-3.5 text-primary" />}
                 </button>
                 )}
 
