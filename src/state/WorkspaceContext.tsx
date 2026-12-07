@@ -113,6 +113,7 @@ import {
 import { kesirAyariniOku, kesirAyariniSinirla } from '@/components/workspace/kesirModeli';
 import { tamSayiOlcuSimdi, uzunlukOlcuBirimiSimdi } from '@/components/workspace/olcuYuvarlama';
 import { surguUzunlugu, yeniSurguYerleri } from '@/components/workspace/surguYerlesimi';
+import { a4Sayfalari, acilacakSayfa, nesneKutulari, sayfaUstPayi, sayfayaOdakla, yonuDegistir, type A4Yonu, type KapananSayfa } from '@/components/workspace/a4Sayfa';
 import { ayniKonumdakiNokta, goruntuNoktaAdlari, kareKoseleri } from '@/math/insaYardimcilari';
 import {
   DIKDORTGEN_GORUNUMU, KARE_GORUNUMU, NOKTA_URETEN_ARACLAR, cokgenNesnesi, dikdortgenKoseleri, ikiNoktaliSekil, ikiNoktaliTemelAracMi,
@@ -221,6 +222,10 @@ interface WorkspaceContextType {
   moveObjectsZ: (objectIds: string[], dz: number, recordHistory?: boolean) => void;
   clearWorkspace: () => void;
   resetViewport: () => void;
+  /** A4 sayfa görünümünü açar (sayfa açıksa yalnız yönünü değiştirir); A4 düğmesi, Görünüm menüsü ve belge önizlemesi */
+  sayfaGorunumunuAc: (yon?: A4Yonu) => void;
+  /** Sayfayı kapatır; yakınlık ve konum, sayfa açılmadan önceki hâline döner */
+  sayfaGorunumunuKapat: () => void;
   /**
    * `pendingOverride`: bu tıklamadan önce seçilmiş sayılacak noktalar (bekleyen seçim yerine). Dik / Paralel
    * Doğru'da tıklanan çizginin iki noktası, Uzunluk Ölç'te tıklanan kenarın ilk köşesi böyle verilir.
@@ -1946,6 +1951,29 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       panX: 0,
       panY: 0,
     }));
+  }, []);
+
+  // A4 SAYFA GÖRÜNÜMÜ (a4Sayfa.ts): sayfa hangi yoldan açılırsa açılsın aynı sayfa açılır; kapatınca görünüm, sayfa
+  // açılmadan önceki yakınlığına ve konumuna döner.
+  const sayfasizGorunumRef = useRef<Pick<ViewportTransform, 'zoom' | 'panX' | 'panY'> | null>(null);
+  const kapananSayfaRef = useRef<KapananSayfa | null>(null);
+  useEffect(() => {
+    const { zoom, panX, panY, a4Sayfa } = viewport;
+    if (!a4Sayfa) sayfasizGorunumRef.current = { zoom, panX, panY };
+  }, [viewport]);
+
+  const sayfaGorunumunuAc = useCallback((yon?: A4Yonu) => {
+    const { viewport: v, objects: nesneler } = latest.current;
+    const sayfa = v.a4Sayfa ? yonuDegistir(v.a4Sayfa, yon ?? v.a4Sayfa.yon) : acilacakSayfa(nesneler, v, kapananSayfaRef.current, yon);
+    setViewport((prev) => ({ ...prev, a4Sayfa: sayfa, ...(v.a4Sayfa ? {} : sayfayaOdakla(prev, sayfa, sayfaUstPayi(prev))) }));
+  }, []);
+
+  const sayfaGorunumunuKapat = useCallback(() => {
+    const { viewport: v, objects: nesneler } = latest.current;
+    if (!v.a4Sayfa) return;
+    kapananSayfaRef.current = { sayfa: v.a4Sayfa, sayfaSayisi: a4Sayfalari(v.a4Sayfa, nesneKutulari(nesneler)).length };
+    const onceki = sayfasizGorunumRef.current;
+    setViewport((prev) => ({ ...prev, ...onceki, a4Sayfa: undefined }));
   }, []);
 
   // Nokta sürükleme (geçmişe yazmaz; sürükleme bitince recordHistory çağrılmalı)
@@ -4496,6 +4524,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const applyProjectMetadata = useCallback((project: ProjectFile) => {
+    sayfasizGorunumRef.current = null;
+    kapananSayfaRef.current = null;
     setViewport(prev => ({ ...DEFAULT_VIEWPORT, ...project.viewport, width: prev.width, height: prev.height }));
     setStyleSettings({ ...DEFAULT_STYLE_SETTINGS, ...(project.styleSettings ?? {}) });
     setLayoutMode(project.layoutMode ?? (project.solids.length ? '3d_only' : '2d_only'));
@@ -4691,6 +4721,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       moveObjectsZ,
       clearWorkspace,
       resetViewport,
+      sayfaGorunumunuAc,
+      sayfaGorunumunuKapat,
       handlePointClick,
       handleCanvasClick,
       handlePointDrag,
@@ -4795,6 +4827,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       moveObjectsZ,
       clearWorkspace,
       resetViewport,
+      sayfaGorunumunuAc,
+      sayfaGorunumunuKapat,
       handlePointClick,
       handleCanvasClick,
       handlePointDrag,

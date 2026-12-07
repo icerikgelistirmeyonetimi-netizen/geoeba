@@ -6,9 +6,9 @@
  *
  * Dosya > Word belgesi / Belge (PDF) önce bu pencereyi açar; görünüm kendiliğinden A4 sayfaya geçer ve çizim soru kâğıdı
  * ölçüsündedir: ince çizgi, küçük nokta (kullanıcı, 7 Aralık 2026). Sayfalar küçük resim olarak gösterilir. "Izgara" ve
- * "Eksenler" kapalı gelir; işaretlenince sayfalar koordinat düzlemiyle yeniden hazırlanır. İndir:
- * PDF vektör (vektorPdf.ts), Word SVG vektör (Office 2016 öncesi için PNG kopyasıyla). Sayfalar hazırlanırken tuval
- * arkada sayfadan sayfaya kayar; bitince eski hâline döner.
+ * "Eksenler" kapalı, "Renksiz" açık gelir; ızgara ya da eksenler işaretlenince sayfalar koordinat düzlemiyle yeniden hazırlanır. İndir:
+ * PDF vektör (vektorPdf.ts), Word SVG vektör (Office 2016 öncesi için PNG kopyasıyla). Sayfalar hazırlanırken tuvalin
+ * görüntüsü değişmez (tuvalOrtusu.ts).
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Download, FileText, Loader2 } from 'lucide-react';
@@ -26,7 +26,7 @@ interface BelgeOnizlemeModaliProps {
   bicim: BelgeBicimi;
   onBicim: (b: BelgeBicimi) => void;
   onKapat: () => void;
-  /** Açılıştaki seçenekler (ızgara ve eksenler kapalı) */
+  /** Açılıştaki seçenekler (ızgara ve eksenler kapalı, siyah–beyaz açık) */
   varsayilan: DuzlemSecenegi;
   /** Seçilen düzlemle sayfaları yakalar (WorkspaceMenuBar) */
   yakala: (secenek: DuzlemSecenegi) => Promise<A4SayfaGoruntusu[]>;

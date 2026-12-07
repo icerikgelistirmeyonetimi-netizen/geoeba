@@ -182,7 +182,7 @@ import { belgeEksenEngelleri, belgeEksenleri, bolgeRozetleri, eksenler, izgaraKo
 import { izKatmani, noktaKatmani } from './katmanlar/noktalarVeIzler';
 import { gorselKatmani, kalemKatmani, kalemOnizlemesi, kesirKatmani, notEni, notKatmani, CAPA_ORANI, NOT_EN_DAR, NOT_EN_GENIS, NOT_VARSAYILAN_GENISLIGI, type SerbestKatmanBaglami } from './katmanlar/serbestNesneler';
 import { tuvalNotDizgisi } from './FormulCizimi';
-import { a4EkranDikdortgeni, a4KenarPayi, a4Sayfalari, belgeKutulari, icerigeGoreSayfa, nesneKutulari, olcekYazisi, sayfaOlcegi, sayfaUstPayi, sayfayaOdakla, sayfayaDegerMi, yaziAraclariTekSatir } from './a4Sayfa';
+import { a4EkranDikdortgeni, a4KenarPayi, a4Sayfalari, nesneKutulari, olcekYazisi, sayfaOlcegi, sayfaUstPayi, sayfayaOdakla, yaziAraclariTekSatir } from './a4Sayfa';
 import { A4Simgesi, YaziAraclari } from './YaziAracCubugu';
 import { notYamasi, notunBicimi, puntodanPx, useYaziBicimi, yaziBicimiYaz, yeniNotBicimi, type YaziBicimi } from './yaziAraclari';
 import { a4Yerlesimi, otelemeleriUygula } from './a4Yerlesim';
@@ -358,6 +358,8 @@ export function Canvas({
     setActiveTool,
     viewport: canliGorunum,
     belgeCizimi,
+    sayfaGorunumunuAc,
+    sayfaGorunumunuKapat,
     pendingPointIds: canliBekleyenler,
     setViewport,
     setSelectedObjectId,
@@ -576,24 +578,6 @@ export function Canvas({
   const yaziRengiBitti = () => {
     if (renkSuruklendiRef.current) recordHistory('Yazı rengi değişti');
     renkSuruklendiRef.current = false;
-  };
-  // Kapatılan sayfa yeniden açılınca eski yerindedir (çizim o sayfadan çıkmadıysa); kapanınca görünüm de eskisine döner
-  const sonA4Ref = useRef(canliGorunum.a4Sayfa);
-  if (canliGorunum.a4Sayfa) sonA4Ref.current = canliGorunum.a4Sayfa;
-  const sayfadanOncekiRef = useRef<Pick<ViewportTransform, 'zoom' | 'panX' | 'panY'> | null>(null);
-  const sayfayiAcKapat = () => {
-    if (canliGorunum.a4Sayfa) {
-      const onceki = sayfadanOncekiRef.current;
-      sayfadanOncekiRef.current = null;
-      setViewport((prev) => ({ ...prev, ...onceki, a4Sayfa: undefined }));
-      return;
-    }
-    const { zoom, panX, panY } = canliGorunum;
-    sayfadanOncekiRef.current = { zoom, panX, panY };
-    const kutular = belgeKutulari(objects, canliGorunum);
-    const son = sonA4Ref.current;
-    const sayfa = son && sayfayaDegerMi(son, kutular) ? son : icerigeGoreSayfa(kutular);
-    setViewport((prev) => ({ ...prev, a4Sayfa: sayfa, ...sayfayaOdakla(prev, sayfa, sayfaUstPayi(prev)) }));
   };
 
   // Sürükleme ve Kaydırma (Pan/Drag) Durumları
@@ -2121,7 +2105,7 @@ export function Canvas({
   // Çizilen ızgara adımı: Ayarlar > Izgara aralığı "Otomatik" ise yakınlaştırmaya göre, değilse girilen sabit aralık
   const gridInfo = useMemo(
     () => visibleGridStep(viewport),
-    [viewport.zoom, viewport.gridStep, viewport.gridStepAuto] // eslint-disable-line react-hooks/exhaustive-deps
+    [viewport.zoom, viewport.gridStep, viewport.gridStepAuto, viewport.a4Sayfa] // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   // Kareli ızgaranın ve eksen çentiklerinin konumları (katmanlar/izgaraVeEksenler.ts); ne ızgara ne eksen açıksa boş
@@ -5509,7 +5493,7 @@ export function Canvas({
           {/* Sayfa görünümü (A4): aç / kapat */}
           <button
             type="button"
-            onClick={sayfayiAcKapat}
+            onClick={() => (canliGorunum.a4Sayfa ? sayfaGorunumunuKapat() : sayfaGorunumunuAc())}
             aria-label="Sayfa görünümü (A4)"
             aria-pressed={!!canliGorunum.a4Sayfa}
             title={canliGorunum.a4Sayfa ? 'Sayfa görünümünü kapat' : 'Sayfa görünümü (A4) ve yazı araçları'}

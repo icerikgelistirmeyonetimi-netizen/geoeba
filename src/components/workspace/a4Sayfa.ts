@@ -7,7 +7,7 @@
  * sayfayı verir (exportCanvas.ts `data-a4-kirp`).
  */
 import type { MathObject, Point2D, ViewportTransform } from '@/types/math';
-import { getVisibleWorldBounds, worldToScreen } from '@/math/coordinates';
+import { A4_PX, getVisibleWorldBounds, kagitYakinligi, worldToScreen } from '@/math/coordinates';
 import { nesneKutusu, type DunyaKutusu } from '@/math/commands/viewActions';
 import { surguEngelleri } from './surguYerlesimi';
 
@@ -97,7 +97,7 @@ export function sayfaKenarlari(s: A4Sayfa, x: number): Record<'sol' | 'orta' | '
  * yazı sayfanın neresinde ne kadar yer tutuyorsa Word ve PDF'te de o kadar tutar (belgede ölçek 1'dir).
  */
 export function sayfaOlcegi(s: A4Sayfa, viewport: Pick<ViewportTransform, 'zoom'>): number {
-  return (s.genislik * viewport.zoom) / (s.yon === 'dikey' ? A4_PX.kisa : A4_PX.uzun);
+  return viewport.zoom / kagitYakinligi(s);
 }
 
 /** Sayfa görünümünün yazı araçları tuvalin üst satırına sığar mı; sığmazsa ikinci satırdadır (YaziAracCubugu.tsx) */
@@ -159,8 +159,6 @@ export function a4Sayfalari(s: A4Sayfa, kutular: readonly DunyaKutusu[], sinir =
 
 /* --------------------------------------------------------------------------------------------- belge (Word / PDF) */
 
-/** A4 kâğıdın 96 dpi piksel ölçüsü: 1 cm ≈ 37,8 px. Belgede 13 px yazı ≈ 10 punto, 1,3 px çizgi ≈ 1 puntodur. */
-export const A4_PX = { kisa: 794, uzun: 1123 } as const;
 /** 96 dpi'de 1 cm */
 const CM_PX = A4_PX.kisa / 21;
 
@@ -172,7 +170,7 @@ const CM_PX = A4_PX.kisa / 21;
 export function belgeSayfasiGorunumu(s: A4Sayfa): Pick<ViewportTransform, 'width' | 'height' | 'zoom' | 'panX' | 'panY' | 'a4Sayfa'> {
   const dikey = s.yon === 'dikey';
   const width = dikey ? A4_PX.kisa : A4_PX.uzun;
-  const zoom = width / s.genislik;
+  const zoom = kagitYakinligi(s);
   const cx = s.x + s.genislik / 2, cy = s.y - a4Yuksekligi(s) / 2;
   return { width, height: dikey ? A4_PX.uzun : A4_PX.kisa, zoom, panX: -cx * zoom, panY: cy * zoom, a4Sayfa: s };
 }
@@ -208,10 +206,10 @@ export function belgeKutulari(objects: readonly MathObject[], viewport: Viewport
 const BELGE_PAYI_CM = 2;
 
 /**
- * Word / PDF önizlemesi açılınca kendiliğinden kurulan sayfa: çizim ortada, 1 birim = 1 cm ve dikey sayfa. Sığmazsa yatay
- * sayfa, o da yetmezse ölçek küçülür (her şey tek sayfada); 3 cm'den küçük kalacak çizim 2, 5 ya da 10 kat büyür.
+ * Çizime göre kurulan sayfa: çizim ortada, 1 birim = 1 cm ve dikey sayfa. Sığmazsa yatay sayfa, o da yetmezse ölçek küçülür
+ * (her şey tek sayfada); 3 cm'den küçük kalacak çizim 2, 5 ya da 10 kat büyür. `istenenYon` verilirse sayfa o yöndedir.
  */
-export function icerigeGoreSayfa(kutular: readonly DunyaKutusu[]): A4Sayfa {
+export function icerigeGoreSayfa(kutular: readonly DunyaKutusu[], istenenYon?: A4Yonu): A4Sayfa {
   const minX = Math.min(...kutular.map((k) => k.minX)), maxX = Math.max(...kutular.map((k) => k.maxX));
   const minY = Math.min(...kutular.map((k) => k.minY)), maxY = Math.max(...kutular.map((k) => k.maxY));
   const w = maxX - minX, h = maxY - minY;
@@ -221,7 +219,7 @@ export function icerigeGoreSayfa(kutular: readonly DunyaKutusu[]): A4Sayfa {
     return Math.min((g / 10 - 2 * BELGE_PAYI_CM) / Math.max(w, 1e-9), (y / 10 - 2 * BELGE_PAYI_CM) / Math.max(h, 1e-9)) + 1e-9;
   };
   const dikey = enCok('dikey'), yatay = enCok('yatay');
-  const yon: A4Yonu = dikey >= 1 ? 'dikey' : yatay >= 1 || yatay > dikey * 1.3 ? 'yatay' : 'dikey';
+  const yon: A4Yonu = istenenYon ?? (dikey >= 1 ? 'dikey' : yatay >= 1 || yatay > dikey * 1.3 ? 'yatay' : 'dikey');
   const sinir = yon === 'dikey' ? dikey : yatay;
   let cm = 1;
   if (sinir < 1) cm = sinir >= 0.1 ? Math.floor(sinir * 20) / 20 : sinir;
@@ -231,6 +229,22 @@ export function icerigeGoreSayfa(kutular: readonly DunyaKutusu[]): A4Sayfa {
   }
   const genislik = (yon === 'dikey' ? A4_MM.kisa : A4_MM.uzun) / 10 / cm;
   return { yon, genislik, x: (minX + maxX) / 2 - genislik / 2, y: (minY + maxY) / 2 + a4Yuksekligi({ yon, genislik }) / 2 };
+}
+
+/** Kapatılan sayfa ve kapanırken çizimin kapladığı sayfa sayısı */
+export interface KapananSayfa { sayfa: A4Sayfa; sayfaSayisi: number }
+
+/**
+ * AÇILACAK SAYFA: A4 düğmesi, Görünüm menüsü ve Word / PDF önizlemesi hep bu sayfayı açar (kullanıcı, 7 Aralık 2026:
+ * "sayfa görünümü A4 yaptığımdan farklı çalışıyor önizlemede"). Daha önce kapatılan sayfa, çizim ondan çıkmadıysa ve yeni
+ * sayfalara taşmadıysa aynı yerinde açılır; yoksa çizime göre kurulur.
+ */
+export function acilacakSayfa(objects: readonly MathObject[], viewport: ViewportTransform, kapanan?: KapananSayfa | null, yon?: A4Yonu): A4Sayfa {
+  const kutular = belgeKutulari(objects, viewport);
+  if (kapanan && sayfayaDegerMi(kapanan.sayfa, kutular) && a4Sayfalari(kapanan.sayfa, nesneKutulari(objects)).length <= kapanan.sayfaSayisi) {
+    return yon ? yonuDegistir(kapanan.sayfa, yon) : kapanan.sayfa;
+  }
+  return icerigeGoreSayfa(kutular, yon);
 }
 
 /** Ölçek yazısı: "1 birim = 1 cm" ya da "1 birim ≈ 7,5 mm" */

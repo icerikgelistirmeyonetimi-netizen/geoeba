@@ -139,7 +139,7 @@ const kaydetmeIndirme: YardimKonusu = {
       kademeler: ['ilkokul'],
       maddeler: [
         'Dosya > Görsel (PNG): Tuvalde gördüğün çizim resim olarak iner.',
-        'Dosya > Word belgesi ya da Belge (PDF): Önce önizleme açılır ve tuvalde bir A4 kâğıdı belirir. Izgarayı ekleyebilir, «Renksiz» ile siyah–beyaz yapabilir, «Dolguları kaldır» ile şekillerin içini boş bırakabilirsin. Sonra «İndir»e dokun.',
+        'Dosya > Word belgesi ya da Belge (PDF): Önce önizleme açılır ve tuvalde bir A4 kâğıdı belirir. Belge siyah–beyazdır; renkli istersen «Renksiz» kutusunu kapat. Izgarayı ekleyebilir, «Dolguları kaldır» ile şekillerin içini boş bırakabilirsin. Sonra «İndir»e dokun.',
         'Dosya > Yazdır: Çizimini kâğıda basar.',
         'Sol üstteki A4 düğmesi: Tuvalde bir kâğıt belirir. Kâğıdın içindekiler indirilir ve yazdırılır. Düğmeye yeniden dokununca kâğıt kapanır.',
         'Kâğıt açıkken üstte yazı araçları çıkar: T düğmesine dokun, sonra kâğıtta bir yere dokunup yaz. Yazını büyütebilir, kalın yapabilir, ortalayabilir, rengini değiştirebilirsin.',
@@ -186,9 +186,9 @@ const kaydetmeIndirme: YardimKonusu = {
       baslik: 'Word ve PDF önizlemesi',
       kademeler: ['ortaokul', 'lise'],
       adimlar: [
-        'Dosya > «Word belgesi» ya da «Belge (PDF)»yi seçin: indirmeden önce önizleme penceresi açılır. Görünüm kendiliğinden A4 sayfaya geçer: çizim sayfanın ortasında ve 1 birim = 1 cm ölçeğindedir; sığmazsa yatay sayfa seçilir ya da ölçek küçülür. Kapatmak için sol üstteki A4 düğmesine dokunun. Penceredeki «Word» / «PDF» düğmesiyle biçim değiştirilir.',
+        'Dosya > «Word belgesi» ya da «Belge (PDF)»yi seçin: indirmeden önce önizleme penceresi açılır. Görünüm, A4 düğmesine basılmış gibi kendiliğinden A4 sayfaya geçer: çizim sayfanın ortasında ve 1 birim = 1 cm ölçeğindedir; sığmazsa yatay sayfa seçilir ya da ölçek küçülür. Sol üstteki A4 düğmesine dokununca sayfa kapanır, tuval eski yerine döner. Penceredeki «Word» / «PDF» düğmesiyle biçim değiştirilir.',
         'Koordinat düzlemi: «Izgara» ve «Eksenler ve sayılar» kapalı gelir; belgede yalnız şekiller, yazılar ve ölçüler olur. İşaretleyince belge koordinat düzlemiyle hazırlanır.',
-        'Renk: «Renksiz (siyah–beyaz)» bütün çizgi, nokta ve yazıları siyah yapar, soluk dolguları kaldırır (siyah–beyaz yazıcı ve fotokopi için); «Dolguları kaldır» çokgen, çember ve elipslerin içini boş bırakır, yalnız çizgileri kalır.',
+        'Renk: belge siyah–beyaz gelir. «Renksiz (siyah–beyaz)» bütün çizgi, nokta ve yazıları siyah yapar, soluk dolguları kaldırır (siyah–beyaz yazıcı ve fotokopi için); renkli belge için kutuyu kapatın. «Dolguları kaldır» çokgen, çember ve elipslerin içini boş bırakır, yalnız çizgileri kalır.',
         'Sayfalar küçük resim olarak görünür; seçenek değişince yeniden hazırlanır; her sayfa ayrı gösterilir.',
         '«Word olarak indir» ya da «PDF olarak indir»e basın. Seçenekler yalnız belgeye uygulanır: tuvaldeki ızgara, eksenler ve renkler değişmez.',
       ],
@@ -210,9 +210,10 @@ const kaydetmeIndirme: YardimKonusu = {
       adimlar: [
         'Sol üstte, yinele düğmesinin yanındaki A4 düğmesine dokunun (ya da Görünüm > A4 Sayfa > «Dikey sayfa» / «Yatay sayfa»yı seçin): tuvalde A4 kâğıt belirir, dışı soluklaşır, içteki kesikli çizgi 1 cm baskı payıdır.',
         'Kâğıt çizimle birlikte kayar ve yakınlaşır: kâğıdın içinde ne varsa kâğıda o çıkar. Çizimi kâğıda göre yerleştirin.',
+        'Sayfa açıkken ızgara kâğıtta nasılsa öyle çizilir: yakınlaşınca ya da uzaklaşınca karelerin kaç birim olduğu değişmez.',
         '«1 birim = 1 cm» seçilirse kâğıt 21 × 29,7 birim olur (yatayda 29,7 × 21): ızgaranın her karesi kâğıtta gerçek 1 cm’dir. Görünüm kâğıda odaklanır.',
         'Çizim kâğıttan taşarsa taşan bölüm, Excel’deki gibi komşu kâğıtlara geçer: kesikli çerçeveli yeni sayfalar ve köşelerinde «Sayfa 2», «Sayfa 3» yazar. Boş kalan ara sayfalar basılmaz; sıra soldan sağa, yukarıdan aşağıdır.',
-        'Dosya > Word belgesi ya da Belge (PDF): önizleme açılır, bütün sayfalar tek belgede, sırayla iner. PNG ve SVG’de her sayfa ayrı bir dosyadır. Hazırlanırken tuval sayfadan sayfaya kayar ve «Sayfa 2 / 3 hazırlanıyor…» yazar; bitince görünüm eski hâline döner.',
+        'Dosya > Word belgesi ya da Belge (PDF): önizleme açılır, bütün sayfalar tek belgede, sırayla iner. PNG ve SVG’de her sayfa ayrı bir dosyadır. Hazırlanırken «Sayfa 2 / 3 hazırlanıyor…» yazar.',
         'Kapatmak için A4 düğmesine yeniden dokunun: görünüm, sayfayı açmadan önceki yerine döner.',
       ],
       maddeler: [
@@ -248,7 +249,7 @@ const kaydetmeIndirme: YardimKonusu = {
     },
   ],
   komutlar: [
-    { ornek: 'A4 sayfa görünümünü aç', aciklama: 'Görünen alana dikey A4 kâğıt koyar.' },
+    { ornek: 'A4 sayfa görünümünü aç', aciklama: 'Çizimi A4 kâğıdın ortasına alır (A4 düğmesi gibi).' },
     { ornek: 'sayfayı yatay yap' },
     { ornek: '1 birim 1 cm olsun', aciklama: 'Kâğıtta ızgaranın her karesi 1 cm olur.' },
     { ornek: 'A4 görünümünü kapat' },

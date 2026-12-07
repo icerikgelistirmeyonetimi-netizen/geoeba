@@ -8,8 +8,9 @@ import { DEFAULT_STYLE_SETTINGS, ToolMode } from '@/types/workspace';
 import { LayoutMode } from './PropertiesPanel';
 import { exportPng, exportSvg, printSvg, a4SayfasiniYakala, a4PngIndir, a4WordIndir, a4Yazdir, a4SvgIndir, gorunenAlaniYakala, vektorPdfIndir, type A4SayfaGoruntusu } from '@/utils/exportCanvas';
 import { sekilGruplari } from '@/math/sekilGruplari';
+import { tuvaliOrt } from './tuvalOrtusu';
 import { BelgeOnizlemeModali, type BelgeBicimi, type DuzlemSecenegi } from './BelgeOnizlemeModali';
-import { a4Sayfalari, gorunumeSigdir, nesneKutulari, olcekYazisi, santimetreOlcegi, belgeKutulari, belgeSayfasiGorunumu, icerigeGoreSayfa, sayfaUstPayi, sayfayaOdakla, yonuDegistir } from './a4Sayfa';
+import { a4Sayfalari, gorunumeSigdir, nesneKutulari, olcekYazisi, santimetreOlcegi, belgeSayfasiGorunumu, sayfaUstPayi, sayfayaOdakla } from './a4Sayfa';
 import { parseProjectFile } from '@/math/projectFile';
 import { formatTurkishNumber, visibleGridStep } from '@/math/coordinates';
 import { workspaceOwnsKeyboard, TOOL_SHORTCUTS } from './toolShortcuts';
@@ -217,6 +218,8 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
     viewport,
     setViewport,
     setBelgeCizimi,
+    sayfaGorunumunuAc,
+    sayfaGorunumunuKapat,
     clearWorkspace,
     undoWorkspace: undo,
     redoWorkspace: redo,
@@ -361,12 +364,16 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
    * süresince böyle çizilir (belgeCizimi); kullanıcının görünümü ve stili değişmez. Yeni bir yakalama eskisini bırakır.
    */
   const yakalamaSirasi = useRef(0);
+  /** Yakalama süresince tuvalin eski görüntüsü üstte durur (tuvalOrtusu.ts) */
+  const ortuyuKaldirRef = useRef<(() => void) | null>(null);
   const belgeSayfalariniYakala = async (duzlem?: DuzlemSecenegi): Promise<A4SayfaGoruntusu[]> => {
     const sira = ++yakalamaSirasi.current;
     const gecerli = () => sira === yakalamaSirasi.current;
     const duzlemYamasi = duzlem ? { showGrid: duzlem.izgara, showAxes: duzlem.eksenler, blackWhite: duzlem.renksiz } : {};
     const stil = duzlem ? { hideFills: duzlem.dolgusuz } : {};
     const sonuc: A4SayfaGoruntusu[] = [];
+    const tuval = getCanvasSvg();
+    if (tuval && !ortuyuKaldirRef.current) ortuyuKaldirRef.current = tuvaliOrt(tuval);
     try {
       if (viewport.a4Sayfa && studioDimension === '2D') {
         const hucreler = a4Sayfalari(viewport.a4Sayfa, nesneKutulari(objects));
@@ -393,6 +400,10 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
       if (gecerli()) {
         setBelgeCizimi(null);
         setSayfaIlerlemesi(null);
+        // Tuval eski hâliyle çizildikten sonra
+        const kaldir = ortuyuKaldirRef.current;
+        ortuyuKaldirRef.current = null;
+        if (kaldir) void kareBekle().then(kaldir);
       }
     }
     return sonuc;
@@ -419,10 +430,9 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
     const title = 'EBA Matematik Çizimi';
     // Word ve PDF: önce önizleme (düzlem aç / kapa, sayfalar); indirme pencereden yapılır
     if (format === 'word' || format === 'pdf') {
-      // Görünüm kendiliğinden A4 sayfaya geçer (kullanıcı, 7 Aralık 2026): çizim sayfanın ortasında; sayfa zaten açıksa kalır
+      // Görünüm kendiliğinden A4 sayfaya geçer (kullanıcı, 7 Aralık 2026), A4 düğmesine basılmış gibi; sayfa zaten açıksa kalır
       if (studioDimension === '2D' && !viewport.a4Sayfa) {
-        const sayfa = icerigeGoreSayfa(belgeKutulari(objects, viewport));
-        setViewport((prev) => ({ ...prev, a4Sayfa: sayfa, ...sayfayaOdakla(prev, sayfa, sayfaUstPayi(prev)) }));
+        sayfaGorunumunuAc();
         setHintMessage('Sayfa görünümü açıldı. Kapatmak için sol üstteki A4 düğmesine dokunun.');
       }
       setBelgeOnizleme(format);
@@ -1058,12 +1068,7 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
                       <button
                         key={ad}
                         data-a4-secenegi={yon ?? 'kapali'}
-                        onClick={() =>
-                          setViewport((prev) => ({
-                            ...prev,
-                            a4Sayfa: yon === null ? undefined : prev.a4Sayfa ? yonuDegistir(prev.a4Sayfa, yon) : gorunumeSigdir(prev, yon, sayfaUstPayi(prev)),
-                          }))
-                        }
+                        onClick={() => (yon === null ? sayfaGorunumunuKapat() : sayfaGorunumunuAc(yon))}
                         className="w-full min-h-[44px] px-3 py-1.5 flex items-center justify-between gap-3 text-left text-[13px] [&_svg]:shrink-0 text-foreground hover:bg-muted/70 transition-colors cursor-pointer"
                       >
                         <div className="flex items-center gap-2">
@@ -1669,8 +1674,8 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
           bicim={belgeOnizleme ?? 'pdf'}
           onBicim={(b) => setBelgeOnizleme(b)}
           onKapat={() => setBelgeOnizleme(null)}
-          // Belge yalın başlar: ızgara ve eksenler tuvalde açık olsa da kapalı gelir (kullanıcı, 7 Aralık 2026)
-          varsayilan={{ izgara: false, eksenler: false, renksiz: !!viewport.blackWhite, dolgusuz: !!styleSettings.hideFills }}
+          // Belge yalın başlar: ızgara ve eksenler tuvalde açık olsa da kapalı, siyah–beyaz açık gelir (kullanıcı, 7 Aralık 2026)
+          varsayilan={{ izgara: false, eksenler: false, renksiz: true, dolgusuz: !!styleSettings.hideFills }}
           yakala={(secenek) => belgeSayfalariniYakala(secenek)}
           indir={belgeyiIndir}
           a4Bilgisi={viewport.a4Sayfa ? `A4 ${viewport.a4Sayfa.yon} · ${olcekYazisi(viewport.a4Sayfa)}` : null}

@@ -94,18 +94,38 @@ export function getSnapStep(transform: ViewportTransform): number {
 /** Sabit ızgara aralığında çizgiler arası en az bu kadar piksel kalır (daha sıksa aralık 2'nin katlarıyla seyreltilir) */
 export const MIN_GRID_PX = 6;
 
+/** A4 kâğıdın 96 dpi piksel ölçüsü: 1 cm ≈ 37,8 px. Belgede 13 px yazı ≈ 10 punto, 1,3 px çizgi ≈ 1 puntodur. */
+export const A4_PX = { kisa: 794, uzun: 1123 } as const;
+
+/** Sayfanın kâğıttaki yakınlığı: 96 dpi kâğıtta bir birim kaç piksel */
+export function kagitYakinligi(s: Pick<NonNullable<ViewportTransform['a4Sayfa']>, 'yon' | 'genislik'>): number {
+  return (s.yon === 'dikey' ? A4_PX.kisa : A4_PX.uzun) / s.genislik;
+}
+
 /**
  * Tuvalde gerçekten çizilen ızgara adımı. Ayarlarda aralık "Otomatik" ise yakınlaştırmaya göre seçilir
  * (0,5 · 1 · 2 · 5 · 10 · 20); kullanıcı sabit bir aralık verdiyse (gridStepAuto === false) o aralık kullanılır,
  * yalnız çok uzaklaştırınca çizgiler birbirine yapışmasın diye 2'nin katlarıyla seyreltilir.
+ *
+ * A4 sayfa görünümünde ızgara kâğıdındır: yakınlık ne olursa olsun kâğıda basılacak adımla çizilir. Sayfa ekrana sığsın
+ * diye uzaklaşınca 1 birimlik kareler 2 birime çıkıyordu (kullanıcı, 7 Aralık 2026: "önizleme ızgara ayarlarını değiştiriyor").
  */
 export function visibleGridStep(
-  transform: Pick<ViewportTransform, 'zoom' | 'gridStep' | 'gridStepAuto'>
+  transform: Pick<ViewportTransform, 'zoom' | 'gridStep' | 'gridStepAuto' | 'a4Sayfa'>
 ): { step: number; subStep: number } {
-  if (transform.gridStepAuto === false && transform.gridStep > 0 && Number.isFinite(transform.gridStep)) {
-    let step = transform.gridStep;
+  const seyrelt = (aralik: number) => {
+    let step = aralik;
     while (step * transform.zoom < MIN_GRID_PX) step *= 2;
+    return step;
+  };
+  if (transform.gridStepAuto === false && transform.gridStep > 0 && Number.isFinite(transform.gridStep)) {
+    const step = seyrelt(transform.gridStep);
     return { step, subStep: step / 2 };
+  }
+  if (transform.a4Sayfa) {
+    const kagit = getAdaptiveGridStep(kagitYakinligi(transform.a4Sayfa));
+    const step = seyrelt(kagit.step);
+    return { step, subStep: step === kagit.step ? kagit.subStep : step / 2 };
   }
   return getAdaptiveGridStep(transform.zoom);
 }
