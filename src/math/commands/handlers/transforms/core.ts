@@ -504,7 +504,7 @@ export function dilateMap(scene: CommandScene, anchor: Anchor, factor: number): 
 /** Kaydırıcının sahnedeki o anki değeri (aynı komutta oluşturulmuş olabilir). */
 function sliderNow(scene: CommandScene, id: string): number {
   const s = scene.get(id);
-  if (s?.type !== 'slider' || !Number.isFinite(s.value)) fail('Dönüşümün kaydırıcısı bulunamadı.');
+  if (s?.type !== 'slider' || !Number.isFinite(s.value)) fail('Dönüşümün sürgüsü bulunamadı.');
   return s.value;
 }
 
@@ -711,7 +711,7 @@ export function createImages(scene: CommandScene, targets: MathObject[], map: Po
         });
       case 'ellipse': {
         if (map.slider === 'rotate' || map.slider === 'dilate') {
-          fail(`${target.label} kaydırıcıyla canlı ${map.slider === 'rotate' ? 'döndürülemez' : 'büyütülemez'}: elipsin yarıçapları ve eğikliği sabit sayılardır. Sabit bir ${map.slider === 'rotate' ? 'açı (ör. “45 derece döndür”)' : 'oran (ör. “2 kat büyüt”)'} yazın ya da elipsin özelliklerini sağ tık > “Sürgüye bağla” ile bağlayın.`);
+          fail(`${target.label} sürgüyle canlı ${map.slider === 'rotate' ? 'döndürülemez' : 'büyütülemez'}: elipsin yarıçapları ve eğikliği sabit sayılardır. Sabit bir ${map.slider === 'rotate' ? 'açı (ör. “45 derece döndür”)' : 'oran (ör. “2 kat büyüt”)'} yazın ya da elipsin özelliklerini sağ tık > “Sürgüye bağla” ile bağlayın.`);
         }
         const rotation = map.rotation(target.rotation ?? 0);
         return make({ centerPointId: P(target.centerPointId), radiusX: soft(target.radiusX * map.scale), radiusY: soft(target.radiusY * map.scale), rotation: rotation === 0 ? undefined : rotation });
@@ -757,7 +757,7 @@ export function createImages(scene: CommandScene, targets: MathObject[], map: Po
 
 /** Şekli yerinde dönüştürür (kopya oluşturmaz). İnşaya bağlı noktalar taşınamaz. */
 export function transformInPlace(scene: CommandScene, targets: MathObject[], map: PointMap, cannot: string) {
-  if (map.slider) fail(`Kaydırıcıya bağlı dönüşüm şeklin kendisine uygulanamaz (şekil yerinde ${cannot}). “yerinde” sözcüğünü kaldırın; kaydırıcıyla canlı değişen görüntüsü oluşturulur.`);
+  if (map.slider) fail(`Sürgüye bağlı dönüşüm şeklin kendisine uygulanamaz (şekil yerinde ${cannot}). “yerinde” sözcüğünü kaldırın; sürgüyle canlı değişen görüntüsü oluşturulur.`);
   const ids = unique(targets.flatMap(t => scene.definingPointIds(t)));
   for (const id of ids) {
     const p = scene.point(id);

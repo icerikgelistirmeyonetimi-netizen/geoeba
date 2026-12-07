@@ -19,6 +19,9 @@ import { kademeyeUygunGorunumler, eskiDuzeniCevir, ARAC_CUBUGU_SIMGELERI } from 
 import { ARAC_CUBUGU_SECENEKLERI, useAracCubuguKonumu } from './aracCubuguKonumu';
 import { YeniCalismaModal, calismaImzasi, yeniIcinSorulmaliMi } from './YeniCalismaModal';
 import { PaylasimModal, type PaylasimIstegi } from './PaylasimModal';
+import { KaydetModali, type KaydetIstegi } from './KaydetModali';
+import { calismaMetni, dosyayaYaz, type DosyaTutamaci, type KayitSonucu } from './calismaKaydi';
+import { calismaDosyaAdi, calismaMetniniCoz, onerilenCalismaAdi, type CalismaBicimi } from '@/math/calismaDosyasi';
 import { PAYLASIM_VARSAYILANLARI } from './paylasimVarsayilanlari';
 import { useOturum } from '@/state/OturumContext';
 import { kilavuzBolumleri } from './kullanimKilavuzu';
@@ -161,6 +164,9 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
   const { kademe: oturumKademesi } = useOturum();
   /** Son kaydedilen (ya da yeni açılan) çalışmanın imzası: değişmemişse Yeni sormadan açılır */
   const kayitliImza = useRef<string | null>(null);
+  // Çalışmanın kaydedildiği dosya: ad, tür ve (yer seçildiyse) Kaydet'in yeniden yazacağı tutamaç
+  const kayitDosyasi = useRef<{ ad: string | null; bicim: CalismaBicimi; tutamac: DosyaTutamaci | null }>({ ad: null, bicim: 'sayfa', tutamac: null });
+  const [kaydetIstegi, setKaydetIstegi] = useState<KaydetIstegi | null>(null);
   /** Menü çubuğunun içinde bulunduğu Atölye penceresi (iletişim kutuları buraya taşınır) */
   const [pencereKoku, setPencereKoku] = useState<Element | null>(null);
   // Ayarlar > Düzlem > Izgara aralığı: özel değer kutusu
@@ -202,7 +208,7 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
   const { theme, setTheme } = useTheme();
   const {
     getProject, loadProject, copySelection, cutSelection, pasteSelection, deleteSelection, selectAll,
-    canPaste, sceneBridge, selectedObjectIds,
+    canPaste, sceneBridge, selectedObjectIds, setHintMessage,
     objects,
     selectedObjectId,
     viewport,
@@ -421,20 +427,33 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
     }
   };
 
-  // Proje kaydetme (.geoeba JSON)
-  const handleSaveProject = () => {
+  // Farklı Kaydet: ad ve dosya türü sorulur (KaydetModali)
+  const farkliKaydet = (sonra?: () => void) => {
     closeMenu();
-    const projectData = { ...getProject(), timestamp: Date.now() };
-    kayitliImza.current = calismaImzasi(projectData.objects, projectData.solids);
-    const blob = new Blob([JSON.stringify(projectData, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `geoeba-proje-${new Date().toISOString().slice(0, 10)}.geoeba`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    const { ad, bicim } = kayitDosyasi.current;
+    setKaydetIstegi({ proje: getProject(), boyut: studioDimension, kademe: oturumKademesi, varsayilanlar: PAYLASIM_VARSAYILANLARI, ad: ad ?? onerilenCalismaAdi(), bicim, sonra });
+  };
+
+  // Kaydet: yeri seçilmiş bir dosya varsa doğrudan ona yazılır; yoksa Farklı Kaydet gibi sorulur
+  const handleSaveProject = async (sonra?: () => void) => {
+    const { ad, bicim, tutamac } = kayitDosyasi.current;
+    if (!tutamac || !ad) { farkliKaydet(sonra); return; }
+    closeMenu();
+    const proje = getProject();
+    try {
+      await dosyayaYaz(tutamac, await calismaMetni({ proje, boyut: studioDimension, kademe: oturumKademesi, varsayilanlar: PAYLASIM_VARSAYILANLARI }, bicim, ad));
+      kayitliImza.current = calismaImzasi(proje.objects, proje.solids);
+      setHintMessage(`“${tutamac.name}” kaydedildi.`);
+      sonra?.();
+    } catch {
+      // Dosya silinmiş, taşınmış ya da izin kalkmış olabilir: yeniden sorulur
+      farkliKaydet(sonra);
+    }
+  };
+
+  const kaydedildi = (sonuc: KayitSonucu, ad: string, bicim: CalismaBicimi) => {
+    if (kaydetIstegi) kayitliImza.current = calismaImzasi(kaydetIstegi.proje.objects, kaydetIstegi.proje.solids);
+    kayitDosyasi.current = { ad: calismaDosyaAdi(sonuc.tutamac ? sonuc.dosyaAdi : ad), bicim, tutamac: sonuc.tutamac };
   };
 
   // Dosya > Bağlantıyla paylaş: çizim, açık boyut ve oturum kademesi bağlantıya yazılır (PaylasimModal)
@@ -452,6 +471,7 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
     if (proje.solids.length > 0) sceneBridge?.setSolids([]);
     resetViewport();
     kayitliImza.current = calismaImzasi([], []);
+    kayitDosyasi.current = { ...kayitDosyasi.current, ad: null, tutamac: null };
   };
 
   // Kaydedilmemiş değişiklik varsa önce sorulur (Kaydet / Kaydetmeden Yeni / Vazgeç); yoksa doğrudan açılır.
@@ -462,14 +482,15 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
     else yeniCalismaAc();
   };
 
-  // Proje dosyası açma (.geoeba JSON)
+  // Proje dosyası açma (.geoeba JSON ya da kaydedilen .html sayfası)
   const handleOpenFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = (event) => {
       try {
-        loadProject(parseProjectFile(JSON.parse(event.target?.result as string)));
+        loadProject(parseProjectFile(calismaMetniniCoz(event.target?.result as string) as Parameters<typeof parseProjectFile>[0]));
+        kayitDosyasi.current = { ad: calismaDosyaAdi(file.name), bicim: /\.html?$/i.test(file.name) ? 'sayfa' : 'dosya', tutamac: null };
       } catch (err) {
         alert(err instanceof Error ? err.message : 'Dosya açılamadı. Mevcut çalışma korundu.');
       }
@@ -538,7 +559,7 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
       if (mod) {
         if (event.code === 'KeyZ') action = event.shiftKey ? () => { if (k.canRedo) k.redo(); } : () => { if (k.canUndo) k.undo(); };
         else if (!event.shiftKey) action = ({ KeyA: k.handleSelectAll, KeyC: k.handleCopy, KeyX: k.handleCut, KeyV: k.handlePaste,
-          KeyS: k.handleSaveProject, KeyO: () => fileInputRef.current?.click(), KeyN: k.yeniIste, KeyP: k.handlePrint,
+          KeyS: () => k.handleSaveProject(), KeyO: () => fileInputRef.current?.click(), KeyN: k.yeniIste, KeyP: k.handlePrint,
           KeyY: () => { if (k.canRedo) k.redo(); } } as Record<string, () => void>)[event.code];
       } else if (event.key === 'Delete' || event.key === 'Backspace') action = k.handleDelete;
       if (action) { event.preventDefault(); action(); }
@@ -554,7 +575,7 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
         type="file"
         ref={fileInputRef}
         onChange={handleOpenFile}
-        accept=".json,.geoeba"
+        accept=".json,.geoeba,.html"
         className="hidden"
       />
 
@@ -636,7 +657,7 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
                 </button>
 
                 <button
-                  onClick={handleSaveProject}
+                  onClick={() => handleSaveProject()}
                   className="w-full min-h-[44px] px-3 py-1.5 flex items-center justify-between gap-3 text-left text-[13px] [&_svg]:shrink-0 text-foreground hover:bg-muted/70 transition-colors cursor-pointer"
                 >
                   <div className="flex items-center gap-2">
@@ -647,14 +668,13 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
                 </button>
 
                 <button
-                  onClick={handleSaveProject}
+                  onClick={() => farkliKaydet()}
                   className="w-full min-h-[44px] px-3 py-1.5 flex items-center justify-between gap-3 text-left text-[13px] [&_svg]:shrink-0 text-foreground hover:bg-muted/70 transition-colors cursor-pointer"
                 >
                   <div className="flex items-center gap-2">
                     <Save className="w-3.5 h-3.5 text-ada-vurgu" />
                     <span>Farklı Kaydet...</span>
                   </div>
-                  <span className="text-[10px] text-muted-foreground">.geoeba</span>
                 </button>
 
                 {oturumKademesi && (
@@ -1608,11 +1628,19 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
         nesneSayisi={objects.length}
         cisimSayisi={sceneBridge?.solids.length ?? 0}
         onKaydet={() => {
-          handleSaveProject();
-          yeniCalismaAc();
+          setYeniSoruluyor(false);
+          handleSaveProject(yeniCalismaAc);
         }}
         onKaydetmeden={yeniCalismaAc}
         onVazgec={() => setYeniSoruluyor(false)}
+      />
+
+      {/* Dosya > Kaydet / Farklı Kaydet */}
+      <KaydetModali
+        istek={kaydetIstegi}
+        onKapat={() => setKaydetIstegi(null)}
+        onKaydedildi={kaydedildi}
+        onPaylas={oturumKademesi ? handleShareLink : undefined}
       />
 
       {/* Dosya > Bağlantıyla paylaş */}

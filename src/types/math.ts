@@ -395,6 +395,11 @@ export interface PolygonObject extends BaseMathObject {
   regularSides?: { sliderId: string; orientation: 1 | -1 };
   /** Kenar sayısı kaydırıcıya bağlanmadan önceki kenar sayısı; bağ geçici kapatılınca çokgen bu sayıya döner. */
   preBindingSides?: number;
+  /**
+   * Düzgün olmayan çokgenin kenar sayısı sürgüye bağlanmadan önceki adı ve köşeleri; bağ geçici kapatılınca çokgen eski
+   * biçimine döner. Köşeler ilk kenara göre yazılır: ilk köşe (0, 0), ikinci köşe (1, 0).
+   */
+  preBindingShape?: { label: string; koseler: Point2D[] };
 }
 
 export interface FunctionObject extends BaseMathObject {

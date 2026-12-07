@@ -29,6 +29,8 @@ import { metniCozumle, olcuDugumleri, yazimAyari } from '@/math/matematikYazimi'
 import { nesnedenNokta } from '@/math/olcuYazimlari';
 import { nesneSatirlari, panelYazimi } from '@/math/panelYazimlari';
 import { fonksiyonEtiketiYazimi } from '@/math/fonksiyonYazimi';
+import { degerliFonksiyon } from '@/math/degerliYazim';
+import { surguKapsami } from '@/math/surguKapsami';
 import { MatematikMetni } from '@/components/workspace/MatematikMetni';
 import { PanelOlcusu } from '@/components/workspace/PanelOlcusu';
 import { YazimKopyala } from '@/components/workspace/YazimKopyala';
@@ -855,7 +857,7 @@ export function PropertiesPanel({
                   <h3 className="font-bold text-sm text-foreground truncate">
                     {/* Fonksiyon başlığı okunur yazımla: "f(x) = 2x + 1" (alan uzmanı, 4. tur) */}
                     {selectedObject.type === 'function'
-                      ? fonksiyonEtiketiYazimi(selectedObject as FunctionObject)
+                      ? fonksiyonEtiketiYazimi(degerliFonksiyon(selectedObject as FunctionObject, surguKapsami(objects)))
                       : selectedObject.label || 'Nesne Özellikleri'}
                   </h3>
                 </div>
@@ -1406,7 +1408,7 @@ export function PropertiesPanel({
             <div className="space-y-3 pt-2 border-t border-border/60">
               <div className="flex items-center gap-1.5 text-xs font-bold text-foreground uppercase tracking-wider">
                 <Sliders className="w-3.5 h-3.5 text-primary" />
-                <span>Parametre Kaydırıcıları</span>
+                <span>Parametre Sürgüleri</span>
               </div>
 
               <div className="space-y-3">
@@ -1415,7 +1417,7 @@ export function PropertiesPanel({
                   return (
                   <div key={s.id} className="p-3 bg-muted/40 rounded-xl border border-border/40 space-y-2">
                     <div className="flex items-center justify-between text-xs font-semibold">
-                      <button type="button" onClick={() => setSliderSettingsId(s.id)} className="flex items-center gap-1 text-foreground hover:text-primary" aria-label={`${label.name} kaydırıcısı ayarları`} title={`${label.name} kaydırıcısı ayarları`}>
+                      <button type="button" onClick={() => setSliderSettingsId(s.id)} className="flex items-center gap-1 text-foreground hover:text-primary" aria-label={`${label.name} sürgüsü ayarları`} title={`${label.name} sürgüsü ayarları`}>
                         <MatematikMetni dugumler={label.nodes} /> <Settings className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       </button>
                     </div>

@@ -103,12 +103,13 @@ describe('fonksiyon editörü şablonları', () => {
 
   it.each([
     ['sin', 0, 0], ['cos', 0, 1], ['tan', 0, 0], ['ln', Math.E, 1], ['log', 100, 2],
+    ['arcsin', 1, Math.PI / 2], ['arccos', 1, 0], ['arctan', 0, 0], ['arccot', 0, Math.PI / 2], ['sec', 0, 1], ['csc', Math.PI / 2, 1], ['log2', 8, 3],
   ] as const)('%s düğmesinin ürettiği ifade ayrıştırıcı tarafından hesaplanır', (eylem, x, deger) => {
     const sonuc = ifadeyeSablonEkle('x', 0, 1, eylem);
     expect(hesapla(sonuc.ifade, x)).toBeCloseTo(deger);
   });
 
-  it.each(['cot', 'sind', 'cosd', 'tand', 'cotd', 'asin', 'acos', 'atan'] as const)(
+  it.each(['cot', 'sind', 'cosd', 'tand', 'cotd', 'arcsin', 'arccos', 'arctan', 'arccot', 'sec', 'csc'] as const)(
     '%s seçili ifadeyi korur; boş girişte imleci parantez içine yerleştirir', (eylem) => {
       const secili = ifadeyeSablonEkle('2*x+1', 2, 5, eylem);
       expect(secili.ifade).toBe(`2*${eylem}(x+1)`);

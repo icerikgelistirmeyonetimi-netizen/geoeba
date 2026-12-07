@@ -341,6 +341,16 @@ export const HAZIR_SIMGE_ADLARI = [
   'kale',
   'seri',
   'iki-zar',
+  'cetvel',
+  'kronometre',
+  'denge',
+  'ayakkabi',
+  'telefon',
+  'el',
+  'top',
+  'nota',
+  'fincan',
+  'kulac',
 ] as const;
 
 export type HazirSimgeAdi = (typeof HAZIR_SIMGE_ADLARI)[number];
@@ -365,6 +375,16 @@ export const HAZIR_SIMGE_RENKLERI: Record<HazirSimgeAdi, string> = {
   kale: '#6b8e3a',
   seri: '#d9805f',
   'iki-zar': '#7f88c4',
+  cetvel: '#b9884a',
+  kronometre: '#2a9d94',
+  denge: '#d9805f',
+  ayakkabi: '#6b8e3a',
+  telefon: '#216a78',
+  el: '#c75454',
+  top: '#d9805f',
+  nota: '#7f88c4',
+  fincan: '#b9884a',
+  kulac: '#2a9d94',
 };
 
 const C40 = {
@@ -587,6 +607,91 @@ function hazirCizim(ad: HazirSimgeAdi, v: { fill: string; fillOpacity: number })
             <circle cx="27" cy="16" r="1.5" fill="currentColor" />
             <circle cx="30.6" cy="19.6" r="1.5" fill="currentColor" />
           </g>
+        </>
+      );
+    case 'cetvel':
+      return (
+        <g transform="rotate(-45 20 20)">
+          <rect x="4" y="14" width="32" height="12" rx="2.5" {...v} />
+          <rect x="4" y="14" width="32" height="12" rx="2.5" {...C40} />
+          <path d="M10 14v4.5M15 14v3M20 14v4.5M25 14v3M30 14v4.5" {...C40} strokeWidth={1.8} />
+        </g>
+      );
+    case 'kronometre':
+      return (
+        <>
+          <circle cx="20" cy="22.5" r="12" {...v} />
+          <circle cx="20" cy="22.5" r="12" {...C40} />
+          <path d="M20 10.5V6M16.5 5.5h7M29.5 12.5l2-2" {...C40} strokeWidth={2.2} />
+          <path d="M20 22.5l5-5.5" {...C40} strokeWidth={2.4} />
+          <circle cx="20" cy="22.5" r="1.6" fill="currentColor" />
+        </>
+      );
+    case 'denge':
+      return (
+        <>
+          <circle cx="20" cy="8.5" r="4" {...v} />
+          <circle cx="20" cy="8.5" r="4" {...C40} />
+          <path d="M6 17.5l14-1.5 14 1.5M20 13v11M20 24v11M20 24l6.5 2.5-4.5 4.5M15.5 35h9" {...C40} strokeWidth={2.2} />
+        </>
+      );
+    case 'ayakkabi':
+      return (
+        <>
+          <path d="M6 12.5l5.5 2.5 3.5-2 6 7.5c3.5 1.2 8 1.8 11 3.5 1.8 1 2.5 2.6 2.5 5H6z" {...v} />
+          <path d="M6 12.5l5.5 2.5 3.5-2 6 7.5c3.5 1.2 8 1.8 11 3.5 1.8 1 2.5 2.6 2.5 5H6z" {...C40} />
+          <path d="M6 25.5h28M17.5 19.5l2.5-2M20.5 22.5l2.5-2" {...C40} strokeWidth={1.8} />
+        </>
+      );
+    case 'telefon':
+      return (
+        <>
+          <rect x="12" y="4.5" width="16" height="31" rx="4" {...v} />
+          <rect x="12" y="4.5" width="16" height="31" rx="4" {...C40} />
+          <path d="M12 10h16M12 29.5h16" {...C40} strokeWidth={1.6} />
+          <circle cx="20" cy="32.4" r="1.3" fill="currentColor" />
+        </>
+      );
+    case 'el':
+      return (
+        <>
+          <path d="M13 22V10.5a2 2 0 0 1 4 0V18V7.5a2 2 0 0 1 4 0V18V9.5a2 2 0 0 1 4 0V19v-5a2 2 0 0 1 4 0v11c0 6-4 10-9.5 10-4.5 0-6.8-2.2-9-6l-4-7c-.9-1.8 1.5-3.4 3-2z" {...v} />
+          <path d="M13 22V10.5a2 2 0 0 1 4 0V18V7.5a2 2 0 0 1 4 0V18V9.5a2 2 0 0 1 4 0V19v-5a2 2 0 0 1 4 0v11c0 6-4 10-9.5 10-4.5 0-6.8-2.2-9-6l-4-7c-.9-1.8 1.5-3.4 3-2z" {...C40} />
+        </>
+      );
+    case 'top':
+      return (
+        <>
+          <circle cx="20" cy="20" r="14" {...v} />
+          <circle cx="20" cy="20" r="14" {...C40} />
+          <path d="M6 20h28M20 6v28M10.2 10.2c5 5.4 5 14.2 0 19.6M29.8 10.2c-5 5.4-5 14.2 0 19.6" {...C40} strokeWidth={1.8} />
+        </>
+      );
+    case 'nota':
+      return (
+        <>
+          <ellipse cx="12.5" cy="29.5" rx="4.5" ry="3.6" {...v} />
+          <ellipse cx="12.5" cy="29.5" rx="4.5" ry="3.6" {...C40} />
+          <ellipse cx="28.5" cy="26.5" rx="4.5" ry="3.6" {...v} />
+          <ellipse cx="28.5" cy="26.5" rx="4.5" ry="3.6" {...C40} />
+          <path d="M17 29.5V9.5l16-3.5v20.5M17 14.5l16-3.5" {...C40} strokeWidth={2.2} />
+        </>
+      );
+    case 'fincan':
+      return (
+        <>
+          <path d="M8 16h20v10a7 7 0 0 1-7 7h-6a7 7 0 0 1-7-7z" {...v} />
+          <path d="M8 16h20v10a7 7 0 0 1-7 7h-6a7 7 0 0 1-7-7zM28 18.5h2.5a4 4 0 0 1 0 8H28" {...C40} />
+          <path d="M14 11.5c-1.6-2 1.6-3.4 0-5.5M21 11.5c-1.6-2 1.6-3.4 0-5.5" {...C40} strokeWidth={1.8} />
+        </>
+      );
+    case 'kulac':
+      return (
+        <>
+          <circle cx="20" cy="8.5" r="4" {...v} />
+          <circle cx="20" cy="8.5" r="4" {...C40} />
+          <path d="M5 16.5h30M20 13v10.5M20 23.5L14.5 35M20 23.5L25.5 35" {...C40} strokeWidth={2.2} />
+          <path d="M5 21.5h9M8 19l-3 2.5 3 2.5M35 21.5h-9M32 19l3 2.5-3 2.5" {...C40} strokeWidth={1.6} />
         </>
       );
     default:

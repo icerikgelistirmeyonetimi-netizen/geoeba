@@ -166,7 +166,7 @@ export function kilavuzBolumleri(kademe: KademeDuzeyi): KilavuzBolumu[] {
       baslik: 'Kaydetme ve dışa aktarma',
       metin: [],
       maddeler: [
-        'Dosya > Kaydet (Ctrl+S): Çalışma .geoeba dosyası olarak indirilir; Dosya > Aç (Ctrl+O) ile yeniden açılır.',
+        'Dosya > Kaydet (Ctrl+S): Çalışma, verdiğiniz adla dosya olarak kaydedilir; Dosya > Aç (Ctrl+O) ile yeniden açılır.',
         'Dosya > Dışa Aktar: Görsel (PNG), Vektör (SVG), Belge (PDF) ya da Word belgesi (.docx). Dosya > Yazdır (Ctrl+P).',
         'Word ve PDF önce önizleme açar: Izgara ile Eksenler ve sayılar kapatılabilir (koordinat düzlemi olmadan), «Renksiz (siyah–beyaz)» ve «Dolguları kaldır» seçilebilir; sayfalar küçük resim olarak görünür. Tuvaldeki görünüm değişmez.',
         'Şekiller ve yazılar belgeye vektör olarak eklenir: PDF’te büyütünce bulanıklaşmaz ve yazılar seçilebilir; Word’de çizim SVG’dir, Microsoft 365 ve Office 2019 ve sonrasında sağ tık > «Şekle Dönüştür» ile parçalar ayrı düzenlenir.',

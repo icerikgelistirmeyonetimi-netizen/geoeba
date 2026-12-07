@@ -19,7 +19,7 @@ const ranked = (text: string, scene: MathObject[] = []) => {
 };
 const slider = (objects: MathObject[], name: string) => {
   const found = byType(objects, 'slider').find(s => s.variableName === name);
-  if (!found) throw new Error(`${name} kaydırıcısı yok`);
+  if (!found) throw new Error(`${name} sürgüsü yok`);
   return found;
 };
 const fnValue = (fn: FunctionObject, x: number, scope: Record<string, number> = {}) => compileMathExpression(fn.expression)!(x, scope);
@@ -68,22 +68,22 @@ type Setup = { scene: () => MathObject[]; select?: (objects: MathObject[]) => st
 const empty: Setup = { scene: () => [] };
 const inRich: Setup = { scene: rich };
 const EXAMPLE_SCENES: Record<string, Setup> = {
-  'f(x) = 2x + 1': empty, 'f(x) = x^2': empty, 'g(x)=sin(x) grafiğini çiz': empty, 'y = x^2 - 4 parabolünü çiz': empty, 'h(x) = |x-2|': empty,
+  'f(x) = 2x + 1': empty, 'f(x) = x^2': empty, 'g(x)=sin(x) grafiğini çiz': empty, 'y = x^2 - 4 fonksiyonunu çiz': empty, 'h(x) = |x-2|': empty,
   'y = a*x': empty, 'y = mx + n doğrusunu çiz': empty, 'f(x) = 0,5x² - 3 fonksiyonunu kırmızı çiz': empty, 'p(x) = sqrt(x) çizer misin': empty,
   'x kare fonksiyonunu çiz': empty, 'x küp grafiğini çiz': empty, 'karekök x fonksiyonunu çizer misin': empty, 'sinüs x grafiği': inRich,
-  'x kare eksi 4 parabolünü çiz': empty, 'y eşittir 2x artı 1': empty, 'fonksiyon çiz': empty, 'yeni bir fonksiyon ekle': empty,
+  'x kare eksi 4 fonksiyonunu çiz': empty, 'y eşittir 2x artı 1': empty, 'fonksiyon çiz': empty, 'yeni bir fonksiyon ekle': empty,
   'A, B, C noktalarına 2. dereceden polinom uydur': { scene: fitScene }, 'A, B ve C noktalarına ikinci dereceden polinom uydur': { scene: fitScene },
   'seçili noktalara doğrusal regresyon uygula': { scene: fitScene, select: o => byType(o, 'point').map(p => p.id) },
   'tüm noktalara 3. derece polinom uydur': { scene: fitScene }, 'ABCD noktalarından geçen kübik polinomu bul': { scene: fitScene },
   'ab = 4': { scene: boundTriangle }, 'a = 2': empty, 'k = 3,5': empty, 'b = -1 olsun': inRich, 't = pi/2': empty,
-  "a'yı 3 yap": inRich, "a'nın değerini 2,5 olarak ayarla": inRich, 'a kaydırıcısının aralığını -10 ile 10 yap': inRich, "b'nin adımını 0,1 yap": inRich,
-  "a'nın en büyük değerini 20 yap": inRich, "k'yı 2 artır": inRich, 'kaydırıcıyı 4 yap': { scene: slidersOnly, select: o => [slider(o, 'b').id] },
+  "a'yı 3 yap": inRich, "a'nın değerini 2,5 olarak ayarla": inRich, 'a sürgüsünün aralığını -10 ile 10 yap': inRich, "b'nin adımını 0,1 yap": inRich,
+  "a'nın en büyük değerini 20 yap": inRich, "k'yı 2 artır": inRich, 'sürgüyü 4 yap': { scene: slidersOnly, select: o => [slider(o, 'b').id] },
   'a kaç?': inRich, "a'nın değeri nedir": inRich, 'k parametresinin değerini söyle': inRich,
-  'a kaydırıcısının hızını 2 yap': inRich, "a'nın animasyon hızını 0,5 yap": inRich, 'a kaydırıcısını salınan yap': inRich,
-  "k'nın animasyon yönünü azalan yap": inRich, 'a kaydırıcısı artan olsun': inRich, 'b kaydırıcısı bir kez artan olsun': inRich,
-  "a'yı oynat": inRich, 'animasyonu başlat': inRich, 'animasyonu durdur': inRich, 'tüm kaydırıcıları oynat': inRich, 'kaydırıcıları durdur': empty,
-  'a kaydırıcısı oluştur': empty, '0 ile 10 arasında adımı 0,5 olan b kaydırıcısı': empty, 'değeri 3 olan k parametresi': empty,
-  'en küçük değeri -2, en büyük değeri 8 olan m sürgüsü ekle': inRich, 'a, b ve c kaydırıcılarını oluştur': empty, 'kaydırıcı ekle': inRich, '2 tane kaydırıcı ekle': empty,
+  'a sürgüsünün hızını 2 yap': inRich, "a'nın animasyon hızını 0,5 yap": inRich, 'a sürgüsünü salınan yap': inRich,
+  "k'nın animasyon yönünü azalan yap": inRich, 'a sürgüsü artan olsun': inRich, 'b sürgüsü bir kez artan olsun': inRich,
+  "a'yı oynat": inRich, 'animasyonu başlat': inRich, 'animasyonu durdur': inRich, 'tüm sürgüleri oynat': inRich, 'sürgüleri durdur': empty,
+  'a sürgüsü oluştur': empty, '0 ile 10 arasında adımı 0,5 olan b sürgüsü': empty, 'değeri 3 olan k parametresi': empty,
+  'en küçük değeri -2, en büyük değeri 8 olan m sürgüsü ekle': inRich, 'a, b ve c sürgülerini oluştur': empty, 'sürgü ekle': inRich, '2 tane sürgü ekle': empty,
   '"Merhaba" yazısı ekle': empty, '(2,3) noktasına "tepe" yaz': empty, 'A noktasının yanına "köşe" notu ekle': inRich, '"Alan = 12" yazısını büyük yaz': empty,
   '"Alan = 12" yazısını kırmızı yaz': empty, 'ABC üçgeninin içine "iç bölge" yaz': inRich, '"Soru 1" başlığını 24 punto yaz': empty,
   'Merhaba yazısı ekle': empty, 'yazı ekle': empty, 'not ekle': empty,
@@ -91,16 +91,16 @@ const EXAMPLE_SCENES: Record<string, Setup> = {
   '1 tam 1/2 kesir modeli ekle': empty,
   'ABC için onay kutusu ekle': inRich, 'c1 ve AB için onay kutusu': inRich, 'ABC üçgenini gösteren onay kutusu ekle': inRich,
   'seçili nesneler için onay kutusu oluştur': { scene: rich, select: o => [idOf(o, 'c1')] }, '"Çemberi göster" onay kutusu ekle': { scene: rich, select: o => [idOf(o, 'c1')] },
-  'a kaydırıcısını oynatan düğme ekle': inRich, "c1'i gizleyen düğme ekle": inRich, "a'yı 0 yapan düğme": inRich, 'oynat düğmesi ekle': inRich,
+  'a sürgüsünü oynatan düğme ekle': inRich, "c1'i gizleyen düğme ekle": inRich, "a'yı 0 yapan düğme": inRich, 'oynat düğmesi ekle': inRich,
   'ABC üçgenini gösteren buton ekle': inRich, 'gizle/göster düğmesi ekle': { scene: rich, select: o => [idOf(o, 'c1')] },
   'a için girdi kutusu ekle': inRich, 'f fonksiyonu için girdi kutusu': inRich, 'g(x) için giriş kutusu oluştur': inRich, 'a ve b için girdi kutuları ekle': inRich,
   'resim ekle': empty, 'görsel ekle': empty, 'fotoğraf yükle': empty, 'serbest çizim yap': empty, 'kalemle çiz': empty, 'elle çizmek istiyorum': empty,
   'fonksiyon oluştur': empty, 'bir grafik çiz': empty, 'fonksiyon tanımla': empty, 'fonksiyon eklemek istiyorum': empty,
-  'A, B, C, D noktalarına en uygun parabolü uydur': { scene: fitScene }, 'm = 0,5': empty,
+  'A, B, C, D noktalarına en uygun karesel fonksiyonu uydur': { scene: fitScene }, 'm = 0,5': empty,
   'seçili noktaları doğrusal fonksiyona dönüştür': { scene: fitScene, select: o => byType(o, 'point').map(p => p.id) }, 'n = 2*a': inRich, 'c = -3': empty,
-  'b kaç': inRich, 'a kaydırıcısının değeri ne': inRich, 'k nedir': inRich, 'oynat': inRich, 'kaydırıcıları canlandır': inRich, 'a ve b kaydırıcılarını oynat': inRich,
+  'b kaç': inRich, 'a sürgüsünün değeri ne': inRich, 'k nedir': inRich, 'oynat': inRich, 'sürgüleri canlandır': inRich, 'a ve b sürgülerini oynat': inRich,
   'Soru yazısını koy': empty, 'Çözüm notu ekle': empty, 'metin ekle': empty, 'tüm çemberler için onay kutusu ekle': inRich,
-  'b kaydırıcısı için girdi kutusu': inRich, 'seçili fonksiyon için girdi kutusu': { scene: rich, select: o => [idOf(o, 'f(x) = x^2')] },
+  'b sürgüsü için girdi kutusu': inRich, 'seçili fonksiyon için girdi kutusu': { scene: rich, select: o => [idOf(o, 'f(x) = x^2')] },
   'tuvale bir resim koy': empty, 'görsel eklemek istiyorum': empty, 'resim yerleştir': empty, 'kalem ile çizim yap': empty, 'serbest elle çiz': empty, 'karalama yap': empty,
   'f(5) kaç': inRich, 'f(2) + g(1) hesapla': inRich, 'f(3) değerini bul': inRich, "f'nin 4'teki değeri nedir": inRich, 'x = 2 iken f kaç': inRich, '2^10 kaç': empty,
   'CanlandırmayıBaşlat[true]': inRich, 'StartAnimation[false]': inRich, 'CanlandırmayıBaşlat[A, true]': inRich, 'StartAnimation[a, false]': inRich,
@@ -112,16 +112,16 @@ const EXAMPLE_SCENES: Record<string, Setup> = {
   // Polinom ve fonksiyon çözümleme (TEGM, Aralık 2026)
   'f nin tanım aralığını [-1; 3) yap': inRich, 'f yi -2 ile 2 arasında çiz': inRich, 'g nin tanım kümesini x >= 0 olarak kısıtla': inRich,
   'f nin tanım aralığını kaldır': inRich, 'f nin tanım aralığı (0; 5] olsun': inRich, 'g yi 0 ile 6 arasında göster': inRich,
-  'f nin uç değerlerini işaretle': inRich, 'parabolün tepe noktasını bul': { scene: parabolScene }, 'f nin yerel maksimum ve minimum noktalarını göster': inRich,
+  'f nin uç değerlerini işaretle': inRich, 'fonksiyonun tepe noktasını bul': { scene: parabolScene }, 'f nin yerel maksimum ve minimum noktalarını göster': inRich,
   'g nin minimum noktası': inRich, 'g nin maksimum noktalarını işaretle': inRich, 'f nin ekstremum noktalarını bul': inRich,
   'f nin nitel özelliklerini göster': inRich, 'f yi incele': inRich, 'g nin özellik kartını gizle': inRich, 'f fonksiyonunu analiz et': inRich,
   'g nin nitel özelliklerini aç': inRich, 'f nin özellik kartını kapat': inRich,
   'f artan mı': inRich, 'f nin görüntü kümesi nedir': inRich, 'f birebir mi': inRich, 'f tek mi çift mi': inRich, 'g nin periyodu kaç': inRich,
   'f nin en büyük değeri kaç': inRich,
-  'f üzerinde bir nokta koy': inRich, 'f nin grafiği üzerinde x = 2 olan P noktası oluştur': inRich, 'parabolün üzerinde bir nokta al': { scene: parabolScene },
+  'f üzerinde bir nokta koy': inRich, 'f nin grafiği üzerinde x = 2 olan P noktası oluştur': inRich, 'fonksiyonun üzerinde bir nokta al': { scene: parabolScene },
   'g grafiği üzerinde bir nokta ekle': inRich, 'f üzerine Q noktasını koy': inRich, 'g nin grafiğinde x = 1 olan nokta oluştur': inRich,
-  'sürgülü ikinci dereceden fonksiyon çiz': empty, 'sürgülü parabol oluştur': empty, 'sürgülü doğrusal fonksiyon': empty,
-  'sürgülü sinüs fonksiyonu çiz': empty, 'kaydırıcılı kübik polinom çiz': empty, 'sürgülü mutlak değer fonksiyonu çiz': empty,
+  'sürgülü ikinci dereceden fonksiyon çiz': empty, 'sürgülü karesel fonksiyon oluştur': empty, 'sürgülü doğrusal fonksiyon': empty,
+  'sürgülü sinüs fonksiyonu çiz': empty, 'sürgülü kübik polinom çiz': empty, 'sürgülü mutlak değer fonksiyonu çiz': empty,
 };
 
 describe('algebra examples', () => {
@@ -183,7 +183,7 @@ describe('function definitions', () => {
     const r = ok('y = a*x');
     const a = slider(r.objects, 'a');
     expect(a).toMatchObject({ min: -5, max: 5, step: 1, value: 1, label: 'a Parametresi', color: NESNE_RENGI.mor });
-    expect(r.message).toContain('a için kaydırıcı');
+    expect(r.message).toContain('a için sürgü');
     const again = ok('y = a*x^2', r.objects);
     expect(byType(again.objects, 'slider')).toHaveLength(1);
     expect(byType(again.objects, 'function')).toHaveLength(2);
@@ -349,8 +349,8 @@ describe('slider assignment', () => {
     expect(collectDependentIds(scene, [slider(scene, 'ab').id]).has(byType(scene, 'polygon')[0].id)).toBe(true);
   });
   it('rejects reserved and invalid names with a hint', () => {
-    expect(bad('e = 5')).toContain('kaydırıcı adı olarak kullanılamaz');
-    expect(bad('pi = 3')).toContain('kaydırıcı adı');
+    expect(bad('e = 5')).toContain('sürgü adı olarak kullanılamaz');
+    expect(bad('pi = 3')).toContain('sürgü adı');
     expect(bad('alfa = 2')).toContain('1–2 karakter');
     expect(bad('a = x')).toContain('x içeremez');
     expect(bad('a = 2 +')).toContain('anlaşılamadı');
@@ -369,29 +369,29 @@ describe('slider assignment', () => {
 
 describe('slider creation', () => {
   it('uses Slider dialog defaults and says which were applied', () => {
-    const r = ok('a kaydırıcısı oluştur');
+    const r = ok('a sürgüsü oluştur');
     expect(slider(r.objects, 'a')).toMatchObject({ min: -5, max: 5, step: 1, value: 1, label: 'a Parametresi', color: NESNE_RENGI.mor, x: -8, y: 6, length: 4 });
     expect(r.message).toContain('varsayılan');
     expect(r.selectedIds).toEqual([slider(r.objects, 'a').id]);
-    expect(ranked('a kaydırıcısı oluştur')[0].score).toBe(50);
+    expect(ranked('a sürgüsü oluştur')[0].score).toBe(50);
   });
   it.each([
-    ['0 ile 10 arasında adımı 0,5 olan b kaydırıcısı', 'b', { min: 0, max: 10, step: 0.5, value: 1 }],
+    ['0 ile 10 arasında adımı 0,5 olan b sürgüsü', 'b', { min: 0, max: 10, step: 0.5, value: 1 }],
     ['değeri 3 olan k parametresi', 'k', { min: -5, max: 5, value: 3 }],
     ['en küçük değeri -2, en büyük değeri 8 olan m sürgüsü ekle', 'm', { min: -2, max: 8 }],
-    ["-5'ten 5'e kadar giden t kaydırıcısı oluştur", 't', { min: -5, max: 5 }],
+    ["-5'ten 5'e kadar giden t sürgüsü oluştur", 't', { min: -5, max: 5 }],
     ['aralığı 0 ile 1 olan p parametresi tanımla', 'p', { min: 0, max: 1, step: 0.01 }],
-    ['kaydırıcı a oluştur, adım 0,25', 'a', { step: 0.25 }],
-    ['"r" adlı kaydırıcı ekle', 'r', { min: -5, max: 5 }],
+    ['sürgü a oluştur, adım 0,25', 'a', { step: 0.25 }],
+    ['"r" adlı sürgü ekle', 'r', { min: -5, max: 5 }],
     ['k parametresi 3 olsun', 'k', { value: 3 }],
     ['başlangıç değeri 2 olan 0 ile 5 arasında s sürgüsü', 's', { min: 0, max: 5, value: 2 }],
   ] as const)('%s', (text, name, expected) => {
     expect(slider(ok(text).objects, name)).toMatchObject(expected);
   });
   it('creates several sliders, numbered sliders and next free names', () => {
-    expect(byType(ok('a, b ve c kaydırıcılarını oluştur').objects, 'slider').map(s => s.variableName)).toEqual(['a', 'b', 'c']);
-    expect(byType(ok('2 tane kaydırıcı ekle').objects, 'slider').map(s => s.variableName)).toEqual(['a', 'b']);
-    const next = ok('kaydırıcı ekle', slidersOnly());
+    expect(byType(ok('a, b ve c sürgülerini oluştur').objects, 'slider').map(s => s.variableName)).toEqual(['a', 'b', 'c']);
+    expect(byType(ok('2 tane sürgü ekle').objects, 'slider').map(s => s.variableName)).toEqual(['a', 'b']);
+    const next = ok('sürgü ekle', slidersOnly());
     expect(byType(next.objects, 'slider').map(s => s.variableName)).toEqual(['a', 'b', 'k', 'c']);
     // Oluşturulan kaydırıcılar alt alta dizilir (widgetSpot).
     const sliders = byType(next.objects, 'slider');
@@ -404,20 +404,20 @@ describe('slider creation', () => {
     expect(slider(r.objects, 'k').value).toBe(3);
   });
   it('clamps an out-of-range value and reports it', () => {
-    const r = ok('değeri 20 olan 0 ile 10 arasında p kaydırıcısı', []);
+    const r = ok('değeri 20 olan 0 ile 10 arasında p sürgüsü', []);
     expect(slider(r.objects, 'p').value).toBe(10);
     expect(r.message).toContain('aralığın dışında');
   });
   it('rejects bad names, duplicates and invalid ranges', () => {
-    expect(bad('hız kaydırıcısı oluştur')).toContain('kaydırıcı adı olamaz');
-    expect(bad('"hız" adlı kaydırıcı ekle')).toContain('1–2 karakter');
-    expect(bad('x kaydırıcısı oluştur')).toContain('kullanılamaz');
-    expect(bad('a kaydırıcısı oluştur', slidersOnly())).toContain('zaten var');
-    expect(bad('10 ile 0 arasında a kaydırıcısı')).toContain('küçük olmalı');
-    expect(bad('adımı 0 olan a kaydırıcısı')).toContain('0’dan büyük');
+    expect(bad('hız sürgüsü oluştur')).toContain('sürgü adı olamaz');
+    expect(bad('"hız" adlı sürgü ekle')).toContain('1–2 karakter');
+    expect(bad('x sürgüsü oluştur')).toContain('kullanılamaz');
+    expect(bad('a sürgüsü oluştur', slidersOnly())).toContain('zaten var');
+    expect(bad('10 ile 0 arasında a sürgüsü')).toContain('küçük olmalı');
+    expect(bad('adımı 0 olan a sürgüsü')).toContain('0’dan büyük');
   });
   it('follows up on the created slider in the same command', () => {
-    const r = ok('a kaydırıcısı oluştur ve değeri 3 olsun');
+    const r = ok('a sürgüsü oluştur ve değeri 3 olsun');
     expect(slider(r.objects, 'a').value).toBe(3);
   });
 });
@@ -426,7 +426,7 @@ describe('slider editing, queries and playback', () => {
   it.each([
     ["a'yı 3 yap", 'a', { value: 3 }],
     ["a'nın değerini 2,5 olarak ayarla", 'a', { value: 2.5 }],
-    ['a kaydırıcısının aralığını -10 ile 10 yap', 'a', { min: -10, max: 10, value: 1 }],
+    ['a sürgüsünün aralığını -10 ile 10 yap', 'a', { min: -10, max: 10, value: 1 }],
     ["b'nin adımını 0,1 yap", 'b', { step: 0.1 }],
     ["a'nın en büyük değerini 20 yap", 'a', { max: 20, min: -5 }],
     ["a'nın en küçük değeri -3 olsun", 'a', { min: -3 }],
@@ -443,20 +443,20 @@ describe('slider editing, queries and playback', () => {
   });
   it('clamps the value when only the range changes', () => {
     const scene = build(s => { s.addSlider('a', { value: 3 }); });
-    const r = ok('a kaydırıcısının aralığını 0 ile 2 yap', scene);
+    const r = ok('a sürgüsünün aralığını 0 ile 2 yap', scene);
     expect(slider(r.objects, 'a')).toMatchObject({ min: 0, max: 2, value: 2 });
     expect(r.message).toContain('sığdırıldı');
   });
-  it('uses the selected slider for "kaydırıcıyı 4 yap" and asks otherwise', () => {
+  it('uses the selected slider for "sürgüyü 4 yap" and asks otherwise', () => {
     const scene = slidersOnly();
-    expect(slider(ok('kaydırıcıyı 4 yap', scene, [slider(scene, 'b').id]).objects, 'b').value).toBe(4);
-    expect(bad('kaydırıcıyı 4 yap', scene)).toContain('Hangi kaydırıcı');
-    expect(bad('kaydırıcıyı 4 yap', [])).toContain('Önce bir kaydırıcı');
+    expect(slider(ok('sürgüyü 4 yap', scene, [slider(scene, 'b').id]).objects, 'b').value).toBe(4);
+    expect(bad('sürgüyü 4 yap', scene)).toContain('Hangi sürgü');
+    expect(bad('sürgüyü 4 yap', [])).toContain('Önce bir sürgü');
   });
   it('explains missing sliders and contradictory ranges', () => {
-    expect(bad("q'yu 3 yap", slidersOnly())).toContain('q adlı kaydırıcı bulunamadı');
-    expect(bad('a kaydırıcısının aralığını -10 ile 10 yap')).toContain('a kaydırıcısı oluştur');
-    expect(bad('a kaydırıcısının aralığını 5 ile 1 yap', slidersOnly())).toContain('küçük olmalı');
+    expect(bad("q'yu 3 yap", slidersOnly())).toContain('q adlı sürgü bulunamadı');
+    expect(bad('a sürgüsünün aralığını -10 ile 10 yap')).toContain('a sürgüsü oluştur');
+    expect(bad('a sürgüsünün aralığını 5 ile 1 yap', slidersOnly())).toContain('küçük olmalı');
   });
   it('answers value questions without changing the scene', () => {
     const r = ok('a kaç?', slidersOnly());
@@ -474,17 +474,17 @@ describe('slider editing, queries and playback', () => {
     expect(play.message).toContain('birlikte hareket eder');
     expect(ok('animasyonu durdur', scene).actions).toEqual([{ kind: 'playback', mode: 'stop' }]);
     expect(ok('oynat', scene).actions).toEqual([{ kind: 'playback', mode: 'play' }]);
-    expect(ok('tüm kaydırıcıları oynat', scene).actions[0]).toMatchObject({ mode: 'play' });
+    expect(ok('tüm sürgüleri oynat', scene).actions[0]).toMatchObject({ mode: 'play' });
     expect(ok('oynat/durdur', scene).actions).toEqual([{ kind: 'playback', mode: 'toggle' }]);
-    expect(ok('kaydırıcıları durdur', []).actions).toEqual([{ kind: 'playback', mode: 'stop' }]);
+    expect(ok('sürgüleri durdur', []).actions).toEqual([{ kind: 'playback', mode: 'stop' }]);
   });
   it('shows a hidden slider before playing and fails without sliders', () => {
     const hidden = build(s => { const a = s.addSlider('a'); s.update(a.id, { visible: false }); });
     const r = ok("a'yı oynat", hidden);
     expect(slider(r.objects, 'a').visible).toBe(true);
     expect(r.sceneChanged).toBe(true);
-    expect(bad('animasyonu başlat')).toContain('kaydırıcı yok');
-    expect(bad("q'yu oynat", slidersOnly())).toContain('q adlı kaydırıcı bulunamadı');
+    expect(bad('animasyonu başlat')).toContain('sürgü yok');
+    expect(bad("q'yu oynat", slidersOnly())).toContain('q adlı sürgü bulunamadı');
   });
 });
 
@@ -621,7 +621,7 @@ describe('buttons', () => {
   const a = slider(scene, 'a');
   const button = (text: string, selection: string[] = []) => byType(ok(text, scene, selection).objects, 'button')[0] as ButtonObject;
   it('creates animate, toggle and setSlider buttons', () => {
-    expect(button('a kaydırıcısını oynatan düğme ekle')).toMatchObject({ action: { kind: 'animate', sliderIds: [a.id] }, label: 'Oynat / Durdur', color: NESNE_RENGI.indigo });
+    expect(button('a sürgüsünü oynatan düğme ekle')).toMatchObject({ action: { kind: 'animate', sliderIds: [a.id] }, label: 'Oynat / Durdur', color: NESNE_RENGI.indigo });
     expect(button("c1'i gizleyen düğme")).toMatchObject({ action: { kind: 'toggle', targetIds: [idOf(scene, 'c1')] }, label: 'Göster / Gizle' });
     expect(button("a'yı 0 yapan düğme")).toMatchObject({ action: { kind: 'setSlider', sliderId: a.id, value: 0 }, label: 'a = 0' });
     expect(button("b'yi 2,5'e getiren düğme")).toMatchObject({ action: { kind: 'setSlider', sliderId: slider(scene, 'b').id, value: 2.5 } });
@@ -633,8 +633,8 @@ describe('buttons', () => {
   it('cascades with its slider and explains failures', () => {
     const r = ok("a'yı 0 yapan düğme", scene);
     expect(collectDependentIds(r.objects, [a.id]).has(byType(r.objects, 'button')[0].id)).toBe(true);
-    expect(bad("q'yu 0 yapan düğme", scene)).toContain('q adlı kaydırıcı bulunamadı');
-    expect(bad('oynat düğmesi ekle', [])).toContain('kaydırıcı yok');
+    expect(bad("q'yu 0 yapan düğme", scene)).toContain('q adlı sürgü bulunamadı');
+    expect(bad('oynat düğmesi ekle', [])).toContain('sürgü yok');
     expect(ranked('düğmeyi sil', scene)).toEqual([]);
   });
 });
@@ -678,7 +678,7 @@ describe('family boundaries', () => {
   const scene = [...rich(), ...build(s => { s.addFraction(1, 2, { x: 9, y: 9 }); })];
   it.each([
     'f fonksiyonunu sil', 'f fonksiyonunu kırmızı yap', 'kalem aracını seç', 'resim aracını seç', 'kalemi aç', 'A = (1;2)',
-    'üçgen uzunluklarını kaydırıcıya bağla', 'kaydırıcı bağını kaldır', 'a kaydırıcısını sil', 'a kaydırıcısını kırmızı yap', 'kaydırıcıları gizle',
+    'üçgen uzunluklarını sürgüye bağla', 'sürgü bağını kaldır', 'a sürgüsünü sil', 'a sürgüsünü kırmızı yap', 'sürgüleri gizle',
     'tüm yazıları büyüt', 'yazıları gizle', 'yazının rengini kırmızı yap', 'A noktasının adını "K" yap', '"Merhaba" yazısını sil',
     "ABC'nin alanını hesapla", 'üçgen çiz', 'kare çiz', 'AB orta noktasını oluştur', 'geri al', 'A noktasının açısını yaz', 'yarıçapı 3 olan çember çiz',
     'ABC üçgenini göster', 'c1 çemberini gizle', 'AB doğrusunu çiz', 'A noktasını (3;4) e taşı', 'tümünü sil',

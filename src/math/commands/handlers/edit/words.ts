@@ -88,7 +88,7 @@ export const SPECS = {
   quad: spec('quad', ['polygon'], 'dörtgen', polygonWith(4)),
   polygon: spec('polygon', ['polygon'], 'çokgen'),
   function: spec('function', ['function'], 'fonksiyon'),
-  slider: spec('slider', ['slider'], 'kaydırıcı'),
+  slider: spec('slider', ['slider'], 'sürgü'),
   text: spec('text', ['text'], 'yazı'),
   fraction: spec('fraction', ['fraction'], 'kesir'),
   checkbox: spec('checkbox', ['checkbox'], 'onay kutusu'),

@@ -732,10 +732,10 @@ describe('circles: sweep regressions (isolated handlers)', () => {
   const slider = (name: string) => build(s => { s.addPoint({ x: 0, y: 0 }, { label: 'A' }); s.addSlider(name, { value: 2 }); });
   it('a slider or a bare letter is never read as a radius', () => {
     const message = bad('A merkezli yarıçapı b olan çember çiz', slider('b'));
-    expect(message).toContain('b kaydırıcısına bağlanamaz');
+    expect(message).toContain('b sürgüsüne bağlanamaz');
     expect(message).toContain('“A merkezli yarıçapı 2 olan çember çiz”');
     expect(message).not.toContain('bulunamadı');
-    expect(bad('yarıçapı r olan çember çiz', slider('r'))).toContain('r kaydırıcısına bağlanamaz');
+    expect(bad('yarıçapı r olan çember çiz', slider('r'))).toContain('r sürgüsüne bağlanamaz');
     expect(bad('A merkezli yarıçapı b olan yay çiz', slider('b'))).toContain('Yayın yarıçapı');
     expect(bad('yatay yarıçapı b olan elips çiz', slider('b'))).toContain('Elipsin yarıçapı');
     expect(bad('yarıçapı k olan çember çiz')).toContain('“k” bir sayı değil');

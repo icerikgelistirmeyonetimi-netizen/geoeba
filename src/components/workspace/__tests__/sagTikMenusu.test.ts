@@ -123,7 +123,7 @@ describe('sağ tık menüsü: canlandırma ve sürgü oynatma maddeleri', () => 
 });
 
 describe('sağ tık menüsü: Sürgüye bağla', () => {
-  it('doğru parçasında "Uzunluk" yeni kaydırıcı oluşturup bağlar; parça yerinde kalır, tek geçmiş adımı', () => {
+  it('doğru parçasında "Uzunluk" yeni sürgü oluşturup bağlar; parça yerinde kalır, tek geçmiş adımı', () => {
     const t = tuvalKur();
     t.yap((d) => d.addObjects(sahne(), 'hazır'));
     const madde = menuyuAc(t, 'ab').ham.find((m) => m.id === 'surguye-bagla') as Madde & { submenu: (Madde & { onSelect: () => void })[] };
@@ -135,16 +135,16 @@ describe('sağ tık menüsü: Sürgüye bağla', () => {
     expect(t.d.kaynakNesneler.find((n) => n.id === 'A')).toMatchObject({ x: -4, y: -2 });
     expect(t.d.kaynakNesneler.find((n) => n.id === 'B')).toMatchObject({ x: 2, y: -2 });
     expect(t.gecmis().adimlar.length).toBe(onceki + 1);
-    expect(t.gecmis().adimlar.at(-1)).toBe('c kaydırıcısı eklendi ve bağlandı ([AB] doğru parçası, Uzunluk)');
+    expect(t.gecmis().adimlar.at(-1)).toBe('c sürgüsü eklendi ve bağlandı ([AB] doğru parçası, Uzunluk)');
   });
 
-  it('noktada madde yok: koordinat kaydırıcıya bağlanmaz', () => {
+  it('noktada madde yok: koordinat sürgüye bağlanmaz', () => {
     const t = tuvalKur();
     t.yap((d) => d.addObjects(sahne(), 'hazır'));
     expect(menuyuAc(t, 'B', 'text').ham.some((m) => m.id === 'surguye-bagla')).toBe(false);
   });
 
-  it('ilkokulda madde yok (kaydırıcı aracı yok)', () => {
+  it('ilkokulda madde yok (sürgü aracı yok)', () => {
     kademeDuzeyiniAyarla('ilkokul');
     const t = tuvalKur();
     t.yap((d) => d.addObjects(sahne(), 'hazır'));

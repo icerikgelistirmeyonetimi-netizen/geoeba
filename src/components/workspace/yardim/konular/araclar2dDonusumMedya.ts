@@ -425,7 +425,7 @@ const dugme: YardimKonusu = {
   ],
   sagTik: [{ nesne: 'Düğme', maddeler: ORTAK_SEKILSIZ }],
   komutlar: [
-    { ornek: 'a kaydırıcısını oynatan düğme ekle' },
+    { ornek: 'a sürgüsünü oynatan düğme ekle' },
     { ornek: "a'yı 0 yapan düğme" },
     { ornek: 'oynat düğmesi ekle' },
     { ornek: 'ABC üçgenini gösteren buton ekle' },

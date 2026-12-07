@@ -59,11 +59,15 @@ const ISLEVLER: EditorTusu[] = [
   { eylem: 'cosd', simge: 'cos°', ad: 'Kosinüs (derece)' },
   { eylem: 'tand', simge: 'tan°', ad: 'Tanjant (derece)' },
   { eylem: 'cotd', simge: 'cot°', ad: 'Kotanjant (derece)' },
-  { eylem: 'asin', simge: 'asin', ad: 'Ters sinüs (sonuç radyan)' },
-  { eylem: 'acos', simge: 'acos', ad: 'Ters kosinüs (sonuç radyan)' },
-  { eylem: 'atan', simge: 'atan', ad: 'Ters tanjant (sonuç radyan)' },
+  { eylem: 'arcsin', simge: 'arcsin', ad: 'Arksinüs (sonuç radyan)' },
+  { eylem: 'arccos', simge: 'arccos', ad: 'Arkkosinüs (sonuç radyan)' },
+  { eylem: 'arctan', simge: 'arctan', ad: 'Arktanjant (sonuç radyan)' },
+  { eylem: 'arccot', simge: 'arccot', ad: 'Arkkotanjant (sonuç radyan)' },
+  { eylem: 'sec', simge: 'sec', ad: 'Sekant (radyan)' },
+  { eylem: 'csc', simge: 'csc', ad: 'Kosekant (radyan)' },
   { eylem: 'ln', simge: 'ln', ad: 'Doğal logaritma' },
   { eylem: 'log', simge: 'log', ad: '10 tabanında logaritma' },
+  { eylem: 'log2', simge: <>log<sub>2</sub></>, ad: '2 tabanında logaritma (tabanı değiştirebilirsiniz)' },
   dereceKoku, piSabiti, eSabiti,
 ];
 
@@ -112,7 +116,7 @@ export function FunctionExpressionEditor({ id = 'function-expression-editor', on
         {kokIpucu
           ? 'Kök derecesi için seçili 2’nin yerine pozitif bir tam sayı yazalım.'
           : islevler
-          ? 'sin, cos, tan, cot: radyan; °: derece. asin, acos, atan sonuçları radyan cinsindendir.'
+          ? 'sin, cos, tan, cot: radyan; °: derece. arcsin, arccos, arctan, arccot sonuçları radyan cinsindendir.'
           : 'Bir bölümü seçip kök ya da kesir içine alabiliriz. e ≈ 2,71828.'}
       </p>
     </section>

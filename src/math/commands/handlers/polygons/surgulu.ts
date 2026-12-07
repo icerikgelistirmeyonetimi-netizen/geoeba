@@ -111,12 +111,12 @@ export const surguluSekil: CommandHandler = {
     'kenarları b ve c, aradaki açısı α olan sürgülü üçgen çiz',
     'açıları α ve β, aradaki kenarı c olan sürgülü üçgen çiz',
     'sürgülü dik üçgen çiz',
-    'kaydırıcılı eşkenar üçgen oluştur',
+    'sürgülü eşkenar üçgen oluştur',
     'sürgülü paralelkenar çiz',
     'kenarı a, açısı α olan sürgülü eşkenar dörtgen çiz',
     'sürgülü dikdörtgen çiz',
     'sürgülü kare çiz',
-    'kenarları 5 ve 3, açısı 60 derece olan kaydırıcılı paralelkenar çiz',
+    'kenarları 5 ve 3, açısı 60 derece olan sürgülü paralelkenar çiz',
   ],
   match(c) {
     if (!SURGULU.test(c.text) || !bicimOf(c) || c.negated || foreignVerb(c)) return 0;
@@ -136,14 +136,14 @@ export const surguluSekil: CommandHandler = {
     const harfle = latin.length > 0 && latin.length <= uzunlukRolleri.length && latin.every(n => uzunlukRolleri.some(r => r.harf === n));
     if (harfle) for (const n of latin) ad.set(uzunlukRolleri.find(r => r.harf === n)!, n);
     else latin.slice(0, uzunlukRolleri.length).forEach((n, i) => ad.set(uzunlukRolleri[i], n));
-    if (latin.length > uzunlukRolleri.length) fail(`Bu şekilde ${uzunlukRolleri.length} uzunluk kaydırıcısı var; fazladan ad yazdınız (${latin.slice(uzunlukRolleri.length).join(', ')}).`);
-    if (yunan.length > aciRolleri.length) fail(aciRolleri.length ? `Bu şekilde ${aciRolleri.length} açı kaydırıcısı var; fazladan açı adı yazdınız.` : `Bu şeklin açıları sabittir; açı kaydırıcısı (${yunan.join(', ')}) kullanılamaz.`);
+    if (latin.length > uzunlukRolleri.length) fail(`Bu şekilde ${uzunlukRolleri.length} uzunluk sürgüsü var; fazladan ad yazdınız (${latin.slice(uzunlukRolleri.length).join(', ')}).`);
+    if (yunan.length > aciRolleri.length) fail(aciRolleri.length ? `Bu şekilde ${aciRolleri.length} açı sürgüsü var; fazladan açı adı yazdınız.` : `Bu şeklin açıları sabittir; açı sürgüsü (${yunan.join(', ')}) kullanılamaz.`);
     yunan.forEach((n, i) => ad.set(aciRolleri[i], n));
 
     const sayilar = c.numbers.map((n, i) => ({ n, derece: c.isDegrees(`#${i}`) }));
     const uzunlukSayilari = sayilar.filter(s => !s.derece).map(s => s.n), aciSayilari = sayilar.filter(s => s.derece).map(s => s.n);
     if (uzunlukSayilari.length > uzunlukRolleri.length || aciSayilari.length > aciRolleri.length) {
-      fail(`Sayıları kaydırıcıların başlangıç değeri olarak yazın: en çok ${uzunlukRolleri.length} uzunluk${aciRolleri.length ? ` ve ${aciRolleri.length} açı (derece)` : ''}.`);
+      fail(`Sayıları sürgülerin başlangıç değeri olarak yazın: en çok ${uzunlukRolleri.length} uzunluk${aciRolleri.length ? ` ve ${aciRolleri.length} açı (derece)` : ''}.`);
     }
 
     const ayrilmis: string[] = [...ad.values()];
@@ -161,7 +161,7 @@ export const surguluSekil: CommandHandler = {
         : { ad: isim, min: 0.1, max: Math.max(10, Math.ceil(deger * 2)), step: 0.1, value: deger });
       if (bulunan.olusturuldu) olusan.push(bulunan.slider);
       const s = bulunan.slider;
-      if (!bulunan.olusturuldu && rol.tur === 'uzunluk' && !(s.value > 0)) fail(`${s.variableName} kaydırıcısının değeri (${trNum(s.value)}) kenar uzunluğu olamaz; önce “${s.variableName} = 3” yazın.`);
+      if (!bulunan.olusturuldu && rol.tur === 'uzunluk' && !(s.value > 0)) fail(`${s.variableName} sürgüsünün değeri (${trNum(s.value)}) kenar uzunluğu olamaz; önce “${s.variableName} = 3” yazın.`);
       surguler.set(rol, s);
     });
     const s = (i: number) => surguler.get(tanim.roller[i])!;
@@ -173,7 +173,7 @@ export const surguluSekil: CommandHandler = {
     switch (bicim) {
       case 'kkk': case 'eskenar': case 'ikizkenar': {
         const [ab, bc, ca] = bicim === 'kkk' ? [v(2), v(0), v(1)] : bicim === 'eskenar' ? [v(0), v(0), v(0)] : [v(0), v(1), v(0)];
-        if (ucgenEsitsizligi([ab, bc, ca]).durum !== 'olusur') fail(`Başlangıç değerleriyle üçgen oluşmaz (${trNum(ab)}, ${trNum(bc)}, ${trNum(ca)}): her kenar öteki ikisinin toplamından küçük olmalı. Başlangıç için uygun değerler yazın; üçgen çizildikten sonra kaydırıcılarla eşitsizliği bozabilirsiniz.`);
+        if (ucgenEsitsizligi([ab, bc, ca]).durum !== 'olusur') fail(`Başlangıç değerleriyle üçgen oluşmaz (${trNum(ab)}, ${trNum(bc)}, ${trNum(ca)}): her kenar öteki ikisinin toplamından küçük olmalı. Başlangıç için uygun değerler yazın; üçgen çizildikten sonra sürgülerle eşitsizliği bozabilirsiniz.`);
         yerel = [{ x: 0, y: 0 }, { x: ab, y: 0 }, triangleCoordinates(ab, bc, ca)];
         break;
       }
@@ -264,7 +264,7 @@ export const surguluSekil: CommandHandler = {
     const ipucu = (): string => {
       switch (bicim) {
         case 'kkk': return 'Bir kenarı öteki ikisinin toplamına eşit ya da büyük yapınca üçgen oluşmaz; şekil son geçerli hâlinde bekler, alttaki yazı nedenini söyler.';
-        case 'eskenar': return 'Kenar kaydırıcısı üç kenarı birlikte değiştirir; açılar hep 60° kalır.';
+        case 'eskenar': return 'Kenar sürgüsü üç kenarı birlikte değiştirir; açılar hep 60° kalır.';
         case 'ikizkenar': return 'Taban, eş kenarların toplamına ulaşınca üçgen oluşmaz; alttaki yazı üçgen eşitsizliğini gösterir.';
         case 'kak': return 'Alttaki yazı kosinüs teoremini sınar.';
         case 'aka': return 'İki açının toplamı 180°\'ye ulaşınca üçgen oluşmaz; alttaki yazı açılar toplamını gösterir.';
@@ -272,11 +272,11 @@ export const surguluSekil: CommandHandler = {
         case 'paralelkenar': return `${n(2)} = 90° olunca dikdörtgene, ${n(0)} = ${n(1)} olunca eşkenar dörtgene, ikisi birlikte kareye dönüşür; alttaki yazı o anki özel adı söyler.`;
         case 'eskenarDortgen': return `${n(1)} = 90° olunca kareye dönüşür; alttaki yazı o anki özel adı söyler.`;
         case 'dikdortgen': return `${n(0)} = ${n(1)} olunca kareye dönüşür; alttaki yazı o anki özel adı söyler.`;
-        default: return 'Kenar kaydırıcısı dört kenarı birlikte değiştirir; açılar hep 90° kalır.';
+        default: return 'Kenar sürgüsü dört kenarı birlikte değiştirir; açılar hep 90° kalır.';
       }
     };
     const sekilAdi = ({ kare: 'karesi', dikdörtgen: 'dikdörtgeni', paralelkenar: 'paralelkenarı', 'eşkenar dörtgen': 'eşkenar dörtgeni' } as Record<string, string>)[tanim.ad] ?? `${tanim.ad}i`;
-    scene.say(`Sürgülü ${k.join('')} ${sekilAdi} çizildi: ${olculer.join(', ')}. Kaydırıcıları değiştirdikçe şekil yeniden kurulur; kenarlar ve açılar canlı ölçülür. ${ipucu()}`);
+    scene.say(`Sürgülü ${k.join('')} ${sekilAdi} çizildi: ${olculer.join(', ')}. Sürgüleri değiştirdikçe şekil yeniden kurulur; kenarlar ve açılar canlı ölçülür. ${ipucu()}`);
     scene.say(surguIletisi(olusan));
     scene.setFocus([polygon.id, ...new Set([...surguler.values()].map(x => x.id)), yazi.id]);
   },

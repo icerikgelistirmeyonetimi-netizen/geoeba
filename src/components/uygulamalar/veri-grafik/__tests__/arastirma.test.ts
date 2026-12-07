@@ -13,6 +13,7 @@ import {
   EN_COK_SECENEK,
   EN_COK_TORBA_TOPU,
   HAZIR_SORULAR,
+  hazirSinifi,
   HIZ_SECIMLERI,
   OLCME_DUYARLIKLARI,
   METIN_SINIRI,
@@ -426,11 +427,12 @@ function metinDenetle(metinler: readonly string[]) {
 }
 
 describe('araştırma: hazır sorular (HAZIR_SORULAR)', () => {
-  it('18 soru: 7 anket, 4 ölçüm, 7 deney; kimlikler benzersiz', () => {
-    expect(HAZIR_SORULAR).toHaveLength(18);
-    expect(new Set(HAZIR_SORULAR.map((h) => h.id)).size).toBe(18);
-    const say = (y: string) => HAZIR_SORULAR.filter((h) => h.yontem === y).length;
-    expect([say('anket'), say('olcum'), say('deney')]).toEqual([7, 4, 7]);
+  it('ortaokul: 7 anket, 4 ölçüm, 7 deney; lise: 5 anket, 10 ölçüm; kimlikler benzersiz', () => {
+    expect(HAZIR_SORULAR).toHaveLength(33);
+    expect(new Set(HAZIR_SORULAR.map((h) => h.id)).size).toBe(33);
+    const say = (y: string, lise: boolean) => HAZIR_SORULAR.filter((h) => h.yontem === y && hazirSinifi(h) >= 9 === lise).length;
+    expect(['anket', 'olcum', 'deney'].map((y) => say(y, false))).toEqual([7, 4, 7]);
+    expect(['anket', 'olcum', 'deney'].map((y) => say(y, true))).toEqual([5, 10, 0]);
     expect(hazirSoruBul('oylama')!.acilis).toBe('plan');
     expect(hazirSoruBul('seri')!.acilis).toBe('duzenle');
     expect(hazirSoruBul('yok')).toBeUndefined();

@@ -176,7 +176,7 @@ describe('circles phrases (full engine): the letter O as a center', () => {
 describe('circles phrases (full engine): sliders and letters are not radii', () => {
   it('explains that a circle cannot be bound to slider b and suggests its value', () => {
     const message = failWith('A merkezli yarıçapı b olan çember çiz', withSlider('b'));
-    expect(message).toContain('kaydırıcı');
+    expect(message).toContain('sürgü');
     expect(message).toContain('“A merkezli yarıçapı 2 olan çember çiz”');
     expect(message).not.toContain('bulunamadı');
   });
@@ -187,11 +187,11 @@ describe('circles phrases (full engine): sliders and letters are not radii', () 
     ['çapı b olan daire çiz', 'b'],
   ])('“%s” with slider %s', (text, name) => {
     const message = failWith(text, withSlider(name));
-    expect(message).toContain(`${name} kaydırıcısına bağlanamaz`);
+    expect(message).toContain(`${name} sürgüsüne bağlanamaz`);
     expect(message).toContain('2');
   });
   it('slider r (a vocabulary word) and an unknown letter', () => {
-    expect(failWith('yarıçapı r olan çember çiz', withSlider('r'))).toContain('r kaydırıcısına bağlanamaz');
+    expect(failWith('yarıçapı r olan çember çiz', withSlider('r'))).toContain('r sürgüsüne bağlanamaz');
     expect(failWith('yarıçapı k olan çember çiz')).toContain('“k” bir sayı değil');
   });
 });

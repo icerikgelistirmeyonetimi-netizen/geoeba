@@ -45,7 +45,7 @@ export function describe(o: MathObject): string {
       return `${o.label} ${n === 3 ? 'üçgeni' : n === 4 ? 'dörtgeni' : 'çokgeni'}`;
     }
     case 'function': return `${o.label} fonksiyonu`;
-    case 'slider': return `${o.variableName} kaydırıcısı`;
+    case 'slider': return `${o.variableName} sürgüsü`;
     case 'text': return `“${o.text.length > 24 ? `${o.text.slice(0, 24)}…` : o.text}” yazısı`;
     case 'fraction': return `${o.numerator}/${o.denominator} kesir modeli`;
     case 'checkbox': return `“${o.label}” onay kutusu`;

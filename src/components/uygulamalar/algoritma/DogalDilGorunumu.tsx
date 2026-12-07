@@ -1,19 +1,37 @@
 'use client';
 import React from 'react';
-import { blokBasligi, ifadeMetni, type Blok, type Program } from './program';
+import type { Program } from './program';
+import type { DunyaTanimi } from './dunya';
+import type { AktifDurum } from './BlokDuzenleyici';
+import { dogalDilSatirlari, girdiCumlesi, programGirdileri } from './dogalDil';
 
-export function dogalDilSatirlari(program: Program, girinti = 0): { metin: string; girinti: number; id: string }[] {
-  return program.flatMap((b: Blok) => {
-    const metin = b.tur === 'ata' ? `${ifadeMetni(b.ifade)} işlemini hesapla; sonucu ${b.degisken} göstergesine yaz.` : `${blokBasligi(b)}.`;
-    const satir = [{ metin: metin.charAt(0).toLocaleUpperCase('tr-TR') + metin.slice(1), girinti, id: b.id }];
-    if ('govde' in b) satir.push(...dogalDilSatirlari(b.govde, girinti + 1));
-    if (b.tur === 'eger' && b.degilse) satir.push({ metin: 'Bu koşul sağlanmıyorsa:', girinti, id: `${b.id}-degilse` }, ...dogalDilSatirlari(b.degilse, girinti + 1));
-    return satir;
-  });
-}
-
-export function DogalDilGorunumu({ program }: { program: Program }) {
-  return <div className="text-[15px] leading-relaxed" data-dogal-dil><p className="mb-3 font-bold">Başla. Aşağıdaki adımları sırayla uygula.</p><ol className="list-inside list-decimal space-y-2">{dogalDilSatirlari(program).map((s) => <li key={s.id} style={{ marginLeft: `${s.girinti * 16}px` }}>{s.metin}</li>)}</ol><p className="mt-3 font-bold">Sonucu kontrol et ve bitir.</p></div>;
+/** Programın Türkçe cümlelerle anlatımı (canlı ayna). Çalışırken etkin adım, sözde koddaki gibi vurgulanır. */
+export function DogalDilGorunumu({ program, aktif = null, lise = false, dunya = null }: { program: Program; aktif?: AktifDurum | null; lise?: boolean; dunya?: DunyaTanimi | null }) {
+  const son = aktif?.yigin[aktif.yigin.length - 1] ?? null;
+  const girdi = lise ? girdiCumlesi(programGirdileri(program, dunya)) : '';
+  const satirlar = [...(girdi ? [{ metin: girdi, girinti: 0, id: 'girdi' }] : []), ...dogalDilSatirlari(program, 0, lise)];
+  return (
+    <div className="text-[15px] leading-relaxed" data-dogal-dil>
+      <p className="mb-3 font-bold">Başla. Aşağıdaki adımları sırayla uygula.</p>
+      <ol className="space-y-1">
+        {satirlar.map((s, i) => {
+          const etkin = !!son && s.id === son;
+          return (
+            <li
+              key={s.id}
+              className={`flex gap-2 rounded-lg px-2 py-1 ${etkin ? (aktif?.hata ? 'bg-[#d9534f]/15' : 'bg-ada-mercan/15') : ''}`}
+              style={{ marginLeft: `${s.girinti * 20}px`, boxShadow: etkin ? `inset 3px 0 0 ${aktif?.hata ? '#d9534f' : '#d9805f'}` : undefined }}
+              data-dogal-etkin={etkin || undefined}
+            >
+              <span className="min-w-[1.4em] shrink-0 text-right font-bold tabular-nums text-muted-foreground">{i + 1}.</span>
+              <span>{s.metin}</span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="mt-3 font-bold">{lise ? 'Bitir.' : 'Sonucu kontrol et ve bitir.'}</p>
+    </div>
+  );
 }
 
 /** Lise sözde kodunun sözlüğü (tezgâh: değişken, döngü, bağlaç, niceleyici, harf) */

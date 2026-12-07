@@ -210,7 +210,7 @@ function triangleTarget(scene: CommandScene, c: Clause, roles: Roles): PolygonOb
 function freeVertices(polygon: PolygonObject, points: PointObject[]) {
   const bound = points.filter(p => p.construction);
   if (bound.length) {
-    fail(`${polygon.label} üçgeninin ${bound.map(p => p.label).join(', ')} köşesi kaydırıcıya ya da başka bir inşaya bağlı. Önce bağı kaldırın (ör. “üçgenin kaydırıcı bağını kaldır”) ya da kaydırıcıların değerini değiştirin.`);
+    fail(`${polygon.label} üçgeninin ${bound.map(p => p.label).join(', ')} köşesi sürgüye ya da başka bir inşaya bağlı. Önce bağı kaldırın (ör. “üçgenin sürgü bağını kaldır”) ya da sürgülerin değerini değiştirin.`);
   }
 }
 

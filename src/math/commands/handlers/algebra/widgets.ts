@@ -234,7 +234,7 @@ export const checkboxHandler: CommandHandler = {
 
 export const buttonHandler: CommandHandler = {
   id: 'algebra.button',
-  examples: ['a kaydırıcısını oynatan düğme ekle', "c1'i gizleyen düğme ekle", "a'yı 0 yapan düğme", 'oynat düğmesi ekle', 'ABC üçgenini gösteren buton ekle', 'gizle/göster düğmesi ekle'],
+  examples: ['a sürgüsünü oynatan düğme ekle', "c1'i gizleyen düğme ekle", "a'yı 0 yapan düğme", 'oynat düğmesi ekle', 'ABC üçgenini gösteren buton ekle', 'gizle/göster düğmesi ekle'],
   match: c => widgetMatch(c, BUTTON_NOUN, ['show', 'measure']),
   run(c, scene) {
     const t = c.text;
@@ -243,9 +243,9 @@ export const buttonHandler: CommandHandler = {
     const spot = scene.widgetSpot();
     const setMatch = t.match(/(#\d+)\s*(?:e|a|ye|ya)?\s*(?:yapan|ayarlayan|esitleyen|getiren|ceken|atayan|donduren)/);
     if (setMatch) {
-      if (named.sliders.length > 1) fail(`Düğme tek bir kaydırıcıya değer atar; ${named.sliders.map(s => s.variableName).join(', ')} arasından birini yazın.`);
+      if (named.sliders.length > 1) fail(`Düğme tek bir sürgüye değer atar; ${named.sliders.map(s => s.variableName).join(', ')} arasından birini yazın.`);
       const slider = named.sliders[0] ?? (named.unknown.length ? undefined : contextSliders(c, scene)[0]);
-      if (!slider) fail(named.unknown.length ? `${named.unknown[0]} adlı kaydırıcı bulunamadı.` : 'Düğmenin değiştireceği kaydırıcıyı yazın (ör. “a’yı 0 yapan düğme ekle”).');
+      if (!slider) fail(named.unknown.length ? `${named.unknown[0]} adlı sürgü bulunamadı.` : 'Düğmenin değiştireceği sürgüyü yazın (ör. “a’yı 0 yapan düğme ekle”).');
       const value = c.num(setMatch[1]);
       const button = scene.addButton({ kind: 'setSlider', sliderId: slider.id, value }, spot, { label: label ?? `${slider.variableName} = ${trNum(value)}` });
       scene.say(`“${button.label}” düğmesi eklendi: tıklanınca ${slider.variableName} = ${trNum(value)} olur.`);
@@ -254,12 +254,12 @@ export const buttonHandler: CommandHandler = {
     const toggleWords = /\b(?:gizle|goster|gorunur|kapa|ac(?:an|ip)\b)/.test(t);
     const animateWords = /\b(?:oynat|canlandir|animasyon|baslat|durdur)/.test(t);
     if (animateWords && !toggleWords) {
-      if (named.unknown.length && !named.sliders.length) fail(`${named.unknown[0]} adlı kaydırıcı bulunamadı.`);
+      if (named.unknown.length && !named.sliders.length) fail(`${named.unknown[0]} adlı sürgü bulunamadı.`);
       const fromContext = [...scene.selection, ...scene.focus].map(id => scene.get(id)).filter((o): o is SliderObject => o?.type === 'slider');
       const sliders = named.sliders.length ? named.sliders : fromContext.length ? [...new Set(fromContext)] : scene.sliders();
-      if (!sliders.length) fail('Oynatılacak kaydırıcı yok. Önce bir kaydırıcı oluşturun (ör. “a = 1”).');
+      if (!sliders.length) fail('Oynatılacak sürgü yok. Önce bir sürgü oluşturun (ör. “a = 1”).');
       const button = scene.addButton({ kind: 'animate', sliderIds: sliders.map(s => s.id) }, spot, { label });
-      scene.say(`“${button.label}” düğmesi eklendi (${sliders.map(s => s.variableName).join(', ')}). Tıklanınca görünür kaydırıcılar oynar ya da durur.`);
+      scene.say(`“${button.label}” düğmesi eklendi (${sliders.map(s => s.variableName).join(', ')}). Tıklanınca görünür sürgüler oynar ya da durur.`);
       return;
     }
     const targets = widgetTargets(c, scene, 'Düğme');
@@ -277,7 +277,7 @@ export const buttonHandler: CommandHandler = {
 
 export const inputBoxHandler: CommandHandler = {
   id: 'algebra.inputBox',
-  examples: ['a için girdi kutusu ekle', 'f fonksiyonu için girdi kutusu', 'g(x) için giriş kutusu oluştur', 'a ve b için girdi kutuları ekle', 'b kaydırıcısı için girdi kutusu', 'seçili fonksiyon için girdi kutusu'],
+  examples: ['a için girdi kutusu ekle', 'f fonksiyonu için girdi kutusu', 'g(x) için giriş kutusu oluştur', 'a ve b için girdi kutuları ekle', 'b sürgüsü için girdi kutusu', 'seçili fonksiyon için girdi kutusu'],
   match: c => widgetMatch(c, INPUT_NOUN, ['show', 'measure', 'play', 'stop']),
   run(c, scene) {
     const named = slidersInClause(c, scene);
@@ -287,10 +287,10 @@ export const inputBoxHandler: CommandHandler = {
     const forWord = c.raw.match(/(?<![\p{L}\p{N}])([\p{L}][\p{L}\p{N}]?)(?:['’][\p{L}]+)?\s+i[çc]in(?![\p{L}])/u);
     if (!targets.length && forWord) {
       const hit = sliderByName(scene, forWord[1]) ?? findFunction(scene, forWord[1]);
-      if (!hit) fail(`${forWord[1]} adlı kaydırıcı ya da fonksiyon bulunamadı. Önce oluşturun (ör. “${forWord[1].toLocaleLowerCase('tr')} = 1”).`);
+      if (!hit) fail(`${forWord[1]} adlı sürgü ya da fonksiyon bulunamadı. Önce oluşturun (ör. “${forWord[1].toLocaleLowerCase('tr')} = 1”).`);
       add(hit);
     }
-    if (!targets.length && named.unknown.length) fail(`${named.unknown[0]} adlı kaydırıcı ya da fonksiyon bulunamadı.`);
+    if (!targets.length && named.unknown.length) fail(`${named.unknown[0]} adlı sürgü ya da fonksiyon bulunamadı.`);
     if (!targets.length) {
       const words = rawWords(c.raw);
       const noun = words.findIndex(w => FUNCTION_NOUN.test(w.folded));
@@ -305,14 +305,14 @@ export const inputBoxHandler: CommandHandler = {
       const chosen = fromContext ?? (all.length === 1 ? all : []);
       if (!chosen.length) {
         fail(all.length
-          ? 'Girdi kutusunun bağlanacağı kaydırıcıyı ya da fonksiyonu yazın (ör. “a için girdi kutusu ekle”, “f fonksiyonu için girdi kutusu”).'
-          : 'Girdi kutusu bir kaydırıcıya ya da fonksiyona bağlanır. Önce oluşturun (ör. “a = 1” ya da “f(x) = 2x + 1”).');
+          ? 'Girdi kutusunun bağlanacağı sürgüyü ya da fonksiyonu yazın (ör. “a için girdi kutusu ekle”, “f fonksiyonu için girdi kutusu”).'
+          : 'Girdi kutusu bir sürgüye ya da fonksiyona bağlanır. Önce oluşturun (ör. “a = 1” ya da “f(x) = 2x + 1”).');
       }
       chosen.forEach(add);
     }
     for (const target of targets) scene.addInputBox(target, scene.widgetSpot());
     const names = targets.map(o => o.type === 'slider' ? o.variableName : functionName(o));
-    scene.say(`${names.join(', ')} için girdi kutusu eklendi. Kutuya yazılan ${targets.every(o => o.type === 'slider') ? 'değer kaydırıcıya' : 'ifade bağlı nesneye'} uygulanır.`);
+    scene.say(`${names.join(', ')} için girdi kutusu eklendi. Kutuya yazılan ${targets.every(o => o.type === 'slider') ? 'değer sürgüye' : 'ifade bağlı nesneye'} uygulanır.`);
   },
 };
 

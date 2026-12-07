@@ -119,7 +119,7 @@ export function SliderDialog({ isOpen, onClose }: SliderDialogProps) {
       return;
     }
     if (existingNames.includes(trimmedName)) {
-      setError(`"${trimmedName}" adlı bir kaydırıcı zaten var.`);
+      setError(`"${trimmedName}" adlı bir sürgü zaten var.`);
       return;
     }
 
@@ -160,7 +160,7 @@ export function SliderDialog({ isOpen, onClose }: SliderDialogProps) {
         <div className="flex items-center gap-2">
           <Sliders className="w-5 h-5 text-primary" />
           <h2 id="slider-dialog-title" className="text-base font-bold text-foreground">
-            Parametre Kaydırıcısı Ekle
+            Parametre Sürgüsü Ekle
           </h2>
         </div>
         <button
@@ -339,7 +339,7 @@ export function SliderDialog({ isOpen, onClose }: SliderDialogProps) {
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground font-semibold hover:opacity-90 transition-all"
           >
             <Check className="w-3.5 h-3.5" />
-            <span>Kaydırıcıyı Ekle</span>
+            <span>Sürgüyü Ekle</span>
           </button>
         </div>
       </form>

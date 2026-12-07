@@ -113,7 +113,7 @@ const kaydetmeIndirme: YardimKonusu = {
   tur: 'kesfet',
   kategori: 'Paylaşma, kaydetme ve indirme',
   baslik: 'Kaydetme, indirme (PNG, SVG, PDF, Word), A4 sayfa ve paylaşma',
-  ozet: 'Çizimi .geoeba dosyası olarak kaydetmek ve açmak; PNG, SVG, PDF ya da Word (.docx) olarak indirmek; A4 sayfa düzeniyle sayfalara bölmek; yazdırmak ve bağlantıyla paylaşmak.',
+  ozet: 'Çizimi dosya olarak kaydetmek ve açmak; PNG, SVG, PDF ya da Word (.docx) olarak indirmek; A4 sayfa düzeniyle sayfalara bölmek; yazdırmak ve bağlantıyla paylaşmak.',
   kademeler: ['ilkokul', 'ortaokul', 'lise'],
   anahtarSozcukler: [
     'kaydet', 'kaydetme', 'farklı kaydet', 'dosya', 'proje', '.geoeba', 'aç', 'dosya aç', 'içe aktar', 'dışa aktar',
@@ -151,11 +151,14 @@ const kaydetmeIndirme: YardimKonusu = {
         'Çizim bu tarayıcıda kendiliğinden saklanır; her kademe oturumunun kaydı ayrıdır. Bu kayıt yalnız bu bilgisayarda ve bu tarayıcıdadır: başka bir bilgisayara taşımak için dosya olarak kaydedin ya da bağlantıyla paylaşın.',
     },
     {
-      baslik: 'Proje dosyası (.geoeba)',
+      baslik: 'Çalışmayı dosyaya kaydetme ve açma',
       kademeler: ['ortaokul', 'lise'],
       maddeler: [
-        'Dosya > Kaydet (Ctrl+S) ya da «Farklı Kaydet...»: çizim «geoeba-proje-YYYY-AA-GG.geoeba» adıyla indirilir. Dosyada 2D nesneler, 3D cisimler, görünüm ve stil ayarları bulunur.',
-        'Dosya > Aç... (Ctrl+O) ya da «İçe Aktar»: .geoeba (ya da .json) dosyasını seçin; çizim tuvale yüklenir.',
+        'Dosya > Kaydet (Ctrl+S) ya da «Farklı Kaydet...»: çalışmanın adını yazın, dosya türünü seçin ve Kaydet’e basın. Dosyada 2D nesneler, 3D cisimler, görünüm ve stil ayarları bulunur.',
+        'Çift tıklayınca açılan dosya (.html): dosyaya çift tıklayınca çizim tarayıcıda açılır. Başka öğretmenlere göndermeye uygundur.',
+        'Çalışma dosyası (.geoeba): yalnız Çizim Stüdyosu’nda, Dosya > Aç ile açılır.',
+        'Kaydedilen yeri seçtiyseniz sonraki Kaydet (Ctrl+S) aynı dosyaya yazar.',
+        'Dosya > Aç... (Ctrl+O) ya da «İçe Aktar»: kaydettiğiniz dosyayı seçin; çizim tuvale yüklenir.',
         'Dosya bozuksa «Dosya açılamadı» uyarısı çıkar ve o anki çalışmanız korunur.',
         'Dosya > Yeni (Ctrl+N): boş bir çalışma açar. Kaydedilmemiş değişiklik varsa önce kaydetmek isteyip istemediğiniz sorulur; ayarlarınız korunur.',
       ],

@@ -18,6 +18,7 @@ import { kalipBul } from './kaliplar';
 import { SIMGE } from './simgeler';
 import { AkisSemasi } from './AkisSemasi';
 import { DogalDilGorunumu, GosterimAnahtari } from './DogalDilGorunumu';
+import { programGirdileri } from './dogalDil';
 import { AritmetikInceleme, temelDuzeyMetni } from './AritmetikInceleme';
 import { CozumKarti } from './CozumKarti';
 import { GOREV_TURU_ADI, kodGorunumleri, liseMi, sinifAdi, sinifKisaAdi, type Gorev, type KodGorunumu, type Unite } from './gorev';
@@ -523,7 +524,7 @@ function GorevEkrani({
     sozde: ['Sözde kod', SIMGE.sozde],
     akis: ['Akış şeması', SIMGE.akis],
     bloklar: [kart ? 'Kartlar' : 'Bloklar', SIMGE.bloklar],
-    dogal: ['Doğal dil', SIMGE.sozde],
+    dogal: ['Doğal dil', SIMGE.dogal],
     python: ['Python', SIMGE.kod],
   };
   const gorunumSecici = (
@@ -543,7 +544,7 @@ function GorevEkrani({
             className={`inline-flex min-h-[38px] ${kisa ? 'w-10 flex-none' : 'flex-1'} items-center justify-center gap-1.5 rounded-full px-2 text-[13px] font-bold transition-colors ${etkinGorunum === k ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
             data-gorunum={k}
           >
-            <S className="h-4 w-4 shrink-0" />
+            {(basik || gorunumler.length < 4) && <S className="h-4 w-4 shrink-0" />}
             {kisa ? <span className="sr-only">{ad}</span> : ad}
           </button>
         );
@@ -593,11 +594,11 @@ function GorevEkrani({
       </div>
     ) : (
       <div className="min-h-0 flex-1 overflow-auto px-3 pb-4 pt-3" data-kod-aynasi={etkinGorunum}>
-        {etkinGorunum === 'dogal' ? <DogalDilGorunumu program={program} /> : <>
+        {etkinGorunum === 'dogal' ? <DogalDilGorunumu program={program} aktif={aktif} lise={lise} dunya={gorev.dunya} /> : <>
           <GosterimAnahtari akis />
-          <AkisSemasi program={program} aktif={aktif} />
+          <AkisSemasi program={program} aktif={aktif} girdiler={lise ? programGirdileri(program, gorev.dunya) : undefined} />
         </>}
-        {!tahminGorevi && <p className="mt-3 text-[12px] font-semibold text-muted-foreground">Kodu değiştirmek için Sözde kod ya da {kart ? 'Kartlar' : 'Bloklar'} görünümüne geç.</p>}
+        {!tahminGorevi && <p className="mt-3 text-[12px] font-semibold text-muted-foreground">{lise ? 'Kodu değiştirmek için Sözde kod sekmesine geç.' : `Kodu değiştirmek için Sözde kod ya da ${kart ? 'Kartlar' : 'Bloklar'} görünümüne geç.`}</p>}
       </div>
     );
   const kod = (

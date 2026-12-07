@@ -133,7 +133,7 @@ export const TOOLBAR_OPERATIONS: OperationEntry[] = [
     examples: ['f(x) = x^2', 'x kare fonksiyonu çiz', 'g(x) = sin(x) grafiğini çiz', 'y = 2x + 1 doğrusunu çiz'] },
   { tool: 'slider', name: 'Sürgü', group: 'Düzenleme Araçları', family: 'algebra', verbs: ['oluştur', 'ekle', 'yap', 'ayarla', 'oynat'], nouns: ['kaydırıcı', 'sürgü', 'parametre'],
     params: ['ad', 'en küçük', 'en büyük', 'adım', 'değer'],
-    examples: ['a kaydırıcısı oluştur', '0 ile 10 arasında adımı 0,5 olan b kaydırıcısı ekle', 'k = 3'] },
+    examples: ['a sürgüsü oluştur', '0 ile 10 arasında adımı 0,5 olan b sürgüsü ekle', 'k = 3'] },
 
   // İnşa Araçları
   { tool: 'midpoint', name: 'Orta Nokta', group: 'İnşa Araçları', family: 'constructions', verbs: ['bul', 'oluştur', 'işaretle'], nouns: ['orta nokta', 'orta'],
@@ -180,10 +180,10 @@ export const TOOLBAR_OPERATIONS: OperationEntry[] = [
     params: ['gösterilecek nesneler'], setup: 'A(0; 0), B(4; 0) ve C(0; 3) noktalarını oluştur, ABC üçgenini çiz',
     examples: ['ABC üçgenini gösterip gizleyen onay kutusu ekle'] },
   { tool: 'button', name: 'Düğme', group: 'Etkileşim Araçları', family: 'algebra', verbs: ['ekle', 'oluştur'], nouns: ['düğme', 'buton'],
-    params: ['görev: göster/gizle, oynat, değer ata'], setup: 'a kaydırıcısı oluştur',
-    examples: ['a kaydırıcısını oynatan düğme ekle', 'a kaydırıcısını 0 yapan düğme ekle'] },
+    params: ['görev: göster/gizle, oynat, değer ata'], setup: 'a sürgüsü oluştur',
+    examples: ['a sürgüsünü oynatan düğme ekle', 'a sürgüsünü 0 yapan düğme ekle'] },
   { tool: 'input_box', name: 'Girdi Kutusu', group: 'Etkileşim Araçları', family: 'algebra', verbs: ['ekle', 'oluştur'], nouns: ['girdi kutusu', 'giriş kutusu'],
-    params: ['kaydırıcı ya da fonksiyon'], setup: 'a kaydırıcısı oluştur',
+    params: ['sürgü ya da fonksiyon'], setup: 'a sürgüsü oluştur',
     examples: ['a için girdi kutusu ekle'] },
 
   // Kesir & Medya
@@ -245,13 +245,13 @@ export const EXTRA_OPERATIONS: OperationEntry[] = [
     examples: ['iki çemberin ortak teğetlerini çiz', 'iç ortak teğetleri çiz'] },
   // Sürgülü geometri (TEGM, Aralık 2026): sayı yerine kaydırıcı adı; kaydırıcı yoksa oluşturulur, şekil canlı değişir
   { tool: null, name: 'Sürgülü dönüşümler', group: 'Sürgülü geometri', family: 'transforms', verbs: ['döndür', 'büyüt', 'küçült', 'ötele'], nouns: ['sürgü', 'kaydırıcı', 'dönme açısı', 'benzerlik oranı', 'vektör'],
-    params: ['açı kaydırıcısı (α, θ …)', 'benzerlik oranı (k)', 'vektör bileşenleri (a; b)', 'doğrultu ve uzunluk (AB yönünde t birim)'], setup: 'A(0; 0), B(4; 0) ve C(0; 3) noktalarını oluştur, ABC üçgenini çiz',
+    params: ['açı sürgüsü (α, θ …)', 'benzerlik oranı (k)', 'vektör bileşenleri (a; b)', 'doğrultu ve uzunluk (AB yönünde t birim)'], setup: 'A(0; 0), B(4; 0) ve C(0; 3) noktalarını oluştur, ABC üçgenini çiz',
     examples: ['ABC üçgenini A etrafında α kadar döndür', 'ABC üçgenini O merkezli k oranında büyüt', "ABC'yi (a; b) vektörüyle ötele", 'ABC üçgenini AB yönünde t birim ötele'] },
   { tool: null, name: 'Sürgülü üçgen', group: 'Sürgülü geometri', family: 'polygons', verbs: ['çiz', 'oluştur'], nouns: ['sürgülü üçgen', 'kaydırıcılı üçgen', 'sürgülü dik üçgen'],
-    params: ['kenar kaydırıcıları (a, b, c)', 'açı kaydırıcıları (α, β)', 'başlangıç değerleri'],
+    params: ['kenar sürgüleri (a, b, c)', 'açı sürgüleri (α, β)', 'başlangıç değerleri'],
     examples: ['kenarları a, b ve c olan sürgülü üçgen çiz', 'kenarları b ve c, aradaki açısı α olan sürgülü üçgen çiz', 'açıları α ve β, aradaki kenarı c olan sürgülü üçgen çiz', 'sürgülü dik üçgen çiz'] },
   { tool: null, name: 'Sürgülü özel dörtgenler', group: 'Sürgülü geometri', family: 'polygons', verbs: ['çiz', 'oluştur'], nouns: ['paralelkenar', 'eşkenar dörtgen', 'dikdörtgen', 'kare'],
-    params: ['kenar kaydırıcıları (a, b)', 'açı kaydırıcısı (α)'],
+    params: ['kenar sürgüleri (a, b)', 'açı sürgüsü (α)'],
     examples: ['sürgülü paralelkenar çiz', 'sürgülü eşkenar dörtgen çiz', 'sürgülü dikdörtgen çiz', 'sürgülü kare çiz'] },
   { tool: null, name: 'Canlı bağıntı yazıları', group: 'Sürgülü geometri', family: 'teoremler', verbs: ['göster', 'izle'], nouns: ['Pisagor bağıntısı', 'kosinüs teoremi', 'sinüs teoremi', 'üçgen eşitsizliği', 'dörtgenin türü'],
     params: ['üçgen ya da dörtgen adı', 'köşe (kosinüs teoremi)'], setup: 'A(0; 0), B(4; 0) ve C(0; 3) noktalarını oluştur, ABC üçgenini çiz',
@@ -282,8 +282,8 @@ export const VERB_LEXICON: { verb: string; forms: string[]; meaning: string }[] 
   { verb: 'boya / yap / ayarla / değiştir', forms: ['kırmızı yap', 'boya', 'ayarla', 'değiştir', 'olsun'], meaning: 'Rengi, boyutu, değeri değiştirir.' },
   { verb: 'adlandır', forms: ['adlandır', 'adını … yap'], meaning: 'Nesneyi yeniden adlandırır.' },
   { verb: 'seç / kopyala', forms: ['seç', 'kopyala', 'çoğalt'], meaning: 'Seçer ya da kopyasını oluşturur.' },
-  { verb: 'kilitle / bağla', forms: ['kilitle', 'sabitle', 'bağla'], meaning: 'Noktayı nesneye kilitler; kenarları kaydırıcıya bağlar.' },
-  { verb: 'oynat / durdur', forms: ['oynat', 'başlat', 'durdur'], meaning: 'Kaydırıcı canlandırmasını başlatır/durdurur.' },
+  { verb: 'kilitle / bağla', forms: ['kilitle', 'sabitle', 'bağla'], meaning: 'Noktayı nesneye kilitler; kenarları sürgüye bağlar.' },
+  { verb: 'oynat / durdur', forms: ['oynat', 'başlat', 'durdur'], meaning: 'Sürgü canlandırmasını başlatır/durdurur.' },
   { verb: 'geri al / yinele', forms: ['geri al', 'yinele', 'ileri al'], meaning: 'Geçmişte geri/ileri gider.' },
   { verb: 'yakınlaştır / uzaklaştır / sığdır', forms: ['yakınlaştır', 'uzaklaştır', 'sığdır', 'ortala'], meaning: 'Görünümü ayarlar.' },
 ];

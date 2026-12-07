@@ -68,7 +68,7 @@ export function surguluDonusumGoruntusu(
     let s: SliderObject;
     if ('sliderId' in kaynak) {
       const bulunan = scene.get(kaynak.sliderId);
-      if (bulunan?.type !== 'slider') fail('Dönüşümün kaydırıcısı bulunamadı.');
+      if (bulunan?.type !== 'slider') fail('Dönüşümün sürgüsü bulunamadı.');
       s = bulunan;
     } else {
       const sonuc = surguyuBulVeyaOlustur(scene, { ...varsayilan, ...Object.fromEntries(Object.entries(kaynak).filter(([, v]) => v !== undefined)), ad: kaynak.ad } as SurguIstegi);
@@ -101,7 +101,7 @@ export function surguluDonusumGoruntusu(
     case 'otele': {
       const bilesen = (b: SurguKaynagi | number | undefined, v: Omit<SurguIstegi, 'ad'>) => b === undefined || typeof b === 'number' ? b ?? 0 : surgu(b, v);
       const x = bilesen(donusum.x, VARSAYILAN.x), y = bilesen(donusum.y, VARSAYILAN.y);
-      if (typeof x === 'number' && typeof y === 'number') fail('Öteleme vektörünün en az bir bileşeni kaydırıcı olmalı.');
+      if (typeof x === 'number' && typeof y === 'number') fail('Öteleme vektörünün en az bir bileşeni sürgü olmalı.');
       map = translateSliderMap(scene, {
         vector: { x: typeof x === 'number' ? x : 1, y: typeof y === 'number' ? y : 1 },
         ...(typeof x === 'number' ? {} : { xSliderId: x.id }),

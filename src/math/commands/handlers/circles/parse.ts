@@ -763,7 +763,7 @@ export function assertNumericMeasures(c: Clause, scene: CommandScene, shape: str
     const value = trNum(slider.value);
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const suggestion = c.raw.replace(new RegExp(`(^|\\s)${escaped}(?=\\s|$|[,.;])`, 'iu'), `$1${value}`);
-    fail(`${capitalizeTr(shape)} ${measure} ${slider.variableName} kaydırıcısına bağlanamaz; bir sayı olmalı. ${slider.variableName} kaydırıcısı şu an ${value}: örneğin “${suggestion}” yazın.`);
+    fail(`${capitalizeTr(shape)} ${measure} ${slider.variableName} sürgüsüne bağlanamaz; bir sayı olmalı. ${slider.variableName} sürgüsü şu an ${value}: örneğin “${suggestion}” yazın.`);
   }
 }
 

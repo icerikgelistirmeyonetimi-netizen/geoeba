@@ -74,6 +74,20 @@ export function duzgunKose(p0: Point2D, p1: Point2D, n: number, k: number, yon: 
   return { x: cx + r * Math.cos(t), y: cy + r * Math.sin(t) };
 }
 
+const yuvarla = (v: number) => Math.round(v * 1e9) / 1e9;
+
+/** Noktanın, ilk köşesi (0, 0) ve ikinci köşesi (1, 0) sayılan çerçevedeki yeri (kenar taşınsa da biçim korunur) */
+export function kenarCercevesi(p0: Point2D, p1: Point2D, p: Point2D): Point2D {
+  const dx = p1.x - p0.x, dy = p1.y - p0.y, kare = dx * dx + dy * dy;
+  return { x: ((p.x - p0.x) * dx + (p.y - p0.y) * dy) / kare, y: ((p.y - p0.y) * dx - (p.x - p0.x) * dy) / kare };
+}
+
+/** kenarCercevesi'nin tersi: çerçevedeki yerden tuvaldeki nokta */
+export function kenarCercevesinden(p0: Point2D, p1: Point2D, q: Point2D): Point2D {
+  const dx = p1.x - p0.x, dy = p1.y - p0.y;
+  return { x: yuvarla(p0.x + q.x * dx - q.y * dy), y: yuvarla(p0.y + q.x * dy + q.y * dx) };
+}
+
 /** Nesnenin başvurduğu kimlikler (…Id / …Ids alanları; görsel kayıtlar hariç) */
 function basvurular(o: MathObject): string[] {
   const out: string[] = [];

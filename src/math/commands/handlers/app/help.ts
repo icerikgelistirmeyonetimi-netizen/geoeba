@@ -30,7 +30,7 @@ const TOPICS: { id: string; title: string; re: RegExp; examples: string[] }[] = 
   { id: 'transforms', title: 'Dönüşümler', re: /\byansi\w*|\bsimetri\w*|\bdondur\w*|\bdonme\w*|\botele\w*|\bhomotete\w*|\bdonusum\w*/, examples: ['ABC’yi y eksenine göre yansıt', 'ABC’yi A etrafında 90 derece döndür', 'ABC’yi 3 birim sağa ötele', 'ABC’yi O merkezli 2 kat büyüt'] },
   { id: 'measure', title: 'Ölçme ve sorular', re: /\bolc\w*|\balan\w*|\bcevre\w*|\buzunluk\w*|\begim\w*|\btrig\w*|\bmesafe\w*/, examples: ['ABC’nin alanı kaç?', 'AB uzunluğunu göster', 'ABC üçgeninin açılarını ölç', 'A ile B arasındaki mesafe nedir'] },
   { id: 'edit', title: 'Düzenleme', re: /\bsil\w*|\brenk\w*|\bboya\w*|\bgizle\w*|\btasi\w*|\bkopyala\w*|\badlandir\w*|\bduzenle\w*/, examples: ['A noktasını sil', 'ABC’yi kırmızı yap', 'A’yı (3;4)’e taşı', 'AB’nin uzunluğunu 5 yap'] },
-  { id: 'algebra', title: 'Cebir, kaydırıcı ve etkileşim', re: /\bkaydirici\w*|\bfonksiyon\w*|\bgrafik\w*|\byazi\w*|\bkesir\w*|\bdugme\w*|\bkutu\w*|\bcebir\w*/, examples: ['f(x) = x^2 - 2x', 'a kaydırıcısı oluştur', '"Merhaba" yazısı ekle', '3/4 kesrini göster'] },
+  { id: 'algebra', title: 'Cebir, sürgü ve etkileşim', re: /\bkaydirici\w*|\bfonksiyon\w*|\bgrafik\w*|\byazi\w*|\bkesir\w*|\bdugme\w*|\bkutu\w*|\bcebir\w*/, examples: ['f(x) = x^2 - 2x', 'a sürgüsü oluştur', '"Merhaba" yazısı ekle', '3/4 kesrini göster'] },
   { id: 'app', title: 'Görünüm, araçlar ve geçmiş', re: /\bgorunum\w*|\bizgara\w*|\beksen\w*|\byakinlas\w*|\barac\w*|\bgeri al\w*|\bstil\w*/, examples: ['geri al', 'ızgarayı gizle', '2 kat yakınlaştır', 'Elips aracını seç', 'yazıları büyüt'] },
 ];
 

@@ -52,6 +52,7 @@ import {
   veriRolleri,
   type Arastirma,
   type KayitKipi,
+  ikinciOlcumArastirmasi,
   type SutunRolu,
 } from './arastirma';
 import {
@@ -83,6 +84,8 @@ export function acilisGorunumu(a: Arastirma): Partial<GorunumTam> {
   if (a.yontem === 'anket') {
     return { ...temel, degisken: s.cevap ?? null, renkDegisken: a.anket.grup ? s.grup ?? null : null, secenekler: { ...kapali, etiketler: !anketSayisalMi(a) } };
   }
+  // İkili ölçüm (lise 11. sınıf) saçılım grafiğiyle açılır
+  if (a.yontem === 'olcum' && a.olcum.ikinci) return { ...temel, sekme: 'sacilim', degisken: s.deger ?? null, yDegisken: s.deger2 ?? null, renkDegisken: a.olcum.grup ? s.grup ?? null : null, secenekler: kapali };
   if (a.yontem === 'olcum') return { ...temel, degisken: s.deger ?? null, renkDegisken: a.olcum.grup ? s.grup ?? null : null, secenekler: kapali };
   if (a.yontem === 'deney') {
     const sayisal = sonucSayisalMi(a.deney.nesne);
@@ -163,7 +166,7 @@ function planaDevam(d: Durum, eski: Arastirma, a: Arastirma): { durum: Durum; on
     if (yeri(sutunlar[rol]) >= 0) continue;
     const sutun: Sutun = { id: arastirmaSutunKimligi(eski.kimlik, rol), ad: planSutunAdi(a, rol), tur: planSutunTuru(a, rol) };
     const ana = yeri(sutunlar.cevap ?? sutunlar.deger);
-    const konum = rol === 'ad' ? 0 : rol === 'grup' && ana >= 0 ? ana + 1 : tablo.sutunlar.length;
+    const konum = rol === 'ad' ? 0 : (rol === 'grup' || rol === 'deger2') && ana >= 0 ? ana + 1 : tablo.sutunlar.length;
     tablo = sutunYerlestir(tablo, sutun, konum);
     sutunlar[rol] = sutun.id;
     eklenen.push(sutun.ad);
@@ -178,6 +181,7 @@ function planaDevam(d: Durum, eski: Arastirma, a: Arastirma): { durum: Durum; on
   };
   if (a.yontem === 'anket') yeniden('cevap');
   if (a.yontem === 'olcum') yeniden('deger');
+  if (a.yontem === 'olcum' && a.olcum.ikinci && eski.olcum.ikinci) yeniden('deger2');
   if (planGrubu(a) && planGrubu(eski)) yeniden('grup');
   if (a.yontem === 'deney' && a.deney.nesne === 'cark') yeniden('s0');
   const arastirma: Arastirma = { ...a, kimlik: eski.kimlik, sutunlar, adim: 'topla', deney: { ...a.deney, calismalar: eski.deney.calismalar } };
@@ -342,7 +346,11 @@ function veriSatirlariEkle(tablo: VeriTablosu, a: Arastirma, satirlar: readonly 
   const yeniler: Satir[] = satirlar.filter((r) => {
     if (a.yontem !== 'olcum') return true;
     const x = sayiOku(r.hucreler[roller.indexOf('deger')]);
-    return x !== null && olcumGirisHatasi(a, x) === null;
+    if (x === null || olcumGirisHatasi(a, x) !== null) return false;
+    const ikinci = ikinciOlcumArastirmasi(a);
+    if (!ikinci) return true;
+    const y = sayiOku(r.hucreler[roller.indexOf('deger2')]);
+    return y !== null && olcumGirisHatasi(ikinci, y) === null;
   }).slice(0, yer).map((r) => ({
     id: r.kimlik || kimlikUret('r'),
     hucreler: konum.map((m) => (m >= 0 ? r.hucreler[m] ?? '' : '')),

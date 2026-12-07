@@ -94,9 +94,9 @@ const secTasi: YardimKonusu = {
       kademeler: OL,
       maddeler: [
         'Sol paneldeki Nesneler sekmesi tuvaldeki bütün nesneleri listeler; satırdaki göz düğmesi gizler / gösterir, çöp kutusu siler.',
-        'Ada tıklamak not, fonksiyon ve kaydırıcıda düzenleyiciyi (not penceresi, fonksiyon penceresi, Kaydırıcı Ayarları) açar; öteki nesnelerde adı yerinde değiştirir (Enter uygular, Esc vazgeçer).',
+        'Ada tıklamak not, fonksiyon ve sürgüde düzenleyiciyi (not penceresi, fonksiyon penceresi, Sürgü Ayarları) açar; öteki nesnelerde adı yerinde değiştirir (Enter uygular, Esc vazgeçer).',
         'Satırdaki dişli düğmesi nesnenin renk, çizgi ve dolgu ayarlarını açar.',
-        'Basit değerler satırda yerinde değiştirilir: serbest noktanın koordinatları, çemberin yarıçapı, parçanın uzunluğu, açı, kaydırıcının değeri.',
+        'Basit değerler satırda yerinde değiştirilir: serbest noktanın koordinatları, çemberin yarıçapı, parçanın uzunluğu, açı, sürgünün değeri.',
       ],
     },
     {
@@ -300,7 +300,7 @@ const surgu: YardimKonusu = {
   arac: 'slider',
   kategori: GRUP.duzenleme,
   baslik: 'Sürgü',
-  ozet: 'a, b, m, α gibi değişkenler için sürgü (kaydırıcı) ekler. Sürgü fonksiyonlarda ve ölçülerde kullanılır; kaydırınca ya da canlandırınca çizim adım adım değişir.',
+  ozet: 'a, b, m, α gibi değişkenler için sürgü (sürgü) ekler. Sürgü fonksiyonlarda ve ölçülerde kullanılır; kaydırınca ya da canlandırınca çizim adım adım değişir.',
   kademeler: panelKademeleri('slider'),
   anahtarSozcukler: [
     'sürgü', 'kaydırıcı', 'parametre', 'değişken', 'animasyon', 'canlandırma', 'oynat', 'sürgüye bağla', 'adım adım', 'slider',
@@ -310,16 +310,16 @@ const surgu: YardimKonusu = {
     {
       baslik: 'Nasıl kullanılır',
       adimlar: [
-        'Araç panelinden Sürgü’yü seçin (kısayol S). «Parametre Kaydırıcısı Ekle» penceresi hemen açılır.',
+        'Araç panelinden Sürgü’yü seçin (kısayol S). «Parametre Sürgüsü Ekle» penceresi hemen açılır.',
         'Türü seçin: Sayı (varsayılan −5 ile 5, adım 1, değer 1), Açı (α, 0° ile 360°, değer 45°) ya da Tam Sayı (n, 1 ile 30, değer 5).',
         '«Değişken Adı (Harf)» kutusuna bir harf yazın (isteğe bağlı bir rakamla: a, b, m, a1, α, β); sıradaki boş harf önerilir.',
         '«Minimum Değer», «Maksimum Değer», «Adım (Step)» ve «Başlangıç Değeri»ni girin; ondalık için 0,5 ya da 0.5 yazılabilir.',
-        '«Canlandırma Hızı» ve «Canlandırma Türü»nü (⇔ Salınan, ⇒ Artan, ⇐ Azalan, ⇒ Artan (Bir Kere)) seçip «Kaydırıcıyı Ekle»ye basın. Sürgü tuvalde boş bir yere konur.',
+        '«Canlandırma Hızı» ve «Canlandırma Türü»nü (⇔ Salınan, ⇒ Artan, ⇐ Azalan, ⇒ Artan (Bir Kere)) seçip «Sürgüyü Ekle»ye basın. Sürgü tuvalde boş bir yere konur.',
       ],
       gorsel: {
         dosya: 'surgu-ekle-penceresi.webp',
-        aciklama: '«Parametre Kaydırıcısı Ekle» penceresi: tür, ad, aralık, adım ve canlandırma ayarları.',
-        cekim: 'Kademe: Lise. Boş sahne. Sürgü aracı seçilmiş, «Parametre Kaydırıcısı Ekle» penceresi açık: Sayı türü, ad a, Minimum −5, Maksimum 5, Adım 1, Başlangıç 1, Canlandırma Türü «⇔ Salınan».',
+        aciklama: '«Parametre Sürgüsü Ekle» penceresi: tür, ad, aralık, adım ve canlandırma ayarları.',
+        cekim: 'Kademe: Lise. Boş sahne. Sürgü aracı seçilmiş, «Parametre Sürgüsü Ekle» penceresi açık: Sayı türü, ad a, Minimum −5, Maksimum 5, Adım 1, Başlangıç 1, Canlandırma Türü «⇔ Salınan».',
       },
     },
     {
@@ -327,8 +327,8 @@ const surgu: YardimKonusu = {
       maddeler: [
         'Değeri değiştirmek için çubuktaki düğmeyi sürükleyin; değer adıma göre ilerler.',
         'Sürgünün üzerine gelince ayar (dişli) ve oynat düğmeleri görünür; oynat sürgüyü canlandırır, canlandırma sürerken Durdur düğmesi görünür kalır.',
-        'Seç ve Taşı ile sürgüyü başlığından ya da çubuğundan tutup sürükleyerek yerini değiştirin. Bir şeye bağlı olmayan sürgüye kısa basınca «Kaydırıcı Ayarları» açılır.',
-        '«Kaydırıcı Ayarları» penceresi: Genel sekmesinde «Başlangıç», «Bitiş», «Adım», «Mevcut değer» ve sürgünün bağlanacağı «Nesne» ile «Özellik» (kenar, açı, yarıçap …); Konum sekmesinde tuvaldeki X ve Y yeri.',
+        'Seç ve Taşı ile sürgüyü başlığından ya da çubuğundan tutup sürükleyerek yerini değiştirin. Bir şeye bağlı olmayan sürgüye kısa basınca «Sürgü Ayarları» açılır.',
+        '«Sürgü Ayarları» penceresi: Genel sekmesinde «Başlangıç», «Bitiş», «Adım», «Mevcut değer» ve sürgünün bağlanacağı «Nesne» ile «Özellik» (kenar, açı, yarıçap …); Konum sekmesinde tuvaldeki X ve Y yeri.',
       ],
     },
     {
@@ -337,7 +337,7 @@ const surgu: YardimKonusu = {
       maddeler: [
         'Doğrusal fonksiyon: Fonksiyon penceresine m*x + n yazın; m ve n için sürgüler kendiliğinden açılır. Sürgüleri kaydırınca eğim ve kesişim değişir.',
         'Ölçüyü sürgüye bağlama: Doğru parçasına, çokgen kenarına, açıya ya da çembere sağ tıklayıp «Sürgüye bağla ▸ …» seçin; yeni bir sürgü açılır ve o ölçüyü değiştirir.',
-        'Var olan sürgüyü bir ölçüye bağlamak için «Kaydırıcı Ayarları»nda Nesne ve Özellik seçin.',
+        'Var olan sürgüyü bir ölçüye bağlamak için «Sürgü Ayarları»nda Nesne ve Özellik seçin.',
       ],
     },
     {
@@ -382,20 +382,20 @@ const surgu: YardimKonusu = {
     },
   ],
   komutlar: [
-    { ornek: 'a kaydırıcısı oluştur' },
-    { ornek: '0 ile 10 arasında adımı 0,5 olan b kaydırıcısı' },
+    { ornek: 'a sürgüsü oluştur' },
+    { ornek: '0 ile 10 arasında adımı 0,5 olan b sürgüsü' },
     { ornek: 'a = 2', aciklama: 'Sürgü yoksa oluşturur, varsa değerini yazar.' },
     { ornek: "a'yı 3 yap" },
-    { ornek: 'a kaydırıcısının aralığını -10 ile 10 yap' },
+    { ornek: 'a sürgüsünün aralığını -10 ile 10 yap' },
     { ornek: "a'yı oynat" },
     { ornek: 'animasyonu durdur' },
-    { ornek: 'a kaydırıcısının hızını 2 yap' },
-    { ornek: 'a kaydırıcısını salınan yap' },
+    { ornek: 'a sürgüsünün hızını 2 yap' },
+    { ornek: 'a sürgüsünü salınan yap' },
     { ornek: 'a kaç?' },
     { ornek: 'sürgülü doğrusal fonksiyon' },
     { ornek: 'sürgülü dikdörtgen çiz', aciklama: 'Kenarları sürgüye bağlı dikdörtgen.' },
-    { ornek: 'Üçgen uzunluklarını kaydırıcıya bağla' },
-    { ornek: 'sürgülü parabol oluştur', kademeler: LISE },
+    { ornek: 'Üçgen uzunluklarını sürgüye bağla' },
+    { ornek: 'sürgülü karesel fonksiyon oluştur', kademeler: LISE },
     { ornek: 'kenarları a, b ve c olan sürgülü üçgen çiz', kademeler: LISE },
   ],
   ilgili: ['arac-function', 'arac-input_box', 'arac-button', 'kesfet-surgu-animasyon', 'kesfet-fonksiyon-yazimi'],

@@ -2,6 +2,7 @@ import type { FunctionObject, MathObject, SliderObject, TextObject } from '@/typ
 import { fonksiyonAdiYazimi, fonksiyonEtiketiYazimi, ifadeYazimi } from '@/math/fonksiyonYazimi';
 import { notDuzMetni, notParcalari } from '@/math/formulDizgisi';
 import { functionNameOf } from '@/math/functionNames';
+import { degerliFonksiyon } from '@/math/degerliYazim';
 
 /**
  * NESNELER LİSTESİ VE BAĞLAMLAR KARTI: nesnenin görünen adı ve türü (alan uzmanı, atölye 4. tur).
@@ -47,10 +48,11 @@ const buyukHarfle = (s: string) => (s ? s.charAt(0).toLocaleUpperCase('tr') + s.
 
 /**
  * Listede ve Bağlamlar kartında görünen ad: fonksiyonda okunur denklem, notta notun okunur metni (ham "$\overline{45}$"
- * değil "4̅5̅"; kullanıcı, Aralık 2026), etiketi olmayan nesnede Türkçe tür adı.
+ * değil "4̅5̅"; kullanıcı, Aralık 2026), etiketi olmayan nesnede Türkçe tür adı. `kapsam` verilirse (surguKapsami)
+ * fonksiyonun denklemi sürgülerin şimdiki değerleriyle yazılır.
  */
-export function nesneGorunenAdi(obj: MathObject): string {
-  if (obj.type === 'function') return fonksiyonEtiketiYazimi(obj as FunctionObject);
+export function nesneGorunenAdi(obj: MathObject, kapsam: Record<string, number> = {}): string {
+  if (obj.type === 'function') return fonksiyonEtiketiYazimi(degerliFonksiyon(obj as FunctionObject, kapsam));
   if (obj.type === 'text') {
     const okunur = notListeMetni((obj as TextObject).text ?? '');
     if (okunur) return okunur;
@@ -242,7 +244,7 @@ export function adTaslagi(obj: MathObject): string {
  * Aynı görünen adı taşıyan nesnelere ayırt edici ek: ilki olduğu gibi, sonrakiler "(2)", "(3)" … (sıra listedeki
  * sırayla aynı). Yalnız görünümdür; nesnenin etiketi ve komutlarda kullanılan adı değişmez.
  */
-export function ayirtEdiciAdlar(objects: readonly MathObject[], adi: (o: MathObject) => string = nesneGorunenAdi): Map<string, string> {
+export function ayirtEdiciAdlar(objects: readonly MathObject[], adi: (o: MathObject) => string = (o) => nesneGorunenAdi(o)): Map<string, string> {
   const sayac = new Map<string, number>();
   const sonuc = new Map<string, string>();
   for (const o of objects) {
@@ -256,10 +258,11 @@ export function ayirtEdiciAdlar(objects: readonly MathObject[], adi: (o: MathObj
 
 /**
  * Fonksiyon satırının listedeki yazımı: adlı fonksiyon "f(x)" + "= 2x + 1" (iki nokta yok, okunuşu f(x) = 2x + 1);
- * "y = …" etiketli "y" + "= …"; özel adlı ("Parabol") ad + ":" + "y = x² − 4".
+ * "y = …" etiketli "y" + "= …"; özel adlı ("Kâr grafiği") ad + ":" + "y = x² − 4". `kapsam` (surguKapsami) verilirse
+ * ifade sürgülerin şimdiki değerleriyle yazılır: a = 2 iken "ax² + b" → "2x² + …".
  */
-export function fonksiyonSatiri(fn: FunctionObject): { ad: string; ozet: string; ayirac: boolean } {
-  const ifade = ifadeYazimi(fn.expression);
+export function fonksiyonSatiri(fn: FunctionObject, kapsam: Record<string, number> = {}): { ad: string; ozet: string; ayirac: boolean } {
+  const ifade = ifadeYazimi(degerliFonksiyon(fn, kapsam).expression);
   const adli = fonksiyonAdiYazimi(fn);
   if (adli) return { ad: adli, ozet: `= ${ifade}`, ayirac: false };
   const etiket = (fn.label ?? '').trim();

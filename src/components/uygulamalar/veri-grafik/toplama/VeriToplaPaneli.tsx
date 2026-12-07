@@ -242,7 +242,8 @@ export function VeriToplaPaneli({
     onVeri({ ekle: satirlar.map((h, i) => ({ kimlik: kimlikler[i], hucreler: h })) });
     onYeniSatir(kimlikler[kimlikler.length - 1] ?? null);
     yigindanEkle({ tur: 'satirlar', kimlikler });
-    duyur(degerler.length === 1 ? `${olcumMetni(a, olcumDegeri(degerler[0], a.olcum.duyarlik))} eklendi, ${n + 1}. ölçüm` : `${degerler.length} değer eklendi`);
+    if (a.olcum.ikinci) duyur(`${satirlar.length} kişinin ölçümü eklendi`);
+    else duyur(degerler.length === 1 ? `${olcumMetni(a, olcumDegeri(degerler[0], a.olcum.duyarlik))} eklendi, ${n + 1}. ölçüm` : `${degerler.length} değer eklendi`);
   };
   const elleEkle = (hucreler: string[]) => {
     if (!a) return;

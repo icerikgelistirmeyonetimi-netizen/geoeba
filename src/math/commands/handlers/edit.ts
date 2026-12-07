@@ -136,7 +136,7 @@ const KEEP_NOUN = /^(?:nokta|kose)(?:lar|ler)(?:i|in|ini|inin|a|e|ina|ine)?$/;
 const deleteHandler: CommandHandler = {
   id: 'edit.delete',
   examples: ['ABC sil', 'A noktasını sil', 'A, B ve C noktalarını sil', 'tüm çemberleri sil', 'son çizileni sil', 'seçili nesneleri sil',
-    'f fonksiyonunu sil', 'a kaydırıcısını sil', 'ABC üçgenini noktalarıyla birlikte sil', 'yalnızca ABC üçgenini sil', 'ABC üçgenini sil, noktalar kalsın'],
+    'f fonksiyonunu sil', 'a sürgüsünü sil', 'ABC üçgenini noktalarıyla birlikte sil', 'yalnızca ABC üçgenini sil', 'ABC üçgenini sil, noktalar kalsın'],
   match(c, s) {
     if (!c.hasVerb('delete') || !/\b(?:sil|kaldir|temizle|yok et)/.test(c.text)) return 0;
     if (/\bgeri al|\bbagla/.test(c.text) || PROPERTY_WORDS.test(c.text) || STRONG_CREATE.test(c.text)) return 0;
@@ -587,10 +587,10 @@ const identifier = (name: string) => new RegExp(`(?<![A-Za-z_])${name.replace(/[
 
 function renameSlider(s: CommandScene, slider: Extract<MathObject, { type: 'slider' }>, name: string) {
   if (!/^[A-Za-z][A-Za-z0-9]{0,11}$/.test(name) || ['x', 'y', 'e', 'pi'].includes(name.toLowerCase())) {
-    fail(`“${name}” kaydırıcı adı olamaz. Harfle başlayan, x, y, e ve pi dışında kısa bir ad yazın (ör. k).`);
+    fail(`“${name}” sürgü adı olamaz. Harfle başlayan, x, y, e ve pi dışında kısa bir ad yazın (ör. k).`);
   }
-  if (slider.variableName === name) { s.say(`${name} kaydırıcısının adı zaten ${name}.`); return; }
-  if (s.sliders().some(o => o.id !== slider.id && o.variableName === name)) fail(`${name} adlı kaydırıcı zaten var.`);
+  if (slider.variableName === name) { s.say(`${name} sürgüsünün adı zaten ${name}.`); return; }
+  if (s.sliders().some(o => o.id !== slider.id && o.variableName === name)) fail(`${name} adlı sürgü zaten var.`);
   const old = slider.variableName;
   let functions = 0;
   for (const fn of s.ofType('function')) {
@@ -603,12 +603,12 @@ function renameSlider(s: CommandScene, slider: Extract<MathObject, { type: 'slid
   for (const box of s.ofType('input_box')) if (box.targetId === slider.id && box.label === `${old} =`) s.update(box.id, { label: `${name} =` });
   const label = slider.label === `${old} Parametresi` ? `${name} Parametresi` : slider.label === old ? name : slider.label;
   s.update(slider.id, { variableName: name, label });
-  s.say(`${old} kaydırıcısının adı ${name} olarak değiştirildi.${functions ? ` ${functions} fonksiyon ifadesi de güncellendi.` : ''}`);
+  s.say(`${old} sürgüsünün adı ${name} olarak değiştirildi.${functions ? ` ${functions} fonksiyon ifadesi de güncellendi.` : ''}`);
 }
 
 const renameHandler: CommandHandler = {
   id: 'edit.rename',
-  examples: ['A noktasının adını P yap', "A'yı P olarak adlandır", 'AB doğrusunun adını d yap', "B'nin adı K olsun", 'a kaydırıcısının adını k yap'],
+  examples: ['A noktasının adını P yap', "A'yı P olarak adlandır", 'AB doğrusunun adını d yap', "B'nin adı K olsun", 'a sürgüsünün adını k yap'],
   match(c) {
     const t = c.text;
     const keyword = /\badlandir\w*|\bisimlendir\w*/.test(t)

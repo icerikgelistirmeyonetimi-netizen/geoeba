@@ -26,7 +26,7 @@ const NUMBER_WORDS: Record<string, number> = {
 };
 const PREFIX: Record<string, string> = {
   karekok: 'sqrt', sqrt: 'sqrt', kupkok: 'cbrt', sin: 'sin', sinus: 'sin', cos: 'cos', kosinus: 'cos', cosinus: 'cos', tan: 'tan', tanjant: 'tan',
-  ln: 'ln', log: 'log', logaritma: 'log', mutlak: 'abs', abs: 'abs', exp: 'exp', arcsin: 'asin', arccos: 'acos', arctan: 'atan',
+  ln: 'ln', log: 'log', logaritma: 'log', mutlak: 'abs', abs: 'abs', exp: 'exp', arcsin: 'arcsin', arccos: 'arccos', arctan: 'arctan', arccot: 'arccot',
 };
 const POSTFIX: Record<string, string> = {
   karekoku: 'sqrt', kupkoku: 'cbrt', sinusu: 'sin', kosinusu: 'cos', tanjanti: 'tan', logaritmasi: 'log', mutlakdegeri: 'abs',

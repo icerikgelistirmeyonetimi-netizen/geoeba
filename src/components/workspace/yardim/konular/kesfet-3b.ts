@@ -152,7 +152,7 @@ const ucBoyut: YardimKonusu = {
       baslik: 'Açınım',
       kademeler: ['ortaokul', 'lise'],
       metin:
-        'Bir cismi seçip Ölçme ve İnceleme grubundaki «Açınım»a basın. Üstteki çubuk açınım oranını %0 (kapalı) ile %100 (tam açık) arasında gösterir: kaydırıcıyla, %10 aç / %10 kapat düğmeleriyle, «Kapalı» ve «Tam açık» düğmeleriyle ayarlanır; oynat düğmesi açılışı (tam açıksa kapanışı) akıcı oynatır. Kürenin açınımı yoktur.',
+        'Bir cismi seçip Ölçme ve İnceleme grubundaki «Açınım»a basın. Üstteki çubuk açınım oranını %0 (kapalı) ile %100 (tam açık) arasında gösterir: sürgüyle, %10 aç / %10 kapat düğmeleriyle, «Kapalı» ve «Tam açık» düğmeleriyle ayarlanır; oynat düğmesi açılışı (tam açıksa kapanışı) akıcı oynatır. Kürenin açınımı yoktur.',
       gorsel: {
         dosya: 'kesfet-acinim.webp',
         aciklama: 'Küpün açınımı ve açınım çubuğu',
@@ -174,7 +174,7 @@ const ucBoyut: YardimKonusu = {
         '3D’de Katı Cisimler grubundan «Dönel Cisim»i seçin. Alttaki çubukta döndürülecek bölgeye tıklayın ya da «Bölge» listesinden seçin.',
         'Fonksiyonda grafik ile x ekseni arasındaki bölge için a ve b sınırlarını yazın (a ≤ x ≤ b).',
         '«x ekseni» ya da «y ekseni»ni seçip «Döndür»e basın.',
-        'Üstteki çubukta döndürme açısı 0° ile 360° arasında değişir: 0° yalnız bölgedir, 360° tam cisimdir. Kaydırıcıyla, «0°», «180°», «360°» düğmeleriyle ya da oynat düğmesiyle hacmin oluşumunu izleyin.',
+        'Üstteki çubukta döndürme açısı 0° ile 360° arasında değişir: 0° yalnız bölgedir, 360° tam cisimdir. Sürgüyle, «0°», «180°», «360°» düğmeleriyle ya da oynat düğmesiyle hacmin oluşumunu izleyin.',
       ],
       metin:
         'Bir çokgene ya da fonksiyon grafiğine 3D uzayda sağ tıklayıp «Dönel cisim oluştur» > «x ekseni etrafında döndür» ya da «y ekseni etrafında döndür»ü seçmek de aynı işi yapar. Döndürme açısı sürgüye bağlanabilir (0° … 360°).',

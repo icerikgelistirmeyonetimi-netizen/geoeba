@@ -10,7 +10,7 @@ const UST_RAKAM: Record<string, string> = {
 };
 const ustSimge = (s: string) => [...s].map((c) => UST_RAKAM[c] ?? c).join('');
 
-type Belirtec =
+export type Belirtec =
   | { t: 'sayi'; s: string }
   | { t: 'ad'; s: string }
   | { t: 'ust'; s: string } // çizilmiş üs: "²"
@@ -56,7 +56,7 @@ function dereceliKok(s: string): { ic: string; derece: string; uzunluk: number }
   return null;
 }
 
-function belirtecler(ifade: string): Belirtec[] {
+export function belirtecler(ifade: string): Belirtec[] {
   const out: Belirtec[] = [];
   let s = ifade.replace(/\s+/g, '');
   while (s) {

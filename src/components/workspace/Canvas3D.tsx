@@ -2782,7 +2782,7 @@ export function Canvas3D(props: Canvas3DProps) {
     const [yer] = yeniSurguYerleri(ws.viewport, nesneler, uzunluk);
     const surgu = cisimSurgusuOlustur(nesneler, cisim, ozellik, { ...yer, length: uzunluk }, createId('slider'), Date.now());
     const olcuAdi = surgu.cisimBagi?.ad ?? cisim.name;
-    ws.addObject(surgu, `${surgu.variableName} kaydırıcısı eklendi ve bağlandı (${olcuAdi})`);
+    ws.addObject(surgu, `${surgu.variableName} sürgüsü eklendi ve bağlandı (${olcuAdi})`);
     const ad = cisim.name || 'Cisim';
     ws.setHintMessage(
       ozellik === 'acinim'

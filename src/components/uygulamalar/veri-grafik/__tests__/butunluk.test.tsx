@@ -294,10 +294,10 @@ describe('bütünlük: "Veri topla" paneli (uygulama kökü, sunucu çizimi)', (
     );
     expect(html).toContain('data-baslangic-modali="topla"');
     expect(html.match(/data-hazir-soru="/g)).toHaveLength(SUNULAN_HAZIR_SORULAR.length);
-    expect(SUNULAN_HAZIR_SORULAR).toHaveLength(11);
+    expect(SUNULAN_HAZIR_SORULAR).toHaveLength(26);
     expect(html).not.toContain('data-hazir-grubu="deney"');
     // Kayıtlı eski deney araştırmaları açılabilsin diye deney hazır soruları veride durur
-    expect(HAZIR_SORULAR).toHaveLength(18);
+    expect(HAZIR_SORULAR).toHaveLength(33);
     expect(html).not.toMatch(/data-adim-yolu|Soru · Plan · Topla/);
     expect(ihlaller(html, 'başlangıç')).toEqual([]);
   });
@@ -313,7 +313,7 @@ describe('bütünlük: "Veri topla" paneli (uygulama kökü, sunucu çizimi)', (
     expect(hatalar).toEqual([]);
   });
 
-  it('18 hazır soru: Topla görünümü boş ve veriyle, her sekmede; panel açıkken soru şeridi yok; temiz', () => {
+  it('her hazır soru: Topla görünümü boş ve veriyle, her sekmede; panel açıkken soru şeridi yok; temiz', () => {
     const hatalar: string[] = [];
     for (const h of HAZIR_SORULAR) {
       for (const n of [0, 12]) {
@@ -325,7 +325,8 @@ describe('bütünlük: "Veri topla" paneli (uygulama kökü, sunucu çizimi)', (
           // Planı doğrudan uygulanan hazır sorular Topla görünümünde; veri eklenince sayım n'yi gösterir
           if (d.arastirma?.sutunlar) {
             expect(html, h.id).toContain('data-gorunum="topla"');
-            if (n > 0) expect(sayim(html), h.id).toMatch(new RegExp(`^${n} `));
+            // İkili ölçümde iki değer bir ölçümdür
+            if (n > 0) expect(sayim(html), h.id).toMatch(new RegExp(`^${h.olcum?.ikinci ? n / 2 : n} `));
           }
           hatalar.push(...ihlaller(html, `${h.id} · ${n} veri · ${sekme}`));
         }

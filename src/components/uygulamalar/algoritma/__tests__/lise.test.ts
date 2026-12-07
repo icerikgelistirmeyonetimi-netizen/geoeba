@@ -47,11 +47,11 @@ describe('lise kazanımları (güncel numaralandırma)', () => {
 
   it('ortak denetim: çözümler çalışır, hazır kodlar hatalıdır, önceki çözüm bozulur, gizli sınamalar geçer', () => uniteleriDenetle(LISE));
 
-  it('sınıf adları ve kazanım önekleri; lisede sözde kod ve Python', () => {
+  it('sınıf adları ve kazanım önekleri; lisede sözde kod, akış şeması, doğal dil ve Python', () => {
     expect(sinifAdi(HAZIRLIK)).toBe('Hazırlık');
     expect(sinifAdi(9)).toBe('9. sınıf');
     expect(kazanimOneki(HAZIRLIK)).toBe('MAT.H.');
-    expect(kodGorunumleri(9, true)).toEqual(['sozde', 'python']);
+    expect(kodGorunumleri(9, true)).toEqual(['sozde', 'akis', 'dogal', 'python']);
     expect(kodGorunumleri(8, true)[0]).toBe('sozde');
     expect(kodGorunumleri(8, true)).not.toContain('python');
   });

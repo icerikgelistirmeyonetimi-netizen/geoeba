@@ -76,7 +76,7 @@ function komutlaCanlandir(metin: string, sahne: CommandScene): void {
   const kip = oynat ? 'play' : 'stop';
   const sonuc = durumu(oynat, 'başlatıldı', 'durduruldu');
   const hedef = hedefiBul(sahne, ad);
-  if (!hedef) fail(`“${ad}” adlı nesne ya da kaydırıcı bulunamadı.`);
+  if (!hedef) fail(`“${ad}” adlı nesne ya da sürgü bulunamadı.`);
 
   if (hedef.type === 'point') {
     sahne.update(hedef.id, { animating: oynat });
@@ -86,7 +86,7 @@ function komutlaCanlandir(metin: string, sahne: CommandScene): void {
   }
   if (hedef.type === 'slider') {
     sahne.act({ kind: 'playback', mode: kip, targetId: hedef.id });
-    sahne.say(`${hedef.variableName} kaydırıcısı için canlandırma ${sonuc}.`);
+    sahne.say(`${hedef.variableName} sürgüsü için canlandırma ${sonuc}.`);
     return;
   }
   if (hedef.type === 'angle') {
@@ -114,7 +114,7 @@ function cumleyleCanlandir(cumle: string, ad: string | undefined, sahne: Command
     sahne.say(`${hedef.label} noktasının animasyonu ${sonuc}.`);
   } else if (hedef.type === 'slider') {
     sahne.act({ kind: 'playback', mode: kip, targetId: hedef.id });
-    sahne.say(`${hedef.variableName} kaydırıcısının animasyonu ${sonuc}.`);
+    sahne.say(`${hedef.variableName} sürgüsünün animasyonu ${sonuc}.`);
   }
 }
 
@@ -176,7 +176,7 @@ export const scriptSetValueHandler: CommandHandler = {
     const [ad, ...degerParcalari] = parcalar;
     const ifade = degerParcalari.join(',');
     const hedef = hedefiBul(scene, ad);
-    if (hedef?.type !== 'slider') fail(`“${ad}” adlı kaydırıcı bulunamadı.`);
+    if (hedef?.type !== 'slider') fail(`“${ad}” adlı sürgü bulunamadı.`);
     const sonuc = evaluateValue(ifade, scene);
     if (!sonuc.ok) fail(`“${ifade}” geçerli bir sayısal değer değil.`);
     scene.update(hedef.id, { value: sonuc.value });

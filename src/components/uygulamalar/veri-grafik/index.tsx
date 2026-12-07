@@ -737,7 +737,7 @@ export default function VeriGrafikUygulamasi({ pencereGenisligi }: VeriGrafikUyg
    * kuralları): görünen sekmeler ve adları, ölçüler, yüzde / açı yazıları, iki grubun tek grafikte karşılaştırılması,
    * nesne / şekil grafiği, çetele
    */
-  const kurallar = useMemo(() => durumKurallari({ ornekId: durum.ornekId, etkinKume }, ilkokul, kademe === 'ortaokul'), [durum.ornekId, etkinKume, ilkokul, kademe]);
+  const kurallar = useMemo(() => durumKurallari({ ornekId: durum.ornekId, etkinKume, tablo: durum.tablo, arastirma: durum.arastirma }, ilkokul, kademe === 'ortaokul'), [durum.ornekId, durum.tablo, durum.arastirma, etkinKume, ilkokul, kademe]);
   const tekGrafik = kurallar.tekGrafikteKarsilastir;
   /**
    * Kök-yaprak, Daire ve İstatistik'te veri grupları (TEGM, ortaokul ve lise, 21.10.2026): her grup ayrı gösterilir;

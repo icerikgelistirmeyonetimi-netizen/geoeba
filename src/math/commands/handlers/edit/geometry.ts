@@ -20,10 +20,10 @@ export function shiftFunction(s: CommandScene, fn: FunctionObject, d: Point2D) {
 }
 
 const CONSTRUCTION_NAMES: Record<NonNullable<PointObject['construction']>['kind'], string> = {
-  foot: 'dikme ayağı', midpoint: 'orta nokta', tangent: 'teğet noktası', triangleVertex: 'kaydırıcılara bağlı üçgen köşesi', ratio: 'oranda bölme noktası',
+  foot: 'dikme ayağı', midpoint: 'orta nokta', tangent: 'teğet noktası', triangleVertex: 'sürgülere bağlı üçgen köşesi', ratio: 'oranda bölme noktası',
   direction: 'paralel/dik doğrunun noktası', bisector: 'açıortay noktası', intersection: 'kesişim noktası', reflect: 'yansıma görüntüsü', rotate: 'döndürme görüntüsü',
-  sliderPoint: 'kaydırıcıya bağlı nokta', translate: 'öteleme görüntüsü', dilate: 'homotete görüntüsü', triangleCenter: 'üçgen merkezi',
-  regularVertex: 'kenar sayısı kaydırıcıya bağlı düzgün çokgen köşesi',
+  sliderPoint: 'sürgüye bağlı nokta', translate: 'öteleme görüntüsü', dilate: 'homotete görüntüsü', triangleCenter: 'üçgen merkezi',
+  regularVertex: 'kenar sayısı sürgüye bağlı düzgün çokgen köşesi',
   polar: 'uzaklığı ve açısı verilen (sürgülü) köşe', asaVertex: 'iki açısı sürgülü üçgenin köşesi',
 };
 export function constructionName(p: PointObject): string {

@@ -50,8 +50,8 @@ describe('ellipse slider properties', () => {
   });
 
   it('rejects missing or non-slider binding targets', () => {
-    expect(() => resolveCommandBindings([point('O'), ellipse()])).toThrow('kaydırıcı');
-    expect(() => resolveCommandBindings([point('O'), point('rx'), ellipse()])).toThrow('kaydırıcı');
+    expect(() => resolveCommandBindings([point('O'), ellipse()])).toThrow('sürgü');
+    expect(() => resolveCommandBindings([point('O'), point('rx'), ellipse()])).toThrow('sürgü');
   });
 
   it('rejects a cycle through its constructed center without committing radius changes', () => {

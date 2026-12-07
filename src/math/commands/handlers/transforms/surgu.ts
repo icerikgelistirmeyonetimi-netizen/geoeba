@@ -54,7 +54,7 @@ export interface BulunanSurgu { slider: SliderObject; olusturuldu: boolean }
 export function surguyuBulVeyaOlustur(scene: CommandScene, istek: SurguIstegi): BulunanSurgu {
   const mevcut = scene.sliders().find(s => s.variableName === istek.ad);
   if (mevcut) return { slider: mevcut, olusturuldu: false };
-  if (!VARIABLE_NAME_RE.test(istek.ad) || AYRILMIS.has(istek.ad)) fail(`“${istek.ad}” kaydırıcı adı olamaz: ad harfle başlayan 1–2 karakter olmalı (ör. a, k, α).`);
+  if (!VARIABLE_NAME_RE.test(istek.ad) || AYRILMIS.has(istek.ad)) fail(`“${istek.ad}” sürgü adı olamaz: ad harfle başlayan 1–2 karakter olmalı (ör. a, k, α).`);
   const slider = scene.addSlider(istek.ad, { min: istek.min, max: istek.max, step: istek.step, value: istek.value, label: `${istek.ad} Parametresi` });
   const ek = { animSpeed: 1, animMode: 'oscillating' as const, ...(istek.aci ? { sliderType: 'angle' as const } : {}) };
   return { slider: scene.update(slider.id, ek) as SliderObject, olusturuldu: true };
@@ -75,6 +75,6 @@ export function surguIletisi(olusanlar: readonly SliderObject[]): string {
   if (!olusanlar.length) return '';
   const parca = (s: SliderObject) => `${s.variableName} (${trNum(s.min)} ile ${trNum(s.max)} arası, adım ${trNum(s.step)}, değer ${trNum(s.value)})`;
   return olusanlar.length === 1
-    ? `${parca(olusanlar[0])} kaydırıcısı oluşturuldu.`
-    : `${olusanlar.map(parca).join(', ')} kaydırıcıları oluşturuldu.`;
+    ? `${parca(olusanlar[0])} sürgüsü oluşturuldu.`
+    : `${olusanlar.map(parca).join(', ')} sürgüleri oluşturuldu.`;
 }

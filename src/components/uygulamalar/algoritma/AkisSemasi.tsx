@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * Akış şeması (7–8. sınıf): programın canlı aynası. Ders kitabı simgeleri: BAŞLA / BİTİR oval, işlem
- * dikdörtgen, karar eşkenar dörtgen, sayılı döngü altıgen (hazırlık simgesi), kendi komut çağrısı çift
+ * Akış şeması (3. sınıftan liseye): programın canlı aynası. Ders kitabı simgeleri: BAŞLA / BİTİR oval, işlem
+ * dikdörtgen, girdi ve çıktı paralelkenar, karar eşkenar dörtgen, sayılı döngü altıgen (hazırlık simgesi), kendi komut çağrısı çift
  * kenarlı dikdörtgen. Döngüler geri dönen okla, kararın kolları "Evet" / "Hayır" etiketiyle çizilir.
  * Komut tanımları ana şemanın yanında ayrı birer şema olur. Çalışırken yığındaki kutular renklenir,
  * şu anki kutu mercan çerçeve alır.
@@ -14,6 +14,7 @@ import React from 'react';
 import { EYLEM_ADI, atamaMetni, blokBasligi, icinAraligi, kezMetni, kosulMetni, type Blok, type Program } from './program';
 import { SULAMA_LITRE } from './dunya';
 import { KATEGORI_RENGI, kategori, type AktifDurum } from './BlokDuzenleyici';
+import type { Girdiler } from './dogalDil';
 
 const ARA = 26;
 const YAZI = 13;
@@ -22,6 +23,10 @@ const KARAR_Y = 54;
 const ALTIGEN_Y = 40;
 const OVAL_Y = 34;
 const PAY = 22;
+/** Uzun yazının alt satıra geçtiği genişlik ve satır aralığı */
+const YAZI_ENI = 210;
+const KARAR_YAZI_ENI = 150;
+const SATIR = 17;
 
 interface Yapi {
   sol: number;
@@ -35,6 +40,19 @@ function yaziEni(s: string): number {
   let n = 0;
   for (const c of s) n += /[A-ZÇĞİÖŞÜ]/.test(c) ? 8.6 : /[ .,:]/.test(c) ? 4 : 7.2;
   return n;
+}
+
+/** Uzun yazıyı satırlara böler: önce "ve / veya" bağlaçlarından, yetmezse boşluklardan */
+export function akisSatirlari(metin: string, enCok = YAZI_ENI): string[] {
+  if (yaziEni(metin) <= enCok) return [metin];
+  const parcalar = metin.split(/ (?=(?:ve|veya) )/).flatMap((p) => (yaziEni(p) <= enCok ? [p] : p.split(' ')));
+  const satirlar: string[] = [];
+  for (const p of parcalar) {
+    const son = satirlar[satirlar.length - 1];
+    if (son !== undefined && yaziEni(`${son} ${p}`) <= enCok) satirlar[satirlar.length - 1] = `${son} ${p}`;
+    else satirlar.push(p);
+  }
+  return satirlar;
 }
 
 interface Baglam {
@@ -56,12 +74,12 @@ function renkler(b: Blok | null, bg: Baglam) {
   };
 }
 
-function metinOgesi(x: number, y: number, s: string, k: string, kalin = true) {
-  return (
-    <text key={k} x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize={YAZI} fontWeight={kalin ? 700 : 600} fill="currentColor">
+function metinOgesi(x: number, y: number, satirlar: string[], k: string) {
+  return satirlar.map((s, i) => (
+    <text key={`${k}-${i}`} x={x} y={y + (i - (satirlar.length - 1) / 2) * SATIR} textAnchor="middle" dominantBaseline="central" fontSize={YAZI} fontWeight={700} fill="currentColor">
       {s}
     </text>
-  );
+  ));
 }
 
 function ok(x1: number, y1: number, x2: number, y2: number, k: string, basliksiz = false) {
@@ -81,10 +99,12 @@ function etiket(x: number, y: number, s: string, k: string, sol = false) {
   );
 }
 
-/** Dikdörtgen (işlem), çift kenarlı (komut çağrısı) ya da oval (başla / bitir) */
-function kutu(metin: string, b: Blok | null, bg: Baglam, bicim: 'islem' | 'cagri' | 'oval'): Yapi {
-  const en = Math.min(280, Math.max(bicim === 'oval' ? 96 : 120, yaziEni(metin) + 30));
-  const boy = bicim === 'oval' ? OVAL_Y : KUTU_Y;
+/** Dikdörtgen (işlem), çift kenarlı (komut çağrısı), paralelkenar (girdi / çıktı) ya da oval (başla / bitir) */
+function kutu(metin: string, b: Blok | null, bg: Baglam, bicim: 'islem' | 'cagri' | 'oval' | 'veri'): Yapi {
+  const satirlar = akisSatirlari(metin);
+  const en = Math.max(bicim === 'oval' ? 96 : 120, Math.max(...satirlar.map(yaziEni)) + (bicim === 'veri' ? 52 : 30));
+  const boy = (bicim === 'oval' ? OVAL_Y : KUTU_Y) + (satirlar.length - 1) * SATIR;
+  const egim = 14;
   return {
     sol: en / 2,
     sag: en / 2,
@@ -94,14 +114,18 @@ function kutu(metin: string, b: Blok | null, bg: Baglam, bicim: 'islem' | 'cagri
       const k = `k${bg.anahtar.n++}`;
       e.push(
         <g key={k} data-akis-blok={b?.id}>
-          <rect x={x - en / 2} y={y} width={en} height={boy} rx={bicim === 'oval' ? boy / 2 : 6} fill={r.dolgu} stroke={r.cizgi} strokeWidth={r.kalinlik} />
+          {bicim === 'veri' ? (
+            <polygon points={`${x - en / 2 + egim},${y} ${x + en / 2},${y} ${x + en / 2 - egim},${y + boy} ${x - en / 2},${y + boy}`} fill={r.dolgu} stroke={r.cizgi} strokeWidth={r.kalinlik} strokeLinejoin="round" data-akis-veri />
+          ) : (
+            <rect x={x - en / 2} y={y} width={en} height={boy} rx={bicim === 'oval' ? boy / 2 : 6} fill={r.dolgu} stroke={r.cizgi} strokeWidth={r.kalinlik} />
+          )}
           {bicim === 'cagri' && (
             <>
               <line x1={x - en / 2 + 9} y1={y} x2={x - en / 2 + 9} y2={y + boy} stroke={r.cizgi} strokeWidth={1.4} />
               <line x1={x + en / 2 - 9} y1={y} x2={x + en / 2 - 9} y2={y + boy} stroke={r.cizgi} strokeWidth={1.4} />
             </>
           )}
-          {metinOgesi(x, y + boy / 2, metin, `${k}-y`)}
+          {metinOgesi(x, y + boy / 2, satirlar, `${k}-y`)}
         </g>
       );
     },
@@ -110,8 +134,12 @@ function kutu(metin: string, b: Blok | null, bg: Baglam, bicim: 'islem' | 'cagri
 
 /** Karar (eşkenar dörtgen) ya da sayılı döngü (altıgen) başlığı */
 function bas(metin: string, b: Blok, bg: Baglam, bicim: 'karar' | 'altigen'): { en: number; boy: number; ciz: (x: number, y: number, e: React.ReactNode[]) => void } {
-  const en = Math.min(300, Math.max(bicim === 'karar' ? 132 : 128, yaziEni(metin) + (bicim === 'karar' ? 64 : 40)));
-  const boy = bicim === 'karar' ? KARAR_Y : ALTIGEN_Y;
+  const satirlar = akisSatirlari(metin, bicim === 'karar' ? KARAR_YAZI_ENI : YAZI_ENI);
+  const yazi = Math.max(...satirlar.map(yaziEni));
+  const cok = satirlar.length > 1;
+  // Çok satırlı karar: yazı bloğu eşkenar dörtgenin içine sığacak kadar büyütülür
+  const en = Math.max(bicim === 'karar' ? 132 : 128, bicim === 'karar' ? (cok ? yazi * 1.5 + 12 : yazi + 64) : yazi + 40);
+  const boy = bicim === 'karar' ? (cok ? satirlar.length * SATIR * 2.5 + 8 : KARAR_Y) : ALTIGEN_Y + (satirlar.length - 1) * SATIR;
   return {
     en,
     boy,
@@ -125,15 +153,15 @@ function bas(metin: string, b: Blok, bg: Baglam, bicim: 'karar' | 'altigen'): { 
       e.push(
         <g key={k} data-akis-blok={b.id}>
           <polygon points={nok} fill={r.dolgu} stroke={r.cizgi} strokeWidth={r.kalinlik} strokeLinejoin="round" />
-          {metinOgesi(x, y + boy / 2, metin, `${k}-y`)}
+          {metinOgesi(x, y + boy / 2, satirlar, `${k}-y`)}
         </g>
       );
     },
   };
 }
 
-function dizi(liste: Blok[], bg: Baglam): Yapi {
-  const parcalar = liste.filter((b) => b.tur !== 'tanim').map((b) => yapi(b, bg));
+function dizi(liste: Blok[], bg: Baglam, bastakiler: Yapi[] = []): Yapi {
+  const parcalar = [...bastakiler, ...liste.filter((b) => b.tur !== 'tanim').map((b) => yapi(b, bg))];
   if (!parcalar.length) return { sol: 0, sag: 0, boy: 0, ciz: () => {} };
   const boy = parcalar.reduce((a, p) => a + p.boy, 0) + ARA * (parcalar.length - 1);
   return {
@@ -162,7 +190,7 @@ function yapi(b: Blok, bg: Baglam): Yapi {
     case 'ata':
       return kutu(atamaMetni(b), b, bg, 'islem');
     case 'yaz':
-      return kutu(blokBasligi(b), b, bg, 'islem');
+      return kutu(blokBasligi(b), b, bg, 'veri');
     case 'cagir':
       return kutu(b.ad, b, bg, 'cagri');
     case 'tanim':
@@ -191,8 +219,10 @@ function yapi(b: Blok, bg: Baglam): Yapi {
         };
       }
       const hayir = dizi(b.degilse, bg);
-      const solX = Math.max(evet.sag + PAY / 2, d.en / 2 + 12);
-      const sagX = Math.max(hayir.sol + PAY / 2, d.en / 2 + 12);
+      // Yüksek (çok satırlı) eşkenar dörtgen kolların hizasına da iner: kol kutuları onun dışında başlar
+      const ic = (d.en / 2) * Math.max(0, 1 - ARA / (d.boy / 2));
+      const solX = Math.max(evet.sag + ic + PAY / 2, d.en / 2 + 12);
+      const sagX = Math.max(hayir.sol + ic + PAY / 2, d.en / 2 + 12);
       const kol = Math.max(evet.boy, hayir.boy);
       const boy = d.boy / 2 + ARA + kol + ARA;
       return {
@@ -252,9 +282,9 @@ function yapi(b: Blok, bg: Baglam): Yapi {
 }
 
 /** Tam şema: BAŞLA → gövde → BİTİR (komut tanımında: ad → gövde → SON) */
-function sema(bas: string, son: string, liste: Blok[], bg: Baglam): Yapi {
+function sema(bas: string, son: string, liste: Blok[], bg: Baglam, girdi = ''): Yapi {
   const ust = kutu(bas, null, bg, 'oval');
-  const g = dizi(liste, bg);
+  const g = dizi(liste, bg, girdi ? [kutu(girdi, null, bg, 'veri')] : []);
   const alt = kutu(son, null, bg, 'oval');
   const boy = ust.boy + ARA + (g.boy ? g.boy + ARA : 0) + alt.boy;
   return {
@@ -277,10 +307,11 @@ function sema(bas: string, son: string, liste: Blok[], bg: Baglam): Yapi {
   };
 }
 
-export function AkisSemasi({ program, aktif = null }: { program: Program; aktif?: AktifDurum | null }) {
+export function AkisSemasi({ program, aktif = null, girdiler }: { program: Program; aktif?: AktifDurum | null; girdiler?: Girdiler }) {
+  const girdiAdlari = girdiler ? [...girdiler.listeler, ...girdiler.degiskenler].join(', ') : '';
   const bg: Baglam = { aktif, son: aktif?.yigin[aktif.yigin.length - 1] ?? null, anahtar: { n: 0 } };
   const semalar = [
-    sema('BAŞLA', 'BİTİR', program, bg),
+    sema('BAŞLA', 'BİTİR', program, bg, girdiAdlari && `girdi ${girdiAdlari}`),
     ...program.filter((b): b is Extract<Blok, { tur: 'tanim' }> => b.tur === 'tanim').map((t) => sema(t.ad, 'SON', t.govde, bg)),
   ];
   const kenar = 16;

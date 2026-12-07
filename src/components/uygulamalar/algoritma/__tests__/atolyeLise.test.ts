@@ -74,7 +74,7 @@ describe('lise atölyeleri: yapı', () => {
       expect(a.gorunum, a.id).toBe('ifade');
       expect(a.sahne, a.id).toBeTruthy();
       expect(a.ipuclari?.length, a.id).toBeGreaterThanOrEqual(2);
-      expect(kodGorunumleri(a.sinif, true), a.id).toEqual(['sozde', 'python']);
+      expect(kodGorunumleri(a.sinif, true), a.id).toEqual(['sozde', 'akis', 'dogal', 'python']);
       // Dünya kimlikleri atölye içinde tek (kayıt dünya kimliğiyle tutulur)
       expect(new Set(a.dunyalar.map((d) => d.id)).size, a.id).toBe(a.dunyalar.length);
     }
@@ -352,7 +352,7 @@ describe('atölye ekranı: tezgâh', () => {
       expect(yazi(html), a.id).toContain(a.dunyalar[0].ad);
       expect(html, a.id).toContain(`aria-label="Sınanacak ${a.sahne!.cogul}"`);
       // Kod paneli: sözde kod ve Python; lise sözde kod anahtarı
-      expect([...html.matchAll(/data-gorunum="(\w+)"/g)].map((m) => m[1]), a.id).toEqual(['sozde', 'python']);
+      expect([...html.matchAll(/data-gorunum="(\w+)"/g)].map((m) => m[1]), a.id).toEqual(['sozde', 'akis', 'dogal', 'python']);
       expect(html, a.id).toContain('data-gosterim-anahtari="lise"');
       // Geri düğmesi sınıfın adıyla ("Hazırlık", "9. sınıf"); "8.5. sınıf" yazmaz
       const geri = html.match(/data-atolyeden-don="true">.*?<\/svg>\s*([^<]+)<\/button>/)?.[1].trim();

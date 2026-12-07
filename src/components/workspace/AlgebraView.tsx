@@ -22,6 +22,8 @@ import { yazimAyari, yaricap } from '@/math/matematikYazimi';
 import { cemberMerkezi, nesnedenNokta } from '@/math/olcuYazimlari';
 import { type PanelSatiri, metinSatiri, nesneSatirlari, olcuSatiri, panelYazimi } from '@/math/panelYazimlari';
 import { fonksiyonEtiketiYazimi, ifadeYazimi } from '@/math/fonksiyonYazimi';
+import { degerliIfade } from '@/math/degerliYazim';
+import { surguKapsami } from '@/math/surguKapsami';
 import { MatematikMetni } from '@/components/workspace/MatematikMetni';
 import { PanelOlcusu } from '@/components/workspace/PanelOlcusu';
 import { executeTurkishCommand, normalizeCommand } from '@/math/turkishCommands';
@@ -230,9 +232,9 @@ export function AlgebraView({
         };
       }
       case 'function': {
-        // Okunur yazım: başlık "f(x) = 2x + 1", değer "y = 2x + 1" (ham 2*x, x^2 değil; alan uzmanı, 4. tur)
+        // Okunur yazım: başlık "f(x) = ax + b" (genel biçim), değer "y = 2x + 1" (sürgülerin şimdiki değerleriyle)
         const fn = obj as FunctionObject;
-        return { header: fonksiyonEtiketiYazimi(fn), ana: metinSatiri(`y = ${ifadeYazimi(fn.expression)}`) };
+        return { header: fonksiyonEtiketiYazimi(fn), ana: metinSatiri(`y = ${ifadeYazimi(degerliIfade(fn.expression, surguKapsami(objects)))}`) };
       }
       case 'line': {
         const line = obj as LineObject;
@@ -505,8 +507,8 @@ export function AlgebraView({
                                     e.stopPropagation();
                                     setSliderSettingsId(obj.id);
                                   }}
-                                  aria-label={`${sliderLabel?.name ?? expr.header} kaydırıcısı ayarları`}
-                                  title={`${sliderLabel?.name ?? expr.header} kaydırıcısı ayarları`}
+                                  aria-label={`${sliderLabel?.name ?? expr.header} sürgüsü ayarları`}
+                                  title={`${sliderLabel?.name ?? expr.header} sürgüsü ayarları`}
                                   className="p-1 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                                 >
                                   <Sliders className="w-3 h-3" aria-hidden="true" />

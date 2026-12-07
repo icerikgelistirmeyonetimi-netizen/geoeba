@@ -14,8 +14,9 @@ const SAYI_ADLARI = ['a', 'b', 'c', 'd', 'f', 'g', 'h', 'k', 'm', 'n', 'p', 'q',
 const ACI_ADLARI = ['α', 'β', 'γ', 'θ', 'φ', 'ψ'];
 
 /** Sahnede kullanılmayan ilk kaydırıcı adı; hepsi doluysa ilk addan sonra sıra numarası (a1, a2 …) */
-export function siradakiSurguAdi(objects: readonly MathObject[], aci = false): string {
+export function siradakiSurguAdi(objects: readonly MathObject[], aci = false, istenen?: string): string {
   const kullanilan = new Set(objects.flatMap((o) => (o.type === 'slider' ? [o.variableName] : [])));
+  if (istenen && !kullanilan.has(istenen)) return istenen;
   const adlar = aci ? ACI_ADLARI : SAYI_ADLARI;
   const bos = adlar.find((ad) => !kullanilan.has(ad));
   if (bos) return bos;
@@ -34,10 +35,11 @@ export function yeniSurguyleBagla(
   kimlikler: { surgu: string; nokta: () => string; an: number },
 ): { nesneler: MathObject[]; surgu: SliderObject } {
   const olcu = ozellikDegeri(objects, targetId, key);
-  if (!olcu) throw new Error('Bu özellik için kaydırıcı oluşturulamıyor.');
+  if (!olcu) throw new Error('Bu özellik için sürgü oluşturulamıyor.');
   const ayar = onerilenSurguAyari(olcu);
   const aci = olcu.tur === 'aci';
-  const ad = siradakiSurguAdi(objects, aci);
+  // Kenar sayısının alışılmış harfi n'dir
+  const ad = siradakiSurguAdi(objects, aci, olcu.tur === 'kenarSayisi' ? 'n' : undefined);
   const surgu: SliderObject = {
     id: kimlikler.surgu,
     type: 'slider',

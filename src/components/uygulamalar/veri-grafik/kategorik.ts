@@ -116,9 +116,9 @@ export const SIRA_SUTUNLARI: ReadonlySet<string> = new Set(['vg-cekilis', 'vg-te
 /**
  * Veri toplama panelinin tabloya yazdığı sütunların rolleri. Sütun kimliği `${arastirma.kimlik}-${rol}`
  * biçimindedir (ör. `ar7-x3k2-cevap`): cevap (anket seçeneği), grup (Sınıf …), ad (ölçülen kişi),
- * deger (ölçüm), s0 / s1 (deney sonucu; iki sayı küpünde 1. ve 2. küp), toplam (iki küpün toplamı), deney.
+ * deger (ölçüm), deger2 (aynı kişinin ikinci ölçümü), s0 / s1 (deney sonucu; iki sayı küpünde 1. ve 2. küp), toplam (iki küpün toplamı), deney.
  */
-export const ARASTIRMA_ROLLERI = ['cevap', 'grup', 'ad', 'deger', 's0', 's1', 'toplam', 'deney'] as const;
+export const ARASTIRMA_ROLLERI = ['cevap', 'grup', 'ad', 'deger', 'deger2', 's0', 's1', 'toplam', 'deney'] as const;
 export type ArastirmaSutunRolu = (typeof ARASTIRMA_ROLLERI)[number];
 
 const ARASTIRMA_KIMLIGI = /^ar\d+-[a-z0-9]+-([a-z0-9]+)$/;

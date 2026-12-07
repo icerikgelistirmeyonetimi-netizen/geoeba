@@ -55,7 +55,7 @@ export function validateProjectObjects(input: unknown): MathObject[] {
     if (o.fillColor !== undefined && !str(o.fillColor)) fail('dolgu rengi geçersiz');
     if (o.dependsOn !== undefined) ids(o, 'dependsOn', 0);
     if (o.bindingTarget !== undefined) {
-      if (o.type !== 'slider') fail('ölçü adı yalnızca kaydırıcıya ait olabilir');
+      if (o.type !== 'slider') fail('ölçü adı yalnızca sürgüye ait olabilir');
       const target = row(o.bindingTarget);
       o.bindingTarget = { objectId: id(target, 'objectId'), propertyKey: id(target, 'propertyKey') };
     }
@@ -66,16 +66,25 @@ export function validateProjectObjects(input: unknown): MathObject[] {
       if (![1, -1].includes(bag.orientation)) fail('kenar sayısı bağının yönü geçersiz');
     }
     if (o.preBindingSides !== undefined) numbers(o, ['preBindingSides'], true);
+    if (o.preBindingShape !== undefined) {
+      if (o.type !== 'polygon') fail('eski köşeler yalnızca çokgene ait olabilir');
+      const bicim = row(o.preBindingShape);
+      if (!str(bicim.label) || !Array.isArray(bicim.koseler)) fail('çokgenin eski köşeleri geçersiz');
+      o.preBindingShape = {
+        label: bicim.label,
+        koseler: bicim.koseler.map((k: unknown) => { const kose = row(k); numbers(kose, ['x', 'y']); return { x: kose.x, y: kose.y }; }),
+      };
+    }
     if (o.suspendedBinding !== undefined) {
-      if (o.type !== 'slider') fail('kapatılmış bağ yalnızca kaydırıcıya ait olabilir');
+      if (o.type !== 'slider') fail('kapatılmış bağ yalnızca sürgüye ait olabilir');
       const target = row(o.suspendedBinding);
       o.suspendedBinding = { objectId: id(target, 'objectId'), propertyKey: id(target, 'propertyKey') };
     }
     if (o.sliderBindings !== undefined) {
-      if (o.type !== 'ellipse') fail('bu nesnenin kaydırıcı özellikleri desteklenmiyor');
+      if (o.type !== 'ellipse') fail('bu nesnenin sürgü özellikleri desteklenmiyor');
       const bindings = row(o.sliderBindings);
       for (const key of Object.keys(bindings)) {
-        if (!['radiusX', 'radiusY', 'rotation'].includes(key)) fail('elipsin kaydırıcı özelliği geçersiz');
+        if (!['radiusX', 'radiusY', 'rotation'].includes(key)) fail('elipsin sürgü özelliği geçersiz');
         id(bindings, key);
       }
     }
@@ -170,13 +179,13 @@ export function validateProjectObjects(input: unknown): MathObject[] {
         break;
       case 'slider':
         id(o, 'variableName'); numbers(o, ['min', 'max', 'step', 'value']);
-        if (!(o.max > o.min) || o.step <= 0 || o.value < o.min || o.value > o.max) fail('kaydırıcı sınırları geçersiz');
+        if (!(o.max > o.min) || o.step <= 0 || o.value < o.min || o.value > o.max) fail('sürgü sınırları geçersiz');
         if (o.x !== undefined || o.y !== undefined) numbers(o, ['x', 'y']);
         // 3B cisim bağı (cisimBaglari.ts): cisim kimliği, özellik ve görünen ad; tanınmayan alanlar düşer
         if (o.cisimBagi !== undefined) {
           const bag = row(o.cisimBagi);
           if (!str(bag.cisimId) || typeof bag.ad !== 'string' || !CISIM_BAG_OZELLIKLERI.includes(bag.ozellik)
-            || (bag.askida !== undefined && typeof bag.askida !== 'boolean')) fail('kaydırıcının cisim bağı geçersiz');
+            || (bag.askida !== undefined && typeof bag.askida !== 'boolean')) fail('sürgünün cisim bağı geçersiz');
           o.cisimBagi = { cisimId: bag.cisimId, ozellik: bag.ozellik, ad: bag.ad, ...(bag.askida ? { askida: true } : {}) };
         }
         if (o.cisimBagOncekiDeger !== undefined) numbers(o, ['cisimBagOncekiDeger']);
@@ -254,7 +263,7 @@ export function validateProjectObjects(input: unknown): MathObject[] {
       const sliderRef = (r: Row, key: string) => {
         const hedef = id(r, key);
         const bulunan = (input as unknown[]).find(x => !!x && typeof x === 'object' && (x as Row).id === hedef) as Row | undefined;
-        if (bulunan && bulunan.type !== 'slider') fail('kaydırıcı başvurusu geçersiz');
+        if (bulunan && bulunan.type !== 'slider') fail('sürgü başvurusu geçersiz');
       };
       switch (c.kind) {
         case 'foot': id(c, 'sourceId'); ids(c, 'linePointIds', 2, 2); break;
@@ -270,25 +279,25 @@ export function validateProjectObjects(input: unknown): MathObject[] {
         case 'tangent': id(c, 'circleId'); id(c, 'sourceId'); if (![1, -1].includes(c.branch)) fail('teğet dalı geçersiz'); break;
         case 'triangleVertex': id(c, 'anchorId'); ids(c, 'sliderIds', 3, 3); numbers(c, ['rotation']); if (![1, 2].includes(c.vertex) || ![1, -1].includes(c.orientation)) fail('üçgen inşası geçersiz'); break;
         case 'sliderPoint':
-          if (o.type !== 'point') fail('kaydırıcı inşası bir noktaya ait olmalı');
+          if (o.type !== 'point') fail('sürgü inşası bir noktaya ait olmalı');
           id(c, 'sliderId');
           if (c.mode === 'length') {
             id(c, 'anchorId');
             const direction = row(c.direction);
             numbers(direction, ['x', 'y']);
             const magnitude = Math.hypot(direction.x, direction.y);
-            if (!(magnitude > 1e-12) || !Number.isFinite(magnitude)) fail('kaydırıcı uzunluğunun yönü geçersiz');
+            if (!(magnitude > 1e-12) || !Number.isFinite(magnitude)) fail('sürgü uzunluğunun yönü geçersiz');
           } else if (c.mode === 'angle') {
             id(c, 'anchorId'); id(c, 'referenceId'); numbers(c, ['radius'], true);
-            if (![1, -1].includes(c.orientation)) fail('kaydırıcı açısının yönü geçersiz');
-            if (c.maximumDegrees !== undefined && (!finite(c.maximumDegrees) || c.maximumDegrees <= 0 || c.maximumDegrees > 360)) fail('kaydırıcı açısının üst sınırı geçersiz');
-          } else if (!['x', 'y'].includes(c.mode)) fail('kaydırıcı inşasının özelliği geçersiz');
+            if (![1, -1].includes(c.orientation)) fail('sürgü açısının yönü geçersiz');
+            if (c.maximumDegrees !== undefined && (!finite(c.maximumDegrees) || c.maximumDegrees <= 0 || c.maximumDegrees > 360)) fail('sürgü açısının üst sınırı geçersiz');
+          } else if (!['x', 'y'].includes(c.mode)) fail('sürgü inşasının özelliği geçersiz');
           break;
         case 'triangleCenter': ids(c, 'pointIds', 3, 3); if (!['centroid', 'circumcenter', 'incenter', 'orthocenter'].includes(c.center)) fail('üçgen merkezi geçersiz'); break;
         case 'reflect': id(c, 'sourceId'); if (c.axisPointIds) ids(c, 'axisPointIds', 2, 2); else if (!c.centerId && !['x', 'y', 'y=x', 'y=-x'].includes(c.axis)) fail('yansıma ekseni eksik'); break;
         case 'rotate':
           id(c, 'sourceId'); numbers(c, ['degrees']); if (!c.centerId) numbers(row(c.center), ['x', 'y']);
-          if (c.sliderSign !== undefined && ![1, -1].includes(c.sliderSign)) fail('döndürme kaydırıcısının yönü geçersiz');
+          if (c.sliderSign !== undefined && ![1, -1].includes(c.sliderSign)) fail('döndürme sürgüsünün yönü geçersiz');
           break;
         case 'dilate': id(c, 'sourceId'); numbers(c, ['factor']); if (!c.centerId) numbers(row(c.center), ['x', 'y']); if (c.sliderId !== undefined) sliderRef(c, 'sliderId'); break;
         case 'translate':
@@ -339,7 +348,7 @@ export function validateProjectObjects(input: unknown): MathObject[] {
       if (!target) fail(`bulunamayan nesne başvurusu: ${value}`);
       if (/PointIds?$/.test(key) || key === 'pointIds') if (target.type !== 'point') fail('nokta başvurusu başka bir nesneye gidiyor');
       if (['sourceId', 'anchorId', 'referenceId', 'throughId', 'centerId'].includes(key) && target.type !== 'point') fail('inşa noktası geçersiz');
-      if ((/^sliderIds?$/.test(key) || key === 'valueSliderId') && target.type !== 'slider') fail('kaydırıcı başvurusu geçersiz');
+      if ((/^sliderIds?$/.test(key) || key === 'valueSliderId') && target.type !== 'slider') fail('sürgü başvurusu geçersiz');
       if (key === 'circleId' && target.type !== 'circle') fail('çember başvurusu geçersiz');
       return [value];
     }

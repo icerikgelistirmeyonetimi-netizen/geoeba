@@ -238,8 +238,8 @@ export const ARAC_GRUPLARI: readonly AracGrubuKaydi[] = [
     acik: false,
     tools: [
       { id: 'checkbox', name: 'İşaret Kutusu', description: 'Önce göster/gizle edilecek nesneleri seçin, sonra kutunun yerine tıklayın.', agacAciklamasi: 'Nesneleri göster/gizle etmek için kutu ekleyin.', icon: <CheckSquare className="w-4 h-4" />, kategori: 'etkilesim' },
-      { id: 'button', name: 'Düğme', description: 'Seçili nesneleri gösterip gizleyen ya da kaydırıcıyı oynatan düğme ekler.', agacAciklamasi: 'Seçili nesneleri çalıştıran düğme ekleyin.', icon: <MousePointerClick className="w-4 h-4" />, kategori: 'etkilesim' },
-      { id: 'input_box', name: 'Girdi Kutusu', description: 'Önce bir kaydırıcı veya fonksiyon seçin, sonra kutunun yerine tıklayın.', agacAciklamasi: 'Değer girmek için kutu ekleyin.', icon: <TextCursorInput className="w-4 h-4" />, kategori: 'etkilesim' },
+      { id: 'button', name: 'Düğme', description: 'Seçili nesneleri gösterip gizleyen ya da sürgüyü oynatan düğme ekler.', agacAciklamasi: 'Seçili nesneleri çalıştıran düğme ekleyin.', icon: <MousePointerClick className="w-4 h-4" />, kategori: 'etkilesim' },
+      { id: 'input_box', name: 'Girdi Kutusu', description: 'Önce bir sürgü veya fonksiyon seçin, sonra kutunun yerine tıklayın.', agacAciklamasi: 'Değer girmek için kutu ekleyin.', icon: <TextCursorInput className="w-4 h-4" />, kategori: 'etkilesim' },
     ],
   },
   // 10. Kesir & Medya

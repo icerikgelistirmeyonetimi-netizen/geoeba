@@ -121,12 +121,12 @@ const DIALOGS: { re: RegExp; action: AppAction; name: string }[] = [
   { re: /\b(?:duzgun cokgen)\w*/, action: { kind: 'openDialog', dialog: 'regularPolygon' }, name: 'Düzgün çokgen' },
   { re: /\byaricap\w*/, action: { kind: 'openDialog', dialog: 'circleRadius' }, name: 'Yarıçapla çember' },
   { re: /\b(?:fonksiyon|grafik)\w*/, action: { kind: 'openDialog', dialog: 'function' }, name: 'Fonksiyon' },
-  { re: /\b(?:kaydirici|surgu|parametre)\w*/, action: { kind: 'openDialog', dialog: 'slider' }, name: 'Kaydırıcı' },
+  { re: /\b(?:kaydirici|surgu|parametre)\w*/, action: { kind: 'openDialog', dialog: 'slider' }, name: 'Sürgü' },
 ];
 
 export const dialog: CommandHandler = {
   id: 'app.dialog',
-  examples: ['Fonksiyon penceresini aç', 'Kaydırıcı penceresini aç', 'Düzgün çokgen penceresini aç', 'Yarıçapla çember penceresini aç', 'grafik penceresini aç', 'kaydırıcı penceresini göster'],
+  examples: ['Fonksiyon penceresini aç', 'Sürgü penceresini aç', 'Düzgün çokgen penceresini aç', 'Yarıçapla çember penceresini aç', 'grafik penceresini aç', 'sürgü penceresini göster'],
   match(c) {
     const text = plainOf(c);
     if (!DIALOG_WORD.test(text) || c.labels.length) return 0;
@@ -137,7 +137,7 @@ export const dialog: CommandHandler = {
     const text = plainOf(c);
     if (CLOSE_VERB.test(text)) fail('Açık pencereyi yazılı komutla kapatamıyorum. Pencerenin köşesindeki × (Kapat) ya da İptal düğmesini kullanın.');
     const found = DIALOGS.find(d => d.re.test(text));
-    if (!found) fail('Hangi pencereyi açayım? Fonksiyon, kaydırıcı, düzgün çokgen ya da yarıçapla çember penceresi açılabilir (ör. “Fonksiyon penceresini aç”).');
+    if (!found) fail('Hangi pencereyi açayım? Fonksiyon, sürgü, düzgün çokgen ya da yarıçapla çember penceresi açılabilir (ör. “Fonksiyon penceresini aç”).');
     if (found.action.kind === 'openDialog' && found.action.dialog === 'regularPolygon') actOnce(scene, { kind: 'selectTool', tool: 'regular_polygon' });
     actOnce(scene, found.action);
     scene.say(`${found.name} penceresi açıldı.`);

@@ -1,6 +1,6 @@
 import type { MathObject, PointObject, PolygonObject, SliderObject } from '@/types/math';
 import { constructionDependencies, resolveCommandBindings } from './commandBindings';
-import { DUZGUN_COKGEN_EN_AZ_KENAR, DUZGUN_COKGEN_EN_COK_KENAR, donusYonu, duzgunMu } from './duzgunCokgen';
+import { DUZGUN_COKGEN_EN_AZ_KENAR, DUZGUN_COKGEN_EN_COK_KENAR, donusYonu, duzgunCokgenAdi, duzgunMu, kenarCercevesi, kenarCercevesinden } from './duzgunCokgen';
 import { extractVariableNames } from './parser';
 import { withUserFunctions } from './functionNames';
 import { nesneDegiskenleri } from './fonksiyonAraligi';
@@ -24,8 +24,9 @@ const availableEllipseProperty = (o: MathObject, key: string) => o.type === 'ell
   && isEllipseProperty(key) && !o.sliderBindings?.[key];
 
 /**
- * Kenar sayısı bağlanabilir mi (math/duzgunCokgen.ts): çokgen görünür ve kilitsiz, başka bir kaydırıcıya bağlı değil,
- * köşeleri bu sırayla DÜZGÜN çokgen ve ilk iki köşe dışındaki köşeler serbest (onlar kaydırıcıyla yeniden kurulur).
+ * Kenar sayısı bağlanabilir mi (math/duzgunCokgen.ts): çokgen görünür ve kilitsiz, kenar sayısı başka bir sürgüye bağlı
+ * değil ve ilk iki köşe dışındaki köşeler serbest (onlar sürgüyle yeniden kurulur). Çokgenin düzgün olması gerekmez:
+ * bağlanınca ilk kenarı yerinde kalan düzgün çokgene dönüşür (alan uzmanı raporu, 02.12.2026: "üçgen, beşgen, sekizgen").
  */
 function kenarSayisiBaglanabilir(objects: readonly MathObject[], target: MathObject): target is PolygonObject {
   if (target.type !== 'polygon' || target.locked || target.visible === false || target.regularSides) return false;
@@ -35,8 +36,11 @@ function kenarSayisiBaglanabilir(objects: readonly MathObject[], target: MathObj
   const koseler = target.pointIds.map(id => byId.get(id));
   if (koseler.some(p => p?.type !== 'point' || !Number.isFinite(p.x) || !Number.isFinite(p.y))) return false;
   const noktalar = koseler as PointObject[];
-  return duzgunMu(noktalar) && noktalar.slice(2).every(p => free(p));
+  return Math.hypot(noktalar[1].x - noktalar[0].x, noktalar[1].y - noktalar[0].y) > EPS && noktalar.slice(2).every(p => free(p));
 }
+
+/** Araçların ve komutların kendiliğinden verdiği çokgen adları (ABC, Üçgen, ABCD Dörtgeni, Yamuk …); elle verilen ad değişmez */
+const HAZIR_COKGEN_ADI = /gen|[Kk]are|[Yy]amuk|[Dd]eltoid|[Pp]aralelkenar|^(?:\p{Lu}['′\d₀-₉]*){3,}$/u;
 
 /** Açıyla çizilmiş yayın mevcut döndürmesini koruyarak sabit açıyı kaydırıcıya açar. */
 function fixedArcRotation(objects: readonly MathObject[], target: MathObject) {
@@ -253,8 +257,7 @@ export function sliderBindingTargets(objects: readonly MathObject[], editedSlide
       properties = [
         ...object.pointIds.map((id, i) => ({ key: `edge:${i}`, label: `${pointName(id)}${pointName(object.pointIds[(i + 1) % count])} kenar uzunluğu` })),
         ...object.pointIds.map((id, i) => ({ key: `angle:${i}`, label: `${pointName(id)} köşe açısı (∠${pointName(object.pointIds[(i + count - 1) % count])}${pointName(id)}${pointName(object.pointIds[(i + 1) % count])})` })),
-        // Kenar sayısı yalnız düzgün çokgende (öteki çokgenlerde "düzenlenemiyor" görünür)
-        { key: 'sides', label: 'Kenar sayısı' },
+        { key: 'sides', label: 'Kenar (köşe) sayısı' },
       ];
     } else if (object.type === 'circle') {
       defaultLabel = 'Çember';
@@ -418,7 +421,7 @@ function detachSliderGeometry(objects: readonly MathObject[], removed: ReadonlyS
     }
     // Kenar sayısı bağı çözülünce çokgen o anki köşeleriyle sıradan (serbest köşeli) bir çokgen olur
     if (o.type === 'polygon' && o.regularSides && removed.has(o.regularSides.sliderId)) {
-      const { regularSides: _bag, preBindingSides: _onceki, ...rest } = o;
+      const { regularSides: _bag, preBindingSides: _onceki, preBindingShape: _bicim, ...rest } = o;
       return rest;
     }
     return o;
@@ -446,8 +449,8 @@ export function sliderBaginiAskiyaAl(objects: MathObject[], sliderId: string): M
     return objects.map(o => (o.id === sliderId ? { ...cisimli, cisimBagi: { ...cisimli.cisimBagi!, askida: true }, suspendedBinding: { objectId: cisimId, propertyKey: `cisim:${ozellik}` } } : o));
   }
   const bag = sliderCurrentBinding(objects, sliderId);
-  if (!bag) throw new Error('Kaydırıcı bir şeklin kenarına, açısına ya da yarıçapına bağlı değil.');
-  if (hasSharedTriangleBinding(objects, sliderId)) throw new Error('Bu kaydırıcı üçgenin diğer kaydırıcılarıyla ortak bağlı; bağı tek başına kapatılamaz.');
+  if (!bag) throw new Error('Sürgü bir şeklin kenarına, açısına ya da yarıçapına bağlı değil.');
+  if (hasSharedTriangleBinding(objects, sliderId)) throw new Error('Bu sürgü üçgenin diğer sürgüleriyle ortak bağlı; bağı tek başına kapatılamaz.');
   // Kenar sayısı bağında çokgen bağlanmadan önceki kenar sayısıyla kurulur (kaydırıcının değeri geçici olarak o sayı
   // yapılıp çözülür; bağ çözüldükten sonra kaydırıcı kendi değerine döner)
   const kaydirici = objects.find((o): o is SliderObject => o.id === sliderId && o.type === 'slider')!;
@@ -477,6 +480,17 @@ export function sliderBaginiAskiyaAl(objects: MathObject[], sliderId: string): M
       }
     }
   }
+  // Bağlanmadan önce düzgün olmayan çokgen eski biçimine döner (ilk kenarın şimdiki yerine göre)
+  if (kenarCokgeni?.preBindingShape) {
+    const { label, koseler } = kenarCokgeni.preBindingShape;
+    const byId = new Map(resolved.map(o => [o.id, o]));
+    const kimlikler = (byId.get(kenarCokgeni.id) as PolygonObject).pointIds;
+    const [p0, p1] = kimlikler.map(id => byId.get(id) as PointObject);
+    geriDonus.set(kenarCokgeni.id, p => ({ ...p, label }));
+    kimlikler.forEach((id, i) => {
+      if (i >= 2 && koseler[i]) geriDonus.set(id, p => ({ ...p, ...kenarCercevesinden(p0, p1, koseler[i]) } as MathObject));
+    });
+  }
   const cozulmus = detachSliderGeometry(resolved, new Set([sliderId])).map(o => geriDonus.get(o.id)?.(o) ?? o);
   return resolveCommandBindings(cozulmus).map(o => o.id === sliderId && o.type === 'slider'
     ? { ...o, value: kaydirici.value, suspendedBinding: { objectId: bag.targetId, propertyKey: bag.propertyKey } } : o);
@@ -491,9 +505,9 @@ export function sliderBaginiSurdur(objects: MathObject[], sliderId: string, crea
     const { suspendedBinding: _kapali, ...kalan } = slider;
     return objects.map(o => (o.id === sliderId ? { ...kalan, cisimBagi: bag } : o));
   }
-  if (slider?.type !== 'slider' || !slider.suspendedBinding) throw new Error('Kaydırıcının kapatılmış bir bağı yok.');
+  if (slider?.type !== 'slider' || !slider.suspendedBinding) throw new Error('Sürgünün kapatılmış bir bağı yok.');
   const { objectId, propertyKey } = slider.suspendedBinding;
-  if (!objects.some(o => o.id === objectId)) throw new Error('Kaydırıcının bağlı olduğu şekil artık yok. Ayarlardan yeni bir şekle bağlayın.');
+  if (!objects.some(o => o.id === objectId)) throw new Error('Sürgünün bağlı olduğu şekil artık yok. Ayarlardan yeni bir şekle bağlayın.');
   return bindSliderProperty(resolveCommandBindings(objects), sliderId, objectId, propertyKey, createPointId);
 }
 
@@ -502,7 +516,7 @@ export function detachSliderBindings(objects: MathObject[], sliderIds: readonly 
   const requested = new Set(sliderIds);
   const sliders = objects.filter((o): o is SliderObject => o.type === 'slider' && requested.has(o.id));
   if (!sliders.length) return objects;
-  if (sliders.some(o => !Number.isFinite(o.value))) throw new Error('Kaydırıcı silinemedi: mevcut değer sonlu bir sayı olmalı.');
+  if (sliders.some(o => !Number.isFinite(o.value))) throw new Error('Sürgü silinemedi: mevcut değer sonlu bir sayı olmalı.');
   const variables = new Map(sliders.map(o => [o.variableName.toLowerCase(), o.value]));
   const resolved = resolveCommandBindings(objects);
   const prepared = detachSliderGeometry(resolved, new Set(sliders.map(o => o.id)));
@@ -530,10 +544,10 @@ export function rebindSliderProperty(
   createPointId: () => string,
 ): MathObject[] {
   const resolved = resolveCommandBindings(objects);
-  if (!resolved.some(o => o.id === sliderId && o.type === 'slider')) throw new Error('Bağlanacak kaydırıcı bulunamadı.');
+  if (!resolved.some(o => o.id === sliderId && o.type === 'slider')) throw new Error('Bağlanacak sürgü bulunamadı.');
   const error = validateSliderSettings(settings.min, settings.max, settings.step, settings.value);
   if (error) throw new Error(error);
-  if ((settings.x !== undefined && !Number.isFinite(settings.x)) || (settings.y !== undefined && !Number.isFinite(settings.y))) throw new Error('Kaydırıcı konumu sonlu sayılar olmalı.');
+  if ((settings.x !== undefined && !Number.isFinite(settings.x)) || (settings.y !== undefined && !Number.isFinite(settings.y))) throw new Error('Sürgü konumu sonlu sayılar olmalı.');
   const applySettings = (scene: MathObject[]) => scene.map(o => o.id === sliderId && o.type === 'slider' ? { ...o, ...settings } : o);
   if (!targetId) return resolveCommandBindings(applySettings(resolved));
   const target = resolved.find(o => o.id === targetId);
@@ -541,7 +555,7 @@ export function rebindSliderProperty(
   if (ownsBinding(resolved, sliderId, target, propertyKey)) {
     return rememberBinding(resolveCommandBindings(applySettings(resolved)), sliderId, targetId, propertyKey);
   }
-  if (hasSharedTriangleBinding(resolved, sliderId)) throw new Error('Bu kaydırıcı üçgenin diğer kaydırıcılarıyla ortak bağlı; farklı bir özelliğe bağlanamaz.');
+  if (hasSharedTriangleBinding(resolved, sliderId)) throw new Error('Bu sürgü üçgenin diğer sürgüleriyle ortak bağlı; farklı bir özelliğe bağlanamaz.');
   const prepared = detachSliderGeometry(resolved, new Set([sliderId]));
   return bindSliderProperty(applySettings(prepared), sliderId, targetId, propertyKey, createPointId);
 }
@@ -549,24 +563,30 @@ export function rebindSliderProperty(
 /** Girdi sahnesini değiştirmez; çözümleme başarısızsa kısmi bağ kurulmaz. */
 export function bindSliderProperty(objects: readonly MathObject[], sliderId: string, targetId: string, propertyKey: string, createPointId: () => string): MathObject[] {
   const slider = objects.find(o => o.id === sliderId);
-  if (slider?.type !== 'slider') throw new Error('Bağlanacak kaydırıcı bulunamadı.');
+  if (slider?.type !== 'slider') throw new Error('Bağlanacak sürgü bulunamadı.');
   const error = validateSliderSettings(slider.min, slider.max, slider.step, slider.value);
   if (error) throw new Error(error);
   const target = objects.find(o => o.id === targetId);
   if (!target) throw new Error('Bağlanacak nesne bulunamadı.');
   if (propertyKey === 'sides') {
     if (!kenarSayisiBaglanabilir(objects, target)) {
-      throw new Error('Kenar sayısı yalnızca düzgün çokgene bağlanabilir; çokgen kilitli olmamalı ve ilk iki köşe dışındaki köşeler serbest olmalı.');
+      throw new Error('Çokgenin kenar sayısı bağlanamıyor: çokgen kilitli olmamalı ve ilk iki köşe dışındaki köşeler serbest olmalı.');
     }
     if (slider.min < DUZGUN_COKGEN_EN_AZ_KENAR || slider.max > DUZGUN_COKGEN_EN_COK_KENAR || !Number.isInteger(slider.step)) {
-      throw new Error(`Kenar sayısı için kaydırıcı ${DUZGUN_COKGEN_EN_AZ_KENAR} ile ${DUZGUN_COKGEN_EN_COK_KENAR} arasında olmalı ve adımı tam sayı olmalı.`);
+      throw new Error(`Kenar sayısı için sürgü ${DUZGUN_COKGEN_EN_AZ_KENAR} ile ${DUZGUN_COKGEN_EN_COK_KENAR} arasında olmalı ve adımı tam sayı olmalı.`);
     }
     // İlk iki köşe serbest kalır; ötekiler bu iki köşeden ve kaydırıcıdan kurulur, köşe sayısı kaydırıcıya eşlenir
     const byId = new Map(objects.map(o => [o.id, o]));
-    const orientation = donusYonu(target.pointIds.map(id => byId.get(id) as PointObject));
+    const koseler = target.pointIds.map(id => byId.get(id) as PointObject);
+    const orientation = donusYonu(koseler);
     const [firstId, secondId] = target.pointIds;
+    // Düzgün olmayan çokgen düzgün çokgene dönüşür; eski biçimi saklanır, kendiliğinden verilmiş adı uyarlanır
+    const bicim = duzgunMu(koseler) ? {} : {
+      preBindingShape: { label: target.label, koseler: koseler.map(p => kenarCercevesi(koseler[0], koseler[1], p)) },
+      ...(HAZIR_COKGEN_ADI.test(target.label) ? { label: duzgunCokgenAdi(koseler.length) } : {}),
+    };
     const next = objects.map(o => {
-      if (o.id === target.id) return { ...target, regularSides: { sliderId, orientation }, preBindingSides: target.preBindingSides ?? target.pointIds.length };
+      if (o.id === target.id) return { ...target, ...bicim, regularSides: { sliderId, orientation }, preBindingSides: target.preBindingSides ?? target.pointIds.length };
       const index = target.pointIds.indexOf(o.id);
       return index >= 2 && o.type === 'point'
         ? { ...o, isIndependent: false, construction: { kind: 'regularVertex' as const, firstId, secondId, sliderId, index, orientation } }
@@ -575,23 +595,23 @@ export function bindSliderProperty(objects: readonly MathObject[], sliderId: str
     return rememberBinding(resolveCommandBindings(next), sliderId, targetId, propertyKey);
   }
   if (target.type === 'ellipse') {
-    if (!isEllipseProperty(propertyKey) || !availableEllipseProperty(target, propertyKey)) throw new Error('Elipsin bu özelliği kilitli, başka bir kaydırıcıya bağlı veya geçersiz.');
-    if (propertyKey !== 'rotation' && !(slider.value > 0)) throw new Error('Yarıçap için kaydırıcının mevcut değeri sıfırdan büyük olmalı.');
+    if (!isEllipseProperty(propertyKey) || !availableEllipseProperty(target, propertyKey)) throw new Error('Elipsin bu özelliği kilitli, başka bir sürgüye bağlı veya geçersiz.');
+    if (propertyKey !== 'rotation' && !(slider.value > 0)) throw new Error('Yarıçap için sürgünün mevcut değeri sıfırdan büyük olmalı.');
     const preBindingValues = { [propertyKey]: target[propertyKey], ...target.preBindingValues };
     return rememberBinding(resolveCommandBindings(objects.map(o => o.id === target.id ? { ...target, preBindingValues, sliderBindings: { ...target.sliderBindings, [propertyKey]: sliderId } } : o)), sliderId, targetId, propertyKey);
   }
   const rotation = propertyKey === 'centralAngle' ? fixedArcRotation(objects, target) : null;
   if (rotation) {
-    if (slider.value < 0 || slider.value > 360) throw new Error('Açı için kaydırıcının mevcut değeri 0 ile 360 derece arasında olmalı.');
+    if (slider.value < 0 || slider.value > 360) throw new Error('Açı için sürgünün mevcut değeri 0 ile 360 derece arasında olmalı.');
     const bound: PointObject = { ...rotation.point, isIndependent: false, preBindingDegrees: rotation.point.preBindingDegrees ?? rotation.rule.degrees,
       construction: { ...rotation.rule, sliderId, sliderVariableName: slider.variableName } };
     return rememberBinding(resolveCommandBindings(objects.map(o => o.id === bound.id ? bound : o)), sliderId, targetId, propertyKey);
   }
   const plan = planFor(objects, target, propertyKey, sliderId);
   if (!plan) throw new Error('Bu özellik bağlanamıyor: gerekli nokta kilitli, başka bir nesneye bağlı, geometri geçersiz veya bağımlılık döngüsel.');
-  if (plan.rule.mode === 'length' && !(slider.value > 0)) throw new Error('Uzunluk için kaydırıcının mevcut değeri sıfırdan büyük olmalı.');
+  if (plan.rule.mode === 'length' && !(slider.value > 0)) throw new Error('Uzunluk için sürgünün mevcut değeri sıfırdan büyük olmalı.');
   if (plan.rule.mode === 'angle' && (slider.value < 0 || slider.value > (plan.rule.maximumDegrees ?? 360))) {
-    throw new Error(`Açı için kaydırıcının mevcut değeri 0 ile ${plan.rule.maximumDegrees ?? 360} derece arasında olmalı.`);
+    throw new Error(`Açı için sürgünün mevcut değeri 0 ile ${plan.rule.maximumDegrees ?? 360} derece arasında olmalı.`);
   }
   const id = plan.create ? createPointId() : plan.point.id;
   if (!id || (plan.create && objects.some(o => o.id === id))) throw new Error('Yeni yarıçap noktası için benzersiz bir kimlik gerekli.');
@@ -613,7 +633,7 @@ export function bindSliderProperty(objects: readonly MathObject[], sliderId: str
 }
 
 export function validateSliderSettings(min: number, max: number, step: number, value: number): string | null {
-  if (![min, max, step, value].every(Number.isFinite)) return 'Kaydırıcı değerleri sonlu sayılar olmalı.';
+  if (![min, max, step, value].every(Number.isFinite)) return 'Sürgü değerleri sonlu sayılar olmalı.';
   if (min >= max || !Number.isFinite(max - min)) return 'En küçük değer en büyük değerden küçük olmalı.';
   if (!(step > 0)) return 'Adım sıfırdan büyük olmalı.';
   if (value < min || value > max) return 'Mevcut değer en küçük ve en büyük değer arasında olmalı.';
@@ -622,7 +642,7 @@ export function validateSliderSettings(min: number, max: number, step: number, v
 
 /** Adım ızgarasının başlangıcı sıfır değil, kaydırıcının en küçük değeridir. */
 export function snapSliderValue(value: number, min: number, max: number, step: number): number {
-  if (!Number.isFinite(value)) throw new Error('Kaydırıcı değeri sonlu bir sayı olmalı.');
+  if (!Number.isFinite(value)) throw new Error('Sürgü değeri sonlu bir sayı olmalı.');
   const error = validateSliderSettings(min, max, step, Math.min(max, Math.max(min, value)));
   if (error) throw new Error(error);
   if (value <= min) return min;

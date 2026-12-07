@@ -32,7 +32,7 @@ function bad(text: string, scene: MathObject[] = []) {
 }
 const slider = (objects: MathObject[], name: string) => {
   const s = byType(objects, 'slider').find(x => x.variableName === name);
-  if (!s) throw new Error(`${name} kaydırıcısı yok`);
+  if (!s) throw new Error(`${name} sürgüsü yok`);
   return s;
 };
 const set = (objects: MathObject[], name: string, value: number) =>
@@ -72,12 +72,12 @@ describe('örnekler tüm motorla kendi işleyicisine gider', () => {
 // ------------------------------------------------------------------------------------------------ dönüşümler
 
 describe('sürgülü döndürme', () => {
-  it('α yoksa 0–360° açı kaydırıcısı oluşturur; görüntü α ile canlı döner', () => {
+  it('α yoksa 0–360° açı sürgüsü oluşturur; görüntü α ile canlı döner', () => {
     const r = ok('ABC üçgenini A etrafında α kadar döndür', triangle());
     const a = slider(r.objects, 'α');
     expect(a).toMatchObject({ min: 0, max: 360, step: 1, value: 45, sliderType: 'angle', animMode: 'oscillating' });
     expect(r.message).toContain('α kadar');
-    expect(r.message).toContain('α (0 ile 360 arası, adım 1, değer 45) kaydırıcısı oluşturuldu.');
+    expect(r.message).toContain('α (0 ile 360 arası, adım 1, değer 45) sürgüsü oluşturuldu.');
     expect(point(r.objects, "B'").construction).toMatchObject({ kind: 'rotate', centerId: point(r.objects, 'A').id, sliderId: a.id, sliderVariableName: 'α' });
     const dik = set(r.objects, 'α', 90);
     expect(point(dik, "B'").x).toBeCloseTo(0, 9);
@@ -85,7 +85,7 @@ describe('sürgülü döndürme', () => {
     expect(point(dik, "C'").x).toBeCloseTo(-3, 9);
   });
 
-  it('var olan kaydırıcıyı kullanır; saat yönünde işaret -1 olur; konuşmadaki "alfa" α sayılır', () => {
+  it('var olan sürgüyü kullanır; saat yönünde işaret -1 olur; konuşmadaki "alfa" α sayılır', () => {
     // Yunan harfli kaydırıcının değeri betik komutuyla verilir ("θ = 30" atama çözümleyicisinde Yunan harfi yok)
     const once = ok('DeğerAta[θ, 30]', ok('ABC üçgenini A etrafında θ kadar döndür', triangle()).objects).objects;
     expect(slider(once, 'θ').value).toBe(30);
@@ -103,7 +103,7 @@ describe('sürgülü döndürme', () => {
   it('yerinde ve elipsle sürgülü döndürme açıklamayla reddedilir', () => {
     expect(bad('ABC üçgenini yerinde A etrafında α kadar döndür', triangle())).toContain('yerinde');
     const elips = ok('yarıçapları 4 ve 2 olan elips çiz').objects;
-    expect(bad('elipsi merkezi etrafında α kadar döndür', elips)).toContain('kaydırıcıyla canlı döndürülemez');
+    expect(bad('elipsi merkezi etrafında α kadar döndür', elips)).toContain('sürgüyle canlı döndürülemez');
   });
 });
 
@@ -116,7 +116,7 @@ describe('sürgülü homotete', () => {
     expect(point(yarim, "C'").y).toBeCloseTo(1.5, 9);
     const eksi = set(r.objects, 'k', -1);
     expect(point(eksi, "B'").x).toBeCloseTo(-4, 9);
-    expect(r.message).toContain('Benzerlik oranı k kaydırıcısıdır');
+    expect(r.message).toContain('Benzerlik oranı k sürgüsüdür');
   });
 
   it('küçült ile oluşan k 0,5 başlar; "benzerlik oranı m" biçimi de anlaşılır', () => {
@@ -140,13 +140,13 @@ describe('sürgülü homotete', () => {
     expect(byType(r.objects, 'point').find(p => p.construction?.kind === 'polar')?.visible).toBe(false);
   });
 
-  it('kaydırıcıyla birlikte sayı yazılırsa ne istendiği sorulur', () => {
+  it('sürgüyle birlikte sayı yazılırsa ne istendiği sorulur', () => {
     expect(bad("ABC'yi O merkezli k oranında 2 kat büyüt", triangle())).toContain('ayrıca sayı yazmayın');
   });
 });
 
 describe('sürgülü öteleme', () => {
-  it('(a; b) vektörü: bileşen kaydırıcıları −10…10 oluşur, görüntü canlı kayar', () => {
+  it('(a; b) vektörü: bileşen sürgüleri −10…10 oluşur, görüntü canlı kayar', () => {
     const r = ok("ABC'yi (a; b) vektörüyle ötele", triangle());
     expect(slider(r.objects, 'a')).toMatchObject({ min: -10, max: 10, step: 1, value: 3 });
     expect(slider(r.objects, 'b')).toMatchObject({ min: -10, max: 10, step: 1, value: 2 });
@@ -172,7 +172,7 @@ describe('sürgülü öteleme', () => {
     expect(point(set(dogrultu.objects, 't', 6), "C'").x).toBeCloseTo(6, 9);
   });
 
-  it('aynı doğrultuya iki kaydırıcı ve yerinde öteleme reddedilir; sayılı öteleme eskisi gibi', () => {
+  it('aynı doğrultuya iki sürgü ve yerinde öteleme reddedilir; sayılı öteleme eskisi gibi', () => {
     expect(bad('ABC üçgenini a birim sağa b birim sola ötele', triangle())).toContain('Aynı doğrultuya');
     expect(bad("ABC'yi yerinde (a; b) vektörüyle ötele", triangle())).toContain('yerinde');
     const sabit = ok("ABC'yi (3; 2) vektörüyle ötele", triangle());
@@ -183,7 +183,7 @@ describe('sürgülü öteleme', () => {
 // ------------------------------------------------------------------------------------------------ sürgülü üçgenler
 
 describe('sürgülü üçgenler', () => {
-  it('K-A-K: b, c ve α kaydırıcıları; açının köşesi ve kenarlar canlı; kosinüs yazısı', () => {
+  it('K-A-K: b, c ve α sürgüleri; açının köşesi ve kenarlar canlı; kosinüs yazısı', () => {
     const r = ok('kenarları b ve c, aradaki açısı α olan sürgülü üçgen çiz');
     const [A, B, C] = ['A', 'B', 'C'].map(l => point(r.objects, l));
     expect(dist(A, B)).toBeCloseTo(5, 9);
@@ -237,8 +237,8 @@ describe('sürgülü üçgenler', () => {
     expect(liveText(bozuk.objects)[0]).toContain('> 180°; üçgen oluşmaz');
   });
 
-  it('eşkenar ve ikizkenar üçgen tek kaydırıcıyı paylaşır', () => {
-    const e = ok('kaydırıcılı eşkenar üçgen oluştur');
+  it('eşkenar ve ikizkenar üçgen tek sürgüyü paylaşır', () => {
+    const e = ok('sürgülü eşkenar üçgen oluştur');
     expect(byType(e.objects, 'slider')).toHaveLength(1);
     const s = set(e.objects, 'a', 3);
     const [A, B, C] = ['A', 'B', 'C'].map(l => point(s, l));
@@ -248,7 +248,7 @@ describe('sürgülü üçgenler', () => {
     expect(dist(P, Q)).toBeCloseTo(dist(P, R), 9);
   });
 
-  it('başlangıç değerleri, köşe adları, var olan ve dolu kaydırıcı adları', () => {
+  it('başlangıç değerleri, köşe adları, var olan ve dolu sürgü adları', () => {
     expect(bad('kenarları 1, 2 ve 5 olan sürgülü üçgen çiz')).toContain('Başlangıç değerleriyle üçgen oluşmaz');
     const adli = ok('sürgülü DEF üçgeni çiz');
     expect(byType(adli.objects, 'polygon')[0].label).toBe('DEF');
@@ -289,7 +289,7 @@ describe('sürgülü özel dörtgenler', () => {
   });
 
   it('başlangıç değerleri sayılarla verilebilir', () => {
-    const r = ok('kenarları 5 ve 3, açısı 60 derece olan kaydırıcılı paralelkenar çiz');
+    const r = ok('kenarları 5 ve 3, açısı 60 derece olan sürgülü paralelkenar çiz');
     expect([slider(r.objects, 'a').value, slider(r.objects, 'b').value, slider(r.objects, 'α').value]).toEqual([5, 3, 60]);
     expect(bad('kenarları 5 ve 3, açısı 200 derece olan sürgülü paralelkenar çiz')).toContain('0° ile 180°');
   });
@@ -327,14 +327,14 @@ describe('canlı bağıntı yazıları', () => {
     expect(rankHandlers(parseClause('kosinüs teoremini göster', s.known()), s)[0].handler.id).toBe('teoremler.kosinusTeoremi');
   });
 
-  it('"üçgenin kenarlarını kaydırıcıya bağla" canlı eşitsizlik yazısı ekler; bağ kaldırılınca yazı köşelerden ölçer', () => {
-    const r = ok('üçgenin kenarlarını kaydırıcıya bağla', ok('kenarları 3, 4 ve 5 olan üçgen çiz').objects);
+  it('"üçgenin kenarlarını sürgüye bağla" canlı eşitsizlik yazısı ekler; bağ kaldırılınca yazı köşelerden ölçer', () => {
+    const r = ok('üçgenin kenarlarını sürgüye bağla', ok('kenarları 3, 4 ve 5 olan üçgen çiz').objects);
     const yazi = byType(r.objects, 'text').find(t => t.canliIliski)!;
     expect(yazi.canliIliski?.sliderIds).toHaveLength(3);
     expect(r.message).toContain('altındaki yazı nedenini söyler');
     const bozuk = ok('ab = 10', r.objects);
     expect(bozuk.message).toContain('üçgeni oluşmaz');
-    const coz = ok('üçgenin kaydırıcı bağını kaldır', bozuk.objects);
+    const coz = ok('üçgenin sürgü bağını kaldır', bozuk.objects);
     expect(byType(coz.objects, 'text').find(t => t.id === yazi.id)?.canliIliski?.sliderIds).toBeUndefined();
     expect(byType(coz.objects, 'text').find(t => t.id === yazi.id)?.text).toContain('üçgen oluşur');
   });
@@ -345,7 +345,7 @@ describe('canlı bağıntı yazıları', () => {
 describe('surguluDonusumGoruntusu (arayüz yardımcısı)', () => {
   const ucgenIds = (objects: MathObject[]) => [byType(objects, 'polygon')[0].id];
 
-  it('döndürme: var olan ya da adıyla istenen kaydırıcı; girdi değişmez', () => {
+  it('döndürme: var olan ya da adıyla istenen sürgü; girdi değişmez', () => {
     const objects = triangle();
     const once = JSON.stringify(objects);
     const A = point(objects, 'A');
@@ -381,7 +381,7 @@ describe('surguluDonusumGoruntusu (arayüz yardımcısı)', () => {
     const objects = triangle();
     expect(() => surguluDonusumGoruntusu(objects, [], { tur: 'buyut', oran: { ad: 'k' } })).toThrow('şekli seçin');
     expect(() => surguluDonusumGoruntusu(objects, ucgenIds(objects), { tur: 'otele', x: 1, y: 2 })).toThrow('en az bir bileşeni');
-    expect(() => surguluDonusumGoruntusu(objects, ucgenIds(objects), { tur: 'dondur', aci: { sliderId: 'yok' } })).toThrow('kaydırıcısı bulunamadı');
-    expect(() => surguluDonusumGoruntusu(objects, ucgenIds(objects), { tur: 'dondur', aci: { ad: 'x' } })).toThrow('kaydırıcı adı olamaz');
+    expect(() => surguluDonusumGoruntusu(objects, ucgenIds(objects), { tur: 'dondur', aci: { sliderId: 'yok' } })).toThrow('sürgüsü bulunamadı');
+    expect(() => surguluDonusumGoruntusu(objects, ucgenIds(objects), { tur: 'dondur', aci: { ad: 'x' } })).toThrow('sürgü adı olamaz');
   });
 });

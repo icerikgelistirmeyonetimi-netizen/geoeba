@@ -14,7 +14,7 @@ const getPoint = (objects: MathObject[], id: string) => objects.find(o => o.id =
 const bind = (objects: MathObject[], target: string, key: string) => bindSliderProperty(objects, 's', target, key, () => 'new-radius');
 const value = (objects: MathObject[], next: number) => resolveCommandBindings(objects.map(o => o.id === 's' ? { ...o, value: next } as SliderObject : o));
 
-describe('kaydırıcının seçilmiş ölçü adı', () => {
+describe('sürgünün seçilmiş ölçü adı', () => {
   const triangle: PolygonObject = { ...base('tri'), type: 'polygon', pointIds: ['A', 'B', 'C'] };
   const settings = { min: 0, max: 180, step: 1, value: 60 };
 
@@ -51,11 +51,11 @@ describe('kaydırıcının seçilmiş ölçü adı', () => {
   });
 });
 
-describe('kaydırıcının şu anki bağı (ayarlar penceresi açılınca seçili gelir)', () => {
+describe('sürgünün şu anki bağı (ayarlar penceresi açılınca seçili gelir)', () => {
   const triangle: PolygonObject = { ...base('tri'), type: 'polygon', pointIds: ['A', 'B', 'C'] };
   const ellipse: EllipseObject = { ...base('elp'), type: 'ellipse', centerPointId: 'A', radiusX: 3, radiusY: 2 };
 
-  it('bağsız kaydırıcıda null; bağlıda kayıtlı şekil ve özellik', () => {
+  it('bağsız sürgüde null; bağlıda kayıtlı şekil ve özellik', () => {
     expect(sliderCurrentBinding([A, B, C, slider(), triangle], 's')).toBeNull();
     expect(sliderCurrentBinding(bind([A, B, C, slider(), triangle], 'tri', 'edge:1'), 's')).toEqual({ targetId: 'tri', propertyKey: 'edge:1' });
     expect(sliderCurrentBinding(bind([A, slider(2), ellipse], 'elp', 'radiusY'), 's')).toEqual({ targetId: 'elp', propertyKey: 'radiusY' });
@@ -73,7 +73,7 @@ describe('kaydırıcının şu anki bağı (ayarlar penceresi açılınca seçil
     expect(sliderCurrentBinding(bayat, 's')).toEqual({ targetId: 'tri', propertyKey: 'angle:0' });
   });
 
-  it('başka kaydırıcının bağı bu kaydırıcınınki sayılmaz', () => {
+  it('başka sürgünün bağı bu sürgününki sayılmaz', () => {
     const other = slider(2, { id: 'o', variableName: 'b' });
     const bound = bindSliderProperty([A, B, C, slider(), other, triangle], 'o', 'tri', 'edge:0', () => 'x');
     expect(sliderCurrentBinding(bound, 's')).toBeNull();
@@ -84,7 +84,7 @@ describe('kaydırıcının şu anki bağı (ayarlar penceresi açılınca seçil
 describe('bağı geçici olarak kapatma ve yeniden açma', () => {
   const triangle: PolygonObject = { ...base('tri'), type: 'polygon', pointIds: ['A', 'B', 'C'] };
 
-  it('kapatınca nokta serbest kalır, bağ hatırlanır; açınca şekil kaydırıcının değerine döner', () => {
+  it('kapatınca nokta serbest kalır, bağ hatırlanır; açınca şekil sürgünün değerine döner', () => {
     const bound = bind([A, B, C, slider(5), triangle], 'tri', 'edge:0');
     const kapali = sliderBaginiAskiyaAl(bound, 's');
     expect(sliderIsBound(kapali, 's')).toBe(false);
@@ -125,7 +125,7 @@ describe('bağı geçici olarak kapatma ve yeniden açma', () => {
     expect(sliderBaginiAskiyaAl(bound, 's').find(o => o.id === 'elp')).toMatchObject({ radiusX: 3 });
   });
 
-  it('bağsız kaydırıcı kapatılamaz; şekil silindiyse yeniden açılamaz; ayarlardan bağlamak kaydı temizler', () => {
+  it('bağsız sürgü kapatılamaz; şekil silindiyse yeniden açılamaz; ayarlardan bağlamak kaydı temizler', () => {
     expect(() => sliderBaginiAskiyaAl([A, B, C, slider(), triangle], 's')).toThrow();
     const kapali = sliderBaginiAskiyaAl(bind([A, B, C, slider(5), triangle], 'tri', 'edge:0'), 's');
     expect(() => sliderBaginiSurdur(kapali.filter(o => o.id !== 'tri'), 's', () => 'x')).toThrow('artık yok');
@@ -134,7 +134,7 @@ describe('bağı geçici olarak kapatma ve yeniden açma', () => {
   });
 });
 
-describe('kaydırıcı ayarları', () => {
+describe('sürgü ayarları', () => {
   it('sonlu, sıralı sınırları, pozitif adımı ve mevcut değeri doğrular', () => {
     expect(validateSliderSettings(-2, 8, 0.3, 3)).toBeNull();
     for (const args of [[2, 2, 1, 2], [3, 2, 1, 2], [0, 5, 0, 1], [0, 5, -1, 1], [0, 5, 1, 6], [NaN, 5, 1, 1], [0, Infinity, 1, 1], [0, 5, 1, NaN]]) {
@@ -154,7 +154,7 @@ describe('kaydırıcı ayarları', () => {
   });
 });
 
-describe('kaydırıcı bağını yeniden düzenleme', () => {
+describe('sürgü bağını yeniden düzenleme', () => {
   const points = [point('A', 0, 0), point('B', 3, 0), point('C', 0, 4)];
   const triangle: PolygonObject = { ...base('tri'), type: 'polygon', pointIds: ['A', 'B', 'C'] };
   const settings = (nextValue: number) => ({ min: 0, max: 360, step: 1, value: nextValue });
@@ -163,11 +163,11 @@ describe('kaydırıcı bağını yeniden düzenleme', () => {
   const property = (objects: MathObject[], id: string, key: string, owner?: string) =>
     sliderBindingTargets(objects, owner).find(t => t.id === id)?.properties.find(p => p.key === key);
 
-  it('düzenlenen kaydırıcının kendi kenarını ve diğer köşe açılarını yeniden seçime açar', () => {
+  it('düzenlenen sürgünün kendi kenarını ve diğer köşe açılarını yeniden seçime açar', () => {
     const bound = bind([...points, slider(5), triangle], 'tri', 'edge:0');
     expect(property(bound, 'tri', 'angle:2')?.disabled).toBe(true);
     const edited = sliderBindingTargets(bound, 's')[0];
-    // Kenar sayısı yalnız düzgün çokgende seçilebilir (bu üçgen düzgün değil); kenarlar ve açılar seçime açık
+    // Kenarlar ve açılar seçime açık (kenar sayısı köşeler serbestse seçilir: duzgunCokgen.test.ts)
     const kenarVeAcilar = edited.properties.filter(p => p.key !== 'sides');
     expect(kenarVeAcilar).toHaveLength(6);
     expect(kenarVeAcilar.every(p => !p.disabled)).toBe(true);
@@ -231,7 +231,7 @@ describe('kaydırıcı bağını yeniden düzenleme', () => {
     expect(getArcGeometry(getPoint(changed, 'A'), getPoint(changed, 'B'), getPoint(changed, 'D'))!.sweep * 180 / Math.PI).toBeCloseTo(270);
   });
 
-  it('elipsin kendi özelliği yeniden seçilebilir; diğer kaydırıcının özelliği korunur', () => {
+  it('elipsin kendi özelliği yeniden seçilebilir; diğer sürgünün özelliği korunur', () => {
     const other = { ...slider(2), id: 's2', variableName: 'b' };
     const ellipse: EllipseObject = { ...base('ellipse'), type: 'ellipse', centerPointId: 'A', radiusX: 3, radiusY: 2, sliderBindings: { radiusY: 's2' } };
     const bound = bind([points[0], slider(5), other, ellipse], 'ellipse', 'radiusX');
@@ -244,7 +244,7 @@ describe('kaydırıcı bağını yeniden düzenleme', () => {
     expect(switched.find(o => o.id === 'ellipse')).toMatchObject({ radiusX: 6, radiusY: 2, rotation: 60, sliderBindings: { radiusY: 's2', rotation: 's' } });
   });
 
-  it('yeniden bağlarken fonksiyonları, etkileşim bileşenlerini ve diğer kaydırıcı bağlarını bırakır', () => {
+  it('yeniden bağlarken fonksiyonları, etkileşim bileşenlerini ve diğer sürgü bağlarını bırakır', () => {
     const other = { ...slider(4), id: 's2', variableName: 'b' };
     const C = { ...points[2], isIndependent: false, construction: { kind: 'sliderPoint', mode: 'y', sliderId: 's2' } } as PointObject;
     const fn: MathObject = { ...base('f'), type: 'function', expression: 'a*x + b', label: 'f(x) = a*x + b' };
@@ -260,7 +260,7 @@ describe('kaydırıcı bağını yeniden düzenleme', () => {
     expect(getPoint(updated, 'B').construction).toMatchObject({ radius: 5 });
   });
 
-  it('başka kaydırıcının bağını, kilitli şekli ve nesne üzerindeki noktayı seçime açmaz', () => {
+  it('başka sürgünün bağını, kilitli şekli ve nesne üzerindeki noktayı seçime açmaz', () => {
     const other = { ...slider(5), id: 's2', variableName: 'b' };
     const foreign = point('R', 5, 0, { isIndependent: false, construction: { kind: 'sliderPoint', mode: 'length', sliderId: 's2', anchorId: 'A', direction: { x: 1, y: 0 } } });
     const hosted = point('H', 2, 0, { onObjectId: 'circle' });
@@ -277,7 +277,7 @@ describe('kaydırıcı bağını yeniden düzenleme', () => {
     expect(JSON.stringify(objects)).toBe(snapshot);
   });
 
-  it('ortak üçgen kurulumunu yeni bağa taşımayı atomik reddeder; ayar kaydı ve diğer kaydırıcılar çalışır', () => {
+  it('ortak üçgen kurulumunu yeni bağa taşımayı atomik reddeder; ayar kaydı ve diğer sürgüler çalışır', () => {
     const sliders = [slider(3), { ...slider(4), id: 's2', variableName: 'b' }, { ...slider(5), id: 's3', variableName: 'c' }];
     const rule = { kind: 'triangleVertex' as const, anchorId: 'A', sliderIds: ['s', 's2', 's3'] as [string, string, string], rotation: 0, orientation: 1 as const };
     const B = { ...points[1], isIndependent: false, construction: { ...rule, vertex: 1 as const } };
@@ -297,7 +297,7 @@ describe('kaydırıcı bağını yeniden düzenleme', () => {
     expect(getPoint(updated, 'C').x).not.toBeCloseTo(getPoint(saved, 'C').x);
   });
 
-  it('başarısız yeni bağ eski kuralı, konumu ve kaydırıcı ayarlarını değiştirmez', () => {
+  it('başarısız yeni bağ eski kuralı, konumu ve sürgü ayarlarını değiştirmez', () => {
     const bound = bind([...points, slider(60), triangle], 'tri', 'angle:0');
     const snapshot = JSON.stringify(bound);
     expect(() => rebind(bound, 'tri', 'angle:0', 270)).toThrow('180');
@@ -314,7 +314,7 @@ describe('kaydırıcı bağını yeniden düzenleme', () => {
   });
 });
 
-describe('canlı kaydırıcı bağları', () => {
+describe('canlı sürgü bağları', () => {
   it.each(['x', 'y'] as const)('%s koordinatını bağlar, serbest eksen sürüklemesini korur ve ayarları sıfırlamaz', mode => {
     const s = slider(7);
     const objects = [A, s];
@@ -497,7 +497,7 @@ describe('bağlanabilir hedefler ve koruma', () => {
     expect(() => bind([A, B, C, slider(-1), angle], 'angle', 'angle')).toThrow('0 ile 360');
     const boundAngle = bind([A, B, C, slider(90), angle], 'angle', 'angle');
     expect(() => value(boundAngle, 361)).toThrow('0 ile 360');
-    expect(() => resolveCommandBindings(bound.filter(o => o.id !== 's'))).toThrow('kaydırıcı');
+    expect(() => resolveCommandBindings(bound.filter(o => o.id !== 's'))).toThrow('sürgü');
   });
 
   it('dönme, üçgen ve fonksiyon değişkeni kullanımını tanır', () => {
@@ -705,7 +705,7 @@ describe('şekil özellikleri', () => {
     expect(() => bind([A, slider(0), ellipse], 'ellipse', 'radiusX')).toThrow('sıfırdan büyük');
     const bound = bind([A, slider(3), ellipse], 'ellipse', 'radiusX');
     const snapshot = JSON.stringify(bound);
-    expect(() => bind(bound, 'ellipse', 'radiusX')).toThrow('başka bir kaydırıcıya bağlı');
+    expect(() => bind(bound, 'ellipse', 'radiusX')).toThrow('başka bir sürgüye bağlı');
     expect(() => value(bound, 0)).toThrow();
     expect(JSON.stringify(bound)).toBe(snapshot);
   });

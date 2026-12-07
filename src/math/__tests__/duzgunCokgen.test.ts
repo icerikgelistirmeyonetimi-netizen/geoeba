@@ -8,6 +8,7 @@ import {
 import { sliderDisplay } from '../sliderDisplay';
 import { duzMetin } from '../matematikYazimi';
 import { parseProjectFile } from '../projectFile';
+import { yeniSurguyleBagla } from '../surguyeBagla';
 
 /* Kenar sayısı kaydırıcıya bağlanan düzgün çokgen (kullanıcı, 26.10.2026: "sürgüye kenar sayısı da bağlanabilir mi"). */
 
@@ -45,14 +46,51 @@ describe('düzgün çokgen geometrisi', () => {
 });
 
 describe('kenar sayısını kaydırıcıya bağlama', () => {
-  it('düzgün beşgende seçilebilir, dikdörtgende düzenlenemez', () => {
+  it('her çokgende seçilebilir; köşesi başka yere bağlıysa düzenlenemez', () => {
     const dikdortgen: MathObject[] = [nokta('P', { x: 0, y: 0 }), nokta('Q', { x: 3, y: 0 }), nokta('R', { x: 3, y: 1 }), nokta('S', { x: 0, y: 1 }),
       { ...base('rect'), type: 'polygon', pointIds: ['P', 'Q', 'R', 'S'] } as PolygonObject];
     const hedefler = sliderBindingTargets([...besgen(), ...dikdortgen, kaydirici()], 's');
     const ozellik = (id: string) => hedefler.find((h) => h.id === id)!.properties.find((p) => p.key === 'sides')!;
-    expect(ozellik('poly')).toEqual({ key: 'sides', label: 'Kenar sayısı' });
-    expect(ozellik('rect').disabled).toBe(true);
-    expect(() => bindSliderProperty([...dikdortgen, kaydirici()], 's', 'rect', 'sides', kimlik)).toThrow('düzgün çokgene');
+    expect(ozellik('poly')).toEqual({ key: 'sides', label: 'Kenar (köşe) sayısı' });
+    expect(ozellik('rect').disabled).toBeUndefined();
+    const bagliKose = dikdortgen.map((o) => (o.id === 'R' ? { ...o, locked: true } as PointObject : o));
+    expect(sliderBindingTargets([...bagliKose, kaydirici()], 's')[0].properties.find((p) => p.key === 'sides')!.disabled).toBe(true);
+    expect(() => bindSliderProperty([...bagliKose, kaydirici()], 's', 'rect', 'sides', kimlik)).toThrow('köşeler serbest');
+  });
+
+  it('düzgün olmayan üçgen düzgün çokgene dönüşür; bağ kapatılınca eski biçimine döner', () => {
+    const ucgen: MathObject[] = [nokta('A', { x: 0, y: 0 }), nokta('B', { x: 4, y: 0 }), nokta('C', { x: 1, y: 2 }),
+      { ...base('poly'), label: 'ABC', type: 'polygon', pointIds: ['A', 'B', 'C'] } as PolygonObject];
+    const bagli = bagla([...ucgen, kaydirici(3)]);
+    expect(duzgunMu(koseleri(bagli))).toBe(true);
+    expect(cokgen(bagli).label).toBe('Eşkenar Üçgen');
+    const sekiz = deger(bagli, 8);
+    expect(koseleri(sekiz)).toHaveLength(8);
+    expect(duzgunMu(koseleri(sekiz))).toBe(true);
+    expect(koseleri(sekiz)[1]).toMatchObject({ x: 4, y: 0 });
+    const yuklenen = parseProjectFile(JSON.parse(JSON.stringify({ objects: sekiz }))).objects;
+    const kapali = sliderBaginiAskiyaAl(yuklenen, 's');
+    expect(koseleri(kapali).map((p) => [p.x, p.y])).toEqual([[0, 0], [4, 0], [1, 2]]);
+    expect(cokgen(kapali)).toMatchObject({ label: 'ABC' });
+    expect(cokgen(kapali)).not.toHaveProperty('preBindingShape');
+    // Yeniden açılıp ilk kenar taşındıktan sonra kapatılınca üçgen yeni kenarın üzerinde aynı biçimdedir
+    const acik = sliderBaginiSurdur(kapali, 's', kimlik);
+    expect(koseleri(acik)).toHaveLength(8);
+    const tasindi = resolveCommandBindings(acik.map((o) => (o.id === 'B' ? { ...o, x: 0, y: 4 } as PointObject : o)));
+    expect(koseleri(sliderBaginiAskiyaAl(tasindi, 's')).map((p) => [p.x, p.y])).toEqual([[0, 0], [0, 4], [-2, 1]]);
+  });
+
+  it('elle verilen ad korunur', () => {
+    const ucgen: MathObject[] = [nokta('A', { x: 0, y: 0 }), nokta('B', { x: 4, y: 0 }), nokta('C', { x: 1, y: 2 }),
+      { ...base('poly'), label: 'Bahçe', type: 'polygon', pointIds: ['A', 'B', 'C'] } as PolygonObject];
+    expect(cokgen(bagla([...ucgen, kaydirici(3)])).label).toBe('Bahçe');
+  });
+
+  it('sağ tık > Sürgüye bağla: n sürgüsü 3–12 aralığında, çokgenin kenar sayısıyla gelir', () => {
+    const { nesneler, surgu } = yeniSurguyleBagla(besgen(), 'poly', 'sides', { x: 0, y: 0, length: 4 }, { surgu: 's', nokta: kimlik, an: 0 });
+    expect(surgu).toMatchObject({ variableName: 'n', min: 3, max: 12, step: 1, value: 5 });
+    expect(cokgen(nesneler)).toMatchObject({ regularSides: { sliderId: 's' } });
+    expect(koseleri(deger(nesneler, 8))).toHaveLength(8);
   });
 
   it('bağlanınca ilk iki köşe serbest kalır, ötekiler kurulumlu; kaydırıcının aralığı 3–30 ve adımı tam sayı olmalı', () => {

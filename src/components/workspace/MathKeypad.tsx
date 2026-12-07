@@ -78,20 +78,26 @@ const ISLEV_TUSLARI: Tus[] = [
   t('sin', 'sin()', 1, 'Sinüs (radyan)', 'islev'),
   t('cos', 'cos()', 1, 'Kosinüs (radyan)', 'islev'),
   t('tan', 'tan()', 1, 'Tanjant (radyan)', 'islev'),
+  t('cot', 'cot()', 1, 'Kotanjant (radyan)', 'islev'),
   t('ln', 'ln()', 1, 'Doğal logaritma', 'islev'),
-  t(<Us taban="log" us="10" />, 'log()', 1, '10 tabanında logaritma', 'islev'),
 
-  t(<Us taban="sin" us="-1" />, 'asin()', 1, 'Ters sinüs', 'islev'),
-  t(<Us taban="cos" us="-1" />, 'acos()', 1, 'Ters kosinüs', 'islev'),
-  t(<Us taban="tan" us="-1" />, 'atan()', 1, 'Ters tanjant', 'islev'),
-  t(<Us taban="e" us="□" />, 'exp()', 1, 'e üzeri', 'islev'),
-  t(<Us taban="10" us="□" />, '10^', 0, '10 üzeri', 'islev'),
+  t('arcsin', 'arcsin()', 1, 'Arksinüs (sonuç radyan)', 'islev'),
+  t('arccos', 'arccos()', 1, 'Arkkosinüs (sonuç radyan)', 'islev'),
+  t('arctan', 'arctan()', 1, 'Arktanjant (sonuç radyan)', 'islev'),
+  t('arccot', 'arccot()', 1, 'Arkkotanjant (sonuç radyan)', 'islev'),
+  t(<>log<sub className="text-[8px]">10</sub></>, 'log()', 1, '10 tabanında logaritma', 'islev'),
 
   t('sin°', 'sind()', 1, 'Sinüs (derece)', 'islev'),
   t('cos°', 'cosd()', 1, 'Kosinüs (derece)', 'islev'),
   t('tan°', 'tand()', 1, 'Tanjant (derece)', 'islev'),
+  t('cot°', 'cotd()', 1, 'Kotanjant (derece)', 'islev'),
+  t(<>log<sub className="text-[8px]">2</sub></>, 'log_2()', 1, '2 tabanında logaritma', 'islev'),
+
+  t('sec', 'sec()', 1, 'Sekant (radyan)', 'islev'),
+  t('csc', 'csc()', 1, 'Kosekant (radyan)', 'islev'),
+  t(<Us taban="e" us="□" />, 'exp()', 1, 'e üzeri', 'islev'),
+  t(<Us taban="10" us="□" />, '10^', 0, '10 üzeri', 'islev'),
   t('|□|', '||', 1, 'Mutlak değer', 'islev'),
-  t('√□', 'sqrt()', 1, 'Karekök', 'islev'),
 
   t('⌊□⌋', 'floor()', 1, 'Aşağı yuvarla', 'islev'),
   t('⌈□⌉', 'ceil()', 1, 'Yukarı yuvarla', 'islev'),
@@ -191,7 +197,7 @@ export function MathKeypad({ onInsert, onDelete, onSubmit }: MathKeypadProps) {
       </div>
 
       <p className="text-[10px] text-muted-foreground leading-snug px-0.5">
-        Tek harfli değişkenler (a, b, k…) için otomatik kaydırıcı oluşturulur.
+        Tek harfli değişkenler (a, b, k…) için otomatik sürgü oluşturulur.
       </p>
     </div>
   );

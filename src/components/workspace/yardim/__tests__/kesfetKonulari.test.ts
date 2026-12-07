@@ -69,7 +69,7 @@ const HAZIRLIK: Record<string, string> = {
   'A(0; 0), B(4; 0) ve C(1; 3) noktalarını oluştur, ABC üçgenini çiz': '',
   'Pisagor şekli çiz': '',
   'dik kenarları 6 ve 8 olan Öklid üçgeni çiz': '',
-  'parabolün tepe noktasını bul': 'f(x) = x^2 - 4x + 3',
+  'fonksiyonun tepe noktasını bul': 'f(x) = x^2 - 4x + 3',
   'h(x) = f(g(x))': `${TEMEL}, g(x) = x + 1`,
   'f ve g fonksiyonlarının kesişim noktalarını bul': `${TEMEL}, g(x) = x`,
   'g nin tanım kümesini x >= 0 olarak kısıtla': `${TEMEL}, g(x) = x^2`,
@@ -80,12 +80,12 @@ const HAZIRLIK: Record<string, string> = {
   'Q = (a - h; f(a - h))': `${TEMEL}, a = 1, h = 0,5`,
   "f'nin tanım aralığını [0; t] yap": `${TEMEL}, t = 2`,
   'f(x) = sin(x), 0 <= x <= t': `${TEMEL}, t = 2`,
-  "a'yı oynat": `${TEMEL}, a kaydırıcısı oluştur`,
-  'a’yı oynat': `${TEMEL}, a kaydırıcısı oluştur`,
-  'a kaydırıcısının hızını 2 yap': `${TEMEL}, a kaydırıcısı oluştur`,
-  'a kaydırıcısını salınan yap': `${TEMEL}, a kaydırıcısı oluştur`,
-  'k’nın animasyon yönünü azalan yap': `${TEMEL}, k kaydırıcısı oluştur`,
-  'a için girdi kutusu ekle': `${TEMEL}, a kaydırıcısı oluştur`,
+  "a'yı oynat": `${TEMEL}, a sürgüsü oluştur`,
+  'a’yı oynat': `${TEMEL}, a sürgüsü oluştur`,
+  'a sürgüsünün hızını 2 yap': `${TEMEL}, a sürgüsü oluştur`,
+  'a sürgüsünü salınan yap': `${TEMEL}, a sürgüsü oluştur`,
+  'k’nın animasyon yönünü azalan yap': `${TEMEL}, k sürgüsü oluştur`,
+  'a için girdi kutusu ekle': `${TEMEL}, a sürgüsü oluştur`,
   'BD yayını ölç': 'A(0; 0), B(3; 0), C(0; 3) ve D(-3; 0) noktalarını oluştur, A merkezli B noktasından geçen çember çiz',
   'C noktasını AB doğrusuna kilitle': `${TEMEL}, AB doğrusunu çiz`,
   'AB doğrusunun eğimi kaç': `${TEMEL}, AB doğrusunu çiz`,
@@ -109,7 +109,7 @@ const METINDEKI_KOMUTLAR = [
   'f(5) kaç', 'f’nin 4’teki değeri nedir', 'x = 2 iken f kaç', 'f(2) + g(1) hesapla', 'a = f(2)', '(2, f(2)) noktasını çiz',
   'f’nin tanım aralığını [-1; 3) yap', 'f’yi -2 ile 2 arasında çiz', 'g’nin tanım kümesini x >= 0 olarak kısıtla',
   'f’nin tanım aralığını kaldır', 't = 0',
-  'a = 1', '0 ile 1 arasında adımı 0,01 olan h kaydırıcısı oluştur', 'P = (a + h; f(a + h))', 'Q = (a - h; f(a - h))',
+  'a = 1', '0 ile 1 arasında adımı 0,01 olan h sürgüsü oluştur', 'P = (a + h; f(a + h))', 'Q = (a - h; f(a - h))',
   'x^2/9 + y^2/4 <= 1', 'x^2 + y^2 - 4x + 6y - 12 = 0', 'x^2/16 + y^2/9 = 1 elipsini çiz',
   'f’nin uç değerlerini işaretle', 'f’nin köklerini bul', 'g’nin periyodu kaç', 'f’nin en büyük değeri kaç',
   'f(x) = x^3 - 2x + 1', 'ABC’yi A merkezli 2 kat büyüt', 'ABC’yi O merkezli 1/2 oranında küçült',
@@ -273,11 +273,11 @@ describe('Keşfet konuları: kademeler', () => {
   });
 
   it('ilkokulda görünen hiçbir metin sürgü, fonksiyon, polinom, koordinat, eksen ya da derece anmaz', () => {
-    const YASAK = /kaydırıcı|sürgü|fonksiyon|polinom|koordinat|eksen|derece|trigonometri|tanım aralığı|cebir/i;
+    const YASAK = /sürgü|sürgü|fonksiyon|polinom|koordinat|eksen|derece|trigonometri|tanım aralığı|cebir/i;
     for (const konu of KESFET_KONULARI) {
       for (const metin of gorunenMetinler(konu, 'ilkokul')) expect(metin, `${konu.id}: ${metin}`).not.toMatch(YASAK);
       if (konu.kademeler.includes('ilkokul')) {
-        for (const s of konu.anahtarSozcukler) expect(s, `${konu.id}: ${s}`).not.toMatch(/kaydırıcı|sürgü|fonksiyon|polinom/i);
+        for (const s of konu.anahtarSozcukler) expect(s, `${konu.id}: ${s}`).not.toMatch(/sürgü|sürgü|fonksiyon|polinom/i);
       }
     }
   });
@@ -394,7 +394,7 @@ describe('Keşfet konuları: komut örnekleri motorda çalışır', () => {
       'Tümünü Sil', 'Orta Noktayı Bul & Ekle', 'Ağırlık Merkezini (G) Ekle', 'Tüm kenarları ölç', 'Açı değerini gizle',
       'Köklü gösterimi aç', 'Fonksiyon Grafiği Ekle', 'Grafiği Çiz', 'Doğrusal fonksiyon uydur', 'Eğriyi Çiz',
       'Nitel özellikleri göster', 'Hepsini göster', 'Orijine Göre Simetriğini Ekle', 'X Eksenine Göre Yansıt',
-      'Y Eksenine Göre Yansıt', 'Parametre Kaydırıcısı Ekle', 'Kaydırıcıyı Ekle', 'Uç değerleri işaretle', 'Dönel cisim oluştur',
+      'Y Eksenine Göre Yansıt', 'Parametre Sürgüsü Ekle', 'Sürgüyü Ekle', 'Uç değerleri işaretle', 'Dönel cisim oluştur',
       'x ekseni etrafında döndür', 'y ekseni etrafında döndür', 'Açınımı sürgüye bağla', 'Ölçüyü sürgüye bağla', 'Hacmini ölç',
       'Yüzey alanını ölç', 'Bu Nesnenin İzini Temizle', 'Tüm İzleri Temizle', 'Karşı yüzü de boya', 'Kodu göster', 'Kodu gizle',
       'Etiketi düzenle…', 'Rengi kaldır', 'kenarını ölç', 'Sürgüye bağla', 'Eş Uzunluk ve Açıları İşaretle', 'Izgarayı Göster',

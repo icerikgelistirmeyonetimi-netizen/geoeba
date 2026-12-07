@@ -683,7 +683,7 @@ export const KISALTMALAR = new Set(['MEB', 'EBA', 'PDF', 'PNG', 'SVG', 'JPG', 'J
  */
 export const VURGU_SOZCUKLERI = new Set([
   'AÇININ', 'AYNI', 'BAŞLANGIÇ', 'BİTİŞ', 'DEĞİL', 'DOĞRULARLA', 'FARKLI', 'FONKSİYON', 'HER', 'İKİ',
-  'KAYDIRICI', 'KENARI', 'KÖŞESİNE', 'NOKTA', 'NOKTALAR', 'NOKTALARA', 'ÖNCE', 'SONRA', 'ŞEKİL', 'ŞEKLE',
+  'KAYDIRICI', 'SÜRGÜ', 'KENARI', 'KÖŞESİNE', 'NOKTA', 'NOKTALAR', 'NOKTALARA', 'ÖNCE', 'SONRA', 'ŞEKİL', 'ŞEKLE',
   'TÜM', 'UÇLARINDAN', 'ÜZERİNDE', 'YALNIZ', 'YALNIZCA',
 ]);
 

@@ -11,6 +11,8 @@
  *   kutusunun yerine yazı alanı, canlı önizleme).
  * - Alçak iş yüzeyinde (< 360 px; 760 px genişlikte alt alta düzen) kompakt: değer kutusu 48 px, uyarı ayrı satır
  *   yerine "Eklendi" satırında; tuşlar 44 px'in altına inmez, "Listeden ekle" alt çubuğun altında kalmaz.
+ * - İkili ölçümde (lise 11. sınıf: Boy ve Kulaç) önce birinci, sonra ikinci değer yazılır; ikincisiyle birlikte eklenir.
+ *   Yazılan birinci değer kutunun solunda durur, dokununca düzeltilir. Listede değerler ikişer ikişer okunur.
  * - Kaç kişi ölçüleceği girildiyse ilerleme çubuğu; büyük ekranda "Son eklenenler".
  * Tuş takımına dokunmak girdiye odaklanmaz (dokunmatik tahtada ekran klavyesi açılmasın).
  */
@@ -19,6 +21,7 @@ import {
   arastirmaSutunu,
   beklenenUyarisi,
   hizliListeAyristir,
+  ikinciOlcumArastirmasi,
   listeOnizlemeMetni,
   olcumDegeri,
   olcumGirisHatasi,
@@ -76,10 +79,15 @@ export function OlcumGirisi({ arastirma: a, tablo, onEkle, onGrupSec, alanYuksek
   const [liste, setListe] = useState('');
   const girdiId = useId();
   const listeRef = useRef<HTMLTextAreaElement>(null);
+  // İkili ölçüm: `ilk` yazılmış birinci değer; o varken kutuya ikinci değer yazılır (`e`: yazılan değerin planı)
+  const ikinci = ikinciOlcumArastirmasi(a);
+  const [ilk, setIlk] = useState<number | null>(null);
+  useEffect(() => setIlk(null), [a.kimlik]);
+  const e = ikinci && ilk !== null ? ikinci : a;
   const n = toplananSayisi(tablo, a);
-  const birim = o.birim.trim();
-  const eksiVar = !(o.beklenen && o.beklenen[0] >= 0);
-  const virgulVar = o.duyarlik !== 1;
+  const birim = e.olcum.birim.trim();
+  const eksiVar = !(e.olcum.beklenen && e.olcum.beklenen[0] >= 0);
+  const virgulVar = e.olcum.duyarlik !== 1;
   const genis = alanYuksekligi >= 660;
   const kompakt = alanYuksekligi > 0 && alanYuksekligi < 360;
 
@@ -92,16 +100,22 @@ export function OlcumGirisi({ arastirma: a, tablo, onEkle, onGrupSec, alanYuksek
       setHata(`Sayı okunamadı: “${m}”`);
       return;
     }
-    const sinirHatasi = olcumGirisHatasi(a, x);
+    const sinirHatasi = olcumGirisHatasi(e, x);
     if (sinirHatasi) { setHata(sinirHatasi); return; }
-    const v = olcumDegeri(x, o.duyarlik);
-    onEkle([x], ad);
-    const notlar = [yuvarlamaNotu(x, o.duyarlik), beklenenUyarisi(a, v)].filter((m): m is string => m !== null);
+    const v = olcumDegeri(x, e.olcum.duyarlik);
+    const notlar = [yuvarlamaNotu(x, e.olcum.duyarlik), beklenenUyarisi(e, v)].filter((m): m is string => m !== null);
     setUyari(notlar.length > 0 ? notlar.join(' · ') : null);
-    setEklendi(`Eklendi: ${olcumMetni(a, v)} (${n + 1}. ölçüm)`);
     setMetin('');
-    setAd('');
     setHata(null);
+    if (ikinci && ilk === null) {
+      setIlk(x);
+      setEklendi(null);
+      return;
+    }
+    onEkle(ilk === null ? [x] : [ilk, x], ad);
+    setEklendi(`Eklendi: ${ilk === null ? '' : `${olcumMetni(a, olcumDegeri(ilk, o.duyarlik))} – `}${olcumMetni(e, v)} (${n + 1}. ölçüm)`);
+    setIlk(null);
+    setAd('');
   };
 
   const tus = (t: SayiTusu) => {
@@ -131,12 +145,21 @@ export function OlcumGirisi({ arastirma: a, tablo, onEkle, onGrupSec, alanYuksek
   }, [listeAcik]);
 
   const ayrisim = hizliListeAyristir(liste);
-  const listeHatasi = ayrisim.degerler.map(x => olcumGirisHatasi(a, x)).find(Boolean) ?? null;
-  const onizleme = listeHatasi ?? listeOnizlemeMetni(ayrisim, a);
+  const listeHatasi =
+    ayrisim.degerler.map((x, i) => olcumGirisHatasi(ikinci && i % 2 === 1 ? ikinci : a, x)).find(Boolean) ??
+    (ikinci && ayrisim.degerler.length % 2 === 1 ? `Her kişi için iki değer yazın: ${o.degiskenAdi.trim()}, sonra ${ikinci.olcum.degiskenAdi.trim()}.` : null);
+  const onizleme = listeHatasi ?? (ikinci && ayrisim.hatalar.length === 0 ? (ayrisim.degerler.length > 0 ? `${ayrisim.degerler.length / 2} kişinin ölçümü eklenecek.` : '') : listeOnizlemeMetni(ayrisim, a));
 
   // Son eklenenler (büyük ekran): tablonun son 8 değeri
   const j = arastirmaSutunu(tablo, a, 'deger');
-  const sonlar = j >= 0 ? tablo.satirlar.slice(-8).map((r) => (r.hucreler[j] ?? '').trim()).filter((h) => h !== '') : [];
+  const j2 = ikinci ? arastirmaSutunu(tablo, a, 'deger2') : -1;
+  const sonlar =
+    j >= 0
+      ? tablo.satirlar
+          .slice(-8)
+          .map((r) => [r.hucreler[j], j2 >= 0 ? r.hucreler[j2] : ''].map((h) => (h ?? '').trim()).filter((h) => h !== '').join(' – '))
+          .filter((h) => h !== '')
+      : [];
 
   const hedef = o.hedefSayi;
   // Sabit öğeler: değer kutusu, (kompakt değilse) ileti satırı, "Eklendi" satırı, ilerleme, ad, grup, son eklenenler
@@ -169,14 +192,29 @@ export function OlcumGirisi({ arastirma: a, tablo, onEkle, onGrupSec, alanYuksek
           data-olcum-degeri=""
         >
           <label htmlFor={girdiId} className="sr-only">
-            {`${o.degiskenAdi.trim() || 'Değer'}${birim ? ` (${birim})` : ''}`}
+            {`${e.olcum.degiskenAdi.trim() || 'Değer'}${birim ? ` (${birim})` : ''}`}
           </label>
+          {ikinci && ilk !== null && (
+            <button
+              type="button"
+              onClick={() => {
+                setMetin(olcumHucresi(ilk, o.duyarlik));
+                setIlk(null);
+                setUyari(null);
+              }}
+              title={`${o.degiskenAdi.trim()} değerini düzelt`}
+              className="shrink-0 self-center whitespace-nowrap rounded-full bg-muted px-2.5 py-1.5 text-[12.5px] font-bold tabular-nums text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              data-ilk-olcum=""
+            >
+              {o.degiskenAdi.trim()}: {olcumHucresi(ilk, o.duyarlik)}
+            </button>
+          )}
           <input
             id={girdiId}
             value={metin}
             inputMode="decimal"
             autoComplete="off"
-            placeholder="Değeri yazın"
+            placeholder={ikinci ? e.olcum.degiskenAdi.trim() : 'Değeri yazın'}
             aria-invalid={hata ? true : undefined}
             aria-describedby={hata ? `${girdiId}-hata` : undefined}
             disabled={kilitli}
@@ -222,12 +260,12 @@ export function OlcumGirisi({ arastirma: a, tablo, onEkle, onGrupSec, alanYuksek
             rows={3}
             value={liste}
             onChange={(e) => setListe(e.target.value)}
-            placeholder="Ör. 72 80 76 91"
+            placeholder={ikinci ? `${o.degiskenAdi.trim()} ve ${ikinci.olcum.degiskenAdi.trim()}; her kişi bir satır. Ör. 172 170` : 'Ör. 72 80 76 91'}
             className="min-h-[76px] w-full flex-1 resize-none rounded-[calc(var(--radius)-6px)] border border-border bg-card px-3 py-2 text-[15px] leading-[21px] tabular-nums text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
           <p className="shrink-0 text-[12px] leading-4 text-muted-foreground">Ondalık için virgül: 1,5. Değerleri boşluk, satır sonu ya da noktalı virgülle ayırın.</p>
           <p
-            className={`min-h-[18px] shrink-0 text-[12.5px] font-semibold leading-[18px] ${ayrisim.hatalar.length > 0 ? 'text-destructive' : 'text-foreground'}`}
+            className={`min-h-[18px] shrink-0 text-[12.5px] font-semibold leading-[18px] ${ayrisim.hatalar.length > 0 || listeHatasi ? 'text-destructive' : 'text-foreground'}`}
             aria-live="polite"
             data-liste-onizleme=""
           >
@@ -240,7 +278,8 @@ export function OlcumGirisi({ arastirma: a, tablo, onEkle, onGrupSec, alanYuksek
               if (listeHatasi) return;
               onEkle(ayrisim.degerler, '');
               const son = ayrisim.degerler[ayrisim.degerler.length - 1];
-              setEklendi(`Eklendi: ${ayrisim.degerler.length} değer (son: ${olcumHucresi(son, o.duyarlik)}${birim ? ` ${birim}` : ''})`);
+              if (ikinci) setEklendi(`Eklendi: ${ayrisim.degerler.length / 2} kişinin ölçümü`);
+              else setEklendi(`Eklendi: ${ayrisim.degerler.length} değer (son: ${olcumHucresi(son, o.duyarlik)}${birim ? ` ${birim}` : ''})`);
               setUyari(null);
               setListe('');
               setListeAcik(false);

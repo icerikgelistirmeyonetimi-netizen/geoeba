@@ -30,7 +30,7 @@ function emitImages(ctx: Ctx, targets: MathObject[], map: PointMap, imageName: s
 const IN_PLACE = /\b(?:yerinde|kendisini|kendini|kendilerini|asil\s+sekl[a-z]*|orijinal(?:i|ini|in)?\b|ozgun\s+sekl[a-z]*|kopya\s*(?:olusturmadan|olmadan|yapmadan|cikarmadan)|kopyalamadan|kopyasiz|goruntu\s+olusturmadan)/;
 
 /** "yerinde" + kaydırıcı: kaydırıcıyla canlı değişen şey ancak görüntü olabilir. */
-const SLIDER_IN_PLACE = 'Kaydırıcıya bağlı dönüşüm şeklin kendisine uygulanamaz. “yerinde” sözcüğünü kaldırın; kaydırıcıyla canlı değişen görüntüsü oluşturulur.';
+const SLIDER_IN_PLACE = 'Sürgüye bağlı dönüşüm şeklin kendisine uygulanamaz. “yerinde” sözcüğünü kaldırın; sürgüyle canlı değişen görüntüsü oluşturulur.';
 
 function finishNotes(ctx: Ctx) {
   for (const note of ctx.notes) ctx.scene.say(note);
@@ -339,7 +339,7 @@ const rotate: CommandHandler = {
       sayInPlace(scene, targets, before, `${how} yerinde döndürüldü`);
     } else {
       emitImages(ctx, targets, map, imageName, images => `${sentence(describeAll(targets), `${how} döndürüldü`)}: ${imageNames(images)}.`
-        + (slider ? ` ${slider.variableName} kaydırıcısını değiştirdikçe ya da oynattıkça görüntü adım adım döner.` : ''));
+        + (slider ? ` ${slider.variableName} sürgüsünü değiştirdikçe ya da oynattıkça görüntü adım adım döner.` : ''));
     }
     scene.say(surguIletisi(created));
     finishNotes(ctx);
@@ -444,14 +444,14 @@ function findSliderVector(ctx: Ctx): Vector | null {
     ctx.consume(m);
     const dir = DIRECTIONS[m[2]];
     const axis = dir.x ? 'x' : 'y';
-    if (request[axis]) fail(`Aynı doğrultuya iki kaydırıcı yazdınız (${request[axis]!.name} ve ${n}). Her doğrultu için bir kaydırıcı yazın (ör. “a birim sağa b birim yukarı ötele”).`);
+    if (request[axis]) fail(`Aynı doğrultuya iki sürgü yazdınız (${request[axis]!.name} ve ${n}). Her doğrultu için bir sürgü yazın (ör. “a birim sağa b birim yukarı ötele”).`);
     request[axis] = { name: n, sign: (dir.x || dir.y) < 0 ? -1 : 1 };
     words.push(`${n} birim ${{ x: dir.x > 0 ? 'sağa' : 'sola', y: dir.y > 0 ? 'yukarı' : 'aşağı' }[axis]}`);
   }
   // Sayıyla yazılmış öteki doğrultu: "3 birim sağa b birim yukarı"
   const numeric = directionVector(ctx);
   if (numeric) {
-    if ((numeric.x && request.x) || (numeric.y && request.y)) fail('Aynı doğrultuya hem sayı hem kaydırıcı yazdınız. Her doğrultuyu bir kez yazın (ör. “3 birim sağa b birim yukarı ötele”).');
+    if ((numeric.x && request.x) || (numeric.y && request.y)) fail('Aynı doğrultuya hem sayı hem sürgü yazdınız. Her doğrultuyu bir kez yazın (ör. “3 birim sağa b birim yukarı ötele”).');
     request.fixed = numeric;
     words.unshift(directionPhrase(numeric));
   }
@@ -539,7 +539,7 @@ function translateWithSliders(ctx: Ctx, targets: MathObject[], vector: Vector, f
   const { scene } = ctx;
   const request = vector.slider!;
   if (inPlace) fail(SLIDER_IN_PLACE);
-  if (functions.length) fail('Fonksiyonun grafiği kaydırıcıyla canlı ötelenemez; fonksiyonu kaydırmak için sayı yazın (ör. “f fonksiyonunu 2 birim sağa ötele”) ya da ifadesinde kaydırıcı kullanın (ör. “f(x) = (x - a)^2”).');
+  if (functions.length) fail('Fonksiyonun grafiği sürgüyle canlı ötelenemez; fonksiyonu kaydırmak için sayı yazın (ör. “f fonksiyonunu 2 birim sağa ötele”) ya da ifadesinde sürgü kullanın (ör. “f(x) = (x - a)^2”).');
   const created: SliderObject[] = [];
   const slider = (name: string, value: number, min: number) => {
     const found = surguyuBulVeyaOlustur(scene, { ad: name, min, max: 10, step: 1, value });
@@ -556,7 +556,7 @@ function translateWithSliders(ctx: Ctx, targets: MathObject[], vector: Vector, f
   const now = map.apply({ x: 0, y: 0 });
   const names = [...new Set([request.along?.name, request.x?.name, request.y?.name].filter((n): n is string => !!n))];
   emitImages(ctx, targets, map, imageName, images => `${sentence(describeAll(targets), `${vector.phrase} ötelendi (şu an ${fmt({ x: tidy(now.x), y: tidy(now.y) })} vektörü)`)}: ${imageNames(images)}. `
-    + `${names.join(' ve ')} ${names.length > 1 ? 'kaydırıcılarını' : 'kaydırıcısını'} değiştirdikçe ya da oynattıkça görüntü adım adım kayar.`);
+    + `${names.join(' ve ')} ${names.length > 1 ? 'sürgülerini' : 'sürgüsünü'} değiştirdikçe ya da oynattıkça görüntü adım adım kayar.`);
   scene.say(surguIletisi(created));
   finishNotes(ctx);
 }
@@ -690,7 +690,7 @@ function factorText(k: number): string {
 /** Sürgülü homotete: görüntü k kaydırıcısıyla canlı büyür/küçülür; k < 0 merkezin öbür yanına, k = 0 merkeze düşer. */
 function dilateWithSlider(ctx: Ctx, center: ReturnType<typeof findCenter>, sliderName: string) {
   const { scene } = ctx;
-  if (ctx.find(/#\d+/)) fail(`Oran ${sliderName} kaydırıcısından okunur; ayrıca sayı yazmayın. Örneğin: “ABC'yi O merkezli ${sliderName} oranında büyüt”.`);
+  if (ctx.find(/#\d+/)) fail(`Oran ${sliderName} sürgüsünden okunur; ayrıca sayı yazmayın. Örneğin: “ABC'yi O merkezli ${sliderName} oranında büyüt”.`);
   const inPlace = IN_PLACE.test(ctx.t);
   if (inPlace) fail(SLIDER_IN_PLACE);
   const imageName = takeImageName(ctx);
@@ -706,7 +706,7 @@ function dilateWithSlider(ctx: Ctx, center: ReturnType<typeof findCenter>, slide
   const slider = found.slider;
   const map = dilateSliderMap(scene, anchor, slider);
   emitImages(ctx, targets, map, imageName, images => `${sentence(describeAll(targets), `${slider.variableName} oranında homotetiyle dönüştürüldü (merkez: ${anchor!.phrase}; şu an ${slider.variableName} = ${trNum(slider.value)})`)}: ${imageNames(images)}. `
-    + `Benzerlik oranı ${slider.variableName} kaydırıcısıdır: ${slider.variableName} 1'den büyükken büyütür, 0 ile 1 arasında küçültür, eksi değerde görüntüyü merkezin öbür yanına geçirir.`);
+    + `Benzerlik oranı ${slider.variableName} sürgüsüdür: ${slider.variableName} 1'den büyükken büyütür, 0 ile 1 arasında küçültür, eksi değerde görüntüyü merkezin öbür yanına geçirir.`);
   scene.say(surguIletisi(found.olusturuldu ? [slider] : []));
   finishNotes(ctx);
 }

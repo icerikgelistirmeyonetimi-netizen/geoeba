@@ -637,11 +637,11 @@ export class CommandScene {
     } as PolygonObject);
   }
   addSlider(name: string, o: { min?: number; max?: number; step?: number; value?: number; label?: string; color?: string; x?: number; y?: number; length?: number } = {}): SliderObject {
-    if (this.sliders().some(s => s.variableName === name)) fail(`${name} adlı kaydırıcı zaten var.`);
+    if (this.sliders().some(s => s.variableName === name)) fail(`${name} adlı sürgü zaten var.`);
     // Varsayılan ayarlar ondalıksız (kullanıcı, 25.10.2026; Kaydırıcı penceresiyle aynı)
     const min = o.min ?? -5, max = o.max ?? 5, step = o.step ?? 1, value = o.value ?? 1;
-    if (!(min < max)) fail('Kaydırıcının en küçük değeri en büyük değerinden küçük olmalı.');
-    if (!(step > 0)) fail('Kaydırıcı adımı 0’dan büyük olmalı.');
+    if (!(min < max)) fail('Sürgünün en küçük değeri en büyük değerinden küçük olmalı.');
+    if (!(step > 0)) fail('Sürgü adımı 0’dan büyük olmalı.');
     const spot = this.widgetSpot(), b = this.viewBounds();
     const uzunluk = o.length ?? (b ? Number(Math.max(2, Math.min(6, (b.maxX - b.minX) * 0.22)).toFixed(2)) : 4);
     // Tuval boyutu biliniyorsa tuvalin kendi yerleştiricisi: araç şeritlerinin ve diğer nesnelerin altına düşmez

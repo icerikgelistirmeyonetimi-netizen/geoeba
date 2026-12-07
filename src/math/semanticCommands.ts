@@ -302,7 +302,7 @@ export function interpretSemanticMatch(raw: string, match: SemanticMatch, object
     case 'altitude': return vertex ? { command: `${vertex} noktasından dik indir` } : needVertex;
     case 'angle': return vertex ? { command: `${vertex} noktasının açısını yaz` } : { clarification: 'Hangi köşenin açısı? Noktanın adını yazın veya köşeyi seçin.' };
     case 'tangent': return vertex ? { command: `${vertex} noktasından ${shape?.type === 'circle' ? shape.label + ' ' : ''}çembere teğet doğru çiz` } : needVertex;
-    case 'bind': return { command: `${shape?.type === 'polygon' ? shape.label + ' ' : ''}Üçgen uzunluklarını kaydırıcıya bağla` };
+    case 'bind': return { command: `${shape?.type === 'polygon' ? shape.label + ' ' : ''}Üçgen uzunluklarını sürgüye bağla` };
     case 'area': case 'perimeter': case 'lengths': {
       if (!target) return { clarification: 'Hangi şekli ölçelim? Şekli seçin veya adını belirtin.' };
       return { command: `${target} ${match.intent === 'area' ? 'alanını' : match.intent === 'perimeter' ? 'çevresini' : 'kenarlarını'} ölç` };
@@ -505,7 +505,7 @@ function interpretFamilyIntent(raw: string, intent: string, scene: SceneReader, 
       const name = folded.match(/\b([a-z])\s+(?:adinda|adli|isimli|icin|kaydirici|parametre|surgu|degisken)/)?.[1]
         ?? folded.match(/(?:kaydirici|parametre|surgu)(?:si|yi|su|yu)?\s+([a-z])\b/)?.[1];
       const range = t.match(/(#\d+)\s+ile\s+(#\d+)\s+arasi/);
-      const subject = name ? `${name} kaydırıcısı` : 'kaydırıcı';
+      const subject = name ? `${name} sürgüsü` : 'sürgü';
       if (range) return { command: `${fmt(numberAt(range[1])!)} ile ${fmt(numberAt(range[2])!)} arasında ${subject} oluştur` };
       return { command: `${subject} oluştur` };
     }

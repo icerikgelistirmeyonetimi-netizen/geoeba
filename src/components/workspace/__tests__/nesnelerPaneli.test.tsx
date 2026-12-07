@@ -113,7 +113,7 @@ describe('notun listedeki okunur metni', () => {
 });
 
 describe('satır davranışı ve ayar yetenekleri', () => {
-  it('düzenleyicisi olan türler: not, fonksiyon, kaydırıcı; notun adı yerinde değişmez', () => {
+  it('düzenleyicisi olan türler: not, fonksiyon, sürgü; notun adı yerinde değişmez', () => {
     expect(['text', 'function', 'slider'].every((t) => duzenleyiciVarMi({ type: t as MathObject['type'] }))).toBe(true);
     expect(duzenleyiciVarMi({ type: 'point' })).toBe(false);
     expect(adDuzenlenebilirMi({ type: 'text' })).toBe(false);
@@ -197,7 +197,7 @@ describe('yeniden adlandırma komut motorunun kurallarıyla', () => {
     expect(nesneyiYenidenAdlandir(s, 'not-1', 'X').ok).toBe(false);
   });
 
-  it('fonksiyon adı çağrılarda, kaydırıcı adı ifadelerde güncellenir', () => {
+  it('fonksiyon adı çağrılarda, sürgü adı ifadelerde güncellenir', () => {
     const s = baglam.objects;
     const f = bul(s, 'function', 'f');
     const r = nesneyiYenidenAdlandir(s, f.id, 'h');
@@ -241,7 +241,7 @@ describe('Nesneler paneli satırı', () => {
     expect(h).not.toContain('\\overline');
   });
 
-  it('kaydırıcı satırında küçük sürgü; tek sekme durağı (ilk satır)', () => {
+  it('sürgü satırında küçük sürgü; tek sekme durağı (ilk satır)', () => {
     const h = html();
     expect(h.match(/type="range"/g)).toHaveLength(1);
     expect(h).toContain('aria-label="a değeri"');
@@ -279,14 +279,14 @@ describe('ayar penceresi türe göre bölümler', () => {
     expect(nokta).toContain('Adı tuvalde göster');
   });
 
-  it('fonksiyon, kaydırıcı ve not: kendi düzenleyicisine düğme', () => {
+  it('fonksiyon, sürgü ve not: kendi düzenleyicisine düğme', () => {
     const fn = pencere(bul(baglam.objects, 'function', 'f').id);
     expect(basliklar(fn)).toEqual(['Fonksiyon adı', 'Renk', 'Çizgi kalınlığı', 'Görünüm']);
     expect(fn).toContain('Formülü düzenle');
     const kaydirici = pencere(bul(baglam.objects, 'slider').id);
     expect(basliklar(kaydirici)).toEqual(['Değişken adı', 'Renk', 'Görünüm']);
     expect(kaydirici).toContain('Tuvaldeki yerini sabitle');
-    expect(kaydirici).toContain('Kaydırıcı ayarları');
+    expect(kaydirici).toContain('Sürgü ayarları');
     const not = pencere('not-1');
     expect(basliklar(not)).toEqual(['Renk', 'Yazı boyutu', 'Görünüm']);
     expect(not).toContain('Notu düzenle');

@@ -135,8 +135,8 @@ function acinimBolumleri(ilkokulVar: boolean): YardimBolumu[] {
     baslik: 'Açınımı',
     kademeler: OL,
     maddeler: [
-      'Cisim seçiliyken üstte «… açınımı» çubuğu görünür: «Açılışı oynat» 2,6 saniyede tam açar (tam açıkken «Kapanışı oynat»), «Açınım oranı» kaydırıcısı (%0–%100), «Kapalı», «Tam açık» ve «Sürgüye bağla» düğmeleri vardır; geniş ekranda «%10 aç» / «%10 kapat» da görünür.',
-      'Bağlamlar’daki «Açınım» kartında aynı kaydırıcı ile «Kapalı», «Yarı Açık», «Tam Açık» ve «Açınımı sürgüye bağla» bulunur.',
+      'Cisim seçiliyken üstte «… açınımı» çubuğu görünür: «Açılışı oynat» 2,6 saniyede tam açar (tam açıkken «Kapanışı oynat»), «Açınım oranı» sürgüsü (%0–%100), «Kapalı», «Tam açık» ve «Sürgüye bağla» düğmeleri vardır; geniş ekranda «%10 aç» / «%10 kapat» da görünür.',
+      'Bağlamlar’daki «Açınım» kartında aynı sürgü ile «Kapalı», «Yarı Açık», «Tam Açık» ve «Açınımı sürgüye bağla» bulunur.',
       'Açınımı sürgüye bağlayınca bir sürgü (t: 0 kapalı, 1 açık) açılır; sürgüyü oynatarak açılmayı canlandırabilirsiniz.',
     ],
   });
@@ -717,8 +717,8 @@ const donelCisim: YardimKonusu = {
     {
       baslik: 'Dönme açısını değiştirmek',
       maddeler: [
-        'Dönel cisim seçiliyken üstte açı çubuğu görünür: «x ekseni etrafında 360°» yazısı, «Dönmeyi oynat» (bitince «Dönmeyi baştan oynat»), «Döndürme açısı» kaydırıcısı (0°–360°), «0°» (yalnız bölge), «180°» (yarım dönüş), «360°» (tam dönüş) ve «Sürgüye bağla».',
-        'Bağlamlar’daki «Dönel Cisim» kartında aynı kaydırıcı, hacim yazısı ve «Döndürme açısını sürgüye bağla» bulunur.',
+        'Dönel cisim seçiliyken üstte açı çubuğu görünür: «x ekseni etrafında 360°» yazısı, «Dönmeyi oynat» (bitince «Dönmeyi baştan oynat»), «Döndürme açısı» sürgüsü (0°–360°), «0°» (yalnız bölge), «180°» (yarım dönüş), «360°» (tam dönüş) ve «Sürgüye bağla».',
+        'Bağlamlar’daki «Dönel Cisim» kartında aynı sürgü, hacim yazısı ve «Döndürme açısını sürgüye bağla» bulunur.',
         'Hacim çokgende kesin değerle (ör. «V = 4π ≈ 12,57 br³»), fonksiyonda yaklaşık değerle («V ≈ … br³») yazılır; 360°’den küçük açıda «(180°; tam dönüşte … br³)» biçiminde tam dönüşün hacmi de söylenir. Yüzey alanı sağ tık > «Ölçme» ile görülür.',
         'Cisim bölgeye bağlıdır: çokgenin köşeleri taşınınca ya da fonksiyon ve sürgüleri değişince cisim yenilenir. Cisim büyütülür ya da yansıtılırsa bu bağ kopar.',
       ],
@@ -1073,7 +1073,7 @@ const acinim: YardimKonusu = {
       adimlar: [
         'Bir cisim seçin: küp, dikdörtgen ya da kare prizma, üçgen prizma, kare piramit, silindir ya da koni.',
         'Ölçme ve İnceleme grubundaki «Açınım» satırına basın: cisim kapalıysa %25 açılır. Hiçbir cisim seçili değilse ilk uygun cisim seçilir; açmak için yeniden basın.',
-        'Üstteki «… açınımı» çubuğunu kullanın: «Açılışı oynat» (2,6 saniyede tam açar; tam açıkken «Kapanışı oynat», oynarken «Durdur»), «Açınım oranı» kaydırıcısı, «Kapalı», «Tam açık», geniş ekranda «%10 aç» / «%10 kapat» ve «Sürgüye bağla».',
+        'Üstteki «… açınımı» çubuğunu kullanın: «Açılışı oynat» (2,6 saniyede tam açar; tam açıkken «Kapanışı oynat», oynarken «Durdur»), «Açınım oranı» sürgüsü, «Kapalı», «Tam açık», geniş ekranda «%10 aç» / «%10 kapat» ve «Sürgüye bağla».',
         'Bağlamlar’daki «Açınım» kartı da aynı denetimleri ve «Yarı Açık» düğmesini sunar.',
       ],
       gorsel: g(
@@ -1088,7 +1088,7 @@ const acinim: YardimKonusu = {
       kademeler: OL,
       maddeler: [
         'Kürenin ve dönel cismin açınımı yoktur; onlar seçiliyken satır bir şey yapmaz.',
-        'Açınım çubuğu, açınımı olan bir cisim seçili kaldıkça görünür; kapatmak için «Kapalı»ya basın ya da kaydırıcıyı 0’a getirin.',
+        'Açınım çubuğu, açınımı olan bir cisim seçili kaldıkça görünür; kapatmak için «Kapalı»ya basın ya da sürgüyü 0’a getirin.',
         '«Sürgüye bağla» bir t sürgüsü açar (0 kapalı, 1 açık); sürgüyü oynatarak açılmayı canlandırabilirsiniz. Açılmaya başlamış cisim Mıknatısa katılmaz.',
         'Sistemde «hareketi azalt» ayarı açıksa oynatma doğrudan sona atlar.',
       ],
@@ -1175,7 +1175,7 @@ const yuzleriGoster = katmanKonusu(
   ],
   [
     'Satır bir aç / kapa anahtarıdır; bütün cisimlere uygulanır ve başlangıçta açıktır.',
-    'Tek bir cismin saydamlığı için Bağlamlar’daki «Saydamlık» kaydırıcısını kullanın.',
+    'Tek bir cismin saydamlığı için Bağlamlar’daki «Saydamlık» sürgüsünü kullanın.',
   ],
   g(
     '3b-yuzleri-gizle-iskelet.webp',

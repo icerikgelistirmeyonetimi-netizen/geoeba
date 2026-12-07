@@ -118,8 +118,8 @@ export function resolveCommandBindings(objects: MathObject[]): MathObject[] {
   /** Kurulumun okuduğu kaydırıcının değeri (yoksa ya da sonlu değilse açıklayıcı hata). */
   const sliderValue = (id: string, what: string): number => {
     const slider = byId.get(id);
-    if (!slider || slider.type !== 'slider') throw new Error(`${what} kaydırıcısı bulunamadı.`);
-    if (!Number.isFinite(slider.value)) throw new Error('Kaydırıcı değeri sonlu bir sayı olmalı.');
+    if (!slider || slider.type !== 'slider') throw new Error(`${what} sürgüsü bulunamadı.`);
+    if (!Number.isFinite(slider.value)) throw new Error('Sürgü değeri sonlu bir sayı olmalı.');
     return slider.value;
   };
   // Şekil parametreleri nokta inşalarından önce çözülür: elips kesişimleri aynı
@@ -127,11 +127,11 @@ export function resolveCommandBindings(objects: MathObject[]): MathObject[] {
   for (const object of objects) if (object.type === 'ellipse' && object.sliderBindings) {
     let ellipse = object;
     for (const [key, sliderId] of Object.entries(object.sliderBindings)) {
-      if (!['radiusX', 'radiusY', 'rotation'].includes(key)) throw new Error('Elipsin kaydırıcı özelliği geçersiz.');
+      if (!['radiusX', 'radiusY', 'rotation'].includes(key)) throw new Error('Elipsin sürgü özelliği geçersiz.');
       const slider = byId.get(sliderId);
-      if (!slider || slider.type !== 'slider') throw new Error('Elipsin bağlı olduğu kaydırıcı bulunamadı.');
-      if (!Number.isFinite(slider.value)) throw new Error('Kaydırıcı değeri sonlu bir sayı olmalı.');
-      if (key !== 'rotation' && !(slider.value > 0)) throw new Error('Elips yarıçapı için kaydırıcı değeri sıfırdan büyük olmalı.');
+      if (!slider || slider.type !== 'slider') throw new Error('Elipsin bağlı olduğu sürgü bulunamadı.');
+      if (!Number.isFinite(slider.value)) throw new Error('Sürgü değeri sonlu bir sayı olmalı.');
+      if (key !== 'rotation' && !(slider.value > 0)) throw new Error('Elips yarıçapı için sürgü değeri sıfırdan büyük olmalı.');
       const property = key as 'radiusX' | 'radiusY' | 'rotation';
       if (ellipse[property] !== slider.value) ellipse = { ...ellipse, [property]: slider.value };
     }
@@ -151,36 +151,36 @@ export function resolveCommandBindings(objects: MathObject[]): MathObject[] {
     switch (r.kind) {
       case 'sliderPoint': {
         const slider = byId.get(r.sliderId);
-        if (!slider || slider.type !== 'slider') throw new Error('Noktanın bağlı olduğu kaydırıcı bulunamadı.');
+        if (!slider || slider.type !== 'slider') throw new Error('Noktanın bağlı olduğu sürgü bulunamadı.');
         const value = slider.value;
-        if (!Number.isFinite(value)) throw new Error('Kaydırıcı değeri sonlu bir sayı olmalı.');
+        if (!Number.isFinite(value)) throw new Error('Sürgü değeri sonlu bir sayı olmalı.');
         if (r.mode === 'x') position = { x: value, y: original.y };
         else if (r.mode === 'y') position = { x: original.x, y: value };
         else if (r.mode === 'length') {
-          if (!(value > 0)) throw new Error('Uzunluk için kaydırıcı değeri sıfırdan büyük olmalı.');
+          if (!(value > 0)) throw new Error('Uzunluk için sürgü değeri sıfırdan büyük olmalı.');
           const anchor = point(r.anchorId);
           const length = Math.hypot(r.direction.x, r.direction.y);
           if (!(length > 1e-12) || !Number.isFinite(length)) throw new Error('Uzunluğun doğrultusu geçersiz.');
           position = { x: anchor.x + value * r.direction.x / length, y: anchor.y + value * r.direction.y / length };
         } else if (r.mode === 'angle') {
           const maximum = r.maximumDegrees ?? 360;
-          if (!Number.isFinite(maximum) || maximum <= 0 || maximum > 360) throw new Error('Kaydırıcı açısının üst sınırı geçersiz.');
-          if (value < 0 || value > maximum) throw new Error(`Açı için kaydırıcı değeri 0 ile ${maximum} derece arasında olmalı.`);
+          if (!Number.isFinite(maximum) || maximum <= 0 || maximum > 360) throw new Error('Sürgü açısının üst sınırı geçersiz.');
+          if (value < 0 || value > maximum) throw new Error(`Açı için sürgü değeri 0 ile ${maximum} derece arasında olmalı.`);
           if (!(r.radius > 0) || !Number.isFinite(r.radius) || ![1, -1].includes(r.orientation)) throw new Error('Açının kol uzunluğu veya yönü geçersiz.');
           const anchor = point(r.anchorId), reference = point(r.referenceId);
           if (Math.hypot(reference.x - anchor.x, reference.y - anchor.y) < 1e-12) throw new Error('Açının referans kolu köşeyle çakışamaz.');
           const theta = Math.atan2(reference.y - anchor.y, reference.x - anchor.x) + r.orientation * value * Math.PI / 180;
           position = { x: anchor.x + r.radius * Math.cos(theta), y: anchor.y + r.radius * Math.sin(theta) };
-        } else throw new Error('Kaydırıcı ilişkisi geçersiz.');
+        } else throw new Error('Sürgü ilişkisi geçersiz.');
         break;
       }
       case 'triangleVertex': {
         const lengths = r.sliderIds.map(sid => {
           const slider = byId.get(sid);
-          if (!slider || slider.type !== 'slider') throw new Error('Üçgenin kaydırıcısı bulunamadı.');
+          if (!slider || slider.type !== 'slider') throw new Error('Üçgenin sürgüsü bulunamadı.');
           return slider.value;
         });
-        if (!lengths.every(Number.isFinite)) throw new Error('Kaydırıcı değeri sonlu bir sayı olmalı.');
+        if (!lengths.every(Number.isFinite)) throw new Error('Sürgü değeri sonlu bir sayı olmalı.');
         // Üçgen eşitsizliğini bozan üçlü REDDEDİLMEZ (TEGM, Aralık 2026: eşitsizlik sürgüyle keşfedilebilsin): kaydırıcı
         // hareket eder, iki köşe de son geçerli konumunda bekler; canlı ilişki yazısı ve komut iletisi nedenini söyler.
         if (ucgenEsitsizligi([lengths[0], lengths[1], lengths[2]], 1e-8).durum !== 'olusur' || lengths.some(l => l > 10000)) {
@@ -307,7 +307,7 @@ export function resolveCommandBindings(objects: MathObject[]): MathObject[] {
       }
       case 'regularVertex': {
         const slider = byId.get(r.sliderId);
-        if (!slider || slider.type !== 'slider') throw new Error('Düzgün çokgenin kenar sayısı kaydırıcısı bulunamadı.');
+        if (!slider || slider.type !== 'slider') throw new Error('Düzgün çokgenin kenar sayısı sürgüsü bulunamadı.');
         position = duzgunKose(point(r.firstId), point(r.secondId), kenarSayisi(slider.value), r.index, r.orientation);
         break;
       }

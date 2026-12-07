@@ -26,7 +26,7 @@ import {
   type VeriTablosu,
 } from './veri';
 import { SIRA_SUTUNLARI, degiskenSutunlari } from './kategorik';
-import { arastirmaBagli, arastirmaDogrula, arastirmaTurleriniOnar, type Arastirma } from './arastirma';
+import { arastirmaBagli, arastirmaDogrula, arastirmaLiseSinifi, arastirmaTurleriniOnar, type Arastirma } from './arastirma';
 import { OZET_SUTUNU, fiil, fiilCogul, ozetTablosu } from './deney';
 import { acilisYamasi, eylemYamasi, type EylemYamasi } from './rehber';
 import { cizgiSiraNotuGerekli } from './grafikKurallari';
@@ -641,14 +641,17 @@ export function sekmeDuzelt(d: Durum, ilkokul = false, ortaokul = false): Durum 
 
 /**
  * Etkin tablonun sınıf düzeyi kuralları (sinifKurallari.ts): Tablom bir örneğe bağlıysa örneğin sınıfı (1–8), değilse
- * (kendi tablonuz, araştırma, Deney özeti) sınıfsız bütün davranış. Sekmeler, ölçüler ve karşılaştırma buna göre süzülür.
+ * (kendi tablonuz, araştırma, Deney özeti) sınıfsız bütün davranış; lise hazır sorusuyla ya da ikili ölçümle toplanan
+ * tabloda lise sınıfının kuralları. Sekmeler, ölçüler ve karşılaştırma buna göre süzülür.
  * `ilkokul` (Kademe menüsünde İlkokul): 1–4. sınıf örneğine bağlı olmayan her tablo ilkokulun ortak kurallarını alır.
  */
-export function durumKurallari(d: Pick<Durum, 'ornekId' | 'etkinKume'>, ilkokul = false, ortaokul = false): SinifKurallari {
+export function durumKurallari(d: Pick<Durum, 'ornekId' | 'etkinKume'> & Partial<Pick<Durum, 'tablo' | 'arastirma'>>, ilkokul = false, ortaokul = false): SinifKurallari {
   if (ortaokul && (d.etkinKume !== 'tablom' || !bagliOrnek(d)?.sinif)) return ORTAOKUL_KURALLARI;
   // Zenginleştirme örneği (Tüm araçlar): saçılımla açılır, Keşif kartı saçılımı sorar; sınıfsız kurallara saçılım eklenir
   if (!ilkokul && d.etkinKume === 'tablom' && bagliOrnek(d)?.konu === 'zenginlestirme') return ZENGINLESTIRME_KURALLARI;
-  return sinifKurallari(d.etkinKume === 'tablom' ? bagliOrnek(d)?.sinif ?? null : null, ilkokul);
+  if (d.etkinKume !== 'tablom') return sinifKurallari(null, ilkokul);
+  const lise = d.tablo && d.arastirma && arastirmaBagli(d.tablo, d.arastirma) ? arastirmaLiseSinifi(d.arastirma) : null;
+  return sinifKurallari(bagliOrnek(d)?.sinif ?? lise, ilkokul);
 }
 
 /**

@@ -166,7 +166,7 @@ const ILKOKUL_UYARLAMALARI: Readonly<Record<string, Partial<Pick<UygulamaManifes
  * MAT.10.5.1–2) için tezgâh üniteleri eklendi ve uygulama lisede de gösterilir.
  */
 const LISE_UYARLAMALARI: Readonly<Record<string, Partial<Pick<UygulamaManifesti, 'aciklama'>>>> = {
-  [algoritmaManifesti.id]: { aciklama: 'Şifre çöz, bağlaç ve niceleyicilerle karar ver; saymayı ve fonksiyonları sözde kodla yaz, Python karşılığını gör.' },
+  [algoritmaManifesti.id]: { aciklama: 'Şifre çöz, bağlaç ve niceleyicilerle karar ver; saymayı ve fonksiyonları sözde kod, akış şeması ve doğal dille anlat, Python karşılığını gör.' },
 };
 
 /** Masaüstü, görev çubuğu ve Başlat menüsünün kademeye göre listesi (sıra korunur) */

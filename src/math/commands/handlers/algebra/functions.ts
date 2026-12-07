@@ -35,7 +35,7 @@ export const defineHandler: CommandHandler = {
     'f(x) = 2x + 1',
     'f(x) = x^2',
     'g(x)=sin(x) grafiğini çiz',
-    'y = x^2 - 4 parabolünü çiz',
+    'y = x^2 - 4 fonksiyonunu çiz',
     'h(x) = |x-2|',
     'y = a*x',
     'y = mx + n doğrusunu çiz',
@@ -128,7 +128,7 @@ export const wordsFunctionHandler: CommandHandler = {
     'x küp grafiğini çiz',
     'karekök x fonksiyonunu çizer misin',
     'sinüs x grafiği',
-    'x kare eksi 4 parabolünü çiz',
+    'x kare eksi 4 fonksiyonunu çiz',
     'y eşittir 2x artı 1',
   ],
   match(c, scene) {
@@ -241,7 +241,7 @@ export const polyfitHandler: CommandHandler = {
     'seçili noktalara doğrusal regresyon uygula',
     'tüm noktalara 3. derece polinom uydur',
     'ABCD noktalarından geçen kübik polinomu bul',
-    'A, B, C, D noktalarına en uygun parabolü uydur',
+    'A, B, C, D noktalarına en uygun karesel fonksiyonu uydur',
     'seçili noktaları doğrusal fonksiyona dönüştür',
   ],
   match(c) {

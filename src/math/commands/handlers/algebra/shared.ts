@@ -121,7 +121,7 @@ export function findSlider(scene: CommandScene, name: string): SliderObject | un
   const key = labelKey(name);
   const loose = sliders.filter(s => labelKey(s.variableName) === key);
   if (loose.length === 1) return loose[0];
-  if (loose.length > 1) fail(`${name} adına benzeyen birden fazla kaydırıcı var (${loose.map(s => s.variableName).join(', ')}). Adı tam yazın.`);
+  if (loose.length > 1) fail(`${name} adına benzeyen birden fazla sürgü var (${loose.map(s => s.variableName).join(', ')}). Adı tam yazın.`);
   const byLabel = sliders.filter(s => labelKey(s.label) === key);
   return byLabel.length === 1 ? byLabel[0] : undefined;
 }
@@ -306,15 +306,15 @@ export function nextSliderName(scene: CommandScene, reserved: string[] = []): st
   const name = SLIDER_CANDIDATES.find(n => !used.has(n));
   if (name) return name;
   for (const base of SLIDER_CANDIDATES) for (let i = 1; i <= 9; i++) if (!used.has(`${base}${i}`)) return `${base}${i}`;
-  return fail('Boş kaydırıcı adı kalmadı. Adı kendiniz yazın (ör. “k1 kaydırıcısı oluştur”).');
+  return fail('Boş sürgü adı kalmadı. Adı kendiniz yazın (ör. “k1 sürgüsü oluştur”).');
 }
 
 /** Kaydırıcı adı denetimi (SliderDialog ile aynı kurallar). */
 export function checkSliderName(name: string, scene: CommandScene): string {
   const lower = name.toLocaleLowerCase('tr');
-  if (SLIDER_RESERVED.has(lower)) fail(`“${lower}” ${lower === 'x' ? 'fonksiyonların değişkenidir' : 'sabit ya da fonksiyon adıdır'}; kaydırıcı adı olarak kullanılamaz. Başka bir ad seçin (ör. a, k).`);
-  if (!VARIABLE_NAME_RE.test(lower)) fail(`“${name}” kaydırıcı adı olamaz: ad harfle başlayan 1–2 karakter olmalı (ör. a, k, t1).`);
-  if (scene.sliders().some(s => s.variableName === lower)) fail(`${lower} adlı kaydırıcı zaten var. Değerini değiştirmek için “${lower} = 3” yazın.`);
+  if (SLIDER_RESERVED.has(lower)) fail(`“${lower}” ${lower === 'x' ? 'fonksiyonların değişkenidir' : 'sabit ya da fonksiyon adıdır'}; sürgü adı olarak kullanılamaz. Başka bir ad seçin (ör. a, k).`);
+  if (!VARIABLE_NAME_RE.test(lower)) fail(`“${name}” sürgü adı olamaz: ad harfle başlayan 1–2 karakter olmalı (ör. a, k, t1).`);
+  if (scene.sliders().some(s => s.variableName === lower)) fail(`${lower} adlı sürgü zaten var. Değerini değiştirmek için “${lower} = 3” yazın.`);
   return lower;
 }
 
@@ -538,7 +538,7 @@ export function defineFunction(scene: CommandScene, o: { name?: string; expressi
     scene.say(`${label} çizildi.`);
   }
   if (created.length) {
-    scene.say(`${created.map(s => s.variableName).join(', ')} için kaydırıcı eklendi (−5 ile 5 arası, adım 1, değer 1).`);
+    scene.say(`${created.map(s => s.variableName).join(', ')} için sürgü eklendi (−5 ile 5 arası, adım 1, değer 1).`);
   }
   return fn;
 }
@@ -569,7 +569,7 @@ const TYPE_NOUNS: [RegExp, ObjectType[]][] = [
 
 const TYPE_NOUN_TR: Partial<Record<ObjectType, string>> = {
   point: 'nokta', segment: 'doğru parçası', line: 'doğru', ray: 'ışın', circle: 'çember', ellipse: 'elips', arc: 'yay', sector: 'daire dilimi',
-  angle: 'açı', polygon: 'çokgen', function: 'fonksiyon', slider: 'kaydırıcı', text: 'yazı', fraction: 'kesir',
+  angle: 'açı', polygon: 'çokgen', function: 'fonksiyon', slider: 'sürgü', text: 'yazı', fraction: 'kesir',
 };
 
 const PLURAL_TYPES: [RegExp, ObjectType[]][] = [

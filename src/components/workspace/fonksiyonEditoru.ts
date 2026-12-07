@@ -2,7 +2,7 @@ export type IfadeDuzenleme =
   | 'karekok' | 'kupkok' | 'kok' | 'kare' | 'us' | 'kesir' | 'mutlak' | 'parantez'
   | 'x' | 'pi' | 'e' | 'arti' | 'eksi' | 'carpi' | 'bolu'
   | 'sin' | 'cos' | 'tan' | 'cot' | 'sind' | 'cosd' | 'tand' | 'cotd'
-  | 'asin' | 'acos' | 'atan' | 'ln' | 'log';
+  | 'arcsin' | 'arccos' | 'arctan' | 'arccot' | 'sec' | 'csc' | 'ln' | 'log' | 'log2';
 
 interface IfadeSecimi {
   ifade: string;
@@ -76,7 +76,9 @@ export function ifadeyeSablonEkle(
     case 'parantez': return sar('(', ')');
     case 'sin': case 'cos': case 'tan': case 'cot':
     case 'sind': case 'cosd': case 'tand': case 'cotd':
-    case 'asin': case 'acos': case 'atan': case 'ln': case 'log': return sar(`${eylem}(`, ')');
+    case 'arcsin': case 'arccos': case 'arctan': case 'arccot':
+    case 'sec': case 'csc': case 'ln': case 'log': return sar(`${eylem}(`, ')');
+    case 'log2': return sar('log_2(', ')');
     case 'kesir': return secili ? ekle(`(${secili})/()`, secili.length + 4) : ekle('()/()', 1);
     case 'us':
       if (secili) return ekle(`(${secili})^()`, secili.length + 4);

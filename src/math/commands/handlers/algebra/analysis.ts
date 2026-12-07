@@ -80,7 +80,7 @@ function sinir(s: string, scope: Record<string, number>): string | undefined {
   const t = s.trim().replace(/[−–]/g, '-').replace(/(\d),(\d)/g, '$1.$2');
   if (!t || SONSUZ.test(t)) return undefined;
   const v = evaluateNumericInput(t, scope);
-  if (!v.ok) fail(`Tanım aralığının sınırı “${s.trim()}” anlaşılamadı: sayı, kaydırıcı adı ya da işlem yazın (ör. −2, a, 2*pi).`);
+  if (!v.ok) fail(`Tanım aralığının sınırı “${s.trim()}” anlaşılamadı: sayı, sürgü adı ya da işlem yazın (ör. −2, a, 2*pi).`);
   return t;
 }
 
@@ -191,7 +191,7 @@ export const extremaHandler: CommandHandler = {
   id: 'algebra.function.extrema',
   examples: [
     'f nin uç değerlerini işaretle',
-    'parabolün tepe noktasını bul',
+    'fonksiyonun tepe noktasını bul',
     'f nin yerel maksimum ve minimum noktalarını göster',
     'g nin minimum noktası',
     'g nin maksimum noktalarını işaretle',
@@ -312,7 +312,7 @@ export const pointOnFunctionHandler: CommandHandler = {
   examples: [
     'f üzerinde bir nokta koy',
     'f nin grafiği üzerinde x = 2 olan P noktası oluştur',
-    'parabolün üzerinde bir nokta al',
+    'fonksiyonun üzerinde bir nokta al',
     'g grafiği üzerinde bir nokta ekle',
     'f üzerine Q noktasını koy',
     'g nin grafiğinde x = 1 olan nokta oluştur',
@@ -362,7 +362,7 @@ const KALIPLAR: { re: RegExp; ifade: string; ad: string }[] = [
 
 export const sliderTemplateHandler: CommandHandler = {
   id: 'algebra.function.sliderTemplate',
-  examples: ['sürgülü ikinci dereceden fonksiyon çiz', 'sürgülü parabol oluştur', 'sürgülü doğrusal fonksiyon', 'sürgülü sinüs fonksiyonu çiz', 'kaydırıcılı kübik polinom çiz', 'sürgülü mutlak değer fonksiyonu çiz'],
+  examples: ['sürgülü ikinci dereceden fonksiyon çiz', 'sürgülü karesel fonksiyon oluştur', 'sürgülü doğrusal fonksiyon', 'sürgülü sinüs fonksiyonu çiz', 'sürgülü kübik polinom çiz', 'sürgülü mutlak değer fonksiyonu çiz'],
   match(c) {
     if (c.definition || c.assignment || !/\bsurgu\w*|\bkaydirici\w*|\bparametreli\b/.test(c.text) || !FONKSIYON_SOZU(c)) return 0;
     const metin = c.text.replace(/#(\d+)/g, (_, i) => String(c.numbers[Number(i)] ?? ''));

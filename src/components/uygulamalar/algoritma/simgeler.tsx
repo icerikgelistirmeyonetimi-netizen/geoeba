@@ -158,6 +158,13 @@ export const SIMGE = {
       <path d="M5 6h10M8 10h9M8 14h7M5 18h10" />
     </Svg>
   ),
+  /** Doğal dil: konuşma balonunda satırlar */
+  dogal: (p: SimgeProps) => (
+    <Svg {...p}>
+      <path d="M4.5 4.5h15a1.5 1.5 0 0 1 1.5 1.5v9.5a1.5 1.5 0 0 1-1.5 1.5H11l-4.5 3.5V17h-2A1.5 1.5 0 0 1 3 15.5V6a1.5 1.5 0 0 1 1.5-1.5z" />
+      <path d="M7 9h10M7 12.5h6.5" />
+    </Svg>
+  ),
   akis: (p: SimgeProps) => (
     <Svg {...p}>
       <rect x="8" y="2.8" width="8" height="4.2" rx="2.1" />

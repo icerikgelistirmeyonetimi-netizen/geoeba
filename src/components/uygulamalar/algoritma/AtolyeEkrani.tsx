@@ -22,6 +22,7 @@ import { IpucuKarti } from './IpucuKarti';
 import { BlokDuzenleyici } from './BlokDuzenleyici';
 import { AkisSemasi } from './AkisSemasi';
 import { DogalDilGorunumu, GosterimAnahtari } from './DogalDilGorunumu';
+import { programGirdileri } from './dogalDil';
 import { CozumKarti } from './CozumKarti';
 import { temelDuzeyMetni } from './AritmetikInceleme';
 import { SIMGE } from './simgeler';
@@ -370,7 +371,7 @@ export function AtolyeEkrani({
     sozde: ['Sözde kod', SIMGE.sozde],
     akis: ['Akış şeması', SIMGE.akis],
     bloklar: [kart ? 'Kartlar' : 'Bloklar', SIMGE.bloklar],
-    dogal: ['Doğal dil', SIMGE.sozde],
+    dogal: ['Doğal dil', SIMGE.dogal],
     python: ['Python', SIMGE.kod],
   };
   const kod = (
@@ -391,7 +392,7 @@ export function AtolyeEkrani({
               className={`inline-flex min-h-[38px] ${kisa ? 'w-10 flex-none' : 'flex-1'} items-center justify-center gap-1.5 rounded-full px-2 text-[13px] font-bold ${etkinGorunum === k ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
               data-gorunum={k}
             >
-              <S className="h-4 w-4 shrink-0" />
+              {(basik || gorunumler.length < 4) && <S className="h-4 w-4 shrink-0" />}
               {kisa ? <span className="sr-only">{ad}</span> : ad}
             </button>
           );
@@ -426,8 +427,8 @@ export function AtolyeEkrani({
         </div>
       ) : (
         <div className="min-h-0 flex-1 overflow-auto px-3 pb-4 pt-3" data-kod-aynasi={etkinGorunum}>
-          {etkinGorunum === 'dogal' ? <DogalDilGorunumu program={program} /> : <><GosterimAnahtari akis /><AkisSemasi program={program} aktif={aktif} /></>}
-          <p className="mt-3 text-[12px] font-semibold text-muted-foreground">Kodu değiştirmek için Sözde kod ya da {kart ? 'Kartlar' : 'Bloklar'} görünümüne geç.</p>
+          {etkinGorunum === 'dogal' ? <DogalDilGorunumu program={program} aktif={aktif} lise={lise} dunya={dunya} /> : <><GosterimAnahtari akis /><AkisSemasi program={program} aktif={aktif} girdiler={lise ? programGirdileri(program, dunya) : undefined} /></>}
+          <p className="mt-3 text-[12px] font-semibold text-muted-foreground">{lise ? 'Kodu değiştirmek için Sözde kod sekmesine geç.' : `Kodu değiştirmek için Sözde kod ya da ${kart ? 'Kartlar' : 'Bloklar'} görünümüne geç.`}</p>
         </div>
       )}
     </aside>

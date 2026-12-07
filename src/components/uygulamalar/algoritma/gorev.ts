@@ -57,10 +57,11 @@ export function kazanimOneki(sinif: number): string {
  * Kod panelinin sekmeleri, sırasıyla (kullanıcı kararı 2026-10-18): her sınıfta ilk açılan sözde koddur; akış şeması
  * yaşı yetenlerde ikinci, bloklar (1–2. sınıfta kartlar) her zaman üçüncü seçenektir. Doğal dil (5, 7–8) en sonda.
  * Sözde kod ve bloklar aynı programı düzenler; akış şeması ve doğal dil canlı aynadır.
- * Lisede (kullanıcı kararı 2026-09-24): çalıştırılabilir Türkçe sözde kod ve salt okunur Python karşılığı.
+ * Lisede: çalıştırılabilir Türkçe sözde kod, yanında akış şeması ve doğal dil (9. sınıfta üç yöntem arasında geçiş
+ * beklenir; Aralık 2026), sonda salt okunur Python karşılığı.
  */
 export function kodGorunumleri(sinif: number, dogalDil: boolean): KodGorunumu[] {
-  if (liseMi(sinif)) return ['sozde', 'python'];
+  if (liseMi(sinif)) return ['sozde', 'akis', 'dogal', 'python'];
   return ['sozde', ...(sinif >= AKIS_SEMASI_SINIFI ? (['akis'] as const) : []), 'bloklar', ...(dogalDil ? (['dogal'] as const) : [])];
 }
 

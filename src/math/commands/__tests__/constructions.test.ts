@@ -33,7 +33,7 @@ const S = {
   twoCircles: () => withPoints({ M: [0, 0], N: [3, 0] }, (s, p) => { s.addCircle({ centerId: p.M.id, radius: 2 }); s.addCircle({ centerId: p.N.id, radius: 2 }); }),
   cross: () => withPoints({ A: [0, 0], B: [4, 4], C: [0, 4], D: [4, 0] }, (s, p) => { s.addLine(p.A.id, p.B.id); s.addLine(p.C.id, p.D.id); }),
   tangentLine: () => withPoints({ K: [0, 3], A: [-2, 0], B: [4, 0] }),
-  bound: () => ok('Üçgen uzunluklarını kaydırıcıya bağla', S.tri345()).objects,
+  bound: () => ok('Üçgen uzunluklarını sürgüye bağla', S.tri345()).objects,
   bisectors: () => ok('C köşesinin açıortayını çiz', ok("AB'nin orta dikmesini çiz", S.tri()).objects).objects,
   fg: () => build(s => { s.addFunction('x^2'); s.addFunction('x + 2', { label: 'g(x) = x + 2' }); }),
   parabola: () => build(s => { s.addFunction('x^2 - 4'); }),
@@ -126,11 +126,11 @@ const EXAMPLE_SCENES: Record<string, [() => MathObject[], ((o: MathObject[]) => 
   'ABC üçgeninin iç teğet çemberini çiz': [S.tri],
   'A merkezli BC doğrusuna teğet çember çiz': [S.lines],
   "merkezi K olan ve AB'ye teğet olan çemberi çiz": [S.tangentLine],
-  'Üçgen uzunluklarını kaydırıcıya bağla': [S.tri345],
-  'ABC Üçgen uzunluklarını kaydırıcıya bağla': [S.tri345],
-  'üçgenin kenarlarını kaydırıcılara bağla': [S.tri345],
-  'üçgenin kaydırıcı bağını kaldır': [S.bound],
-  'ABC üçgeninin kaydırıcı bağlantısını çöz': [S.bound],
+  'Üçgen uzunluklarını sürgüye bağla': [S.tri345],
+  'ABC Üçgen uzunluklarını sürgüye bağla': [S.tri345],
+  'üçgenin kenarlarını sürgülere bağla': [S.tri345],
+  'üçgenin sürgü bağını kaldır': [S.bound],
+  'ABC üçgeninin sürgü bağlantısını çöz': [S.bound],
 };
 
 describe('constructions: every example runs', () => {
@@ -167,7 +167,7 @@ describe('legacy behaviour', () => {
 
   it('binds triangle sides to sliders and recomputes dependent constructions', () => {
     const altitude = ok('C noktasından dik indir', S.tri345());
-    const r = ok('üçgen uzunluklarını kaydırıcıya bağla', altitude.objects);
+    const r = ok('üçgen uzunluklarını sürgüye bağla', altitude.objects);
     const sliders = byType(r.objects, 'slider');
     expect(sliders.map(s => s.variableName)).toEqual(['ab', 'bc', 'ca']);
     expect(sliders.map(s => s.value)).toEqual([3, 4, 5]);
@@ -198,15 +198,15 @@ describe('legacy behaviour', () => {
   it('unbinds sliders without moving the vertices', () => {
     const bound = S.bound();
     const shifted = resolveCommandBindings(bound.map(o => o.type === 'slider' && o.variableName === 'ab' ? { ...o, value: 4 } as MathObject : o));
-    const r = ok('üçgenin kaydırıcı bağını kaldır', shifted);
+    const r = ok('üçgenin sürgü bağını kaldır', shifted);
     expect(point(r.objects, 'B').construction).toBeUndefined();
     expect(point(r.objects, 'C').construction).toBeUndefined();
     expect(point(r.objects, 'B').isIndependent).toBe(true);
     expect(point(r.objects, 'B').x).toBe(point(shifted, 'B').x);
     expect(point(r.objects, 'C').y).toBe(point(shifted, 'C').y);
     expect(byType(r.objects, 'slider')).toHaveLength(3);
-    expect(bad('üçgenin kaydırıcı bağını kaldır', S.tri345())).toContain('bağlı');
-    expect(bad('Üçgen uzunluklarını kaydırıcıya bağla', bound)).toContain('zaten');
+    expect(bad('üçgenin sürgü bağını kaldır', S.tri345())).toContain('bağlı');
+    expect(bad('Üçgen uzunluklarını sürgüye bağla', bound)).toContain('zaten');
   });
 
   it('requires a tangent source and builds two orthogonal tangents from outside', () => {
@@ -743,7 +743,7 @@ describe('multi-clause commands and family boundaries', () => {
     'orta dikmeyi kırmızı yap',
     'x eksenine paralel doğru çiz',
     'A, B ve C noktalarından geçen çember çiz',
-    'kaydırıcıları sil',
+    'sürgüleri sil',
     "ABC'nin alanını hesapla",
     'açıortayı gizle',
     'a = 2',
@@ -756,7 +756,7 @@ describe('multi-clause commands and family boundaries', () => {
 
   it('scores inside the construction band except unbinding', () => {
     const scene = new CommandScene(S.bound());
-    for (const [text, min, max] of [["A'dan BC'ye dik doğru çiz", 65, 74], ['iç teğet çemberini çiz', 65, 74], ['üçgenin kaydırıcı bağını kaldır', 85, 94]] as const) {
+    for (const [text, min, max] of [["A'dan BC'ye dik doğru çiz", 65, 74], ['iç teğet çemberini çiz', 65, 74], ['üçgenin sürgü bağını kaldır', 85, 94]] as const) {
       const [top] = rankHandlers(parseClause(text, scene.known()), scene, handlers);
       expect(top.score).toBeGreaterThanOrEqual(min);
       expect(top.score).toBeLessThanOrEqual(max);
@@ -864,6 +864,6 @@ describe('phrase sweep regressions (family only)', () => {
   });
 
   it('refuses slider binding without a triangle clearly (the excircle is now drawn by the teoremler family)', () => {
-    expect(bad('kaydırıcıya bağla', S.seg())).toContain('üçgen');
+    expect(bad('sürgüye bağla', S.seg())).toContain('üçgen');
   });
 });

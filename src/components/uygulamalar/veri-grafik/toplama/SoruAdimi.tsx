@@ -10,6 +10,7 @@
  *   Olasılık Laboratuvarı'nda: TEGM, 20.10.2026). Kartlar sıkıdır (simge + ad + sınıf; soru title'da) ve 300 px'ten
  *   geniş panelde iki sütundadır. Grup
  *   başlıkları kayarken yapışkandır (hangi grupta olunduğu hep görünür); listenin altı daha kart varken hafifçe gölgelenir.
+ *   Sorular kademeye göredir: lisede 9–11. sınıf, ortaokulda 5–8. sınıf, Tüm araçlar'da hepsi.
  *   Karta dokunmak planı varsayılanlarla uygular ve doğrudan Topla görünümüne geçer (3 dokunuş kuralı).
  * - En altta yapışkan tek satır: "Kendi sorunu yaz" (soru + yöntem + plan tek formda).
  * Yalnız kart listesi kayar; başlık ve alt satır hep görünür.
@@ -17,7 +18,8 @@
  * adıdır; 720 px ve üstü genişlikte kartlar üç sütundur (panel hiç bu kadar geniş olmaz).
  */
 import React from 'react';
-import { SUNULAN_HAZIR_SORULAR, SUNULAN_YONTEMLER, YONTEM_BILGISI, type Arastirma } from '../arastirma';
+import { useKademeDuzeyi } from '@/hooks/useKademeDuzeyi';
+import { SUNULAN_YONTEMLER, kademeHazirSorulari, YONTEM_BILGISI, type Arastirma } from '../arastirma';
 import { DUGME_BIRINCIL } from '../ortak';
 import { HazirSoruKarti } from './HazirSoruKarti';
 import { KalemSimgesi, KapatSimgesi, SagOkSimgesi, SolOkSimgesi, VeriToplaSimgesi, YontemSimgesi } from './simgeler';
@@ -60,6 +62,8 @@ export function SoruAdimi({
   genislik,
   className = '',
 }: SoruAdimiProps) {
+  const [kademe] = useKademeDuzeyi();
+  const sorular = kademeHazirSorulari(kademe);
   const tekSutun = genislik > 0 && genislik < 300;
   const ucSutun = genislik >= SORU_UC_SUTUN;
   const dar = genislik > 0 && genislik < 380;
@@ -122,10 +126,10 @@ export function SoruAdimi({
               <YontemSimgesi yontem={y} className="h-5 w-5 shrink-0 text-foreground/75" />
               <span className="text-[13.5px] font-extrabold">{YONTEM_BILGISI[y].ad}</span>
               <span className="text-[12.5px] font-semibold text-muted-foreground">{YONTEM_BILGISI[y].altSatir}</span>
-              <span className="ml-auto text-[12px] font-semibold tabular-nums text-muted-foreground">{SUNULAN_HAZIR_SORULAR.filter((h) => h.yontem === y).length} soru</span>
+              <span className="ml-auto text-[12px] font-semibold tabular-nums text-muted-foreground">{sorular.filter((h) => h.yontem === y).length} soru</span>
             </h3>
             <div className={`grid gap-1.5 ${tekSutun ? 'grid-cols-1' : ucSutun ? 'grid-cols-3' : 'grid-cols-2'}`}>
-              {SUNULAN_HAZIR_SORULAR.filter((h) => h.yontem === y).map((h) => (
+              {sorular.filter((h) => h.yontem === y).map((h) => (
                 <HazirSoruKarti
                   key={h.id}
                   id={h.id}

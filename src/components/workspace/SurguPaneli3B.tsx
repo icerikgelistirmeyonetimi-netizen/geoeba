@@ -75,7 +75,7 @@ export function SurguSatiri({ s, oynuyor, canliDeger, oynatmayiDegistir }: { s: 
         <div className="flex items-center gap-0.5">
           <button
             type="button"
-            aria-label={`${gosterim.name} kaydırıcısı ayarları`}
+            aria-label={`${gosterim.name} sürgüsü ayarları`}
             title="Ayarlar"
             onClick={ayarlariAc}
             className={`p-1 rounded-md text-muted-foreground hover:text-primary ${hoverIleGorunur(secili)}`}
@@ -101,7 +101,7 @@ export function SurguSatiri({ s, oynuyor, canliDeger, oynatmayiDegistir }: { s: 
         className="block select-none touch-none"
         role="slider"
         tabIndex={0}
-        aria-label={`${s.variableName} kaydırıcısı`}
+        aria-label={`${s.variableName} sürgüsü`}
         aria-valuemin={s.min}
         aria-valuemax={s.max}
         aria-valuenow={s.value}
@@ -149,7 +149,7 @@ export function SurguSatiri({ s, oynuyor, canliDeger, oynatmayiDegistir }: { s: 
       <div className="flex items-center justify-center gap-1.5 -mt-1" style={{ width: SVG_GENISLIK }}>
         <button
           type="button"
-          aria-label={`${s.variableName} kaydırıcısı: ${aciklama}`}
+          aria-label={`${s.variableName} sürgüsü: ${aciklama}`}
           title={aciklama}
           data-kaydirici-bagi={durum}
           onClick={() => surguBaginiDegistir(objects, s, { commit, ipucu: setHintMessage, ayarlariAc, noktaKimligi: () => createId('point') })}

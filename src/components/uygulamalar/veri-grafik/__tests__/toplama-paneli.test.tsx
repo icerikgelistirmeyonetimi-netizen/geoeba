@@ -186,8 +186,8 @@ describe('Hazır soru kartı ve simgeler', () => {
     expect(rozetParcalari('8. sınıf · Zenginleştirme')).toEqual({ ana: '8. sınıf', isaretler: ['Zenginleştirme'] });
   });
 
-  it('18 hazır soru simgesi ve bütün arayüz simgeleri çizilir, aria-hidden', () => {
-    expect(HAZIR_SIMGE_ADLARI.length).toBe(18);
+  it('28 hazır soru simgesi ve bütün arayüz simgeleri çizilir, aria-hidden', () => {
+    expect(HAZIR_SIMGE_ADLARI.length).toBe(28);
     for (const ad of HAZIR_SIMGE_ADLARI) {
       const m = html(<HazirSoruSimgesi ad={ad} />);
       expect(m).toContain('aria-hidden="true"');

@@ -41,7 +41,7 @@ interface NesneAyarlariModaliProps {
 const DUZENLEYICI_DUGMESI: Partial<Record<MathObject['type'], string>> = {
   text: 'Notu düzenle',
   function: 'Formülü düzenle',
-  slider: 'Kaydırıcı ayarları',
+  slider: 'Sürgü ayarları',
 };
 const CIZGI_BICIMLERI: { deger: CizgiBicimi; etiket: string; desen?: string }[] = [
   { deger: 'solid', etiket: 'Düz' },
@@ -457,7 +457,7 @@ export function NesneAyarlariModali({ nesneId, onClose, onDuzenleyiciAc, kok }: 
               <OnayKutusu
                 etiket="Tuvaldeki yerini sabitle"
                 isaretli={nesne.locked === true}
-                onChange={(v) => uygula({ locked: v || undefined }, v ? 'Kaydırıcının yeri sabitlendi' : 'Kaydırıcının yeri serbest bırakıldı')}
+                onChange={(v) => uygula({ locked: v || undefined }, v ? 'Sürgünün yeri sabitlendi' : 'Sürgünün yeri serbest bırakıldı')}
               />
             )}
           </div>

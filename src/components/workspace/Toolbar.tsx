@@ -22,6 +22,7 @@ import {
 import { formatTurkishNumber } from '@/math/coordinates';
 import { metniCozumle, olcuDugumleri, yazimAyari } from '@/math/matematikYazimi';
 import { nesnedenNokta } from '@/math/olcuYazimlari';
+import { surguKapsami } from '@/math/surguKapsami';
 import { nesneSatirlari, panelYazimi } from '@/math/panelYazimlari';
 import { PanelOlcusu } from './PanelOlcusu';
 import { YazimKopyala } from './YazimKopyala';
@@ -431,7 +432,7 @@ export function Toolbar({
     }
     const sahip = ad ? functionNameOwner(objects, ad) : undefined;
     if (sahip && sahip.type !== 'function') {
-      setAlgebraError(`"${ad}" adı bir kaydırıcıda kullanılıyor. Fonksiyona başka bir ad verin (örn. g(x) = …).`);
+      setAlgebraError(`"${ad}" adı bir sürgüde kullanılıyor. Fonksiyona başka bir ad verin (örn. g(x) = …).`);
       return;
     }
     if (sahip) {
@@ -899,7 +900,7 @@ export function Toolbar({
                             style={{ backgroundColor: selectedObject.color || NESNE_RENGI.mavi }}
                           />
                           <span className="font-bold text-sm text-foreground min-w-0 truncate" title={nesneGorunenAdi(selectedObject)}>
-                            {nesneGorunenAdi(selectedObject)}
+                            {nesneGorunenAdi(selectedObject, surguKapsami(objects))}
                           </span>
                           {/* Tür etiketi Türkçe (alan uzmanı, 4. tur: "function" yazıyordu) */}
                           <span data-nesne-turu className="shrink-0 text-[11px] font-semibold text-muted-foreground px-2 py-0.5 rounded-full bg-muted">

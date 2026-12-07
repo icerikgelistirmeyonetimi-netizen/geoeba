@@ -40,8 +40,8 @@ export function surguBaginiDegistir(objects: MathObject[], s: SliderObject, isle
   try {
     if (sekleBagli) {
       sliderBaginiAskiyaAl(objects, s.id);
-      islem.commit((prev) => sliderBaginiAskiyaAl(prev, s.id), `${s.variableName} kaydırıcısının bağı geçici olarak kapatıldı`);
-      islem.ipucu(`${s.variableName} kaydırıcısının bağı kapalı: şekil serbest. Yeniden bağlamak için zincire tıklayın.`);
+      islem.commit((prev) => sliderBaginiAskiyaAl(prev, s.id), `${s.variableName} sürgüsünün bağı geçici olarak kapatıldı`);
+      islem.ipucu(`${s.variableName} sürgüsünün bağı kapalı: şekil serbest. Yeniden bağlamak için zincire tıklayın.`);
     } else if (askida) {
       // Ön deneme ve geçmiş adımı aynı yeni nokta kimliklerini kullanır
       const yeniKimlikler: string[] = [];
@@ -55,12 +55,12 @@ export function surguBaginiDegistir(objects: MathObject[], s: SliderObject, isle
           sira += 1;
           return k;
         });
-      }, `${s.variableName} kaydırıcısının bağı yeniden kuruldu`);
-      islem.ipucu(`${s.variableName} kaydırıcısı yeniden bağlandı: şekil kaydırıcının değerine döndü.`);
+      }, `${s.variableName} sürgüsünün bağı yeniden kuruldu`);
+      islem.ipucu(`${s.variableName} sürgüsü yeniden bağlandı: şekil sürgünün değerine döndü.`);
     } else {
       islem.ayarlariAc();
     }
   } catch (hata) {
-    islem.ipucu(hata instanceof Error ? hata.message : 'Kaydırıcının bağı değiştirilemedi.');
+    islem.ipucu(hata instanceof Error ? hata.message : 'Sürgünün bağı değiştirilemedi.');
   }
 }

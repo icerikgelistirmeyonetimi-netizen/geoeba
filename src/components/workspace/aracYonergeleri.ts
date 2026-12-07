@@ -182,10 +182,10 @@ export function aracYonergesi(
     case 'button':
       return {
         baslik: 'Düğme',
-        aciklama: 'Önce etkileyeceği nesneleri ya da kaydırıcıları seçin, sonra düğmenin yerine tıklayın. Kaydırıcı seçtiyseniz düğme canlandırmayı başlatıp durdurur.',
+        aciklama: 'Önce etkileyeceği nesneleri ya da sürgüleri seçin, sonra düğmenin yerine tıklayın. Sürgü seçtiyseniz düğme canlandırmayı başlatıp durdurur.',
       };
     case 'input_box':
-      return { baslik: 'Girdi Kutusu', aciklama: 'Önce bir kaydırıcı ya da fonksiyon seçin, sonra kutunun yerine tıklayın. Değeri yazıp Enter’a basın.' };
+      return { baslik: 'Girdi Kutusu', aciklama: 'Önce bir sürgü ya da fonksiyon seçin, sonra kutunun yerine tıklayın. Değeri yazıp Enter’a basın.' };
     case 'midpoint':
       return { baslik: 'Orta Nokta', aciklama: `İki noktaya tıklayın; aralarındaki orta nokta oluşur${sayac(secilen, 2)}.` };
     case 'divide_ratio':

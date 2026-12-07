@@ -15,6 +15,7 @@ import { nesnedenNokta } from '@/math/olcuYazimlari';
 import { type PanelSatiri, metinSatiri, nesneSatirlari, panelYazimi, satirMetni } from '@/math/panelYazimlari';
 import { snapSliderValue } from '@/math/sliderBindings';
 import { sliderDisplay } from '@/math/sliderDisplay';
+import { surguKapsami } from '@/math/surguKapsami';
 import { DONUSUM_ADLARI, donusumTuru } from '@/math/insaYardimcilari';
 import { PanelOlcusu } from './PanelOlcusu';
 import { MatematikMetni } from './MatematikMetni';
@@ -144,6 +145,7 @@ export function NesnelerPaneli({ onAraclaraGit, onOpenFunctionDialog }: Nesneler
 
   // Aynı adı taşıyan nesneler listede "(2)", "(3)" ekiyle ayırt edilir (alan uzmanı, 4. tur; nesneListesi.ts)
   const listeAdlari = useMemo(() => ayirtEdiciAdlar(objects), [objects]);
+  const surguDegerleri = useMemo(() => surguKapsami(objects), [objects]);
 
   const filteredObjects = objects.filter((obj) => {
     if (!objectSearch.trim()) return true;
@@ -308,7 +310,7 @@ export function NesnelerPaneli({ onAraclaraGit, onOpenFunctionDialog }: Nesneler
     if (kullanilan.length > 0) {
       setHintMessage(
         `${raw.trim()} = ${formatTurkishNumber(sonuc.value)} olarak hesaplandı. ` +
-          `Bu bir anlık değerdir: ${kullanilan.join(', ')} kaydırıcısını oynatınca kendiliğinden güncellenmez.`
+          `Bu bir anlık değerdir: ${kullanilan.join(', ')} sürgüsünü oynatınca kendiliğinden güncellenmez.`
       );
     }
     return { deger: sonuc.value };
@@ -531,7 +533,7 @@ export function NesnelerPaneli({ onAraclaraGit, onOpenFunctionDialog }: Nesneler
               const degerDuzenleniyor = duzenleme?.id === obj.id && duzenleme.tur === 'deger' && !!bicim;
               const donusum = obj.type === 'point' ? donusumTuru(obj) : null;
               // Fonksiyon: "f(x) = 2x + 1" (ad + okunur ifade; ham 2*x, x^2 yazılmaz)
-              const fnSatiri = obj.type === 'function' ? fonksiyonSatiri(obj as FunctionObject) : null;
+              const fnSatiri = obj.type === 'function' ? fonksiyonSatiri(obj as FunctionObject, surguDegerleri) : null;
               const gorunenAd = fnSatiri?.ad ?? listeAdlari.get(obj.id) ?? nesneGorunenAdi(obj);
               const tamAd = obj.type === 'function' || obj.type === 'text' ? nesneGorunenAdi(obj) : gorunenAd;
               const turAdi = nesneTuruAdi(obj as MathObject & { pointIds?: string[] });

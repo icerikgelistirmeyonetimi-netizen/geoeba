@@ -28,9 +28,9 @@ describe('vurgu sözcükleri harf harf okunmaz', () => {
     expect(metniSeslendir('Yay Ölç: üzerindeki NOKTALARA tıklayın.')).toContain('noktalara tıklayın');
   });
 
-  it('"KAYDIRICI veya FONKSİYON" sözcük olarak okunur', () => {
-    const s = metniSeslendir('Önce bir KAYDIRICI veya FONKSİYON seçin, sonra tıklayın.');
-    expect(s).toContain('kaydırıcı veya fonksiyon');
+  it('"SÜRGÜ veya FONKSİYON" sözcük olarak okunur', () => {
+    const s = metniSeslendir('Önce bir SÜRGÜ veya FONKSİYON seçin, sonra tıklayın.');
+    expect(s).toContain('sürgü veya fonksiyon');
     expect(s).not.toContain('ke a ye');
   });
 

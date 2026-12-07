@@ -11,7 +11,7 @@ import { useKademeDuzeyi } from '@/hooks/useKademeDuzeyi';
 import type { FunctionObject, MathObject } from '@/types/math';
 import { Modal } from '@/components/ui/Modal';
 import { TrendingUp, X, Check, AlertCircle, Keyboard } from 'lucide-react';
-import { fonksiyonSablonlari, trigonometriIpucuGosterilir } from './fonksiyonSablonlari';
+import { FONKSIYON_SABLONLARI, fonksiyonSablonlari, sablonObekleri, trigonometriIpucuGosterilir } from './fonksiyonSablonlari';
 import { FunctionExpressionEditor } from './FunctionExpressionEditor';
 import { ifadeyeSablonEkle, ifadeyeMetinEkle, ifadedenGeriSil, type IfadeDuzenleme } from './fonksiyonEditoru';
 
@@ -125,8 +125,10 @@ export function FunctionDialog({ isOpen, onClose, duzenlenecekId = null }: Funct
     setAltKapali(fn?.tanimAraligi?.altKapali !== false);
     setUstKapali(fn?.tanimAraligi?.ustKapali !== false);
     if (fn) {
-      setExpression(fn.expression);
-      expressionSelectionRef.current = { bas: fn.expression.length, son: fn.expression.length };
+      // Eski çizimlerdeki kısa adlar (asin, acos …) ders kitabı yazımıyla gelir; değer aynıdır
+      const ifade = fn.expression.replace(/(?<![\p{L}\p{N}_])a(sin|cos|tan|cot)(?=\s*\()/gu, 'arc$1');
+      setExpression(ifade);
+      expressionSelectionRef.current = { bas: ifade.length, son: ifade.length };
       setLabel(duzenlemeAdi(fn, objectsRef.current));
       return;
     }
@@ -184,7 +186,11 @@ export function FunctionDialog({ isOpen, onClose, duzenlenecekId = null }: Funct
       ? { ...(alt ? { alt, altKapali } : {}), ...(ust ? { ust, ustKapali } : {}) }
       : undefined;
     if (duzenlenen) updateFunction(duzenlenen.id, expr, `${name} = ${expr}`, { tanimAraligi });
-    else addFunction(expr, `${name} = ${expr}`, { tanimAraligi });
+    else {
+      // İfade bir hızlı şablonsa yeni sürgüler şablonun başlangıç değerleriyle açılır (öteleme 0, üstel taban 2 …)
+      const surguler = FONKSIYON_SABLONLARI.find((s) => s.expr === expr)?.surguler;
+      addFunction(expr, `${name} = ${expr}`, { tanimAraligi, surguler });
+    }
     onClose();
   };
 
@@ -420,11 +426,15 @@ export function FunctionDialog({ isOpen, onClose, duzenlenecekId = null }: Funct
           <summary className="cursor-pointer text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
             Hızlı Şablonlar
           </summary>
-          <div className="grid grid-cols-2 gap-2">
-            {sablonlar.map((t) => (
+          {sablonObekleri(sablonlar).map(({ obek, ad, sablonlar: obektekiler }, _, obekler) => (
+          <div key={obek} className="space-y-1" data-sablon-obegi={obek}>
+            {obekler.length > 1 && <p className="pt-1 text-[11px] font-semibold text-muted-foreground">{ad}</p>}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {obektekiler.map((t) => (
               <button
                 type="button"
-                key={t.expr}
+                key={t.kimlik}
+                data-sablon={t.kimlik}
                 onClick={() => {
                   setExpression(t.expr);
                   expressionSelectionRef.current = { bas: t.expr.length, son: t.expr.length };
@@ -433,12 +443,15 @@ export function FunctionDialog({ isOpen, onClose, duzenlenecekId = null }: Funct
                     expressionInputRef.current?.setSelectionRange(t.expr.length, t.expr.length);
                   });
                 }}
-                className="px-2.5 py-1.5 rounded-lg bg-muted/60 hover:bg-muted text-xs font-medium text-foreground text-left truncate transition-colors"
+                className="min-h-[44px] px-2.5 py-1.5 rounded-lg bg-muted/60 hover:bg-muted text-xs text-foreground text-left transition-colors"
               >
-                {t.label}
+                <span className="block font-semibold">{t.ad}</span>
+                <span className="block text-[11px] text-muted-foreground whitespace-nowrap">{t.yazim}</span>
               </button>
             ))}
+            </div>
           </div>
+          ))}
         </details>
 
         </>)}

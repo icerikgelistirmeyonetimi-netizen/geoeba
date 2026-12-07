@@ -228,7 +228,7 @@ interface WorkspaceContextType {
   /** Oynatma döngüsü için: birden çok kaydırıcı veya noktanın değerini TEK adımda, geçmişe yazmadan günceller. */
   setSliderValues: (values: Record<string, number>, pointUpdates?: Record<string, PointAnimUpdate>) => void;
   /** `ek.tanimAraligi`: grafiğin çizildiği aralık (sınırlar ifade; fonksiyonAraligi.ts) */
-  addFunction: (expression: string, label?: string, ek?: { tanimAraligi?: FunctionObject['tanimAraligi'] }) => void;
+  addFunction: (expression: string, label?: string, ek?: { tanimAraligi?: FunctionObject['tanimAraligi']; surguler?: FonksiyonSurguAyarlari }) => void;
   /** Var olan fonksiyonun formülünü ve etiketini değiştirir (Bağlamlar > "Fonksiyon Formülünü Düzenle"); eksik parametrelere sürgü açar. */
   updateFunction: (id: string, expression: string, label?: string, ek?: { tanimAraligi?: FunctionObject['tanimAraligi'] }) => void;
   /** Parametrik eğri (parametrikEgri.ts): ifadelerdeki kaydırıcısı olmayan adlar (t hariç) için kaydırıcı açılır */
@@ -389,6 +389,9 @@ const TYPE_NAMES: Record<MathObject['type'], string> = {
   curve: 'Parametrik Eğri',
 };
 
+/** Fonksiyonla birlikte açılacak kaydırıcıların ayarı (parametre adı → değer, aralık, adım) */
+export type FonksiyonSurguAyarlari = Readonly<Record<string, Partial<Pick<SliderObject, 'value' | 'min' | 'max' | 'step'>>>>;
+
 /**
  * Fonksiyon ifadesindeki kaydırıcısı olmayan parametreler ("a*x^2 + b" → a, b) için yeni kaydırıcılar (GeoGebra'nın
  * davranışı). Sürgüler tuvalde boş yerlere konur (surguYerlesimi.ts; alan uzmanı, 4. tur).
@@ -398,7 +401,9 @@ function parametreKaydiricilari(
   vp: ViewportTransform,
   expression: string,
   /** Tanım aralığı sınırları gibi ek ifadeler: içlerindeki adlar için de kaydırıcı açılır ("0 ≤ x ≤ t" → t) */
-  ekIfadeler: readonly (string | undefined)[] = []
+  ekIfadeler: readonly (string | undefined)[] = [],
+  /** Yeni kaydırıcıların ayarı (hızlı şablon); verilmeyen parametre −5 … 5, adım 1, değer 1 */
+  ayarlar: FonksiyonSurguAyarlari = {}
 ): { eksikler: string[]; yeniKaydiricilar: SliderObject[] } {
   const varolanAdlar = new Set(mevcut.filter((o) => o.type === 'slider').map((o) => (o as SliderObject).variableName));
   const adlar = [expression, ...ekIfadeler.filter((e): e is string => !!e && !!e.trim())].flatMap((e) => extractVariableNames(e));
@@ -417,6 +422,7 @@ function parametreKaydiricilari(
     // Varsayılan ayarlar ondalıksız (kullanıcı, 25.10.2026; Kaydırıcı penceresiyle aynı)
     step: 1,
     value: 1,
+    ...ayarlar[ad],
     x: yerler[i].x,
     y: yerler[i].y,
     length: uzunluk,
@@ -1885,7 +1891,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       try {
         prepared = detachSliderBindings(currentObjects, requestedSliderIds);
       } catch (error) {
-        setHintMessage(error instanceof Error ? error.message : 'Kaydırıcının bağlı değerleri sabitlenemedi.');
+        setHintMessage(error instanceof Error ? error.message : 'Sürgünün bağlı değerleri sabitlenemedi.');
         return;
       }
       const plan = planDeletion(prepared, ids, secenek);
@@ -2127,13 +2133,13 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
   // Fonksiyon ekleme
   const addFunction = useCallback(
-    (expression: string, label?: string, ek?: { tanimAraligi?: FunctionObject['tanimAraligi'] }) => {
+    (expression: string, label?: string, ek?: { tanimAraligi?: FunctionObject['tanimAraligi']; surguler?: FonksiyonSurguAyarlari }) => {
       const { objects: mevcut, viewport: vp } = latest.current;
 
       // PARAMETRELİ FONKSİYON: "a*x^2 + b" gibi ifadelerde a ve b için kaydırıcı yoksa
       // ifade sessizce NaN üretir ve eğri hiç çizilmez. Bu yüzden eksik parametreler için
       // kaydırıcıları KENDİLİĞİNDEN oluşturuyoruz (GeoGebra'nın davranışı).
-      const { eksikler, yeniKaydiricilar } = parametreKaydiricilari(mevcut, vp, expression, [ek?.tanimAraligi?.alt, ek?.tanimAraligi?.ust]);
+      const { eksikler, yeniKaydiricilar } = parametreKaydiricilari(mevcut, vp, expression, [ek?.tanimAraligi?.alt, ek?.tanimAraligi?.ust], ek?.surguler);
 
       const newFn: FunctionObject = {
         id: createId('fn'),
@@ -2152,15 +2158,15 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       commit(
         (prev) => [...prev, ...yeniKaydiricilar, newFn],
         yeniKaydiricilar.length > 0
-          ? `${newFn.label} eklendi (${eksikler.join(', ')} kaydırıcısı oluşturuldu)`
+          ? `${newFn.label} eklendi (${eksikler.join(', ')} sürgüsü oluşturuldu)`
           : `${newFn.label} fonksiyon grafiği eklendi`
       );
 
       if (yeniKaydiricilar.length > 0) {
         setHintMessage(
           eksikler.length === 1
-            ? `"${eksikler[0]}" parametresi için kaydırıcı oluşturuldu; tuvalden sürükleyerek grafiği değiştirin.`
-            : `"${eksikler.join('", "')}" parametreleri için kaydırıcılar oluşturuldu.`
+            ? `"${eksikler[0]}" parametresi için sürgü oluşturuldu; tuvalden sürükleyerek grafiği değiştirin.`
+            : `"${eksikler.join('", "')}" parametreleri için sürgüler oluşturuldu.`
         );
       }
     },
@@ -2193,7 +2199,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       };
       commit(
         (prev) => [...prev, ...yeniKaydiricilar, egri],
-        yeniKaydiricilar.length > 0 ? `${ad} parametrik eğrisi eklendi (${eksikler.join(', ')} kaydırıcısı oluşturuldu)` : `${ad} parametrik eğrisi eklendi`
+        yeniKaydiricilar.length > 0 ? `${ad} parametrik eğrisi eklendi (${eksikler.join(', ')} sürgüsü oluşturuldu)` : `${ad} parametrik eğrisi eklendi`
       );
       setSelectedObjectId(egri.id);
     },
@@ -2221,7 +2227,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
           ...yeniKaydiricilar,
         ],
         yeniKaydiricilar.length > 0
-          ? `${etiket} olarak güncellendi (${eksikler.join(', ')} kaydırıcısı oluşturuldu)`
+          ? `${etiket} olarak güncellendi (${eksikler.join(', ')} sürgüsü oluşturuldu)`
           : `Fonksiyon güncellendi: ${etiket}`
       );
     },
@@ -2266,7 +2272,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         visible: true,
         createdAt: Date.now(),
       };
-      addObject(newSlider, `${name} kaydırıcısı eklendi`);
+      addObject(newSlider, `${name} sürgüsü eklendi`);
     },
     [addObject]
   );
@@ -2297,7 +2303,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         );
         setHintMessage(
           genisledi
-            ? `${name} = ${formatTurkishNumber(value)} (kaydırıcı aralığı ${formatTurkishNumber(min)} – ${formatTurkishNumber(max)} olarak genişletildi)`
+            ? `${name} = ${formatTurkishNumber(value)} (sürgü aralığı ${formatTurkishNumber(min)} – ${formatTurkishNumber(max)} olarak genişletildi)`
             : `${name} = ${formatTurkishNumber(value)}`
         );
         return;
@@ -2307,7 +2313,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       const genislik = Math.max(5, Math.ceil(Math.abs(value) * 2) || 5);
       addSlider(name, -genislik, genislik, 0.1, value);
       setHintMessage(
-        `${name} kaydırıcısı oluşturuldu ve ${formatTurkishNumber(value)} değeri atandı.`
+        `${name} sürgüsü oluşturuldu ve ${formatTurkishNumber(value)} değeri atandı.`
       );
     },
     [commit, addSlider]
@@ -2905,7 +2911,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
                 ? ({ ...o, value: eylem.value } as MathObject)
                 : o
             ),
-          `Kaydırıcıya ${formatTurkishNumber(eylem.value)} atandı`
+          `Sürgüye ${formatTurkishNumber(eylem.value)} atandı`
         );
         return;
       }
@@ -4250,7 +4256,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
           );
           if (!hedef) {
             setHintMessage(
-              'Önce bir KAYDIRICI veya FONKSİYON seçin ("Seç ve Taşı" ile), sonra girdi kutusunun yerine tıklayın.'
+              'Önce bir SÜRGÜ veya FONKSİYON seçin ("Seç ve Taşı" ile), sonra girdi kutusunun yerine tıklayın.'
             );
             return;
           }
@@ -4266,7 +4272,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
           setHintMessage(
             tool === 'checkbox'
               ? 'Önce gösterip gizlemek istediğiniz nesneleri seçin ("Seç ve Taşı" + Shift), sonra kutunun yerine tıklayın.'
-              : 'Önce düğmenin etkileyeceği nesneleri veya kaydırıcıları seçin, sonra düğmenin yerine tıklayın.'
+              : 'Önce düğmenin etkileyeceği nesneleri veya sürgüleri seçin, sonra düğmenin yerine tıklayın.'
           );
           return;
         }
@@ -4288,7 +4294,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         commit((prev) => [...prev, dugme], 'Düğme eklendi');
         setHintMessage(
           kaydiricilar.length > 0
-            ? `Düğme ${kaydiricilar.length} kaydırıcının canlandırmasını başlatıp durduracak.`
+            ? `Düğme ${kaydiricilar.length} sürgünün canlandırmasını başlatıp durduracak.`
             : `Düğme ${hedefler.length} nesneyi gösterip gizleyecek.`
         );
         return;

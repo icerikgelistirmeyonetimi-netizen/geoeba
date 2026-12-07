@@ -43,7 +43,7 @@ describe('semantic parameter extraction', () => {
   });
   it('rejects low similarity, negative commands and formulas', () => {
     expect(interpretSemanticMatch('hava durumu', { intent: 'circle', score: 0.2 }, scene, [])).toEqual({});
-    for (const raw of ['üçgen çizme', 'üçgen istemiyorum', 'kaydırıcı bağını kaldır', 'f(x)=x^2']) expect(canSearchMeaning(raw)).toBe(false);
+    for (const raw of ['üçgen çizme', 'üçgen istemiyorum', 'sürgü bağını kaldır', 'f(x)=x^2']) expect(canSearchMeaning(raw)).toBe(false);
   });
 });
 
@@ -126,8 +126,8 @@ describe('semantic anchors for the new families', () => {
     ['Bu doğruyu gizle', 'hide'],
     ['Çemberin rengini mavi yap', 'color'],
     ['Üçgeni yeniden adlandır', 'rename'],
-    ['a adında bir kaydırıcı oluştur', 'slider'],
-    ['Üçgen uzunluklarını kaydırıcıya bağla', 'bind'],
+    ['a adında bir sürgü oluştur', 'slider'],
+    ['Üçgen uzunluklarını sürgüye bağla', 'bind'],
     ['Bir parabol grafiği çiz', 'function'],
     ['3/4 kesir modelini göster', 'fraction'],
     ['Tuvale bir not yaz', 'text'],
@@ -214,8 +214,8 @@ describe('semantic parameter extraction for the new families', () => {
     ['P noktasını (3; 4) konumuna taşı', 'move', "P'yi (3; 4) konumuna taşı"],
     ['Üçgeni 2 birim yukarı kaydır', 'move', "ABC'yi 2 birim yukarı kaydır"],
     ['A noktasının adını K yap', 'rename', "A'nın adını K yap"],
-    ['0 ile 10 arasında değişen k parametresi ekle', 'slider', '0 ile 10 arasında k kaydırıcısı oluştur'],
-    ['Bir sürgü ekle', 'slider', 'kaydırıcı oluştur'],
+    ['0 ile 10 arasında değişen k parametresi ekle', 'slider', '0 ile 10 arasında k sürgüsü oluştur'],
+    ['Bir sürgü ekle', 'slider', 'sürgü oluştur'],
     ['Bir parabol grafiği çiz', 'function', 'f(x) = x^2'],
     ['Sinüs fonksiyonunun grafiğini göster', 'function', 'f(x) = sin(x)'],
     ['"Merhaba dünya" yazısını ekle', 'text', '"Merhaba dünya" yazısını ekle'],

@@ -530,7 +530,7 @@ describe('20. iç / dış açı köşe noktasının menüsünde de (çokgendeki 
   });
 });
 
-describe('21. kaydırıcı ayarları açılınca bağlı olduğu şekil ve özellik formda seçili', () => {
+describe('21. sürgü ayarları açılınca bağlı olduğu şekil ve özellik formda seçili', () => {
   const nokta = (id: string, x: number, y: number) => nk(id, id.slice(3, 4).toUpperCase(), x, y);
   const A = nokta('pt-a-1-x', 0, 0);
   const B = nokta('pt-b-1-x', 4, 0);
@@ -539,7 +539,7 @@ describe('21. kaydırıcı ayarları açılınca bağlı olduğu şekil ve özel
   const kaydirici: SliderObject = { id: 'sld-1-x', type: 'slider', label: 'a', showLabel: true, variableName: 'a', min: 1, max: 10, step: 1, value: 4, x: -3, y: 5, length: 4, color: '#000000', visible: true, createdAt: SABIT_AN };
   const secili = (k: ReturnType<typeof kaydiriciAyarlariKur>, id: string) => k.oge((o) => o.props.id === id)?.props.value;
 
-  it('bağlı kaydırıcı: şekil ve özellik seçili gelir; Kaydet bağı değiştirmez', () => {
+  it('bağlı sürgü: şekil ve özellik seçili gelir; Kaydet bağı değiştirmez', () => {
     const bagli = bindSliderProperty([A, B, C, kaydirici, ucgen], kaydirici.id, ucgen.id, 'edge:0', () => 'yeni');
     const k = kaydiriciAyarlariKur(bagli, kaydirici.id);
     expect(secili(k, 'slider-settings-target')).toBe(ucgen.id);
@@ -551,14 +551,14 @@ describe('21. kaydırıcı ayarları açılınca bağlı olduğu şekil ve özel
     expect(k.d.kaynakNesneler.find((o) => o.id === B.id)).toMatchObject({ construction: { kind: 'sliderPoint', sliderId: kaydirici.id } });
   });
 
-  it('bağsız kaydırıcı: şekil seçilmemiş gelir', () => {
+  it('bağsız sürgü: şekil seçilmemiş gelir', () => {
     const k = kaydiriciAyarlariKur([A, B, C, kaydirici, ucgen], kaydirici.id);
     expect(secili(k, 'slider-settings-target')).toBe('');
     expect(k.oge((o) => o.props.id === 'slider-settings-property')).toBeUndefined();
   });
 });
 
-describe('22. tuvaldeki kaydırıcı bağlı olup olmadığını simgeyle gösterir', () => {
+describe('22. tuvaldeki sürgü bağlı olup olmadığını simgeyle gösterir', () => {
   const A = nk('pt-a-1-x', 'A', 0, 0);
   const B = nk('pt-b-1-x', 'B', 4, 0);
   const C = nk('pt-c-1-x', 'C', 0, 3);
@@ -578,11 +578,11 @@ describe('22. tuvaldeki kaydırıcı bağlı olup olmadığını simgeyle göste
     expect(String(durum(t)!.props.className)).toContain('text-amber-600');
     expect(t.d.kaynakNesneler.find((o) => o.id === kaydirici.id)).toMatchObject({ suspendedBinding: { objectId: ucgen.id, propertyKey: 'edge:0' } });
     expect((t.d.kaynakNesneler.find((o) => o.id === B.id) as PointObject).construction).toBeUndefined();
-    expect(t.gecmis().adimlar.at(-1)).toBe('a kaydırıcısının bağı geçici olarak kapatıldı');
+    expect(t.gecmis().adimlar.at(-1)).toBe('a sürgüsünün bağı geçici olarak kapatıldı');
     bas();
     expect(durum(t)!.props['data-kaydirici-bagi']).toBe('bagli');
     expect(t.d.kaynakNesneler.find((o) => o.id === B.id)).toMatchObject({ construction: { kind: 'sliderPoint', sliderId: kaydirici.id } });
-    expect(t.gecmis().adimlar.at(-1)).toBe('a kaydırıcısının bağı yeniden kuruldu');
+    expect(t.gecmis().adimlar.at(-1)).toBe('a sürgüsünün bağı yeniden kuruldu');
   });
 
   it('bağsız: soluk kırık zincir; bağlı: renkli zincir ve açıklayıcı adı', () => {

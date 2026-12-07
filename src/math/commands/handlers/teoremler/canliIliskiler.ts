@@ -70,7 +70,7 @@ export const canliIliskiGoster: CommandHandler = {
     if (tur === 'dortgenTuru') {
       const dortgen = scene.target(c, { types: ['polygon'], noun: 'dörtgen', filter: o => (o as PolygonObject).pointIds.length === 4 }) as PolygonObject;
       const yazi = canliIliskiYazisi(scene, { tur, pointIds: [...dortgen.pointIds] }, sekilAlti(scene, dortgen.pointIds), `${dortgen.label} canlı tür`);
-      scene.say(`${dortgen.label} için canlı dörtgen türü yazısı eklendi: “${yazi.text}” Köşeler ya da kaydırıcılar değiştikçe yazı o anki özel adı söyler.`);
+      scene.say(`${dortgen.label} için canlı dörtgen türü yazısı eklendi: “${yazi.text}” Köşeler ya da sürgüler değiştikçe yazı o anki özel adı söyler.`);
       scene.setFocus([dortgen.id, yazi.id]);
       return;
     }
@@ -94,7 +94,7 @@ export const canliIliskiGoster: CommandHandler = {
       }
     }
     const yazi = canliIliskiYazisi(scene, iliski, sekilAlti(scene, tri.ids), `${tri.name} canlı ${TUR_ADI[tur]}`);
-    scene.say(`${tri.name} üçgeni için canlı ${TUR_ADI[tur]} yazısı eklendi: “${yazi.text}” Köşeleri ya da kaydırıcıları değiştirdikçe yazı güncellenir.`);
+    scene.say(`${tri.name} üçgeni için canlı ${TUR_ADI[tur]} yazısı eklendi: “${yazi.text}” Köşeleri ya da sürgüleri değiştirdikçe yazı güncellenir.`);
     scene.setFocus([...(tri.polygon ? [tri.polygon.id] : []), yazi.id]);
   },
 };

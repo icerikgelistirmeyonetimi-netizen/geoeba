@@ -103,7 +103,7 @@ export function SiniflarSayfasi({ kayit, koyu, onSinif, devam, onDevam }: { kayi
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="font-baslik text-[30px] font-semibold leading-tight text-foreground">{oturumKademesi === 'ilkokul' ? 'Algoritma' : 'Algoritma Laboratuvarı'}</h1>
-            <p className="mt-1 text-[15px] font-semibold text-muted-foreground">{oturumKademesi === 'lise' ? 'Şifre, mantık, sayma ve fonksiyon: algoritmayı sözde kodla yaz, Python karşılığını gör.' : 'Robotla, dronla ve çizgi robotuyla matematiği adım adım keşfet.'}</p>
+            <p className="mt-1 text-[15px] font-semibold text-muted-foreground">{oturumKademesi === 'lise' ? 'Şifre, mantık, sayma ve fonksiyon: algoritmayı sözde kodla yaz; akış şemasını, doğal dille anlatımını ve Python karşılığını gör.' : 'Robotla, dronla ve çizgi robotuyla matematiği adım adım keşfet.'}</p>
           </div>
           {devam && (
             <button type="button" onClick={onDevam} className="flex min-h-[56px] items-center gap-3 rounded-full bg-primary py-2 pl-5 pr-3 text-left text-primary-foreground shadow-sm hover:bg-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2" data-devam>

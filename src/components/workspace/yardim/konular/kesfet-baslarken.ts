@@ -260,9 +260,9 @@ const secmeDuzenleme: YardimKonusu = {
       kademeler: ['ortaokul', 'lise'],
       maddeler: [
         'Nesneler sekmesi tuvaldeki her nesneyi adı ve değeriyle listeler. Arama kutusuna ad ya da tür yazın (ör. «A», «çember»); göz düğmesi gizler ya da gösterir, çöp kutusu siler.',
-        'Nota, fonksiyona ya da kaydırıcıya ait satırda ada (ya da formüle) tıklamak veya satıra çift tıklamak kendi düzenleyicisini açar: not düzenleyici, Fonksiyonu Düzenle penceresi ya da Kaydırıcı Ayarları.',
+        'Nota, fonksiyona ya da sürgüye ait satırda ada (ya da formüle) tıklamak veya satıra çift tıklamak kendi düzenleyicisini açar: not düzenleyici, Fonksiyonu Düzenle penceresi ya da Sürgü Ayarları.',
         'Öteki nesnelerde ada tıklamak (ya da satıra çift tıklamak) adı yerinde değiştirir: yeni adı yazıp Enter’a basın, Esc vazgeçer.',
-        'Satırdaki değere tıklayınca değer yerinde düzenlenir: serbest noktanın koordinatları (x; y), çemberin yarıçapı, doğru parçasının uzunluğu, açının ölçüsü, kaydırıcının değeri.',
+        'Satırdaki değere tıklayınca değer yerinde düzenlenir: serbest noktanın koordinatları (x; y), çemberin yarıçapı, doğru parçasının uzunluğu, açının ölçüsü, sürgünün değeri.',
         'Dişli düğmesi «Nesne Ayarları» penceresini açar: renk, çizgi kalınlığı ve biçimi, dolgu, nokta ya da yazı boyutu, ölçüler ve görünürlük.',
         'Klavyeyle: ↑ ve ↓ satırlar arasında gezer, Enter düzenleyiciyi (yoksa ayarları) açar, F2 adı değiştirir, Delete siler.',
         'Bağlamlar sekmesi seçili nesnenin ölçülerini, rengini, kilidini ve ona özel işlemleri gösterir (ör. doğru parçasında «Orta Noktayı Bul & Ekle», çokgende «Ağırlık Merkezini (G) Ekle»).',
@@ -271,7 +271,7 @@ const secmeDuzenleme: YardimKonusu = {
       gorsel: {
         dosya: 'kesfet-nesneler-paneli.webp',
         aciklama: 'Nesneler sekmesi: ad, değer, dişli ve çöp düğmeleri',
-        cekim: 'Lise oturumu; A(0; 0), B(4; 0), C(1; 3) üçgeni, yarıçapı 2 olan bir çember, f(x) = x^2 - 4 ve a kaydırıcısı olsun; Nesneler sekmesini aç, A noktasının değerine tıklayıp (x; y) kutuları açıkken paneli çek.',
+        cekim: 'Lise oturumu; A(0; 0), B(4; 0), C(1; 3) üçgeni, yarıçapı 2 olan bir çember, f(x) = x^2 - 4 ve a sürgüsü olsun; Nesneler sekmesini aç, A noktasının değerine tıklayıp (x; y) kutuları açıkken paneli çek.',
       },
     },
     {
@@ -467,7 +467,7 @@ const kisayollar: YardimKonusu = {
       baslik: 'Genel kısayollar',
       maddeler: [
         'Ctrl+Z: Geri al · Ctrl+Y ya da Ctrl+Shift+Z: Yinele',
-        'Ctrl+S: Projeyi kaydet (.geoeba) · Ctrl+O: Proje aç · Ctrl+N: Yeni çalışma · Ctrl+P: Çizimi yazdır',
+        'Ctrl+S: Çalışmayı kaydet · Ctrl+O: Proje aç · Ctrl+N: Yeni çalışma · Ctrl+P: Çizimi yazdır',
         'Ctrl+C / Ctrl+X / Ctrl+V: Kopyala / Kes / Yapıştır (panoda resim varsa Ctrl+V onu görsel olarak ekler)',
         'Ctrl+A: Tümünü seç · Del ya da Backspace: Seçiliyi sil',
         'Esc: Yarım kalan işlemi iptal et',

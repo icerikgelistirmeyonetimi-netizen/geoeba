@@ -19,9 +19,9 @@ function sliderName(scene: CommandScene, label: string): string {
 export const bindSliders: CommandHandler = {
   id: 'constructions.bindSliders',
   examples: [
-    'Üçgen uzunluklarını kaydırıcıya bağla',
-    'ABC Üçgen uzunluklarını kaydırıcıya bağla',
-    'üçgenin kenarlarını kaydırıcılara bağla',
+    'Üçgen uzunluklarını sürgüye bağla',
+    'ABC Üçgen uzunluklarını sürgüye bağla',
+    'üçgenin kenarlarını sürgülere bağla',
   ],
   match(c) {
     if (!c.has(SLIDER) || !c.has(/\bbagla/) || c.has(UNBIND) || c.negated) return 0;
@@ -31,18 +31,18 @@ export const bindSliders: CommandHandler = {
   },
   run(c, scene) {
     if (!scene.ofType('polygon').some(p => p.pointIds.length === 3)) {
-      fail('Kenarları kaydırıcıya bağlanacak bir üçgen yok. Önce bir üçgen çizin (ör. “kenarları 3, 4 ve 5 olan üçgen çiz”), sonra “üçgenin kenarlarını kaydırıcıya bağla” yazın.');
+      fail('Kenarları sürgüye bağlanacak bir üçgen yok. Önce bir üçgen çizin (ör. “kenarları 3, 4 ve 5 olan üçgen çiz”), sonra “üçgenin kenarlarını sürgüye bağla” yazın.');
     }
     const tri = triangleOf(c, scene, refsOf(c), { required: true, polygonOnly: true })!;
     const polygon = tri.polygon!;
     const [A, B, C] = tri.ids.map(id => scene.point(id));
-    if ([B, C].some(p => p.construction?.kind === 'triangleVertex')) fail(`${tri.name} üçgeninin kenarları zaten kaydırıcılara bağlı.`);
-    if ([B, C].some(p => p.construction)) fail(`${tri.name} üçgeninin köşeleri başka bir inşaya bağlı; kenarları kaydırıcıya bağlanamaz.`);
+    if ([B, C].some(p => p.construction?.kind === 'triangleVertex')) fail(`${tri.name} üçgeninin kenarları zaten sürgülere bağlı.`);
+    if ([B, C].some(p => p.construction)) fail(`${tri.name} üçgeninin köşeleri başka bir inşaya bağlı; kenarları sürgüye bağlanamaz.`);
     const pairs: [PointObject, PointObject][] = [[A, B], [B, C], [C, A]];
     const lengths = pairs.map(([p, q]) => Math.hypot(q.x - p.x, q.y - p.y));
-    if (lengths.some(l => l < 0.1)) fail('Kenar uzunlukları 0,1 birimden küçük olduğu için kaydırıcıya bağlanamaz.');
+    if (lengths.some(l => l < 0.1)) fail('Kenar uzunlukları 0,1 birimden küçük olduğu için sürgüye bağlanamaz.');
     const cross = (B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x);
-    if (Math.abs(cross) < 1e-9) fail('Köşeler aynı doğru üzerinde; üçgen kaydırıcıya bağlanamaz.');
+    if (Math.abs(cross) < 1e-9) fail('Köşeler aynı doğru üzerinde; üçgen sürgüye bağlanamaz.');
     const minY = Math.min(A.y, B.y, C.y);
     const sliders = pairs.map(([p, q], index) => {
       const value = lengths[index];
@@ -59,7 +59,7 @@ export const bindSliders: CommandHandler = {
     // bekler ve altındaki canlı yazı nedenini söyler (commandBindings, canliIliski.ts)
     const yazi = canliIliskiYazisi(scene, { tur: 'ucgenEsitsizligi', pointIds: [A.id, B.id, C.id], sliderIds: [...sliderIds] },
       sekilAlti(scene, [A.id, B.id, C.id]), `${tri.name} canlı üçgen eşitsizliği`);
-    scene.say(`${tri.name} üçgeninin kenarları kaydırıcılara bağlandı: ${sliders.map((s, i) => `${s.variableName} = ${trNum(lengths[i])}`).join(', ')}. Kaydırıcıları değiştirdikçe üçgen yeniden kurulur; `
+    scene.say(`${tri.name} üçgeninin kenarları sürgülere bağlandı: ${sliders.map((s, i) => `${s.variableName} = ${trNum(lengths[i])}`).join(', ')}. Sürgüleri değiştirdikçe üçgen yeniden kurulur; `
       + 'bir kenar öteki ikisinin toplamına ulaşırsa üçgen oluşmaz, şekil son geçerli hâlinde bekler ve altındaki yazı nedenini söyler.');
     scene.setFocus([...sliderIds, polygon.id, yazi.id]);
   },
@@ -68,8 +68,8 @@ export const bindSliders: CommandHandler = {
 export const unbindSliders: CommandHandler = {
   id: 'constructions.unbindSliders',
   examples: [
-    'üçgenin kaydırıcı bağını kaldır',
-    'ABC üçgeninin kaydırıcı bağlantısını çöz',
+    'üçgenin sürgü bağını kaldır',
+    'ABC üçgeninin sürgü bağlantısını çöz',
   ],
   match(c) {
     if (!c.has(SLIDER) || !c.has(/\bbag(?:i|ini|lanti\w*|lari|larini)?\b|\bbagla/) || !c.has(UNBIND)) return 0;
@@ -78,9 +78,9 @@ export const unbindSliders: CommandHandler = {
   run(c, scene) {
     const bound = (o: { type: string }) => o.type === 'polygon' && (o as PolygonObject).pointIds.some(id => scene.get(id)?.type === 'point' && scene.point(id).construction?.kind === 'triangleVertex');
     const candidates = scene.ofType('polygon').filter(bound);
-    if (!candidates.length) fail('Kaydırıcılara bağlı bir üçgen yok.');
+    if (!candidates.length) fail('Sürgülere bağlı bir üçgen yok.');
     const refs = refsOf(c).filter(r => r.label && scene.resolveLabel(r.label, ['polygon']).length);
-    const polygon = scene.target(c, { types: ['polygon'], noun: 'kaydırıcıya bağlı üçgen', filter: bound, labels: refs.map(r => r.label!) }) as PolygonObject;
+    const polygon = scene.target(c, { types: ['polygon'], noun: 'sürgüye bağlı üçgen', filter: bound, labels: refs.map(r => r.label!) }) as PolygonObject;
     const sliderIds = new Set<string>();
     for (const id of polygon.pointIds) {
       const p = scene.point(id);
@@ -96,7 +96,7 @@ export const unbindSliders: CommandHandler = {
       }
     }
     const names = [...sliderIds].map(id => scene.get(id)).flatMap(s => s?.type === 'slider' ? [s.variableName] : []);
-    scene.say(`${polygon.label} üçgeninin kaydırıcı bağı kaldırıldı; köşeler artık serbestçe sürüklenebilir.${names.length ? ` (${names.join(', ')} kaydırıcıları duruyor.)` : ''}`);
+    scene.say(`${polygon.label} üçgeninin sürgü bağı kaldırıldı; köşeler artık serbestçe sürüklenebilir.${names.length ? ` (${names.join(', ')} sürgüleri duruyor.)` : ''}`);
     scene.setFocus([polygon.id]);
   },
 };

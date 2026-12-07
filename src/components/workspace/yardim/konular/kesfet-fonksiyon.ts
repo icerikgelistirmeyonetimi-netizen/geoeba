@@ -35,7 +35,7 @@ const fonksiyonYazimi: YardimKonusu = {
       adimlar: [
         'Fonksiyon aracını (W) seçin ya da Ekle > «Denklem / Fonksiyon»a basın; «Fonksiyon Grafiği Ekle» penceresi açılır.',
         'Sol küçük kutuda fonksiyonun adı (f(x)) yazar; sağdaki kutuya ifadeyi yazın: 2x + 1, -3x + 4, 0,5x - 2 ya da x/2 + 1.',
-        'İsterseniz «Hızlı Şablonlar»dan «Doğrusal: 2x + 1» ya da «Eğim ve kesen: mx + n»yi seçin.',
+        'İsterseniz «Hızlı Şablonlar»dan «Doğrusal» (ax + b) ya da «Eğim ve kesen» (mx + n) şablonunu seçin.',
         '«Grafiği Çiz»e basın. Grafik koordinat düzlemine çizilir; adı ve denklemi grafiğin yanında yazar.',
       ],
       gorsel: {
@@ -49,7 +49,7 @@ const fonksiyonYazimi: YardimKonusu = {
       baslik: 'Eğim ve sabit terim sürgüyle',
       kademeler: ['ortaokul'],
       metin:
-        'İfadeye harf yazarsanız (ör. mx + n) her harf için bir sürgü kendiliğinden açılır: −5 ile 5 arasında, adımı 1, başlangıç değeri 1. Sürgüyü kaydırdıkça doğrunun eğimi ya da y eksenini kestiği nokta değişir. Sürgünün aralığını ve adımını Kaydırıcı Ayarları’ndan değiştirebilirsiniz.',
+        'İfadeye harf yazarsanız (ör. mx + n) her harf için bir sürgü kendiliğinden açılır: −5 ile 5 arasında, adımı 1, başlangıç değeri 1. Sürgüyü kaydırdıkça doğrunun eğimi ya da y eksenini kestiği nokta değişir. Sürgünün aralığını ve adımını Sürgü Ayarları’ndan değiştirebilirsiniz.',
       gorsel: {
         dosya: 'kesfet-mx-n-surgu.webp',
         aciklama: 'y = mx + n doğrusu ve m, n sürgüleri',
@@ -70,8 +70,8 @@ const fonksiyonYazimi: YardimKonusu = {
         'Fonksiyon aracını (W) seçin ya da Ekle > «Denklem / Fonksiyon»a basın; «Fonksiyon Grafiği Ekle» penceresi açılır.',
         'Üstte «Fonksiyon y = f(x)» seçili olsun («Parametrik eğri» x(t), y(t) içindir).',
         'Sol kutuda sıradaki boş ad yazar (f(x), g(x) …); isterseniz değiştirin. Sağdaki kutuya ifadeyi yazın.',
-        '«Editör» düğmesi tuş takımını açar: «Tuşlar»da kesir, üs, kök, mutlak değer ve parantez; «İşlevler»de sin, cos, tan, cot (radyan ve derece), asin, acos, atan, ln, log, n. dereceden kök, π ve e vardır. Bir bölümü seçip kök ya da kesir içine alabilirsiniz.',
-        '«Tanım aralığı (isteğe bağlı)» ile grafiği bir aralıkla sınırlayın; «Hızlı Şablonlar» hazır ifadeler sunar.',
+        '«Editör» düğmesi tuş takımını açar: «Tuşlar»da kesir, üs, kök, mutlak değer ve parantez; «İşlevler»de sin, cos, tan, cot (radyan ve derece), arcsin, arccos, arctan, arccot, sec, csc, ln, log, n. dereceden kök, π ve e vardır. Bir bölümü seçip kök ya da kesir içine alabilirsiniz.',
+        '«Tanım aralığı (isteğe bağlı)» ile grafiği bir aralıkla sınırlayın; «Hızlı Şablonlar» parametreli hazır fonksiyonlar sunar.',
         '«Grafiği Çiz»e basın. İfade hatalıysa kutunun altında nedeni yazar ve düğme kapalı kalır.',
       ],
       gorsel: {
@@ -100,7 +100,7 @@ const fonksiyonYazimi: YardimKonusu = {
         'Kök: sqrt(x) ya da √x (kok(x) da olur), cbrt(x) küpkök, root(x; n) n. dereceden kök.',
         'Mutlak değer: |x - 2|, abs(x - 2) ya da mutlak(x - 2).',
         'Trigonometri radyandır: sin, cos, tan, cot, sec, csc (cosec); tg ve ctg (cotg) da yazılır. Derece için sind(x), cosd(x), tand(x), cotd(x) ya da derece işareti: sin(30°).',
-        'Ters trigonometrik: arcsin, arccos, arctan, arccot (asin, acos, atan, acot); sonuçlar radyandır.',
+        'Ters trigonometrik: arcsin, arccos, arctan, arccot; sonuçlar radyandır.',
         'Logaritma: ln(x) doğal, log(x) 10 tabanında, log_2(x) = log2(x) = log(2; x) tabanlı; lg(x) de 10 tabanıdır.',
         'Sabitler: π (pi) ve e. Diğer işlevler: sgn(x), floor(x), ceil(x), round(x), min(a; b), max(a; b).',
         'Yunan harfleri (α, β, θ …) değişken olarak kullanılabilir. «asin(» her zaman arcsin’dir; a ile sinüsün çarpımı için a*sin(x) yazın.',
@@ -110,11 +110,11 @@ const fonksiyonYazimi: YardimKonusu = {
       baslik: 'Parametreler kendiliğinden sürgü olur',
       kademeler: ['lise'],
       metin:
-        'İfadede x’ten başka bir harf varsa (a*x^2 + b*x + c, m*x + n, a*sin(b*x + c) + d) her harf için bir sürgü açılır: −5 ile 5 arasında, adımı 1, başlangıç değeri 1. «ax^2 + bx + c» yazımı da a, b ve c sürgülerini verir. Sürgüyü kaydırdıkça grafik canlı değişir; sürgüye sağ tıklayıp «Animasyonu Aç» ile oynatabilirsiniz.',
+        'İfadede x’ten başka bir harf varsa (a*x^2 + b*x + c, m*x + n, a*sin(b*x + c) + d) her harf için bir sürgü açılır: −5 ile 5 arasında, adımı 1, başlangıç değeri 1. «ax^2 + bx + c» yazımı da a, b ve c sürgülerini verir. Sürgüyü kaydırdıkça grafik ve yanındaki denklem (2x² − 3x + 1 gibi) canlı değişir; sürgüye sağ tıklayıp «Animasyonu Aç» ile oynatabilirsiniz.',
       gorsel: {
         dosya: 'kesfet-parametre-surguleri.webp',
-        aciklama: 'a·x² + b·x + c parabolü ve a, b, c sürgüleri',
-        cekim: 'Lise oturumu; yazarak “f(x) = a*x^2 + b*x + c”; a = 1, b = −2, c = −3 yap; parabol ve üç sürgü görünürken tuvali çek.',
+        aciklama: 'a·x² + b·x + c fonksiyonu ve a, b, c sürgüleri',
+        cekim: 'Lise oturumu; yazarak “f(x) = a*x^2 + b*x + c”; a = 1, b = −2, c = −3 yap; grafik ve üç sürgü görünürken tuvali çek.',
         kademeler: ['lise'],
       },
     },
@@ -360,7 +360,7 @@ const parametrikParcali: YardimKonusu = {
       baslik: 'Limit benzetimi',
       adimlar: [
         'f fonksiyonunu tanımlayın (ör. f(x) = (x^2 - 1)/(x - 1)).',
-        'a ve h sürgülerini oluşturun: “a = 1” ve “0 ile 1 arasında adımı 0,01 olan h kaydırıcısı oluştur”.',
+        'a ve h sürgülerini oluşturun: “a = 1” ve “0 ile 1 arasında adımı 0,01 olan h sürgüsü oluştur”.',
         'Yazarak iki nokta koyun: “P = (a + h; f(a + h))” ve “Q = (a - h; f(a - h))”. Bu noktalar ifadeleriyle canlıdır: sürgü değişince yeni yerlerine geçerler.',
         'h sürgüsüne sağ tıklayıp «Animasyon yönü» > «Azalan»ı, sonra «Animasyonu Aç»ı seçin. h küçüldükçe P sağdan, Q soldan x = a’ya yaklaşır; y değerlerinin yaklaştığı sayı limittir.',
       ],
@@ -385,7 +385,7 @@ const parametrikParcali: YardimKonusu = {
     { ornek: 'x = 2 + 3cos(t) ve y = 1 + 3sin(t) eğrisini çiz' },
     { ornek: 'f(x) = x + 2, x < 0', aciklama: 'Parçalı fonksiyonun sol parçası.' },
     { ornek: 'g(x) = x^2, x >= 0', aciklama: 'Parçalı fonksiyonun sağ parçası.' },
-    { ornek: '0 ile 1 arasında adımı 0,01 olan h kaydırıcısı oluştur' },
+    { ornek: '0 ile 1 arasında adımı 0,01 olan h sürgüsü oluştur' },
     { ornek: 'P = (a + h; f(a + h))', aciklama: 'a, h sürgüleri ve f varken sürgüyle kayan nokta.' },
     { ornek: 'y >= 2x + 1' },
     { ornek: 'x^2 + y^2 <= 9' },
@@ -421,7 +421,7 @@ const fonksiyonInceleme: YardimKonusu = {
     {
       baslik: 'Uç değerler',
       metin:
-        'Grafiğe sağ tıklayıp «Uç değerleri işaretle»yi seçin ya da “f’nin uç değerlerini işaretle” yazın: görünen bölgedeki yerel maksimum ve minimum noktaları konur ve iletide koordinatları yazılır. Bu noktalar sabittir; fonksiyon ya da sürgü değişirse yeniden işaretleyin. Parabolde “parabolün tepe noktasını bul” da olur.',
+        'Grafiğe sağ tıklayıp «Uç değerleri işaretle»yi seçin ya da “f’nin uç değerlerini işaretle” yazın: görünen bölgedeki yerel maksimum ve minimum noktaları konur ve iletide koordinatları yazılır. Bu noktalar sabittir; fonksiyon ya da sürgü değişirse yeniden işaretleyin. Karesel fonksiyonda “fonksiyonun tepe noktasını bul” da olur.',
     },
     {
       baslik: 'Kökler ve kesişimler',
@@ -456,7 +456,7 @@ const fonksiyonInceleme: YardimKonusu = {
     { ornek: 'f yi incele' },
     { ornek: 'f’nin özellik kartını kapat' },
     { ornek: "f'nin uç değerlerini işaretle" },
-    { ornek: 'parabolün tepe noktasını bul', aciklama: 'Sahnede tek bir parabol varken.' },
+    { ornek: 'fonksiyonun tepe noktasını bul', aciklama: 'Sahnede tek bir karesel fonksiyon varken.' },
     { ornek: "f'nin köklerini bul" },
     { ornek: 'f’nin x eksenini kestiği noktaları bul' },
     { ornek: 'f ve g fonksiyonlarının kesişim noktalarını bul' },
@@ -502,7 +502,7 @@ const polinom: YardimKonusu = {
     {
       baslik: 'Derece ve R²',
       maddeler: [
-        'n nokta için derece n − 1 seçilirse polinom noktaların hepsinden tam geçer (3 noktadan parabol, 4 noktadan kübik); ileti «noktalardan tam geçiyor» der.',
+        'n nokta için derece n − 1 seçilirse polinom noktaların hepsinden tam geçer (3 noktadan karesel, 4 noktadan kübik); ileti «noktalardan tam geçiyor» der.',
         'Daha düşük bir derece seçilirse noktalara en yakın polinom (en küçük kareler regresyonu) çizilir.',
         'R² uyumun ölçüsüdür: 1’e yaklaştıkça polinom noktalara daha yakındır. 4 basamakla yazılır.',
         'Bir derece için en az derece + 1 nokta gerekir. Aynı x değerinde birden çok nokta varsa uydurulamaz; dereceyi düşürün.',
@@ -530,7 +530,7 @@ const polinom: YardimKonusu = {
     {
       baslik: 'Sürgülü polinom',
       metin:
-        '“sürgülü kübik polinom çiz” a·x³ + b·x² + c·x + d polinomunu a, b, c, d sürgüleriyle; “sürgülü parabol oluştur” a·x² + b·x + c’yi çizer. Katsayıları sürgülerle değiştirip grafiğin nasıl değiştiğini izleyin.',
+        '“sürgülü kübik polinom çiz” a·x³ + b·x² + c·x + d polinomunu a, b, c, d sürgüleriyle; “sürgülü karesel fonksiyon oluştur” a·x² + b·x + c’yi çizer. Katsayıları sürgülerle değiştirip grafiğin nasıl değiştiğini izleyin.',
     },
     {
       baslik: 'Polinomu inceleme',
@@ -565,14 +565,14 @@ const polinom: YardimKonusu = {
   komutlar: [
     { ornek: 'A, B, C noktalarına 2. dereceden polinom uydur' },
     { ornek: 'A, B, C ve D noktalarına 3. dereceden polinom uydur' },
-    { ornek: 'A, B, C, D noktalarına en uygun parabolü uydur' },
+    { ornek: 'A, B, C, D noktalarına en uygun karesel fonksiyonu uydur' },
     { ornek: 'ABCD noktalarından geçen kübik polinomu bul' },
     { ornek: 'tüm noktalara 2. derece polinom uydur' },
     { ornek: 'seçili noktalara doğrusal regresyon uygula', aciklama: 'Önce noktaları seçin.' },
     { ornek: 'x^3 - 2x + 1 polinomunu çiz' },
     { ornek: 'f(x) = x^3 - 3x' },
     { ornek: 'sürgülü kübik polinom çiz' },
-    { ornek: 'sürgülü parabol oluştur' },
+    { ornek: 'sürgülü karesel fonksiyon oluştur' },
     { ornek: "f'nin uç değerlerini işaretle" },
     { ornek: "f'nin köklerini bul" },
     { ornek: "f'nin nitel özelliklerini göster" },

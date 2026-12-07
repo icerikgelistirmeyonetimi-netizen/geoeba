@@ -143,7 +143,7 @@ export function SliderSettingsDialog({ sliderId, onClose }: SliderSettingsDialog
     }
     if (targetId && (!target || !target.properties.some(property => property.key === propertyKey && !property.disabled))) {
       setActiveTab('general');
-      setError(target ? 'Kaydırıcıyla değiştirilecek özelliği seçin.' : 'Seçilen nesne artık bağlanabilir değil. Başka bir nesne seçin.');
+      setError(target ? 'Sürgüyle değiştirilecek özelliği seçin.' : 'Seçilen nesne artık bağlanabilir değil. Başka bir nesne seçin.');
       return;
     }
 
@@ -153,7 +153,7 @@ export function SliderSettingsDialog({ sliderId, onClose }: SliderSettingsDialog
     const newPointIds: string[] = [];
     const update = (previous: MathObject[]): MathObject[] => {
       if (!previous.some(object => object.id === sliderId && object.type === 'slider')) {
-        throw new Error('Kaydırıcı artık bulunamadı.');
+        throw new Error('Sürgü artık bulunamadı.');
       }
       if (targetId) {
         let index = 0;
@@ -168,12 +168,12 @@ export function SliderSettingsDialog({ sliderId, onClose }: SliderSettingsDialog
 
     try {
       update(objectsRef.current);
-      commit(update, `${slider.variableName} kaydırıcısı ayarlandı`);
+      commit(update, `${slider.variableName} sürgüsü ayarlandı`);
       setError(null);
       onClose();
     } catch (failure) {
       setActiveTab('general');
-      setError(failure instanceof Error ? failure.message : 'Kaydırıcı ayarları uygulanamadı. Değerleri kontrol edin.');
+      setError(failure instanceof Error ? failure.message : 'Sürgü ayarları uygulanamadı. Değerleri kontrol edin.');
     }
   };
 
@@ -189,7 +189,7 @@ export function SliderSettingsDialog({ sliderId, onClose }: SliderSettingsDialog
       <div className="flex items-center justify-between border-b border-border pb-3">
         <div className="flex items-center gap-2">
           <Sliders className="w-5 h-5 text-primary" aria-hidden="true" />
-          <h2 id="slider-settings-title" className="text-base font-bold text-foreground">Kaydırıcı Ayarları</h2>
+          <h2 id="slider-settings-title" className="text-base font-bold text-foreground">Sürgü Ayarları</h2>
         </div>
         <button type="button" onClick={onClose} aria-label="Kapat" title="Kapat (Esc)" className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted">
           <X className="w-5 h-5" aria-hidden="true" />
@@ -200,7 +200,7 @@ export function SliderSettingsDialog({ sliderId, onClose }: SliderSettingsDialog
         <MatematikMetni dugumler={label.nameNodes} as="div" className="font-semibold text-foreground" />
         <div
           role="tablist"
-          aria-label="Kaydırıcı ayar sekmeleri"
+          aria-label="Sürgü ayar sekmeleri"
           className="flex gap-1 rounded-xl bg-muted/60 p-1"
           onKeyDown={event => {
             if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
@@ -321,10 +321,11 @@ export function SliderSettingsDialog({ sliderId, onClose }: SliderSettingsDialog
                     </optgroup>
                   ))}
                 </select>
+                {propertyKey === 'sides' && <p className="text-muted-foreground leading-relaxed">Çokgen, ilk kenarı yerinde kalan düzgün çokgene dönüşür; sürgü köşe sayısını değiştirir.</p>}
                 {target.properties.some(property => property.disabled) && <p className="text-muted-foreground leading-relaxed">Kilitli veya başka ilişkilerle kısıtlanan özellikler değiştirilemez.</p>}
               </div>
             )}
-            {targets.length === 0 && <p className="text-muted-foreground leading-relaxed">Şu anda bağlanabilecek bir şekil yok. Kaydırıcının aralığını ve adımını yine de düzenleyebilirsiniz.</p>}
+            {targets.length === 0 && <p className="text-muted-foreground leading-relaxed">Şu anda bağlanabilecek bir şekil yok. Sürgünün aralığını ve adımını yine de düzenleyebilirsiniz.</p>}
             <p className="text-muted-foreground leading-relaxed">Doğru parçası ve açı, nesnenin sağ tık menüsündeki “Sürgüye bağla” ile bağlanır.</p>
           </div>
         </div>
@@ -355,13 +356,13 @@ export function SliderSettingsDialog({ sliderId, onClose }: SliderSettingsDialog
               </div>
             ))}
           </div>
-          <p className="text-muted-foreground leading-relaxed">X ve Y girerek kaydırıcıyı tuvalde konumlandırabilirsiniz.</p>
+          <p className="text-muted-foreground leading-relaxed">X ve Y girerek sürgüyü tuvalde konumlandırabilirsiniz.</p>
         </div>
 
         {error && <p role="alert" className="flex items-start gap-1.5 text-destructive leading-relaxed"><AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" /><span>{error}</span></p>}
 
         <div className="pt-3 space-y-3 border-t border-border">
-          {bound && <p className="text-muted-foreground leading-relaxed">Kaydırıcı silindiğinde şekiller son değerlerinde kalır.</p>}
+          {bound && <p className="text-muted-foreground leading-relaxed">Sürgü silindiğinde şekiller son değerlerinde kalır.</p>}
           {!bound && slider.suspendedBinding && <p className="text-muted-foreground leading-relaxed">Bağ geçici olarak kapalı. Sürgünün altındaki zincire tıklayarak yeniden açabilirsiniz.</p>}
           <div className="flex flex-wrap items-center justify-end gap-2">
             <button
@@ -369,7 +370,7 @@ export function SliderSettingsDialog({ sliderId, onClose }: SliderSettingsDialog
               onClick={() => { deleteObject(sliderId); onClose(); }}
               className="mr-auto inline-flex items-center gap-1.5 px-2 py-2 rounded-xl font-semibold text-destructive hover:bg-destructive/10 transition-colors"
             >
-              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />Kaydırıcıyı sil
+              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />Sürgüyü sil
             </button>
             <button type="button" onClick={onClose} className="px-3 py-2 rounded-xl font-semibold text-muted-foreground hover:text-foreground hover:bg-muted">Vazgeç</button>
             <button type="submit" className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-primary-foreground font-semibold hover:opacity-90 transition-colors"><Check className="w-3.5 h-3.5" aria-hidden="true" />Kaydet</button>

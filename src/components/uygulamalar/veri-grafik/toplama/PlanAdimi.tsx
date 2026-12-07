@@ -13,6 +13,7 @@
  * hücreler de değişir (`onYenidenAdlandir`).
  * Başlangıç penceresinin "Kendi sorunu yaz" adımı da bu bileşendir: `onKapat` verilirse başlığın sağında × durur.
  */
+import { useKademeDuzeyi } from '@/hooks/useKademeDuzeyi';
 import React, { useId, useRef } from 'react';
 import {
   EN_COK_SECENEK,
@@ -28,6 +29,7 @@ import {
   veriRolleri,
   type Arastirma,
   type DeneyNesnesi,
+  type IkinciOlcum,
   type OlcmeDuyarligi,
   type ToplamaYontemi,
 } from '../arastirma';
@@ -238,6 +240,10 @@ function AnketPlani({
 function OlcumPlani({ a, onA, dar }: { a: Arastirma; onA: (a: Arastirma) => void; dar: boolean }) {
   const o = a.olcum;
   const yaz = (p: Partial<Arastirma['olcum']>) => onA({ ...a, olcum: { ...o, ...p } });
+  const [kademe] = useKademeDuzeyi();
+  const ikinciYaz = (p: Partial<IkinciOlcum>) => o.ikinci && yaz({ ikinci: { ...o.ikinci, ...p } });
+  // Ölçme duyarlığı iki ölçüm için ortaktır
+  const duyarlikYaz = (x: OlcmeDuyarligi) => yaz({ duyarlik: x, ...(o.ikinci ? { ikinci: { ...o.ikinci, duyarlik: x } } : {}) });
   const duyarlikAdi = (x: OlcmeDuyarligi) => (x === 1 ? 'Tam sayı' : x === 0.5 ? '0,5' : '0,1');
   return (
     <div className="flex flex-col gap-2.5">
@@ -247,6 +253,29 @@ function OlcumPlani({ a, onA, dar }: { a: Arastirma; onA: (a: Arastirma) => void
       <Alan etiket="BİRİM" dar={dar}>
         <input className={GIRDI} value={o.birim} maxLength={METIN_SINIRI.ad} placeholder="Ör. cm" onChange={(e) => yaz({ birim: e.target.value })} />
       </Alan>
+      {/* İkinci ölçüm (lise 11. sınıf: iki nicel değişkenin ilişkisi); ortaokulda ve ilkokulda yok */}
+      {(o.ikinci || kademe === 'lise' || kademe === 'tum') && (
+        <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-[13.5px] font-semibold">
+          <input
+            type="checkbox"
+            className={ONAY_KUTUSU}
+            checked={!!o.ikinci}
+            onChange={(e) => yaz({ ikinci: e.target.checked ? { degiskenAdi: '', birim: '', duyarlik: o.duyarlik, beklenen: null } : null })}
+            data-ikinci-olcum=""
+          />
+          Aynı kişide ikinci bir ölçüm daha yap
+        </label>
+      )}
+      {o.ikinci && (
+        <>
+          <Alan etiket="İKİNCİ ÖLÇÜM" dar={dar}>
+            <input className={GIRDI} value={o.ikinci.degiskenAdi} maxLength={METIN_SINIRI.ad} placeholder="Ör. Kulaç" onChange={(e) => ikinciYaz({ degiskenAdi: e.target.value })} />
+          </Alan>
+          <Alan etiket="İKİNCİ BİRİM" dar={dar}>
+            <input className={GIRDI} value={o.ikinci.birim} maxLength={METIN_SINIRI.ad} placeholder="Ör. cm" onChange={(e) => ikinciYaz({ birim: e.target.value })} />
+          </Alan>
+        </>
+      )}
       <div className={dar ? 'flex flex-col gap-1' : 'grid grid-cols-[128px_minmax(0,1fr)] items-center gap-2'}>
         <span className={BASLIK} id="plan-duyarlik">
           ÖLÇME DUYARLIĞI
@@ -261,8 +290,8 @@ function OlcumPlani({ a, onA, dar }: { a: Arastirma; onA: (a: Arastirma) => void
                 role="radio"
                 aria-checked={secili}
                 tabIndex={secili ? 0 : -1}
-                onClick={() => yaz({ duyarlik: x })}
-                onKeyDown={(e) => radyoTusu(e, i, OLCME_DUYARLIKLARI.length, (j) => yaz({ duyarlik: OLCME_DUYARLIKLARI[j] }))}
+                onClick={() => duyarlikYaz(x)}
+                onKeyDown={(e) => radyoTusu(e, i, OLCME_DUYARLIKLARI.length, (j) => duyarlikYaz(OLCME_DUYARLIKLARI[j]))}
                 className={`h-11 rounded-[calc(var(--radius)-8px)] text-[13px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   secili ? 'bg-card text-foreground shadow-[inset_0_0_0_2px_hsl(var(--primary))]' : 'text-muted-foreground hover:bg-accent'
                 }`}

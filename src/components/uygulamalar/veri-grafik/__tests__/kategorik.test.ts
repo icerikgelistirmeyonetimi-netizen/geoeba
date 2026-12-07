@@ -213,8 +213,8 @@ describe('onarım: kategori paleti', () => {
 // ── kategorik.ts: araştırma sütun rolleri ───────────────────────────────────
 
 describe('kategorik: arastirmaSutunRolu', () => {
-  it('sekiz rol, sözleşmedeki sırayla', () => {
-    expect([...ARASTIRMA_ROLLERI]).toEqual(['cevap', 'grup', 'ad', 'deger', 's0', 's1', 'toplam', 'deney']);
+  it('dokuz rol, sözleşmedeki sırayla', () => {
+    expect([...ARASTIRMA_ROLLERI]).toEqual(['cevap', 'grup', 'ad', 'deger', 'deger2', 's0', 's1', 'toplam', 'deney']);
   });
 
   it('`${arastirma.kimlik}-${rol}` kimliğinden rolü okur', () => {

@@ -67,7 +67,7 @@ export function YeniCalismaModal({ isOpen, nesneSayisi, cisimSayisi, onKaydet, o
       </div>
 
       <p className="text-xs text-muted-foreground leading-relaxed">
-        <span className="font-bold text-foreground">Kaydet:</span> çalışma .geoeba dosyası olarak indirilir, sonra yeni çalışma
+        <span className="font-bold text-foreground">Kaydet:</span> çalışma dosya olarak kaydedilir, sonra yeni çalışma
         açılır. Ayarlarınız (zemin, ızgara, yazı boyutu) korunur.
       </p>
 

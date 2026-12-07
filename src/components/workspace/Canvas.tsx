@@ -197,6 +197,7 @@ import type { CisimSuruklemesi, KutuSecimi, NesneSuruklemesi, YansitmaEkseni } f
 import { surguEkranBoyu, surguEngelleri, surguUzunlugu, yeniSurguYerleri } from './surguYerlesimi';
 import { fonksiyonParcalari, parcalardanYol } from '@/math/fonksiyonCizimi';
 import { fonksiyonAdiYazimi, fonksiyonEtiketiYazimi } from '@/math/fonksiyonYazimi';
+import { degerliFonksiyon } from '@/math/degerliYazim';
 import { fonksiyonEtiketiEngelleri, fonksiyonEtiketYeri, type FonksiyonEtiketYeri } from './fonksiyonEtiketi';
 import { useTheme } from '@/state/ThemeContext';
 import { NESNE_RENGI, NESNE_SECIM_RENGI, NESNE_SECIM_RENGI_KOYU_TEMA } from '@/utils/nesneRenkleri';
@@ -840,7 +841,7 @@ export function Canvas({
     setHintMessage(
       kesisimMesaji(o1, o2, yeniler.map((p) => ({ ad: p.label, x: p.x, y: p.y })), disarida, uzantilar) +
         (kirpildi ? ` Görünen bölgedeki ilk ${EN_COK_KESISIM} kesişim noktası eklendi.` : '') +
-        (fonksiyonlu ? ' Noktalar sabittir; fonksiyon ya da kaydırıcı değişirse yeniden kesiştirin.' : ''),
+        (fonksiyonlu ? ' Noktalar sabittir; fonksiyon ya da sürgü değişirse yeniden kesiştirin.' : ''),
     );
   };
 
@@ -1176,7 +1177,7 @@ export function Canvas({
       sliderDragRef.current = null;
       // Sürükleme bitince TEK geçmiş adımı yaz (her fare karesi değil)
       const s = latestObjectsRef.current.find((o) => o.id === id) as SliderObject | undefined;
-      recordHistory(s ? `${s.variableName} = ${formatTurkishNumber(s.value)}` : 'Kaydırıcı değiştirildi');
+      recordHistory(s ? `${s.variableName} = ${formatTurkishNumber(s.value)}` : 'Sürgü değiştirildi');
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
@@ -1205,7 +1206,7 @@ export function Canvas({
       sliderPositionDragRef.current = null;
       const slider = latestObjectsRef.current.find(o => o.id === drag.id);
       if (slider?.type !== 'slider') return;
-      if (drag.moved) recordHistory(`${slider.variableName} kaydırıcısı taşındı`);
+      if (drag.moved) recordHistory(`${slider.variableName} sürgüsü taşındı`);
       else if (e.type === 'pointerup' && drag.kisaBasis === 'sec') setSelectedObjectId(drag.id);
       else if (e.type === 'pointerup') setSliderSettingsId(drag.id);
     };
@@ -3934,10 +3935,10 @@ export function Canvas({
     };
     try {
       guncelle(objects);
-      commit(guncelle, `${ad} kaydırıcısı eklendi ve bağlandı (${ozellikAdi})`);
-      setHintMessage(`${ad} kaydırıcısı ${ozellikAdi} özelliğine bağlandı. Kaydırıcıyı ya da nesneyi sürükleyerek değiştirebilirsiniz.`);
+      commit(guncelle, `${ad} sürgüsü eklendi ve bağlandı (${ozellikAdi})`);
+      setHintMessage(`${ad} sürgüsü ${ozellikAdi} özelliğine bağlandı. Sürgüyü ya da nesneyi sürükleyerek değiştirebilirsiniz.`);
     } catch (hata) {
-      setHintMessage(hata instanceof Error ? hata.message : 'Kaydırıcı bağlanamadı.');
+      setHintMessage(hata instanceof Error ? hata.message : 'Sürgü bağlanamadı.');
     }
   };
 
@@ -5039,7 +5040,8 @@ export function Canvas({
     const px = fs(13, 'label') * yaziOlcegi;
     for (const { fn, parcalar } of cizimler) {
       if (fn.showLabel === false) continue;
-      const metin = fonksiyonEtiketiYazimi(fn);
+      // Sürgülü fonksiyonun denklemi sürgülerin şimdiki değerleriyle yazılır (TEGM, 2 Aralık 2026)
+      const metin = fonksiyonEtiketiYazimi(degerliFonksiyon(fn, sliderScope));
       const yer = fonksiyonEtiketYeri(
         parcalar,
         { genislik: viewport.width, yukseklik: viewport.height },
@@ -5052,7 +5054,7 @@ export function Canvas({
       sonuc.set(fn.id, { ...yer, metin, px });
     }
     return sonuc;
-  }, [fonksiyonCizimleri, objects, viewport, isSade, fs, yaziOlcegi, toplamCisim, eksenYerlesimi]);
+  }, [fonksiyonCizimleri, objects, sliderScope, viewport, isSade, fs, yaziOlcegi, toplamCisim, eksenYerlesimi]);
   // Sayıların zemin renginde halesi: ızgara çizgileri ve şekiller üstünde okunur kalır (özel zemin, koyu tema, zemin-acik)
   const eksenSayiHalesi = {
     stroke: tuvalZemini || 'hsl(var(--background))',
@@ -6141,7 +6143,7 @@ export function Canvas({
                       <g
                         role="button"
                         tabIndex={0}
-                        aria-label={`${s.variableName} kaydırıcısı: ${aciklama}`}
+                        aria-label={`${s.variableName} sürgüsü: ${aciklama}`}
                         data-kaydirici-bagi={durum}
                         transform={`translate(${satirSol} ${taban - 13})`}
                         className={`${durum === 'bagli' ? 'text-primary' : durum === 'askida' ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground opacity-70'} ${imlecSinifi(activeTool, 'nesne')}`}
@@ -6206,7 +6208,7 @@ export function Canvas({
                 <g
                   role="button"
                   tabIndex={0}
-                  aria-label={`${gosterim.name} kaydırıcısı ayarları`}
+                  aria-label={`${gosterim.name} sürgüsü ayarları`}
                   transform={`translate(${sag.x + 18} ${sol.y - 9})`}
                   data-kaydirici-dugmesi="ayarlar"
                   className={`text-muted-foreground hover:text-primary ${hoverIleGorunur(isSelected)} ${imlecSinifi(activeTool, 'nesne')}`}
@@ -7502,7 +7504,7 @@ export function Canvas({
             <FonksiyonAnalizKarti
               key={fn.id}
               ad={fonksiyonAdiYazimi(fn) ?? 'Fonksiyon'}
-              baslik={fonksiyonEtiketiYazimi(fn)}
+              baslik={fonksiyonEtiketiYazimi(degerliFonksiyon(fn, analizKapsami))}
               renk={fn.color || NESNE_RENGI.mavi}
               satirlar={satirlar}
               onKapat={() => updateObject(fn.id, { nitelOzellikler: false } as Partial<MathObject>)}
@@ -7607,14 +7609,15 @@ export function Canvas({
             ? isArcMeasurement(contextTarget.obj)
               ? arcBadgeTitle(contextTarget.obj, objects) // yay ölçümü: noktaların GÜNCEL adlarıyla
               : contextTarget.obj.type === 'function'
-                ? fonksiyonEtiketiYazimi(contextTarget.obj as FunctionObject) // "f(x) = x² + 4x + 4" (ham "1*x^2" değil)
+                ? // Sağ tık başlığı genel biçimdir (f(x) = ax² + bx + c): sürgü DEĞERLERİ yalnız grafiğin yanında yazar (kullanıcı, 7.12.2026)
+                  fonksiyonEtiketiYazimi(degerliFonksiyon(contextTarget.obj as FunctionObject, {}))
                 : contextTarget.obj.label || TYPE_LABELS[contextTarget.obj.type] || 'Nesne'
             : ''
         }
         ariaLabel="Çizim alanı"
         sekmeler={(contextTarget?.adaylar ?? []).map((o) => ({
           id: o.id,
-          baslik: isArcMeasurement(o) ? arcBadgeTitle(o, objects) : o.type === 'function' ? fonksiyonEtiketiYazimi(o as FunctionObject) : o.label || TYPE_LABELS[o.type] || 'Nesne',
+          baslik: isArcMeasurement(o) ? arcBadgeTitle(o, objects) : o.type === 'function' ? fonksiyonEtiketiYazimi(degerliFonksiyon(o as FunctionObject, {})) : o.label || TYPE_LABELS[o.type] || 'Nesne',
         }))}
         etkinSekme={contextTarget?.obj?.id}
         onSekmeSec={(id) => {

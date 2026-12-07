@@ -42,7 +42,7 @@ function scene(): MathObject[] {
 }
 
 describe('çözüm: kutupsal ve A-K-A köşeleri', () => {
-  it('kutupsal nokta uzaklığı ve açıyı kaydırıcıdan, doğrultuyu referanstan alır', () => {
+  it('kutupsal nokta uzaklığı ve açıyı sürgüden, doğrultuyu referanstan alır', () => {
     const s = scene();
     close(get(s, 'B'), 5, 0);
     close(get(s, 'C'), 2, 2 * Math.sqrt(3));
@@ -63,14 +63,14 @@ describe('çözüm: kutupsal ve A-K-A köşeleri', () => {
     close(get(s, 'Q'), 1, -1);
   });
 
-  it('eksi uzaklıkta ve çakışan referansta nokta son konumunda bekler; kaydırıcı yoksa açıklayıcı hata', () => {
+  it('eksi uzaklıkta ve çakışan referansta nokta son konumunda bekler; sürgü yoksa açıklayıcı hata', () => {
     const s = scene();
     const eksi = set(s, 'b', -1);
     expect(get(eksi, 'C')).toEqual(get(s, 'C'));
     const cakisik = set(s, 'c', 0);
     expect(get(cakisik, 'B').x).toBeCloseTo(0, 12);
     expect(get(cakisik, 'C')).toEqual(get(s, 'C'));
-    expect(() => resolveCommandBindings(s.filter(o => o.id !== 'b'))).toThrow('Uzunluk kaydırıcısı bulunamadı');
+    expect(() => resolveCommandBindings(s.filter(o => o.id !== 'b'))).toThrow('Uzunluk sürgüsü bulunamadı');
   });
 
   it('A-K-A köşesi iki açıdan kurulur; toplam 180°\'ye ulaşınca son geçerli konumda bekler', () => {
@@ -87,7 +87,7 @@ describe('çözüm: kutupsal ve A-K-A köşeleri', () => {
 });
 
 describe('çözüm: sürgülü dönüşümler', () => {
-  it('homotete oranı kaydırıcıdan okunur (eksi ve sıfır dahil)', () => {
+  it('homotete oranı sürgüden okunur (eksi ve sıfır dahil)', () => {
     const s = scene();
     close(get(s, 'K'), 5, 3);
     close(get(set(s, 'k', -1), 'K'), -1, 0);
@@ -95,7 +95,7 @@ describe('çözüm: sürgülü dönüşümler', () => {
     close(get(set(s, 'k', 0.5), 'K'), 2, 1.5);
   });
 
-  it('öteleme bileşenleri katsayı × kaydırıcıdır; uzunluk kaydırıcısı doğrultuyu korur', () => {
+  it('öteleme bileşenleri katsayı × sürgüdür; uzunluk sürgüsü doğrultuyu korur', () => {
     const s = scene();
     close(get(s, 'T'), 6, 0);
     close(get(set(s, 'x', -2), 'T'), 1, 0);
@@ -106,7 +106,7 @@ describe('çözüm: sürgülü dönüşümler', () => {
     close(get(sifir, 'L'), 3, 2);
   });
 
-  it('saat yönünde sürgülü döndürme (sliderSign -1); kaydırıcı yoksa yedek açı kullanılır', () => {
+  it('saat yönünde sürgülü döndürme (sliderSign -1); sürgü yoksa yedek açı kullanılır', () => {
     const s = scene();
     close(get(s, 'R'), 2, -1);
     close(get(set(s, 'r', 180), 'R'), -1, 0);
@@ -114,7 +114,7 @@ describe('çözüm: sürgülü dönüşümler', () => {
     close(get(kaydiricisiz, 'R'), 2, -1);
   });
 
-  it('bağımlılıklar kaydırıcıları da içerir', () => {
+  it('bağımlılıklar sürgüleri da içerir', () => {
     const s = scene();
     expect(constructionDependencies(get(s, 'C'))).toEqual(['A', 'B', 'b', 'al']);
     expect(constructionDependencies(get(s, 'E'))).toEqual(['A', 'B', 'al', 'be']);
@@ -170,12 +170,12 @@ describe('kayıt, birleştirme, 3B, silme, pano, ad', () => {
   it.each([
     ['polar yönü', (o: MathObject[]) => o.map(x => x.id === 'C' ? { ...x, construction: { ...(x as PointObject).construction, orientation: 2 } } : x), 'yönü geçersiz'],
     ['A-K-A yönü', (o: MathObject[]) => o.map(x => x.id === 'E' ? { ...x, construction: { ...(x as PointObject).construction, orientation: undefined } } : x), 'yönü geçersiz'],
-    ['nokta olan kaydırıcı', (o: MathObject[]) => o.map(x => x.id === 'T' ? { ...x, construction: { ...(x as PointObject).construction, xSliderId: 'A' } } : x), 'kaydırıcı başvurusu geçersiz'],
-    ['silinmiş kaydırıcı', (o: MathObject[]) => o.filter(x => x.id !== 'k'), 'bulunamayan nesne başvurusu'],
-    ['dilate kaydırıcısı nokta', (o: MathObject[]) => o.map(x => x.id === 'K' ? { ...x, construction: { ...(x as PointObject).construction, sliderId: 'O' } } : x), 'kaydırıcı başvurusu geçersiz'],
+    ['nokta olan sürgü', (o: MathObject[]) => o.map(x => x.id === 'T' ? { ...x, construction: { ...(x as PointObject).construction, xSliderId: 'A' } } : x), 'sürgü başvurusu geçersiz'],
+    ['silinmiş sürgü', (o: MathObject[]) => o.filter(x => x.id !== 'k'), 'bulunamayan nesne başvurusu'],
+    ['dilate sürgüsü nokta', (o: MathObject[]) => o.map(x => x.id === 'K' ? { ...x, construction: { ...(x as PointObject).construction, sliderId: 'O' } } : x), 'sürgü başvurusu geçersiz'],
     ['A-K-A açısı eksik', (o: MathObject[]) => o.map(x => x.id === 'E' ? { ...x, construction: { ...(x as PointObject).construction, firstDegrees: 'a' } } : x), 'firstDegrees geçersiz'],
     ['döndürme işareti', (o: MathObject[]) => o.map(x => x.id === 'R' ? { ...x, construction: { ...(x as PointObject).construction, sliderSign: 3 } } : x), 'yönü geçersiz'],
-    ['canlı yazı kaydırıcıya nokta', (o: MathObject[]) => o.map(x => x.id === 'yazi' ? { ...x, canliIliski: { tur: 'pisagor', pointIds: ['A', 'B', 'k'] } } : x), 'nokta başvurusu'],
+    ['canlı yazı sürgüye nokta', (o: MathObject[]) => o.map(x => x.id === 'yazi' ? { ...x, canliIliski: { tur: 'pisagor', pointIds: ['A', 'B', 'k'] } } : x), 'nokta başvurusu'],
   ] as const)('bozuk kayıt reddedilir: %s', (_ad, boz, ileti) => {
     expect(() => validateProjectObjects(JSON.parse(JSON.stringify(boz(scene()))))).toThrow(ileti);
   });
@@ -193,7 +193,7 @@ describe('kayıt, birleştirme, 3B, silme, pano, ad', () => {
     expect(bozukMu(get(s, 'C'))).toBe(false);
   });
 
-  it('3B yükseklik: kutupsal köşe çapasını, A-K-A köşesi kenarın ortalamasını izler; sürgülü homotete oranı kaydırıcıdan', () => {
+  it('3B yükseklik: kutupsal köşe çapasını, A-K-A köşesi kenarın ortalamasını izler; sürgülü homotete oranı sürgüden', () => {
     const s = bagimliZleriHesapla(scene().map(o => o.id === 'A' ? { ...o, z: 2 } as PointObject : o.id === 'O' ? { ...o, z: 1 } as PointObject : o.id === 'P' ? { ...o, z: 3 } as PointObject : o));
     expect(get(s, 'B').z).toBe(2);
     expect(get(s, 'C').z).toBe(2);
@@ -201,7 +201,7 @@ describe('kayıt, birleştirme, 3B, silme, pano, ad', () => {
     expect(get(s, 'K').z).toBeCloseTo(1 + (3 - 1) * 2, 9);
   });
 
-  it('kaydırıcı silinince değeri sabitlenir, noktalar yerinden oynamaz', () => {
+  it('sürgü silinince değeri sabitlenir, noktalar yerinden oynamaz', () => {
     const s = scene();
     const kaydiricilar = ['c', 'b', 'al', 'be', 'k', 'x', 't', 'r'];
     const sabit = detachSliderBindings(s, kaydiricilar).filter(o => !kaydiricilar.includes(o.id));
@@ -217,7 +217,7 @@ describe('kayıt, birleştirme, 3B, silme, pano, ad', () => {
     expect(validateProjectObjects(JSON.parse(JSON.stringify(cozulen))).length).toBe(cozulen.length);
   });
 
-  it('kaydırıcı silinince canlı yazı köşelerden ölçmeye döner', () => {
+  it('sürgü silinince canlı yazı köşelerden ölçmeye döner', () => {
     const kural = { kind: 'triangleVertex' as const, anchorId: 'A', sliderIds: ['ab', 'bc', 'ca'] as [string, string, string], rotation: 0, orientation: 1 as const };
     const s = resolveCommandBindings([pt('A', 0, 0), sl('ab', 6), sl('bc', 5), sl('ca', 4), pt('B', 0, 0, { ...kural, vertex: 1 }), pt('C', 0, 0, { ...kural, vertex: 2 }),
       { ...base, id: 'y', type: 'text', label: 'y', text: '', x: 0, y: -2, canliIliski: { tur: 'ucgenEsitsizligi', pointIds: ['A', 'B', 'C'], sliderIds: ['ab', 'bc', 'ca'] } }]);
@@ -227,7 +227,7 @@ describe('kayıt, birleştirme, 3B, silme, pano, ad', () => {
     expect(yazi.text).toContain('üçgen oluşur');
   });
 
-  it('pano: şekil kaydırıcılarıyla kopyalanır, yeni kimliklere bağlanır', () => {
+  it('pano: şekil sürgüleriyle kopyalanır, yeni kimliklere bağlanır', () => {
     const s = scene();
     const pano = copyObjects(s, ['poly']);
     const ids = new Set(pano.objects.map(o => o.id));
@@ -242,7 +242,7 @@ describe('kayıt, birleştirme, 3B, silme, pano, ad', () => {
     expect(() => resolveCommandBindings([...s, ...yapisan.objects])).not.toThrow();
   });
 
-  it('kaydırıcının görünen adı bağlı ölçüdür', () => {
+  it('sürgünün görünen adı bağlı ölçüdür', () => {
     const s = scene();
     const ad = (id: string) => sliderDisplay(s, s.find(o => o.id === id) as SliderObject).name;
     expect(ad('c')).toContain('AB');

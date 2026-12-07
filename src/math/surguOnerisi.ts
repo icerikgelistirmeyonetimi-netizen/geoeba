@@ -15,7 +15,7 @@ export interface SurguAyari {
 }
 
 export interface OzellikDegeri {
-  tur: 'uzunluk' | 'aci';
+  tur: 'uzunluk' | 'aci' | 'kenarSayisi';
   deger: number;
   /** Açının alabileceği en büyük değer (üçgen köşesinde 180, diğerlerinde 360) */
   enCokAci?: number;
@@ -24,8 +24,8 @@ export interface OzellikDegeri {
 const uzaklik = (a: Point2D, b: Point2D) => Math.hypot(b.x - a.x, b.y - a.y);
 
 /**
- * Nesnenin bağlanacak özelliğinin şimdiki değeri: uzunluk (doğru parçası, kenar, yarıçap) ya da açı (derece). Kenar sayısı
- * ve bilinmeyen özellikler için null.
+ * Nesnenin bağlanacak özelliğinin şimdiki değeri: uzunluk (doğru parçası, kenar, yarıçap), açı (derece) ya da çokgenin
+ * kenar sayısı. Bilinmeyen özellikler için null.
  */
 export function ozellikDegeri(objects: readonly MathObject[], targetId: string, key: string): OzellikDegeri | null {
   const byId = new Map(objects.map((o) => [o.id, o]));
@@ -54,6 +54,7 @@ export function ozellikDegeri(objects: readonly MathObject[], targetId: string, 
       return { tur: 'aci', deger: hedef.reflex ? 360 - derece : derece, enCokAci: 360 };
     }
     case 'polygon': {
+      if (key === 'sides') return { tur: 'kenarSayisi', deger: hedef.pointIds.length };
       const eslesme = /^(edge|angle):(\d+)$/.exec(key);
       if (!eslesme) return null;
       const koseler = hedef.pointIds.map((id) => nokta(id));
@@ -94,10 +95,11 @@ const tamMi = (v: number) => Math.abs(v - Math.round(v)) < 1e-9;
 const birOndalik = (v: number) => Math.round(v * 10) / 10;
 
 /**
- * Önerilen ayar: uzunlukta 1 … en az 10, açıda 0 … en çok açı. Değer tam sayıysa adım 1, değilse 0,1 (bağlanınca nesne
+ * Önerilen ayar: uzunlukta 1 … en az 10, açıda 0 … en çok açı, kenar sayısında 3 … en az 12. Değer tam sayıysa adım 1, değilse 0,1 (bağlanınca nesne
  * yerinden oynamasın).
  */
 export function onerilenSurguAyari({ tur, deger, enCokAci = 360 }: OzellikDegeri): SurguAyari {
+  if (tur === 'kenarSayisi') return { min: 3, max: Math.max(12, deger), step: 1, value: deger };
   const tam = tamMi(deger);
   const v = tam ? Math.round(deger) : birOndalik(deger);
   if (tur === 'uzunluk') {

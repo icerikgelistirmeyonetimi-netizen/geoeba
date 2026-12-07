@@ -105,7 +105,7 @@ export const assignHandler: CommandHandler = {
       commitSlider(scene, existing, { value, min, max });
       scene.setFocus([existing.id]);
       scene.say(min !== existing.min || max !== existing.max
-        ? `${name} = ${trNum(value)} (kaydırıcı aralığı ${trNum(min)} – ${trNum(max)} olarak genişletildi).`
+        ? `${name} = ${trNum(value)} (sürgü aralığı ${trNum(min)} – ${trNum(max)} olarak genişletildi).`
         : `${name} = ${trNum(value)}.`);
       return;
     }
@@ -113,7 +113,7 @@ export const assignHandler: CommandHandler = {
     // Tam sayı değerde adım 1 (varsayılan ayarlar ondalıksız); ondalık değer atandıysa 0,1: değere sürükleyerek dönülebilsin
     const step = Number.isInteger(value) ? 1 : 0.1;
     scene.addSlider(name, { min: -span, max: span, step, value });
-    scene.say(`${name} kaydırıcısı oluşturuldu ve ${trNum(value)} değeri atandı (aralık ${trNum(-span)} ile ${trNum(span)}, adım ${trNum(step)}).`);
+    scene.say(`${name} sürgüsü oluşturuldu ve ${trNum(value)} değeri atandı (aralık ${trNum(-span)} ile ${trNum(span)}, adım ${trNum(step)}).`);
   },
 };
 
@@ -159,13 +159,13 @@ function creationNames(c: Clause): { names: string[]; invalid?: string } {
 export const sliderCreateHandler: CommandHandler = {
   id: 'algebra.slider.create',
   examples: [
-    'a kaydırıcısı oluştur',
-    '0 ile 10 arasında adımı 0,5 olan b kaydırıcısı',
+    'a sürgüsü oluştur',
+    '0 ile 10 arasında adımı 0,5 olan b sürgüsü',
     'değeri 3 olan k parametresi',
     'en küçük değeri -2, en büyük değeri 8 olan m sürgüsü ekle',
-    'a, b ve c kaydırıcılarını oluştur',
-    'kaydırıcı ekle',
-    '2 tane kaydırıcı ekle',
+    'a, b ve c sürgülerini oluştur',
+    'sürgü ekle',
+    '2 tane sürgü ekle',
   ],
   match(c) {
     if (c.definition || !SLIDER_NOUN.test(c.text) || WIDGET_NOUN.test(c.text) || FUNCTION_NOUN.test(c.text)) return 0;
@@ -181,7 +181,7 @@ export const sliderCreateHandler: CommandHandler = {
   },
   run(original, scene) {
     const { names: written, invalid } = creationNames(original);
-    if (invalid) fail(`“${invalid}” kaydırıcı adı olamaz: ad harfle başlayan 1–2 karakter olmalı (ör. a, k, t1).`);
+    if (invalid) fail(`“${invalid}” sürgü adı olamaz: ad harfle başlayan 1–2 karakter olmalı (ör. a, k, t1).`);
     // Konuşmadaki "sıfırdan ona kadar", "beşe kadar" gibi sayılar
     const c = spokenNumberClause(original, scene);
     const spec = parseRangeSpec(c);
@@ -195,7 +195,7 @@ export const sliderCreateHandler: CommandHandler = {
     let { min, max, step, value } = spec;
     if (value === undefined && unused.length === 1) value = unused[0];
     else if (unused.length === 2 && min === undefined && max === undefined) { min = Math.min(...unused); max = Math.max(...unused); }
-    else if (unused.length) fail('Sayıların ne anlama geldiğini yazın; örneğin “0 ile 10 arasında, adımı 0,5, değeri 3 olan a kaydırıcısı oluştur”.');
+    else if (unused.length) fail('Sayıların ne anlama geldiğini yazın; örneğin “0 ile 10 arasında, adımı 0,5, değeri 3 olan a sürgüsü oluştur”.');
 
     const defaults: string[] = [];
     if (min === undefined && max === undefined) { min = -5; max = 5; defaults.push('aralık'); }
@@ -208,7 +208,7 @@ export const sliderCreateHandler: CommandHandler = {
       step = span >= 2 ? 1 : 0.01;
       defaults.push('adım');
     }
-    if (!(step > 0)) fail('Kaydırıcı adımı 0’dan büyük olmalı.');
+    if (!(step > 0)) fail('Sürgü adımı 0’dan büyük olmalı.');
     if (step > max! - min!) fail(`Adım (${trNum(step)}) aralıktan (${trNum(min!)} – ${trNum(max!)}) büyük olamaz.`);
     let note = '';
     if (value === undefined) { value = Math.min(max!, Math.max(min!, 1)); defaults.push('değer'); }
@@ -219,10 +219,10 @@ export const sliderCreateHandler: CommandHandler = {
     }
 
     const names = written.length ? written.map(n => checkSliderName(n, scene)) : [];
-    if (new Set(names).size !== names.length) fail('Aynı adı iki kez yazdınız; her kaydırıcıya farklı bir ad verin.');
+    if (new Set(names).size !== names.length) fail('Aynı adı iki kez yazdınız; her sürgüye farklı bir ad verin.');
     if (!names.length) for (let i = 0; i < count; i++) names.push(nextSliderName(scene, names));
     for (const name of names) scene.addSlider(name, { min, max, step, value });
-    scene.say(`${plural(names, 'kaydırıcısı', 'kaydırıcıları')} oluşturuldu: ${trNum(min!)} ile ${trNum(max!)} arası, adım ${trNum(step, 4)}, değer ${trNum(value)}`
+    scene.say(`${plural(names, 'sürgüsü', 'sürgüleri')} oluşturuldu: ${trNum(min!)} ile ${trNum(max!)} arası, adım ${trNum(step, 4)}, değer ${trNum(value)}`
       + `${defaults.length ? ` (${defaults.join(', ')} varsayılan)` : ''}.${note}`);
   },
 };
@@ -252,11 +252,11 @@ export const sliderEditHandler: CommandHandler = {
   examples: [
     "a'yı 3 yap",
     "a'nın değerini 2,5 olarak ayarla",
-    'a kaydırıcısının aralığını -10 ile 10 yap',
+    'a sürgüsünün aralığını -10 ile 10 yap',
     "b'nin adımını 0,1 yap",
     "a'nın en büyük değerini 20 yap",
     "k'yı 2 artır",
-    'kaydırıcıyı 4 yap',
+    'sürgüyü 4 yap',
   ],
   match(original, scene) {
     if (original.definition || original.assignment || HAS_QUOTE.test(original.raw)) return 0;
@@ -286,12 +286,12 @@ export const sliderEditHandler: CommandHandler = {
     const named = slidersInClause(c, scene);
     const missing = named.unknown[0] ?? (named.sliders.length ? undefined : nameBeforeSliderNoun(c));
     if (!named.sliders.length && missing) {
-      const hint = /\b(?:arali|adim|en kucuk|en buyuk|min|max)/.test(c.text) ? `${missing} kaydırıcısı oluştur` : `${missing} = ${c.numbers.length ? trNum(c.numbers[0]) : 1}`;
-      fail(`${missing} adlı kaydırıcı bulunamadı. Oluşturmak için “${hint}” yazın.`);
+      const hint = /\b(?:arali|adim|en kucuk|en buyuk|min|max)/.test(c.text) ? `${missing} sürgüsü oluştur` : `${missing} = ${c.numbers.length ? trNum(c.numbers[0]) : 1}`;
+      fail(`${missing} adlı sürgü bulunamadı. Oluşturmak için “${hint}” yazın.`);
     }
     let targets = named.sliders;
     if (!targets.length) targets = focusSliders(scene).length && !SLIDER_NOUN.test(c.text) ? focusSliders(scene) : contextSliders(c, scene);
-    if (!targets.length) fail(scene.sliders().length ? 'Hangi kaydırıcı? Adını yazın (ör. “a’yı 3 yap”) ya da önce seçin.' : 'Önce bir kaydırıcı oluşturun (ör. “a = 1”).');
+    if (!targets.length) fail(scene.sliders().length ? 'Hangi sürgü? Adını yazın (ör. “a’yı 3 yap”) ya da önce seçin.' : 'Önce bir sürgü oluşturun (ör. “a = 1”).');
 
     const spec = parseRangeSpec(c);
     const t = c.text;
@@ -303,7 +303,7 @@ export const sliderEditHandler: CommandHandler = {
     else if (unused.length) fail('Hangi sayının ne olduğunu yazın; örneğin “a’yı 3 yap”, “a’nın aralığını 0 ile 10 yap”, “a’nın adımını 0,5 yap”.');
     const valueGiven = spec.value !== undefined || !!inc || !!dec;
     const rangeGiven = spec.min !== undefined || spec.max !== undefined;
-    if (!valueGiven && !rangeGiven && spec.step === undefined) fail('Kaydırıcıda neyi değiştireceğinizi yazın (değer, aralık ya da adım).');
+    if (!valueGiven && !rangeGiven && spec.step === undefined) fail('Sürgüde neyi değiştireceğinizi yazın (değer, aralık ya da adım).');
 
     const messages: string[] = [];
     for (const slider of targets) {
@@ -312,12 +312,12 @@ export const sliderEditHandler: CommandHandler = {
       const step = spec.step ?? s.step;
       let value = tidy(inc ? s.value + c.num(inc[1]) : dec ? s.value - c.num(dec[1]) : spec.value ?? s.value);
       if (!(min < max)) fail(`${s.variableName} için en küçük değer (${trNum(min)}) en büyük değerden (${trNum(max)}) küçük olmalı.`);
-      if (!(step > 0)) fail('Kaydırıcı adımı 0’dan büyük olmalı.');
+      if (!(step > 0)) fail('Sürgü adımı 0’dan büyük olmalı.');
       let note = '';
       if (value < min || value > max) {
         if (valueGiven && !rangeGiven) {
           min = Math.min(min, value); max = Math.max(max, value);
-          note = ` (kaydırıcı aralığı ${trNum(min)} – ${trNum(max)} olarak genişletildi)`;
+          note = ` (sürgü aralığı ${trNum(min)} – ${trNum(max)} olarak genişletildi)`;
         } else {
           const clamped = Math.min(max, Math.max(min, value));
           note = valueGiven ? ` (${trNum(value)} aralığın dışında olduğu için ${trNum(clamped)} yapıldı)` : ` (değer aralığa sığdırıldı: ${trNum(clamped)})`;
@@ -329,7 +329,7 @@ export const sliderEditHandler: CommandHandler = {
       if (valueGiven) parts.push(`${s.variableName} = ${trNum(value)}`);
       if (rangeGiven) parts.push(`aralık ${trNum(min)} ile ${trNum(max)}`);
       if (spec.step !== undefined) parts.push(`adım ${trNum(step, 4)}`);
-      messages.push(valueGiven && parts.length === 1 ? `${parts[0]}${note}.` : `${s.variableName} kaydırıcısı güncellendi: ${parts.join(', ')}${note}.`);
+      messages.push(valueGiven && parts.length === 1 ? `${parts[0]}${note}.` : `${s.variableName} sürgüsü güncellendi: ${parts.join(', ')}${note}.`);
     }
     scene.setFocus(targets.map(s => s.id));
     messages.forEach(m => scene.say(m));
@@ -342,7 +342,7 @@ export const sliderEditHandler: CommandHandler = {
 
 export const sliderQueryHandler: CommandHandler = {
   id: 'algebra.slider.query',
-  examples: ['a kaç?', "a'nın değeri nedir", 'k parametresinin değerini söyle', 'b kaç', 'a kaydırıcısının değeri ne', 'k nedir'],
+  examples: ['a kaç?', "a'nın değeri nedir", 'k parametresinin değerini söyle', 'b kaç', 'a sürgüsünün değeri ne', 'k nedir'],
   match(c, scene) {
     if (c.definition || c.assignment || c.numbers.length || WIDGET_NOUN.test(c.text) || FUNCTION_NOUN.test(c.text)) return 0;
     const asks = c.hasVerb('question') || /\bdeger\w*\s+(?:ne\b|nedir|kac|goster|yaz|soyle|oku|bul)/.test(c.text);
@@ -381,7 +381,7 @@ function playbackVerbs(c: Clause): Set<VerbKind> {
 
 export const playbackHandler: CommandHandler = {
   id: 'algebra.slider.playback',
-  examples: ["a'yı oynat", 'animasyonu başlat', 'animasyonu durdur', 'tüm kaydırıcıları oynat', 'kaydırıcıları durdur', 'oynat', 'kaydırıcıları canlandır', 'a ve b kaydırıcılarını oynat'],
+  examples: ["a'yı oynat", 'animasyonu başlat', 'animasyonu durdur', 'tüm sürgüleri oynat', 'sürgüleri durdur', 'oynat', 'sürgüleri canlandır', 'a ve b sürgülerini oynat'],
   match(c, scene) {
     if (/^(?:degerata|setvalue)\s*(?:\[|\()/i.test(fold(c.raw))) return 0;
     const verbs = playbackVerbs(c);
@@ -399,22 +399,22 @@ export const playbackHandler: CommandHandler = {
     const verbs = playbackVerbs(c);
     const mode = verbs.has('play') && verbs.has('stop') ? 'toggle' : verbs.has('stop') ? 'stop' : 'play';
     const { sliders: named, unknown } = slidersInClause(c, scene);
-    if (!named.length && unknown.length) fail(`${unknown[0]} adlı kaydırıcı bulunamadı. Önce oluşturun (ör. “${unknown[0]} = 1”).`);
+    if (!named.length && unknown.length) fail(`${unknown[0]} adlı sürgü bulunamadı. Önce oluşturun (ör. “${unknown[0]} = 1”).`);
     const all = scene.sliders();
-    if (mode !== 'stop' && !all.length) fail('Oynatılacak kaydırıcı yok. Önce bir kaydırıcı oluşturun (ör. “a = 1”).');
+    if (mode !== 'stop' && !all.length) fail('Oynatılacak sürgü yok. Önce bir sürgü oluşturun (ör. “a = 1”).');
     const shown: string[] = [];
     for (const s of named) if (!s.visible) { scene.update(s.id, { visible: true }); shown.push(s.variableName); }
     const visible = scene.sliders().filter(s => s.visible);
-    if (mode !== 'stop' && !visible.length) fail('Görünür kaydırıcı yok. Oynatmak istediğiniz kaydırıcının adını yazın (ör. “a’yı oynat”) ya da önce gösterin.');
+    if (mode !== 'stop' && !visible.length) fail('Görünür sürgü yok. Oynatmak istediğiniz sürgünün adını yazın (ör. “a’yı oynat”) ya da önce gösterin.');
     scene.act({ kind: 'playback', mode });
     scene.setFocus((named.length ? named : visible).map(s => s.id));
-    if (mode === 'stop') { scene.say('Kaydırıcı animasyonu durduruldu.'); return; }
+    if (mode === 'stop') { scene.say('Sürgü animasyonu durduruldu.'); return; }
     const verb = mode === 'toggle' ? 'açılıp kapatıldı' : 'başlatıldı';
     const others = visible.filter(s => !named.includes(s)).map(s => s.variableName);
     const namedText = named.map(s => s.variableName);
     scene.say(named.length
-      ? `${plural(namedText, 'kaydırıcısı', 'kaydırıcıları')} için animasyon ${verb}${shown.length ? ` (${shown.join(', ')} görünür yapıldı)` : ''}.${others.length ? ` Görünür diğer kaydırıcılar (${others.join(', ')}) da birlikte hareket eder.` : ''}`
-      : `Kaydırıcı animasyonu ${verb}: ${visible.map(s => s.variableName).join(', ')}.`);
+      ? `${plural(namedText, 'sürgüsü', 'sürgüleri')} için animasyon ${verb}${shown.length ? ` (${shown.join(', ')} görünür yapıldı)` : ''}.${others.length ? ` Görünür diğer sürgüler (${others.join(', ')}) da birlikte hareket eder.` : ''}`
+      : `Sürgü animasyonu ${verb}: ${visible.map(s => s.variableName).join(', ')}.`);
   },
 };
 
@@ -438,12 +438,12 @@ function animasyonKipi(t: string): [NonNullable<SliderObject['animMode']>, strin
 export const sliderAnimationHandler: CommandHandler = {
   id: 'algebra.slider.animation',
   examples: [
-    'a kaydırıcısının hızını 2 yap',
+    'a sürgüsünün hızını 2 yap',
     "a'nın animasyon hızını 0,5 yap",
-    'a kaydırıcısını salınan yap',
+    'a sürgüsünü salınan yap',
     "k'nın animasyon yönünü azalan yap",
-    'a kaydırıcısı artan olsun',
-    'b kaydırıcısı bir kez artan olsun',
+    'a sürgüsü artan olsun',
+    'b sürgüsü bir kez artan olsun',
   ],
   match(c, scene) {
     if (c.definition || c.assignment || HAS_QUOTE.test(c.raw) || WIDGET_NOUN.test(c.text) || FUNCTION_NOUN.test(c.text)) return 0;
@@ -456,12 +456,12 @@ export const sliderAnimationHandler: CommandHandler = {
   run(c, scene) {
     let targets = slidersInClause(c, scene).sliders;
     if (!targets.length) targets = focusSliders(scene).length ? focusSliders(scene) : contextSliders(c, scene);
-    if (!targets.length) fail('Hangi kaydırıcı? Adını yazın (ör. “a kaydırıcısının hızını 2 yap”).');
+    if (!targets.length) fail('Hangi sürgü? Adını yazın (ör. “a sürgüsünün hızını 2 yap”).');
     const patch: Partial<SliderObject> = {};
     const parcalar: string[] = [];
     if (/\bhiz/.test(c.text)) {
       const hiz = c.numbers[0];
-      if (hiz === undefined) fail('Hızı sayıyla yazın (ör. “a kaydırıcısının hızını 2 yap”; 1 normal hızdır).');
+      if (hiz === undefined) fail('Hızı sayıyla yazın (ör. “a sürgüsünün hızını 2 yap”; 1 normal hızdır).');
       if (!(hiz > 0) || hiz > 20) fail('Animasyon hızı 0’dan büyük ve en çok 20 olmalı (1 normal hızdır).');
       patch.animSpeed = hiz;
       parcalar.push(`hız ${trNum(hiz)}×`);
@@ -473,7 +473,7 @@ export const sliderAnimationHandler: CommandHandler = {
     }
     for (const s of targets) scene.update(s.id, patch);
     scene.setFocus(targets.map(s => s.id));
-    scene.say(`${plural(targets.map(s => s.variableName), 'kaydırıcısının', 'kaydırıcılarının')} animasyonu güncellendi: ${parcalar.join(', ')}. Başlatmak için “oynat” yazın.`);
+    scene.say(`${plural(targets.map(s => s.variableName), 'sürgüsünün', 'sürgülerinin')} animasyonu güncellendi: ${parcalar.join(', ')}. Başlatmak için “oynat” yazın.`);
   },
 };
 

@@ -5,7 +5,7 @@ import { COMMAND_CATALOG, COMMAND_EXAMPLES, executeTurkishCommand, normalizeComm
 describe('Turkish command suggestions', () => {
   it('matches Turkish characters and incomplete words', () => {
     expect(searchCommands('UCGEN')[0].text).toBe('Üçgen çiz');
-    expect(searchCommands('kaydır').some(s => s.text.includes('kaydırıcıya'))).toBe(true);
+    expect(searchCommands('sürgü').some(s => s.text.includes('sürgüye'))).toBe(true);
   });
   it('corrects transposed letters while retaining dimensions and modification intent', () => {
     const found = searchCommands('3 4 5 üçgnei olsun')[0];

@@ -159,7 +159,7 @@ export function cokgenSagTik(ad: string): YardimSagTik[] {
         'Alanını ölç: Alanı yazar.',
         'Çevresini ölç: Çevre uzunluğunu yazar.',
         ESITLIK_MADDESI,
-        surguyeBaglaMaddesi('AB kenar uzunluğu · B köşe açısı (∠ABC) · Kenar sayısı (yalnız düzgün çokgende)'),
+        surguyeBaglaMaddesi('AB kenar uzunluğu · B köşe açısı (∠ABC) · Kenar (köşe) sayısı'),
         ...IZ_MADDELERI,
         ...ORTAK_MADDELER,
       ],

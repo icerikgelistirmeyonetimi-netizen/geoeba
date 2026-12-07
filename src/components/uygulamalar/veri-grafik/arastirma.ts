@@ -16,7 +16,7 @@ import { veriGirisHatasi } from './veriSinirlari';
 import { kimlikUret, sayiOku, sayiYaz, type GrafikTuru, type Sutun, type SutunTuru, type VeriTablosu } from './veri';
 import { ARASTIRMA_ROLLERI, arastirmaSutunRolu, type ArastirmaSutunRolu } from './kategorik';
 import { EN_COK_TOP, type CarkDilimi, type KaristiriciOgesi } from './ornekleyici';
-import { guzelEksen, ortalama, ortalamaMutlakSapma, ortanca, temizle, tepeDeger } from './istatistik';
+import { guzelEksen, korelasyon, ortalama, ortalamaMutlakSapma, ortanca, standartSapma, temizle, tepeDeger } from './istatistik';
 import {
   DENEY_NESNELERI,
   EN_COK_ATIS,
@@ -104,6 +104,14 @@ export interface AnketPlani {
   grup: Grup | null;
 }
 
+/** Aynı kişide birlikte ölçülen ikinci nicelik (lise 11. sınıf: iki nicel değişken, ör. Boy ve Kulaç) */
+export interface IkinciOlcum {
+  degiskenAdi: string;
+  birim: string;
+  duyarlik: OlcmeDuyarligi;
+  beklenen: [number, number] | null;
+}
+
 export interface OlcumPlani {
   /** neyi ölçüyoruz ("Nabız") */
   degiskenAdi: string;
@@ -117,6 +125,8 @@ export interface OlcumPlani {
   /** hazır ölçümlerde beklenen eksen aralığı [en küçük, en büyük] (eksen yalnız genişler) */
   beklenen: [number, number] | null;
   grup: Grup | null;
+  /** İkinci ölçüm (yoksa tek nicelik ölçülür) */
+  ikinci?: IkinciOlcum | null;
 }
 
 export interface TorbaPlani {
@@ -317,20 +327,31 @@ function anketDogrula(ham: unknown, v: AnketPlani): AnketPlani {
 function olcumDogrula(ham: unknown, v: OlcumPlani): OlcumPlani {
   if (!nesneMi(ham)) return v;
   const hedef = sayiAl(ham.hedefSayi);
-  let beklenen: [number, number] | null = null;
-  if (Array.isArray(ham.beklenen) && ham.beklenen.length === 2) {
-    const a = sayiAl(ham.beklenen[0]);
-    const b = sayiAl(ham.beklenen[1]);
-    if (a !== null && b !== null && a !== b) beklenen = [Math.min(a, b), Math.max(a, b)];
-  }
+  const aralik = (x: unknown): [number, number] | null => {
+    if (!Array.isArray(x) || x.length !== 2) return null;
+    const a = sayiAl(x[0]);
+    const b = sayiAl(x[1]);
+    return a !== null && b !== null && a !== b ? [Math.min(a, b), Math.max(a, b)] : null;
+  };
+  const ikinci = ham.ikinci;
   return {
     degiskenAdi: metinAl(ham.degiskenAdi, METIN_SINIRI.ad) ?? v.degiskenAdi,
     birim: metinAl(ham.birim, METIN_SINIRI.ad) ?? v.birim,
     duyarlik: OLCME_DUYARLIKLARI.includes(ham.duyarlik as OlcmeDuyarligi) ? (ham.duyarlik as OlcmeDuyarligi) : v.duyarlik,
     adYaz: ham.adYaz === true,
     hedefSayi: hedef !== null && hedef >= 1 ? Math.min(EN_COK_TABLO_SATIRI, Math.round(hedef)) : null,
-    beklenen,
+    beklenen: aralik(ham.beklenen),
     grup: grupDogrula(ham.grup),
+    ...(nesneMi(ikinci)
+      ? {
+          ikinci: {
+            degiskenAdi: metinAl(ikinci.degiskenAdi, METIN_SINIRI.ad) ?? '',
+            birim: metinAl(ikinci.birim, METIN_SINIRI.ad) ?? '',
+            duyarlik: OLCME_DUYARLIKLARI.includes(ikinci.duyarlik as OlcmeDuyarligi) ? (ikinci.duyarlik as OlcmeDuyarligi) : 1,
+            beklenen: aralik(ikinci.beklenen),
+          },
+        }
+      : {}),
   };
 }
 
@@ -498,7 +519,23 @@ export type HazirSoruSimgesi =
   | 'cark'
   | 'kale'
   | 'seri'
-  | 'iki-zar';
+  | 'iki-zar'
+  | 'cetvel'
+  | 'kronometre'
+  | 'denge'
+  | 'ayakkabi'
+  | 'telefon'
+  | 'el'
+  | 'top'
+  | 'nota'
+  | 'fincan'
+  | 'kulac';
+
+/** Hazır sorunun grubu: cevap verenleri ya da ölçümleri ayırır (lise 10. sınıf: ikinci kategorik değişken) */
+interface HazirGrup {
+  ad: string;
+  secenekler: readonly string[];
+}
 
 export interface HazirSoru {
   id: string;
@@ -515,8 +552,15 @@ export interface HazirSoru {
    * Seri açılır), 'plan' (uygulanmaz; ör. aday adları Plan'da yazılır)
    */
   acilis: 'topla' | 'duzenle' | 'plan';
-  anket?: { degiskenAdi: string; secenekler: readonly string[] };
-  olcum?: { degiskenAdi: string; birim: string; duyarlik: OlcmeDuyarligi; beklenen: readonly [number, number] };
+  anket?: { degiskenAdi: string; secenekler: readonly string[]; grup?: HazirGrup };
+  olcum?: {
+    degiskenAdi: string;
+    birim: string;
+    duyarlik: OlcmeDuyarligi;
+    beklenen: readonly [number, number];
+    grup?: HazirGrup;
+    ikinci?: Omit<IkinciOlcum, 'beklenen'> & { beklenen: readonly [number, number] };
+  };
   deney?: {
     nesne: DeneyNesnesi;
     atisSayisi: number;
@@ -563,10 +607,38 @@ export interface TartismaBilgisi {
   uzakVar: boolean;
 }
 
+/** 9. sınıf (MAT.9.6.1): tek nicel değişkenin dağılımı */
+const DAGILIM_TARTISMASI = (b: TartismaBilgisi): string[] => [
+  'Dağılımın merkezini aritmetik ortalama mı, ortanca mı daha iyi anlatır? Neden?',
+  'Standart sapma ve çeyrekler açıklığı değerlerin yayılımı hakkında ne söylüyor?',
+  b.uzakVar
+    ? 'Ötekilerden çok uzak değer standart sapmayı nasıl etkiledi? Ya çeyrekler açıklığını?'
+    : 'Histogram ve kutu grafiği dağılımın hangi özelliklerini gösteriyor?',
+];
+
+/** 10. sınıf (MAT.10.2.1): iki kategorik değişkenin ilişkisi */
+const IKI_KATEGORI_TARTISMASI = (): string[] => [
+  'Grupların büyüklükleri farklıysa sayıları mı, göreli sıklıkları mı karşılaştırmalıyız? Neden?',
+  'Göreli sıklıklar gruptan gruba değişiyor mu? Buna göre iki değişken ilişkili mi?',
+  'İlişki varsa biri ötekinin nedeni midir? Başka neler etkili olabilir?',
+];
+const IKI_KATEGORI_ETKINLIGI = 'Her cevap iki özelliği birlikte kaydeder: cevap verenin grubu ve seçtiği seçenek. İki yönlü sıklık tablosundaki göreli sıklıkları karşılaştırıp iki değişkenin ilişkili olup olmadığına karar veririz.';
+
+/** 11. sınıf (MAT.11.1.1): iki nicel değişkenin ilişkisi */
+const IKI_NICEL_TARTISMASI = (): string[] => [
+  'Saçılım grafiğinde noktalar bir doğrunun çevresinde toplanıyor mu? İlişki hangi yönde?',
+  'Korelasyon katsayısı ilişkinin gücü hakkında ne söylüyor?',
+  'İki değişken ilişkiliyse biri ötekinin nedeni midir? Neden?',
+];
+const IKI_NICEL_ETKINLIGI = 'Her öğrencide iki nicelik birlikte ölçülür; her öğrenci saçılım grafiğinde bir nokta olur. Noktaların dağılışına ve korelasyon katsayısına bakarak iki niceliğin ilişkisini inceleriz.';
+
 const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 
 /**
- * 18 hazır soru (VT §12.5): 7 anket, 4 ölçüm, 7 deney. Rozetler kurum belgesindeki kodlarla (6. sınıfın sayısal
+ * Hazır sorular. Ortaokul: 18 soru (VT §12.5): 7 anket, 4 ölçüm, 7 deney. Lise (alan uzmanı raporu, 02.12.2026: "sınıf
+ * seviyeleri lise düzeyine çıkarılmalı, farklı ölçümler eklenmeli"): 9. sınıf tek nicel değişken, 10. sınıf iki kategorik
+ * değişken (gruplu anket), 11. sınıf iki nicel değişken (ikili ölçüm). 12. sınıf kazanımı hazır veriyledir: Örnek veri.
+ * Rozetler kurum belgesindeki kodlarla (6. sınıfın sayısal
  * anketleri örneklerle aynı kodu taşır: MAT.6.5.1). Simülasyonlar "Simülasyon", iki sayı küpü "Zenginleştirme"
  * işaretlidir. Öğretmen kartının kazanım satırları önce bu rozetten kurulur (`hazirRozeti`). Simülasyonlar ve sayı
  * küpleri kendi Tartışalım sorularını, notlarını ve cümle parçalarını taşır.
@@ -836,10 +908,210 @@ export const HAZIR_SORULAR: readonly HazirSoru[] = [
       b.gercekVar ? 'Gerçek atışlarla bilgisayarın sonuçları neden farklı olabilir?' : 'Toplam 2 ve toplam 12 neden bu kadar seyrek geldi?',
     ],
   },
+  // ── Lise ────────────────────────────────────────────────────────────────────
+  {
+    id: 'spor-gunu',
+    yontem: 'anket',
+    ad: 'Spor yapılan gün',
+    soru: 'Sınıfımızdaki öğrencilerin haftada spor yaptıkları gün sayılarının dağılımı nasıldır?',
+    rozet: '9. sınıf · MAT.9.6.1',
+    simge: 'top',
+    acilis: 'topla',
+    anket: { degiskenAdi: 'Gün sayısı', secenekler: ['0', '1', '2', '3', '4', '5', '6', '7'] },
+    tartisma: DAGILIM_TARTISMASI,
+  },
+  {
+    id: 'spor-uyku',
+    yontem: 'anket',
+    ad: 'Spor ve uyku',
+    soru: 'Düzenli spor yapma ile uyku süresi arasında bir ilişki var mıdır?',
+    rozet: '10. sınıf · MAT.10.2.1',
+    simge: 'ay',
+    acilis: 'topla',
+    anket: { degiskenAdi: 'Uyku süresi', secenekler: ['7 saatten az', '7 saat ve üzeri'], grup: { ad: 'Spor', secenekler: ['Düzenli yapan', 'Yapmayan'] } },
+    etkinlik: IKI_KATEGORI_ETKINLIGI,
+    tartisma: IKI_KATEGORI_TARTISMASI,
+  },
+  {
+    id: 'telefon-sabah',
+    yontem: 'anket',
+    ad: 'Telefon ve sabah',
+    soru: 'Yatmadan önce telefona bakma ile sabah dinlenmiş uyanma arasında bir ilişki var mıdır?',
+    rozet: '10. sınıf · MAT.10.2.1',
+    simge: 'telefon',
+    acilis: 'topla',
+    anket: { degiskenAdi: 'Sabah', secenekler: ['Dinlenmiş', 'Yorgun'], grup: { ad: 'Yatmadan önce', secenekler: ['Telefona bakan', 'Bakmayan'] } },
+    etkinlik: IKI_KATEGORI_ETKINLIGI,
+    tartisma: IKI_KATEGORI_TARTISMASI,
+  },
+  {
+    id: 'kahvalti-ders',
+    yontem: 'anket',
+    ad: 'Kahvaltı ve ilk ders',
+    soru: 'Kahvaltı yapma ile ilk derste dikkatli olma arasında bir ilişki var mıdır?',
+    rozet: '10. sınıf · MAT.10.2.1',
+    simge: 'fincan',
+    acilis: 'topla',
+    anket: { degiskenAdi: 'İlk derste', secenekler: ['Dikkatli', 'Dalgın'], grup: { ad: 'Kahvaltı', secenekler: ['Yapan', 'Yapmayan'] } },
+    etkinlik: IKI_KATEGORI_ETKINLIGI,
+    tartisma: IKI_KATEGORI_TARTISMASI,
+  },
+  {
+    id: 'muzik-ders',
+    yontem: 'anket',
+    ad: 'Müzikle çalışma',
+    soru: 'Sınıf düzeyi ile ders çalışırken müzik dinleme arasında bir ilişki var mıdır?',
+    rozet: '10. sınıf · MAT.10.2.1',
+    simge: 'nota',
+    acilis: 'topla',
+    anket: { degiskenAdi: 'Çalışma ortamı', secenekler: ['Müzikle', 'Sessizlikte'], grup: { ad: 'Sınıf', secenekler: ['9. sınıf', '10. sınıf', '11. sınıf', '12. sınıf'] } },
+    etkinlik: IKI_KATEGORI_ETKINLIGI,
+    tartisma: IKI_KATEGORI_TARTISMASI,
+  },
+  {
+    id: 'bir-dakika',
+    yontem: 'olcum',
+    ad: 'Bir dakika tahmini',
+    soru: 'Sınıfımızdaki öğrencilerin gözleri kapalıyken bir dakika sandıkları sürelerin dağılımı nasıldır?',
+    rozet: '9. sınıf · MAT.9.6.1',
+    simge: 'kronometre',
+    acilis: 'topla',
+    olcum: { degiskenAdi: 'Tahmin süresi', birim: 'saniye', duyarlik: 1, beklenen: [40, 80] },
+    etkinlik: 'Öğrenci gözlerini kapatır, bir dakikanın dolduğunu düşününce elini kaldırır; arkadaşı geçen süreyi kronometreyle ölçer. Tahminlerin 60 saniyenin çevresinde nasıl yayıldığını inceleriz.',
+    tartisma: DAGILIM_TARTISMASI,
+  },
+  {
+    id: 'cetvel-yakalama',
+    yontem: 'olcum',
+    ad: 'Düşen cetveli yakalama',
+    soru: 'Sınıfımızdaki öğrencilerin düşen cetveli yakaladıkları uzaklıkların dağılımı nasıldır?',
+    rozet: '9. sınıf · MAT.9.6.1',
+    simge: 'cetvel',
+    acilis: 'topla',
+    olcum: { degiskenAdi: 'Yakalama uzaklığı', birim: 'cm', duyarlik: 0.5, beklenen: [5, 30] },
+    etkinlik: 'Bir öğrenci cetveli dik tutup haber vermeden bırakır; öteki iki parmağıyla yakalar. Cetvelin düştüğü uzaklık ne kadar kısaysa tepki o kadar hızlıdır.',
+    tartisma: DAGILIM_TARTISMASI,
+  },
+  {
+    id: 'denge-suresi',
+    yontem: 'olcum',
+    ad: 'Tek ayakta denge',
+    soru: 'Sınıfımızdaki öğrencilerin gözleri kapalıyken tek ayak üzerinde durma sürelerinin dağılımı nasıldır?',
+    rozet: '9. sınıf · MAT.9.6.1',
+    simge: 'denge',
+    acilis: 'topla',
+    olcum: { degiskenAdi: 'Denge süresi', birim: 'saniye', duyarlik: 1, beklenen: [0, 60] },
+    tartisma: DAGILIM_TARTISMASI,
+  },
+  {
+    id: 'adim-sayisi',
+    yontem: 'olcum',
+    ad: 'Günlük adım sayısı',
+    soru: 'Sınıfımızdaki öğrencilerin dün attıkları adım sayılarının dağılımı nasıldır?',
+    rozet: '9. sınıf · MAT.9.6.1',
+    simge: 'ayakkabi',
+    acilis: 'topla',
+    olcum: { degiskenAdi: 'Adım sayısı', birim: 'adım', duyarlik: 1, beklenen: [2000, 14000] },
+    tartisma: DAGILIM_TARTISMASI,
+  },
+  {
+    id: 'ekran-suresi',
+    yontem: 'olcum',
+    ad: 'Ekran süresi',
+    soru: 'Sınıfımızdaki öğrencilerin dün ekran başında geçirdikleri sürelerin dağılımı nasıldır?',
+    rozet: '9. sınıf · MAT.9.6.1',
+    simge: 'telefon',
+    acilis: 'topla',
+    olcum: { degiskenAdi: 'Ekran süresi', birim: 'saat', duyarlik: 0.5, beklenen: [0, 10] },
+    tartisma: DAGILIM_TARTISMASI,
+  },
+  {
+    id: 'iki-el',
+    yontem: 'olcum',
+    ad: 'Hangi elimiz hızlı?',
+    soru: 'Yazı yazdığımız el ile öteki elimizin 10 saniyedeki dokunma sayılarının dağılımları nasıldır?',
+    rozet: '9. sınıf · MAT.9.6.1',
+    simge: 'el',
+    acilis: 'topla',
+    olcum: { degiskenAdi: 'Dokunma sayısı', birim: 'dokunma', duyarlik: 1, beklenen: [30, 80], grup: { ad: 'El', secenekler: ['Yazan el', 'Öteki el'] } },
+    etkinlik: 'Öğrenci 10 saniye boyunca parmağıyla sıraya hızlı hızlı dokunur; arkadaşı sayar. Aynı ölçüm öteki elle yinelenir. İki dağılımı merkez ve yayılım ölçüleriyle karşılaştırırız.',
+    tartisma: DAGILIM_TARTISMASI,
+  },
+  {
+    id: 'boy-kulac',
+    yontem: 'olcum',
+    ad: 'Boy ve kulaç',
+    soru: 'Öğrencilerin boy uzunlukları ile kulaç uzunlukları arasında nasıl bir ilişki vardır?',
+    rozet: '11. sınıf · MAT.11.1.1',
+    simge: 'kulac',
+    acilis: 'topla',
+    olcum: { degiskenAdi: 'Boy', birim: 'cm', duyarlik: 0.5, beklenen: [145, 195], ikinci: { degiskenAdi: 'Kulaç', birim: 'cm', duyarlik: 0.5, beklenen: [140, 200] } },
+    etkinlik: IKI_NICEL_ETKINLIGI,
+    tartisma: IKI_NICEL_TARTISMASI,
+  },
+  {
+    id: 'ayak-boy',
+    yontem: 'olcum',
+    ad: 'Ayak ve boy',
+    soru: 'Öğrencilerin ayak uzunlukları ile boy uzunlukları arasında nasıl bir ilişki vardır?',
+    rozet: '11. sınıf · MAT.11.1.1',
+    simge: 'boy-olcer',
+    acilis: 'topla',
+    olcum: { degiskenAdi: 'Ayak uzunluğu', birim: 'cm', duyarlik: 0.5, beklenen: [20, 32], ikinci: { degiskenAdi: 'Boy', birim: 'cm', duyarlik: 0.5, beklenen: [145, 195] } },
+    etkinlik: IKI_NICEL_ETKINLIGI,
+    tartisma: IKI_NICEL_TARTISMASI,
+  },
+  {
+    id: 'ekran-uyku',
+    yontem: 'olcum',
+    ad: 'Ekran ve uyku',
+    soru: 'Öğrencilerin günlük ekran süreleri ile uyku süreleri arasında nasıl bir ilişki vardır?',
+    rozet: '11. sınıf · MAT.11.1.1',
+    simge: 'ay',
+    acilis: 'topla',
+    olcum: { degiskenAdi: 'Ekran süresi', birim: 'saat', duyarlik: 0.5, beklenen: [0, 10], ikinci: { degiskenAdi: 'Uyku süresi', birim: 'saat', duyarlik: 0.5, beklenen: [4, 11] } },
+    etkinlik: IKI_NICEL_ETKINLIGI,
+    tartisma: IKI_NICEL_TARTISMASI,
+  },
+  {
+    id: 'nabiz-hareket',
+    yontem: 'olcum',
+    ad: 'Nabız ve hareket',
+    soru: 'Öğrencilerin dinlenirken ve hareketten sonra ölçülen nabızları arasında nasıl bir ilişki vardır?',
+    rozet: '11. sınıf · MAT.11.1.1',
+    simge: 'kalp',
+    acilis: 'topla',
+    olcum: { degiskenAdi: 'Dinlenme nabzı', birim: 'atım/dk', duyarlik: 1, beklenen: [55, 105], ikinci: { degiskenAdi: 'Hareket nabzı', birim: 'atım/dk', duyarlik: 1, beklenen: [80, 170] } },
+    etkinlik: IKI_NICEL_ETKINLIGI,
+    tartisma: IKI_NICEL_TARTISMASI,
+  },
 ];
 
 /** "Ne araştıralım?"da görünen hazır sorular: yalnız sunulan yöntemlerinkiler (deney soruları Olasılık Laboratuvarı'nda) */
 export const SUNULAN_HAZIR_SORULAR: readonly HazirSoru[] = HAZIR_SORULAR.filter((h) => SUNULAN_YONTEMLER.includes(h.yontem));
+
+/** Hazır sorunun sınıfı: "10. sınıf · MAT.10.2.1" → 10 */
+export function hazirSinifi(h: HazirSoru): number {
+  return Number(/^\d+/.exec(h.rozet)?.[0] ?? 0);
+}
+
+/** Kademenin hazır soruları: lisede 9–12, ortaokulda (ve ilkokulda) 5–8. sınıf; Tüm araçlar'da hepsi */
+export function kademeHazirSorulari(kademe: 'ilkokul' | 'ortaokul' | 'lise' | 'tum'): readonly HazirSoru[] {
+  if (kademe === 'tum') return SUNULAN_HAZIR_SORULAR;
+  return SUNULAN_HAZIR_SORULAR.filter((h) => hazirSinifi(h) >= 9 === (kademe === 'lise'));
+}
+
+/**
+ * Araştırmanın lise sınıfı: ikili ölçümde 11 (saçılım grafiği), lise hazır sorusunda sorunun sınıfı; öteki durumlarda
+ * null (sınıfsız kurallar). Tablonun araştırmaya bağlı olduğunu çağıran denetler.
+ */
+export function arastirmaLiseSinifi(a: Arastirma | null): 9 | 10 | 11 | 12 | null {
+  if (!a) return null;
+  if (a.yontem === 'olcum' && a.olcum.ikinci) return 11;
+  const h = hazirBaglami(a);
+  const sinif = h ? hazirSinifi(h) : 0;
+  return sinif === 9 || sinif === 10 || sinif === 11 || sinif === 12 ? sinif : null;
+}
 
 export function hazirSoruBul(id: string | null | undefined): HazirSoru | undefined {
   return id ? HAZIR_SORULAR.find((h) => h.id === id) : undefined;
@@ -869,7 +1141,7 @@ export function hazirBaglami(a: Arastirma): HazirSoru | undefined {
 
 /** Rozetteki kazanım kodları: "8. sınıf · MAT.7.7.1 · 8.7.1" → ["7.7.1", "8.7.1"] */
 export function kazanimKodlari(rozet: string): string[] {
-  return [...new Set(Array.from(rozet.matchAll(/(\d)\.(\d)\.(\d)/g)).map((m) => `${m[1]}.${m[2]}.${m[3]}`))];
+  return [...new Set(Array.from(rozet.matchAll(/(\d{1,2})\.(\d)\.(\d)/g)).map((m) => `${m[1]}.${m[2]}.${m[3]}`))];
 }
 
 /** Kodların rozeti: ["7.7.1", "8.7.1"] → "MAT.7.7.1 · 8.7.1" */
@@ -918,6 +1190,8 @@ export function tumceIciAdi(etiket: string): string {
   return KUCUK_YAZILANLAR.has(k) ? k : t;
 }
 
+const hazirGrubu = (g: HazirGrup | undefined): Grup | null => (g ? { ad: g.ad, secenekler: [...g.secenekler], etkin: 0 } : null);
+
 /**
  * Hazır soru kartının araştırması: yeni kimlik, soru, yöntem ve plan varsayılanlarla doldurulur; adım 'plan', plan
  * henüz uygulanmamıştır (`sutunlar` null). Kartın açılışı 'topla' ya da 'duzenle' ise panel bunu hemen
@@ -932,9 +1206,11 @@ export function hazirSoruUygula(id: string): Arastirma | null {
   a.soru = h.soru;
   a.yontem = h.yontem;
   a.adim = 'plan';
-  if (h.anket) a.anket = { degiskenAdi: h.anket.degiskenAdi, secenekler: [...h.anket.secenekler], grup: null };
+  if (h.anket) a.anket = { degiskenAdi: h.anket.degiskenAdi, secenekler: [...h.anket.secenekler], grup: hazirGrubu(h.anket.grup) };
   if (h.olcum) {
-    a.olcum = { ...a.olcum, degiskenAdi: h.olcum.degiskenAdi, birim: h.olcum.birim, duyarlik: h.olcum.duyarlik, beklenen: [h.olcum.beklenen[0], h.olcum.beklenen[1]] };
+    a.olcum = { ...a.olcum, degiskenAdi: h.olcum.degiskenAdi, birim: h.olcum.birim, duyarlik: h.olcum.duyarlik, beklenen: [h.olcum.beklenen[0], h.olcum.beklenen[1]], grup: hazirGrubu(h.olcum.grup) };
+    const i = h.olcum.ikinci;
+    if (i) a.olcum.ikinci = { degiskenAdi: i.degiskenAdi, birim: i.birim, duyarlik: i.duyarlik, beklenen: [i.beklenen[0], i.beklenen[1]] };
   }
   if (h.deney) {
     const x = h.deney;
@@ -989,11 +1265,11 @@ export function grupSecenekleri(g: Grup | null): string[] {
 
 /**
  * Bir veri satırının rolleri, sırasıyla (toplama verisinin `hucreler` dizisi bu sıradadır; Deney sütunu otomatiktir):
- * anket [cevap, (grup)]; ölçüm [(ad), deger, (grup)]; deney [s0] ya da iki küpte [s0, s1, toplam].
+ * anket [cevap, (grup)]; ölçüm [(ad), deger, (deger2), (grup)]; deney [s0] ya da iki küpte [s0, s1, toplam].
  */
 export function veriRolleri(a: Arastirma): SutunRolu[] {
   if (a.yontem === 'anket') return a.anket.grup ? ['cevap', 'grup'] : ['cevap'];
-  if (a.yontem === 'olcum') return [...(a.olcum.adYaz ? (['ad'] as const) : []), 'deger', ...(a.olcum.grup ? (['grup'] as const) : [])];
+  if (a.yontem === 'olcum') return [...(a.olcum.adYaz ? (['ad'] as const) : []), 'deger', ...(a.olcum.ikinci ? (['deger2'] as const) : []), ...(a.olcum.grup ? (['grup'] as const) : [])];
   if (a.yontem === 'deney') return a.deney.nesne === 'iki-zar' ? ['s0', 's1', 'toplam'] : ['s0'];
   return [];
 }
@@ -1010,9 +1286,11 @@ export function planSutunAdi(a: Arastirma, rol: SutunRolu): string {
       return planGrubu(a)?.ad.trim() || 'Grup';
     case 'ad':
       return 'Öğrenci';
-    case 'deger': {
-      const ad = a.olcum.degiskenAdi.trim() || 'Değer';
-      const birim = a.olcum.birim.trim();
+    case 'deger':
+    case 'deger2': {
+      const o = rol === 'deger2' ? a.olcum.ikinci : a.olcum;
+      const ad = o?.degiskenAdi.trim() || (rol === 'deger2' ? '2. değer' : 'Değer');
+      const birim = o?.birim.trim() ?? '';
       return birim ? `${ad} (${birim})` : ad;
     }
     case 'deney':
@@ -1025,7 +1303,7 @@ export function planSutunAdi(a: Arastirma, rol: SutunRolu): string {
 /** Plan sütununun türü: sayısal anket cevabı, ölçüm değeri ve sayı küpü sonuçları sayı; ötekiler etiket */
 export function planSutunTuru(a: Arastirma, rol: SutunRolu): SutunTuru {
   if (rol === 'cevap') return anketSayisalMi(a) ? 'sayi' : 'etiket';
-  if (rol === 'deger' || rol === 'toplam') return 'sayi';
+  if (rol === 'deger' || rol === 'deger2' || rol === 'toplam') return 'sayi';
   if (rol === 's0' || rol === 's1') return sonucSayisalMi(a.deney.nesne) ? 'sayi' : 'etiket';
   return 'etiket';
 }
@@ -1085,6 +1363,10 @@ export function planSorunu(a: Arastirma): string | null {
   }
   if (a.yontem === 'olcum') {
     if (a.olcum.degiskenAdi.trim() === '') return 'Neyi ölçtüğünüzü yazın (ör. Boy).';
+    if (a.olcum.ikinci) {
+      if (a.olcum.ikinci.degiskenAdi.trim() === '') return 'İkinci ölçümün adını yazın (ör. Kulaç).';
+      if (trKucuk(planSutunAdi(a, 'deger')) === trKucuk(planSutunAdi(a, 'deger2'))) return 'İki ölçümün adı farklı olmalı.';
+    }
     return grupSorunu(a.olcum.grup);
   }
   const d = a.deney;
@@ -1115,7 +1397,9 @@ export function planSorusu(a: Arastirma): string {
   } else if (a.yontem === 'olcum') {
     const ad = a.olcum.degiskenAdi.trim() || 'Ölçtüğümüz değer';
     const birim = a.olcum.birim.trim();
-    s = birim ? `${ad} kaç ${birim}?` : `${ad} kaç?`;
+    const ikinci = a.olcum.ikinci?.degiskenAdi.trim();
+    if (ikinci) s = `${ad} ile ${trKucuk(ikinci)} arasında nasıl bir ilişki vardır?`;
+    else s = birim ? `${ad} kaç ${birim}?` : `${ad} kaç?`;
   } else if (a.yontem === 'deney') {
     const d = a.deney;
     const n = tekDeneyAtisi(d.atisSayisi);
@@ -1166,15 +1450,32 @@ export function olcumHucresi(x: number, duyarlik: OlcmeDuyarligi): string {
 }
 
 /**
- * Ölçüm satırları (veri rolleri sırasıyla): her değer için [(ad), duyarlığa yuvarlanmış değer, (seçili grup)].
- * Ad yalnız "Adları da yaz" açıkken yazılır.
+ * İkinci ölçümün planı birinci ölçümün yerine konmuş araştırma: tek ölçümün işlevleri (giriş sınırı, yuvarlama, birimli
+ * metin) ikinci ölçüm için de bununla çağrılır. İkinci ölçüm yoksa null.
+ */
+export function ikinciOlcumArastirmasi(a: Arastirma): Arastirma | null {
+  return a.yontem === 'olcum' && a.olcum.ikinci ? { ...a, olcum: { ...a.olcum, ...a.olcum.ikinci, ikinci: null } } : null;
+}
+
+/**
+ * Ölçüm satırları (veri rolleri sırasıyla): her değer için [(ad), duyarlığa yuvarlanmış değer, (seçili grup)]. İkili
+ * ölçümde değerler ikişer ikişer okunur (birinci, ikinci, birinci, ikinci …). Ad yalnız "Adları da yaz" açıkken yazılır.
  */
 export function olcumSatirlari(a: Arastirma, degerler: readonly number[], ad = ''): string[][] {
   const g = a.olcum.grup;
   const grup = g ? (g.secenekler[g.etkin] ?? '').trim() : '';
-  return degerler
-    .filter((x) => Number.isFinite(x) && olcumGirisHatasi(a, x) === null)
-    .map((x) => veriRolleri({ ...a, yontem: 'olcum' }).map((rol) => (rol === 'ad' ? ad.trim() : rol === 'grup' ? grup : olcumHucresi(x, a.olcum.duyarlik))));
+  const b = ikinciOlcumArastirmasi({ ...a, yontem: 'olcum' });
+  const gecerli = (p: Arastirma, x: number) => Number.isFinite(x) && olcumGirisHatasi(p, x) === null;
+  const olcumler: { x: number; y: number }[] = [];
+  if (b) for (let i = 0; i + 1 < degerler.length; i += 2) olcumler.push({ x: degerler[i], y: degerler[i + 1] });
+  else for (const x of degerler) olcumler.push({ x, y: x });
+  return olcumler
+    .filter(({ x, y }) => gecerli(a, x) && (!b || gecerli(b, y)))
+    .map(({ x, y }) =>
+      veriRolleri({ ...a, yontem: 'olcum' }).map((rol) =>
+        rol === 'ad' ? ad.trim() : rol === 'grup' ? grup : rol === 'deger2' && b ? olcumHucresi(y, b.olcum.duyarlik) : olcumHucresi(x, a.olcum.duyarlik),
+      ),
+    );
 }
 
 /** Ölçüm değerinin birimle metni: "84 atım/dk" · "7,5 saat" · "152,2 cm" (birim yoksa yalnız sayı) */
@@ -1598,12 +1899,13 @@ export function arastirmaEksenAlani(
     const max = Math.max(...sayilar);
     return max > min ? { min, max } : null;
   }
-  if (rol === 'deger' && a.yontem === 'olcum') {
-    if (!a.olcum.beklenen) return null;
+  if ((rol === 'deger' || rol === 'deger2') && a.yontem === 'olcum') {
+    const beklenen = rol === 'deger2' ? a.olcum.ikinci?.beklenen ?? null : a.olcum.beklenen;
+    if (!beklenen) return null;
     const j = tablo.sutunlar.indexOf(sutun);
     const degerler = tablo.satirlar.map((r) => sayiOku(r.hucreler[j] ?? '')).filter((x): x is number => x !== null);
     if (!toplamaAcik && degerler.length > 0) return null;
-    return olcumEksenPenceresi(a.olcum.beklenen, degerler);
+    return olcumEksenPenceresi(beklenen, degerler);
   }
   if (a.yontem === 'deney' && sonucSayisalMi(a.deney.nesne)) {
     if (rol === 's0' || rol === 's1') return { min: 1, max: 6 };
@@ -1739,7 +2041,10 @@ export function adimNotu(a: Arastirma, adim: ArastirmaAdimi = a.adim): { metin: 
       if (y === 'deney') return { metin: 'Hangi nesneyle kaç kez deneyeceğimizi ve neyi sayacağımızı planlarız.', rozet: r('MAT.6.6.1') };
       return { metin: 'Kime soracağımızı ve hangi seçenekleri sunacağımızı planlarız.', rozet: r('MAT.5.5.1 · 8.6.1') };
     case 'topla':
-      if (y === 'olcum') return { metin: 'Her ölçüm tabloya bir satır, nokta grafiğine bir nokta ekler.', rozet: r('MAT.7.6.1') };
+      if (y === 'olcum') {
+        if (a.olcum.ikinci) return { metin: 'Her öğrencide iki ölçüm yapılır: Tabloya bir satır, saçılım grafiğine bir nokta eklenir.', rozet: r('MAT.11.1.1') };
+        return { metin: 'Her ölçüm tabloya bir satır, nokta grafiğine bir nokta ekler.', rozet: r('MAT.7.6.1') };
+      }
       if (y === 'deney') {
         if (a.deney.kayit === 'gercek') return { metin: `Sınıfta ${a.deney.nesne === 'cark' ? 'çevirin' : a.deney.nesne === 'torba' ? 'çekin' : 'atın'}; her dokunuş tabloya bir satır ekler.`, rozet: r('MAT.6.6.1') };
         const f = fiil(a.deney.nesne);
@@ -1788,9 +2093,11 @@ export function grafikOnerileri(a: Arastirma, secenek: { ozetSatiri?: number } =
       { sekme: 'daire', uygun: false, gerekce: 'Parça-bütün ilişkisi yok.' },
     );
   } else if (a.yontem === 'olcum' || (a.yontem === 'anket' && anketSayisalMi(a))) {
+    const lise = arastirmaLiseSinifi(a) !== null;
+    if (a.yontem === 'olcum' && a.olcum.ikinci) oneriler.push({ sekme: 'sacilim', uygun: true, gerekce: 'İki değişkenin ilişkisini görmek için' });
     oneriler.push(
-      { sekme: 'nokta', uygun: true, gerekce: 'Dağılımı, yığılmayı ve ötekilerden çok uzak değerleri görmek için' },
-      { sekme: 'istatistik', uygun: true, gerekce: 'Ortalama, ortanca, tepe değer, açıklık ve ortalama mutlak sapma için' },
+      { sekme: 'nokta', uygun: true, gerekce: lise ? 'Dağılımı ve kutu grafiğini görmek için' : 'Dağılımı, yığılmayı ve ötekilerden çok uzak değerleri görmek için' },
+      { sekme: 'istatistik', uygun: true, gerekce: lise ? 'Ortalama, ortanca, çeyrekler açıklığı ve standart sapma için' : 'Ortalama, ortanca, tepe değer, açıklık ve ortalama mutlak sapma için' },
       { sekme: 'sutun', uygun: true, gerekce: 'Her değeri ayrı ayrı görmek için' },
       { sekme: 'daire', uygun: false, gerekce: 'Parça-bütün ilişkisi yok.' },
       { sekme: 'cizgi', uygun: false, gerekce: a.yontem === 'olcum' ? 'Ölçümler zamana göre sıralı değil.' : 'Cevaplar zamana göre sıralı değil.' },
@@ -1944,6 +2251,37 @@ function anketCumleleri(tablo: VeriTablosu, a: Arastirma): string[] {
   return cumleler;
 }
 
+/** İkili ölçümün yorum cümleleri (iki ortalama ve korelasyon katsayısı); tek ölçümde null */
+function ikiliOlcumCumleleri(tablo: VeriTablosu, a: Arastirma): string[] | null {
+  const b = ikinciOlcumArastirmasi(a);
+  const j = arastirmaSutunu(tablo, a, 'deger');
+  const k = arastirmaSutunu(tablo, a, 'deger2');
+  if (!b || j < 0 || k < 0) return null;
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (const r of tablo.satirlar) {
+    const x = sayiOku(r.hucreler[j] ?? '');
+    const y = sayiOku(r.hucreler[k] ?? '');
+    if (x === null || y === null) continue;
+    xs.push(x);
+    ys.push(y);
+  }
+  const n = xs.length;
+  if (n === 0) return null;
+  const ad = a.olcum.degiskenAdi.trim();
+  const ad2 = b.olcum.degiskenAdi.trim();
+  const cumleler = [`${n} kişide iki ölçüm yaptık: ${ad} ve ${trKucuk(ad2)}.`];
+  if (n < 2) return cumleler;
+  cumleler.push(`Aritmetik ortalama: ${ad} ${olcumMetni(a, ortalama(xs) as number)} · ${ad2} ${olcumMetni(b, ortalama(ys) as number)}.`);
+  const kk = n >= 3 ? korelasyon(xs, ys) : null;
+  if (kk !== null) {
+    const guc = Math.abs(kk) >= 0.7 ? 'güçlü' : Math.abs(kk) >= 0.3 ? 'orta güçte' : 'zayıf';
+    const yon = kk > 0 ? 'Biri artınca öteki de artma eğiliminde.' : 'Biri artınca öteki azalma eğiliminde.';
+    cumleler.push(`Korelasyon katsayısı r = ${sayiYaz(kk, 2)}: İlişki ${guc}.${Math.abs(kk) >= 0.3 ? ` ${yon}` : ''}`);
+  }
+  return cumleler;
+}
+
 function olcumCumleleri(tablo: VeriTablosu, a: Arastirma): string[] {
   const duzen = olcumDuzenBilgisi(tablo, a);
   const x = duzen.degerler;
@@ -1951,6 +2289,8 @@ function olcumCumleleri(tablo: VeriTablosu, a: Arastirma): string[] {
   if (n === 0) return [];
   const o = a.olcum.duyarlik === 1 ? 1 : 2;
   const yaz = (v: number, ondalik = 2) => olcumMetni(a, v, ondalik);
+  const ikili = ikiliOlcumCumleleri(tablo, a);
+  if (ikili) return ikili;
   const cumleler: string[] = [];
   if (n === 1) cumleler.push(`1 ölçüm yaptık: ${yaz(x[0])}.`);
   else cumleler.push(`${n} ölçüm yaptık. En küçük ${yaz(duzen.enKucuk as number)}, en büyük ${yaz(duzen.enBuyuk as number)}; açıklık ${yaz(duzen.aciklik as number)}.`);
@@ -1959,7 +2299,9 @@ function olcumCumleleri(tablo: VeriTablosu, a: Arastirma): string[] {
   if (n >= 2) {
     cumleler.push(`Aritmetik ortalama ${yaz(ort, o)}; ortanca ${yaz(med, o)}.`);
     const oms = ortalamaMutlakSapma(x) as number;
-    cumleler.push(`Ortalama mutlak sapma ${yaz(oms, o)}: Değerler ortalamadan ortalama ${yaz(oms, o)} uzakta.`);
+    const ss = arastirmaLiseSinifi(a) !== null ? standartSapma(x) : null;
+    if (ss !== null) cumleler.push(`Standart sapma ${yaz(ss, o)}: Değerlerin ortalamanın çevresindeki yayılımını gösterir.`);
+    else cumleler.push(`Ortalama mutlak sapma ${yaz(oms, o)}: Değerler ortalamadan ortalama ${yaz(oms, o)} uzakta.`);
   }
   if (duzen.uzaklar.length > 0) {
     const uzak = temizListe(duzen.uzaklar.map((p) => yaz(p.deger)));

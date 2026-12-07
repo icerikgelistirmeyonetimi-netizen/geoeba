@@ -62,7 +62,7 @@ const yazarakKomut: YardimKonusu = {
       baslik: 'Komut örnekleri listesi',
       kademeler: ['ortaokul', 'lise'],
       metin:
-        'Kutunun başlığındaki «Komut örnekleri» düğmesi örnekleri başlıklar hâlinde açar: nokta, doğru ve açı; çember; üçgen ve çokgenler; inşalar; dönüşümler; ölçme; düzenleme; cebir ve kaydırıcı; görünüm. «Örneklerde ara» kutusuna «çember», «yansıt», «alan» gibi bir sözcük yazarak süzün; bir örneğe tıklamak onu kutuya yazar. Kutuya “yardım” ya da “neler yapabilirsin?” yazarsanız konu başlıkları ve birer örnek yanıt olarak gelir.',
+        'Kutunun başlığındaki «Komut örnekleri» düğmesi örnekleri başlıklar hâlinde açar: nokta, doğru ve açı; çember; üçgen ve çokgenler; inşalar; dönüşümler; ölçme; düzenleme; cebir ve sürgü; görünüm. «Örneklerde ara» kutusuna «çember», «yansıt», «alan» gibi bir sözcük yazarak süzün; bir örneğe tıklamak onu kutuya yazar. Kutuya “yardım” ya da “neler yapabilirsin?” yazarsanız konu başlıkları ve birer örnek yanıt olarak gelir.',
     },
     {
       baslik: 'Nasıl cümleler anlaşılır?',

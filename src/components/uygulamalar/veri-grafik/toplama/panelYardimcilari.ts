@@ -62,7 +62,7 @@ function planOzu(a: Arastirma): string {
     y === 'anket'
       ? [a.anket.degiskenAdi.trim(), anketSecenekleri(a), g(a.anket.grup)]
       : y === 'olcum'
-        ? [a.olcum.degiskenAdi.trim(), a.olcum.birim.trim(), a.olcum.duyarlik, a.olcum.beklenen, a.olcum.adYaz, g(a.olcum.grup)]
+        ? [a.olcum.degiskenAdi.trim(), a.olcum.birim.trim(), a.olcum.duyarlik, a.olcum.beklenen, a.olcum.adYaz, g(a.olcum.grup), a.olcum.ikinci ?? null]
         : y === 'deney'
           ? [
               a.deney.nesne,
@@ -301,11 +301,14 @@ const KAZANIM_KONULARI: Record<string, string> = {
   '7.7.1': '7. sınıf · Veriden olasılığa',
   '8.6.1': '8. sınıf · İstatistiksel araştırma süreci',
   '8.7.1': '8. sınıf · Veriden olasılığa',
+  '9.6.1': '9. sınıf · Tek nicel değişkenli veri dağılımları',
+  '10.2.1': '10. sınıf · İki kategorik değişkenli veriler',
+  '11.1.1': '11. sınıf · İki nicel değişkenli veriler',
 };
 
 /** "MAT.7.7.1 · 8.7.1" → "7. sınıf · Veriden olasılığa; 8. sınıf · Veriden olasılığa" (bilinmeyen kod atlanır) */
 export function rozetBasligi(rozet: string): string {
-  const kodlar = Array.from(rozet.matchAll(/(\d)\.(\d)\.(\d)/g)).map((m) => `${m[1]}.${m[2]}.${m[3]}`);
+  const kodlar = kazanimKodlari(rozet);
   return [...new Set(kodlar.map((k) => KAZANIM_KONULARI[k]).filter((k): k is string => !!k))].join('; ');
 }
 

@@ -78,7 +78,7 @@ const EXAMPLES: Record<string, ExampleCase> = {
   'son çizileni sil': { scene: world, check: (r, before) => expect(r.objects).toHaveLength(before.length - 1) },
   'seçili nesneleri sil': { scene: world, selection: selectType('segment'), check: r => expect(byType(r.objects, 'segment')).toHaveLength(0) },
   'f fonksiyonunu sil': { scene: world, check: r => { expect(byType(r.objects, 'function')).toHaveLength(0); expect(byType(r.objects, 'slider')).toHaveLength(1); } },
-  'a kaydırıcısını sil': { scene: world, check: r => { expect(byType(r.objects, 'slider')).toHaveLength(0); expect(point(r.objects, 'A')).toBeTruthy(); } },
+  'a sürgüsünü sil': { scene: world, check: r => { expect(byType(r.objects, 'slider')).toHaveLength(0); expect(point(r.objects, 'A')).toBeTruthy(); } },
   'ABC üçgenini noktalarıyla birlikte sil': { scene: triangle, check: r => expect(r.objects).toHaveLength(0) },
   'yalnızca ABC üçgenini sil': { scene: triangle, check: r => { expect(byType(r.objects, 'polygon')).toHaveLength(0); expect(byType(r.objects, 'point')).toHaveLength(3); } },
   'ABC üçgenini sil, noktalar kalsın': { scene: triangle, check: r => { expect(byType(r.objects, 'polygon')).toHaveLength(0); expect(byType(r.objects, 'point')).toHaveLength(3); } },
@@ -124,7 +124,7 @@ const EXAMPLES: Record<string, ExampleCase> = {
   "A'yı P olarak adlandır": { scene: triangle, check: r => expect(point(r.objects, 'P')).toBeTruthy() },
   'AB doğrusunun adını d yap': { scene: lineScene, check: r => expect(byType(r.objects, 'line')[0].label).toBe('d') },
   "B'nin adı K olsun": { scene: triangle, check: r => expect(byType(r.objects, 'polygon')[0].label).toBe('AKC') },
-  'a kaydırıcısının adını k yap': { scene: functionScene, check: r => { expect(byType(r.objects, 'slider')[0]).toMatchObject({ variableName: 'k', label: 'k Parametresi' }); expect(byType(r.objects, 'function')[0]).toMatchObject({ expression: 'k*x^2', label: 'f(x) = k*x^2' }); } },
+  'a sürgüsünün adını k yap': { scene: functionScene, check: r => { expect(byType(r.objects, 'slider')[0]).toMatchObject({ variableName: 'k', label: 'k Parametresi' }); expect(byType(r.objects, 'function')[0]).toMatchObject({ expression: 'k*x^2', label: 'f(x) = k*x^2' }); } },
   // taşıma
   "A'yı (3;4)'e taşı": { scene: triangle, check: r => expect(point(r.objects, 'A')).toMatchObject({ x: 3, y: 4 }) },
   'A noktasını 2 birim sağa taşı': { scene: triangle, check: r => expect(point(r.objects, 'A')).toMatchObject({ x: 2, y: 0 }) },
@@ -197,8 +197,8 @@ describe('ownership boundaries', () => {
     'tümünü sil', 'her şeyi sil', 'tuvali temizle', 'tümünü seç', 'kalem aracını seç', 'kırmızı bir üçgen çiz', "ABC'nin alanını gizle", 'ızgarayı gizle',
     'etiket kutularını gizle', 'tüm ölçümleri gizle', 'dolguları kaldır', 'çizgileri kalınlaştır', 'yazıları büyüt', '3 4 5 üçgeni olsun',
     'üçgenin kenarları 3, 4 ve 5 olsun', "a'yı 3 yap", 'a = 2', 'yarıçapı 3 olan çember çiz', "ABC'yi A etrafında 90 derece döndür", 'AB uzunluğunu göster',
-    'üçgenin kaydırıcı bağını kaldır', 'geri al', '"Merhaba" yazısı ekle', 'kenar uzunluğu 4 olan kare çiz', "AB'nin orta noktasını oluştur", 'A = (1;2)',
-    'ABC açısını göster', "ABC'yi x eksenine göre yansıt", 'üçgen uzunluklarını kaydırıcıya bağla', 'noktaları küçült', 'ABC üçgeninin açılarını göster',
+    'üçgenin sürgü bağını kaldır', 'geri al', '"Merhaba" yazısı ekle', 'kenar uzunluğu 4 olan kare çiz', "AB'nin orta noktasını oluştur", 'A = (1;2)',
+    'ABC açısını göster', "ABC'yi x eksenine göre yansıt", 'üçgen uzunluklarını sürgüye bağla', 'noktaları küçült', 'ABC üçgeninin açılarını göster',
     "ABC'yi (2;1) vektörü ile ötele", 'yeşil renkte bir çember oluştur', 'kenarları 3 4 5 olan üçgen çiz', 'AB uzunluğu kaç?', 'siyah beyaz yap',
     '3/4 kesri çiz', 'A noktasının koordinatlarını göster', 'kırmızı kare yap', 'tüm nesneleri sil',
   ])('%s → no edit handler', text => {
@@ -415,7 +415,7 @@ describe('rename', () => {
     expect(byType(ok('d doğrusunu sil', renamed.objects).objects, 'line')).toHaveLength(0);
     const fn = ok('f fonksiyonunun adını g yap', functionScene());
     expect(byType(fn.objects, 'function')[0].label).toBe('g(x) = a*x^2');
-    expect(bad('a kaydırıcısının adını x yap', functionScene())).toContain('kaydırıcı adı olamaz');
+    expect(bad('a sürgüsünün adını x yap', functionScene())).toContain('sürgü adı olamaz');
   });
 });
 

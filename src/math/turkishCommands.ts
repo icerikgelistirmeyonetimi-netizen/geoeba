@@ -10,7 +10,7 @@ export { COMMAND_CATALOG } from './commands/handlers';
 export const COMMAND_EXAMPLES = [
   'Üçgen çiz', '3 4 5 üçgeni olsun', 'A noktasının açısını yaz',
   'B noktasından dik indir', 'Yarıçapı 2 olan çember çiz',
-  'B noktasından çembere teğet doğru çiz', 'Üçgen uzunluklarını kaydırıcıya bağla',
+  'B noktasından çembere teğet doğru çiz', 'Üçgen uzunluklarını sürgüye bağla',
   'Üçgenin tüm kenarlarını ölç', 'Üçgenin alanını yaz',
   'A (2; 3) noktası oluştur', 'AB doğru parçası çiz', 'AB orta noktasını oluştur',
   'Kenar uzunluğu 4 olan kare çiz', '3 5 dikdörtgen çiz', '6 kenarlı düzgün çokgen çiz',
