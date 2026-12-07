@@ -141,7 +141,8 @@ const kaydetmeIndirme: YardimKonusu = {
         'Dosya > Görsel (PNG): Tuvalde gördüğün çizim resim olarak iner.',
         'Dosya > Word belgesi ya da Belge (PDF): Önce önizleme açılır ve tuvalde bir A4 kâğıdı belirir. Izgarayı ekleyebilir, «Renksiz» ile siyah–beyaz yapabilir, «Dolguları kaldır» ile şekillerin içini boş bırakabilirsin. Sonra «İndir»e dokun.',
         'Dosya > Yazdır: Çizimini kâğıda basar.',
-        'Görünüm > A4 Sayfa > Dikey sayfa: Tuvalde bir kâğıt belirir. Kâğıdın içindekiler indirilir ve yazdırılır.',
+        'Sol üstteki A4 düğmesi: Tuvalde bir kâğıt belirir. Kâğıdın içindekiler indirilir ve yazdırılır. Düğmeye yeniden dokununca kâğıt kapanır.',
+        'Kâğıt açıkken üstte yazı araçları çıkar: T düğmesine dokun, sonra kâğıtta bir yere dokunup yaz. Yazını büyütebilir, kalın yapabilir, ortalayabilir, rengini değiştirebilirsin.',
       ],
     },
     {
@@ -185,7 +186,7 @@ const kaydetmeIndirme: YardimKonusu = {
       baslik: 'Word ve PDF önizlemesi',
       kademeler: ['ortaokul', 'lise'],
       adimlar: [
-        'Dosya > «Word belgesi» ya da «Belge (PDF)»yi seçin: indirmeden önce önizleme penceresi açılır. Görünüm kendiliğinden A4 sayfaya geçer: çizim sayfanın ortasında ve 1 birim = 1 cm ölçeğindedir; sığmazsa yatay sayfa seçilir ya da ölçek küçülür. Kapatmak için Görünüm > A4 Sayfa > «Kapalı». Penceredeki «Word» / «PDF» düğmesiyle biçim değiştirilir.',
+        'Dosya > «Word belgesi» ya da «Belge (PDF)»yi seçin: indirmeden önce önizleme penceresi açılır. Görünüm kendiliğinden A4 sayfaya geçer: çizim sayfanın ortasında ve 1 birim = 1 cm ölçeğindedir; sığmazsa yatay sayfa seçilir ya da ölçek küçülür. Kapatmak için sol üstteki A4 düğmesine dokunun. Penceredeki «Word» / «PDF» düğmesiyle biçim değiştirilir.',
         'Koordinat düzlemi: «Izgara» ve «Eksenler ve sayılar» kapalı gelir; belgede yalnız şekiller, yazılar ve ölçüler olur. İşaretleyince belge koordinat düzlemiyle hazırlanır.',
         'Renk: «Renksiz (siyah–beyaz)» bütün çizgi, nokta ve yazıları siyah yapar, soluk dolguları kaldırır (siyah–beyaz yazıcı ve fotokopi için); «Dolguları kaldır» çokgen, çember ve elipslerin içini boş bırakır, yalnız çizgileri kalır.',
         'Sayfalar küçük resim olarak görünür; seçenek değişince yeniden hazırlanır; her sayfa ayrı gösterilir.',
@@ -193,15 +194,26 @@ const kaydetmeIndirme: YardimKonusu = {
       ],
     },
     {
+      baslik: 'Sayfada yazı araçları',
+      kademeler: ['ortaokul', 'lise'],
+      maddeler: [
+        'Sayfa görünümü açıkken tuvalin üstünde yazı araçları çıkar. T düğmesine, sonra kâğıtta yazının yerine dokunun; açılan pencerede yazın.',
+        'Seçili yazı varsa araçlar onu değiştirir; yoksa bundan sonra eklenecek yazının biçimini belirler. Birden çok yazı birlikte seçilip değiştirilebilir.',
+        'Boy puntodur ve kâğıttaki boydur: 12 punto yazı Word’de de 12 puntodur. K kalın, T eğik, A altı çizili yapar; renk düğmesi yazının rengini değiştirir.',
+        'Hizalama, yazıyı Word’deki gibi sayfanın sol kenarına, ortasına ya da sağ kenarına götürür. Genişliği sağ kenarındaki tutamakla ayarlanmış yazı yerinde kalır; satırları kendi içinde hizalanır.',
+        'Uzun yazı, sayfanın kenar çizgisine gelince alt satıra geçer. Word’de yazı tek metin kutusudur: tıklayıp düzenlenir.',
+      ],
+    },
+    {
       baslik: 'A4 sayfa düzeni ve sayfalara bölme',
       kademeler: ['ortaokul', 'lise'],
       adimlar: [
-        'Görünüm > A4 Sayfa > «Dikey sayfa» ya da «Yatay sayfa»yı seçin: tuvalde A4 kâğıt belirir, dışı soluklaşır, içteki kesikli çizgi 1 cm baskı payıdır.',
+        'Sol üstte, yinele düğmesinin yanındaki A4 düğmesine dokunun (ya da Görünüm > A4 Sayfa > «Dikey sayfa» / «Yatay sayfa»yı seçin): tuvalde A4 kâğıt belirir, dışı soluklaşır, içteki kesikli çizgi 1 cm baskı payıdır.',
         'Kâğıt çizimle birlikte kayar ve yakınlaşır: kâğıdın içinde ne varsa kâğıda o çıkar. Çizimi kâğıda göre yerleştirin.',
         '«1 birim = 1 cm» seçilirse kâğıt 21 × 29,7 birim olur (yatayda 29,7 × 21): ızgaranın her karesi kâğıtta gerçek 1 cm’dir. Görünüm kâğıda odaklanır.',
         'Çizim kâğıttan taşarsa taşan bölüm, Excel’deki gibi komşu kâğıtlara geçer: kesikli çerçeveli yeni sayfalar ve köşelerinde «Sayfa 2», «Sayfa 3» yazar. Boş kalan ara sayfalar basılmaz; sıra soldan sağa, yukarıdan aşağıdır.',
         'Dosya > Word belgesi ya da Belge (PDF): önizleme açılır, bütün sayfalar tek belgede, sırayla iner. PNG ve SVG’de her sayfa ayrı bir dosyadır. Hazırlanırken tuval sayfadan sayfaya kayar ve «Sayfa 2 / 3 hazırlanıyor…» yazar; bitince görünüm eski hâline döner.',
-        'Kapatmak için Görünüm > A4 Sayfa > «Kapalı».',
+        'Kapatmak için A4 düğmesine yeniden dokunun: görünüm, sayfayı açmadan önceki yerine döner.',
       ],
       maddeler: [
         '«Sayfaya odaklan»: görünümü kâğıda ortalar. «Sayfayı ekrana yerleştir»: kâğıdı görünen alanın ortasına taşır (ölçek değişebilir).',

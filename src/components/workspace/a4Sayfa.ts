@@ -29,9 +29,10 @@ export function birimMilimetresi(s: Pick<A4Sayfa, 'yon' | 'genislik'>): number {
   return (s.yon === 'dikey' ? A4_MM.kisa : A4_MM.uzun) / s.genislik;
 }
 
-/** Görünen alana sığan, ortalanmış sayfa (kenarlarda %6 boşluk) */
-export function gorunumeSigdir(viewport: ViewportTransform, yon: A4Yonu): A4Sayfa {
+/** Görünen alana sığan, ortalanmış sayfa (kenarlarda %6 boşluk). `ustPay`: tuvalin üstündeki araçların payı (px) */
+export function gorunumeSigdir(viewport: ViewportTransform, yon: A4Yonu, ustPay = 0): A4Sayfa {
   const b = getVisibleWorldBounds(viewport);
+  b.maxY -= Math.min(ustPay, viewport.height / 3) / viewport.zoom;
   const gw = (b.maxX - b.minX) * 0.88, gh = (b.maxY - b.minY) * 0.88;
   const oran = yon === 'dikey' ? A4_MM.kisa / A4_MM.uzun : A4_MM.uzun / A4_MM.kisa; // genişlik / yükseklik
   const genislik = Math.min(gw, gh * oran);
@@ -61,12 +62,15 @@ export function yonuDegistir(s: A4Sayfa, yon: A4Yonu): A4Sayfa {
 /**
  * Görünümü sayfaya odakla: sayfa görünen alanın %88'ine sığar ve ortalanır; sayfanın ölçeği (birim başına mm)
  * değişmez. "1 birim = 1 cm" seçilince sayfa görünümden taşmasın diye kullanılır. Yakınlık 5…300 arasında kalır.
+ * `ustPay`: tuvalin üstündeki araçların payı (px); sayfa onun altında kalan yere sığar.
  */
-export function sayfayaOdakla(viewport: ViewportTransform, s: A4Sayfa): Pick<ViewportTransform, 'zoom' | 'panX' | 'panY'> {
+export function sayfayaOdakla(viewport: ViewportTransform, s: A4Sayfa, ustPay = 0): Pick<ViewportTransform, 'zoom' | 'panX' | 'panY'> {
   const h = a4Yuksekligi(s);
-  const zoom = Math.max(5, Math.min(300, Math.min((viewport.width * 0.88) / s.genislik, (viewport.height * 0.88) / h)));
+  const pay = Math.min(ustPay, viewport.height / 3);
+  const yukseklik = pay ? (viewport.height - pay) * 0.95 : viewport.height * 0.88;
+  const zoom = Math.max(5, Math.min(300, Math.min((viewport.width * 0.88) / s.genislik, yukseklik / h)));
   const cx = s.x + s.genislik / 2, cy = s.y - h / 2;
-  return { zoom, panX: -cx * zoom, panY: cy * zoom };
+  return { zoom, panX: -cx * zoom, panY: cy * zoom + pay / 2 };
 }
 
 /** Sayfanın ekran dikdörtgeni (piksel) */
@@ -74,6 +78,37 @@ export function a4EkranDikdortgeni(s: A4Sayfa, viewport: ViewportTransform): { x
   const ust: Point2D = worldToScreen({ x: s.x, y: s.y }, viewport);
   const alt: Point2D = worldToScreen({ x: s.x + s.genislik, y: s.y - a4Yuksekligi(s) }, viewport);
   return { x: ust.x, y: ust.y, w: alt.x - ust.x, h: alt.y - ust.y };
+}
+
+/** Sayfanın ekranda (ya da belgede) kapladığı kenar payı, piksel */
+export function a4KenarPayi(s: A4Sayfa, ekranGenisligi: number): number {
+  return (ekranGenisligi * A4_KENAR_MM) / (s.yon === 'dikey' ? A4_MM.kisa : A4_MM.uzun);
+}
+
+/** Yazının durduğu sayfa sütununun hizalama yerleri (dünya x): sol kenar payı, orta, sağ kenar payı */
+export function sayfaKenarlari(s: A4Sayfa, x: number): Record<'sol' | 'orta' | 'sag', number> {
+  const sol = s.x + Math.floor((x - s.x) / s.genislik + 1e-9) * s.genislik;
+  const pay = A4_KENAR_MM / birimMilimetresi(s);
+  return { sol: sol + pay, orta: sol + s.genislik / 2, sag: sol + s.genislik - pay };
+}
+
+/**
+ * Sayfadaki yazıların ölçeği: ekrandaki sayfanın 96 dpi kâğıda oranı. Yazı kâğıtla birlikte büyüyüp küçülür; 12 punto
+ * yazı sayfanın neresinde ne kadar yer tutuyorsa Word ve PDF'te de o kadar tutar (belgede ölçek 1'dir).
+ */
+export function sayfaOlcegi(s: A4Sayfa, viewport: Pick<ViewportTransform, 'zoom'>): number {
+  return (s.genislik * viewport.zoom) / (s.yon === 'dikey' ? A4_PX.kisa : A4_PX.uzun);
+}
+
+/** Sayfa görünümünün yazı araçları tuvalin üst satırına sığar mı; sığmazsa ikinci satırdadır (YaziAracCubugu.tsx) */
+export const yaziAraclariTekSatir = (tuvalGenisligi: number): boolean => tuvalGenisligi >= 970;
+/** Tuvalin üstündeki düğmelerin ve yazı araçlarının payı (px): sayfa bunların altına yerleşir */
+export const sayfaUstPayi = (viewport: Pick<ViewportTransform, 'width'>): number => (yaziAraclariTekSatir(viewport.width) ? 64 : 116);
+
+/** Çizimin bir yeri sayfaya düşüyor mu (kapatılan sayfa yeniden açılınca aynı yere konur) */
+export function sayfayaDegerMi(s: A4Sayfa, kutular: readonly DunyaKutusu[]): boolean {
+  const alt = s.y - a4Yuksekligi(s);
+  return kutular.some((k) => k.minX < s.x + s.genislik && k.maxX > s.x && k.minY < s.y && k.maxY > alt);
 }
 
 /* ------------------------------------------------------------------------------------------------ çok sayfa */

@@ -18,7 +18,7 @@
  */
 
 export type FormulOgesi =
-  | { t: 'yazi'; x: number; y: number; s: string; boy: number; italik?: boolean; kalin?: boolean }
+  | { t: 'yazi'; x: number; y: number; s: string; boy: number; italik?: boolean; kalin?: boolean; altiCizili?: boolean }
   | { t: 'cizgi'; x1: number; y1: number; x2: number; y2: number; k: number }
   | { t: 'yol'; d: string; k: number; dolu?: boolean }
   | { t: 'yer'; x: number; y: number; w: number; h: number }
@@ -639,6 +639,16 @@ export interface NotSatiri {
   son: number;
 }
 
+/** Notun düz yazısının biçimi; kalınlık verilmezse kalındır */
+export interface NotBicimi {
+  kalin?: boolean;
+  egik?: boolean;
+  altiCizili?: boolean;
+  hiza?: 'sol' | 'orta' | 'sag';
+  /** Hizalanan satırların dizildiği genişlik */
+  genislik?: number;
+}
+
 export interface NotDizgisi {
   w: number;
   h: number;
@@ -672,9 +682,11 @@ export const zenginNotMu = (metin: string): boolean => metin.includes('\n') || n
  * biraz büyük, bölünmez) yan yana. `enGenislik` verilirse satır o genişliği aşınca sözcük sınırından alt satıra geçer
  * (TEGM, Aralık 2026: "yazı ekle genişliği ayarlanabilir olmalı, alt satıra yazı geçebilmeli"). Satır aralığı içeriğe
  * göre büyür (kesirli satır daha yüksektir). Her sözcük ve formül bir 'alan' öğesi de taşır: düzenleyici imleci ve
- * tıklamayı bunlarla yerleştirir.
+ * tıklamayı bunlarla yerleştirir. `bicim` düz yazıya uygulanır (formül matematik yazımıyla kalır); hiza, satırları
+ * `bicim.genislik` (yoksa en uzun satır) içinde sola, ortaya ya da sağa dizer.
  */
-export function notDizgisi(metin: string, boy: number, olc: Olcucu = yaklasikOlcucu, enGenislik = Infinity): NotDizgisi {
+export function notDizgisi(metin: string, boy: number, olc: Olcucu = yaklasikOlcucu, enGenislik = Infinity, bicim: NotBicimi = {}): NotDizgisi {
+  const kalin = bicim.kalin !== false, egik = !!bicim.egik;
   type Parca = { kutu: Kutu; bas: number; son: number; tur: 'formul' | 'metin'; dolu: number };
   type Gorsel = { parcalar: { p: Parca; x: number }[]; w: number; h: number; d: number; bas: number; son: number };
   const gorseller: Gorsel[] = [];
@@ -694,8 +706,8 @@ export function notDizgisi(metin: string, boy: number, olc: Olcucu = yaklasikOlc
       for (const m of p.s.matchAll(/\S+\s*|\s+/g)) {
         const parca = m[0];
         const b = ofset + (m.index ?? 0);
-        const kutu = yaziKutusu(parca, boy, { olc, kalin: true }, false, true);
-        const dolu = /\s$/.test(parca) ? olc(parca.trimEnd(), boy, false, true) : kutu.w;
+        const kutu = yaziKutusu(parca, boy, { olc, kalin }, egik);
+        const dolu = /\s$/.test(parca) ? olc(parca.trimEnd(), boy, egik, kalin) : kutu.w;
         parcalar.push({ kutu, bas: b, son: b + parca.length, tur: 'metin', dolu });
       }
     }
@@ -718,18 +730,25 @@ export function notDizgisi(metin: string, boy: number, olc: Olcucu = yaklasikOlc
   const ogeler: FormulOgesi[] = [];
   const satirlar: NotSatiri[] = [];
   let y = 0;
-  let w = 0;
+  const enler = gorseller.map((g) => Math.max(0, ...g.parcalar.map(({ p, x }) => x + p.dolu)));
+  const w = Math.max(0, ...enler);
+  const kaydir = bicim.hiza === 'orta' ? 0.5 : bicim.hiza === 'sag' ? 1 : 0;
   gorseller.forEach((g, i) => {
+    const dx = kaydir * (Math.max(w, bicim.genislik ?? 0) - enler[i]);
     y += g.h + (i ? boy * 0.3 : 0);
-    if (!g.parcalar.length) ogeler.push({ t: 'alan', x: 0, y: y - g.h, w: 0, h: g.h + g.d, bas: g.bas, son: g.son, tur: 'metin' });
-    for (const { p, x } of g.parcalar) {
+    if (!g.parcalar.length) ogeler.push({ t: 'alan', x: dx, y: y - g.h, w: 0, h: g.h + g.d, bas: g.bas, son: g.son, tur: 'metin' });
+    for (const [sira, { p, x: px }] of g.parcalar.entries()) {
+      const x = px + dx;
       // Bütün formül ve düz yazı sözcüğü de düzenlenebilir alandır (iç parçalar onların üstünde, daha küçük alanlar)
       ogeler.push({ t: 'alan', x, y: y - p.kutu.h, w: p.kutu.w, h: p.kutu.h + p.kutu.d, bas: p.bas, son: p.son, tur: p.tur });
-      p.kutu.ciz(x, y, ogeler);
+      if (p.tur === 'metin' && bicim.altiCizili) {
+        // Satır sonundaki boşluğun altı çizilmez
+        const s = metin.slice(p.bas, p.son);
+        ogeler.push({ t: 'yazi', x, y, s: sira === g.parcalar.length - 1 ? s.trimEnd() : s, boy, altiCizili: true, ...(egik ? { italik: true } : {}), ...(kalin ? { kalin: true } : {}) });
+      } else p.kutu.ciz(x, y, ogeler);
     }
     satirlar.push({ y, ust: g.h, alt: g.d, bas: g.bas, son: g.son });
     y += g.d;
-    w = Math.max(w, ...g.parcalar.map(({ p, x }) => x + p.dolu), g.w > 0 ? 0 : 0);
   });
   return { w, h: y, ogeler, satirlar };
 }

@@ -6,7 +6,7 @@
  * testte yaklaşık tablo kullanılır.
  */
 import React from 'react';
-import { notDizgisi, yaklasikOlcucu, type FormulOgesi, type NotDizgisi, type Olcucu } from '@/math/formulDizgisi';
+import { notDizgisi, yaklasikOlcucu, type FormulOgesi, type NotBicimi, type NotDizgisi, type Olcucu } from '@/math/formulDizgisi';
 
 let cizimBaglami: CanvasRenderingContext2D | null | undefined;
 let yaziAilesi = '';
@@ -31,7 +31,7 @@ export const tarayiciOlcucu: Olcucu = (s, boy, italik, kalin) => {
 };
 
 /** Notun dizgisi tarayıcı ölçücüsüyle */
-export const tuvalNotDizgisi = (metin: string, boy: number, enGenislik?: number): NotDizgisi => notDizgisi(metin, boy, tarayiciOlcucu, enGenislik);
+export const tuvalNotDizgisi = (metin: string, boy: number, enGenislik?: number, bicim?: NotBicimi): NotDizgisi => notDizgisi(metin, boy, tarayiciOlcucu, enGenislik, bicim);
 
 /** Dizgi öğelerini (x, y) sol üst köşesine çizer */
 export function FormulOgeleri({ ogeler, x, y, renk, sinif }: { ogeler: readonly FormulOgesi[]; x: number; y: number; renk: string; sinif?: string }) {
@@ -42,7 +42,7 @@ export function FormulOgeleri({ ogeler, x, y, renk, sinif }: { ogeler: readonly 
           case 'yazi':
             return (
               // Düz yazının baş ve sonundaki boşluklar korunur (SVG yazısı boşlukları varsayılan olarak siler: "2ve")
-              <text key={i} x={o.x} y={o.y} fontSize={o.boy} fill={renk} fontStyle={o.italik ? 'italic' : undefined} fontWeight={o.kalin ? 700 : 500} className="font-sans" xmlSpace="preserve" style={{ whiteSpace: 'pre' }}>
+              <text key={i} x={o.x} y={o.y} fontSize={o.boy} fill={renk} fontStyle={o.italik ? 'italic' : undefined} fontWeight={o.kalin ? 700 : 500} textDecoration={o.altiCizili ? 'underline' : undefined} className="font-sans" xmlSpace="preserve" style={{ whiteSpace: 'pre' }}>
                 {o.s}
               </text>
             );

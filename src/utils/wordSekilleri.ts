@@ -10,7 +10,7 @@
  * Çıktı, docx'in kullandığı `xml` paketinin nesne biçimidir ({ 'w:r': [{ _attr: … }, …] }); konumlar sayfaya göre EMU'dur.
  */
 import type { SekilGrubu } from '@/math/sekilGruplari';
-import type { Renk, VektorOge, VektorSayfa, YolKomutu } from './vektorPdf';
+import type { NotKutusu, Renk, VektorOge, VektorSayfa, YolKomutu } from './vektorPdf';
 
 export type XmlNesnesi = { [ad: string]: unknown };
 type YolOgesi = Extract<VektorOge, { tur: 'yol' }>;
@@ -21,13 +21,17 @@ type Nokta = [number, number];
 /** Metin kutusu: bir satır yazı (farklı boy ve yükseklikteki koşumlar yan yana: x², A₁) */
 export interface YaziSatiri {
   tur: 'satir';
-  kosumlar: { metin: string; boy: number; kalin: boolean; egik: boolean; renk: Renk; yukari: number }[];
+  kosumlar: { metin: string; boy: number; kalin: boolean; egik: boolean; altiCizili?: boolean; renk: Renk; yukari: number }[];
   /** Taban çizgisi üzerindeki hizalama noktası */
   x: number; y: number; hiza: 'left' | 'center' | 'right'; aci: number; genislik: number; boy: number;
   /** Ekrandaki genişliğe sığdırılır (kesir çizgisi, kök gibi süsü olan etiketler) */
   sigdir: boolean;
 }
-export type WordOgesi = YolOgesi | ResimOgesi | YaziSatiri;
+/** Not: bütün paragrafları tek metin kutusunda; `y` ilk satırın taban çizgisi */
+export interface NotMetni extends NotKutusu {
+  tur: 'not'; y: number; boy: number; kalin: boolean; egik: boolean; altiCizili: boolean; renk: Renk;
+}
+export type WordOgesi = YolOgesi | ResimOgesi | YaziSatiri | NotMetni;
 /** Word'de seçilen parça; `altlar` varsa birlikte taşınan parçaların grubudur */
 export interface WordParcasi { ad: string; ogeler: WordOgesi[]; altlar?: WordParcasi[] }
 
@@ -190,7 +194,7 @@ function yaziSatiri(o: YaziOgesi): YaziSatiri {
   return {
     tur: 'satir',
     kosumlar: (o.kosumlar ?? [{ metin: o.metin, boy: o.boy, kalin: o.kalin, renk: o.renk, kayma: 0 }])
-      .map((k) => ({ metin: k.metin, boy: k.boy, kalin: k.kalin, egik: !!o.egik, renk: k.renk, yukari: -k.kayma })),
+      .map((k) => ({ metin: k.metin, boy: k.boy, kalin: k.kalin, egik: !!o.egik, altiCizili: !!o.altiCizili, renk: k.renk, yukari: -k.kayma })),
     x: o.x + v[0] * kayma, y: o.y + v[1] * kayma, hiza: o.hiza, aci: o.aci, boy: o.boy,
     genislik: o.olcu?.genislik ?? [...o.metin].length * o.boy * 0.58, sigdir: false,
   };
@@ -219,12 +223,14 @@ function yazilariBirlestir(ogeler: readonly WordOgesi[]): WordOgesi[] {
         const tabanFarki = o.boy > son.boy * 1.05 ? dikey : 0;
         const genislik = son.genislik + yatay + o.genislik;
         const orta = genislik / 2;
+        const sonHarfler = son.kosumlar[son.kosumlar.length - 1].metin;
         sonuc[sonuc.length - 1] = {
           ...son, hiza: 'center', genislik, boy,
           x: a[0] + u[0] * orta + v[0] * tabanFarki, y: a[1] + u[1] * orta + v[1] * tabanFarki,
           kosumlar: [
             ...son.kosumlar.map((k) => ({ ...k, yukari: k.yukari + tabanFarki })),
-            ...o.kosumlar.map((k) => ({ ...k, yukari: k.yukari - dikey + tabanFarki })),
+            // Aralarında boşluk bırakılmış parçalar (a² + b²) Word'de de bitişmez
+            ...o.kosumlar.map((k, i) => ({ ...k, metin: i === 0 && yatay > boy * 0.14 && !/\s$/.test(sonHarfler) && !/^\s/.test(k.metin) ? ` ${k.metin}` : k.metin, yukari: k.yukari - dikey + tabanFarki })),
           ],
         };
         continue;
@@ -248,7 +254,7 @@ const DUZ_PARCALAR: ReadonlySet<string> = new Set(['izgara', 'eksenler']);
 function parcaAdi(anahtar: string, ogeler: readonly WordOgesi[]): string {
   if (anahtar === 'izgara') return 'Izgara';
   if (anahtar === 'eksenler') return 'Eksenler';
-  const yazi = ogeler.flatMap((o) => (o.tur === 'satir' ? o.kosumlar.map((k) => k.metin) : [])).join('').trim();
+  const yazi = ogeler.flatMap((o) => (o.tur === 'satir' ? o.kosumlar.map((k) => k.metin) : o.tur === 'not' ? [o.metin.replace(/\s+/g, ' ')] : [])).join('').trim();
   if (yazi) return yazi.slice(0, 60);
   const o = ogeler[0];
   if (ogeler.length === 1 && o.tur === 'yol') return o.elips ? (o.elips.rx < 8 ? 'Nokta' : 'Çember') : ikiUc(o) ? 'Çizgi' : 'Şekil';
@@ -271,6 +277,10 @@ export function wordParcalari(sayfa: VektorSayfa, sekilGruplari?: ReadonlyMap<st
       const kirpilan = yolKirp(o, sayfa.genislik, sayfa.yukseklik);
       liste.push(...(DUZ_PARCALAR.has(anahtar) ? kirpilan : kirpilan.flatMap(cizgilereAyir)));
     } else if (o.tur === 'resim') liste.push(o);
+    else if (o.not) {
+      const y = o.y + (o.olcu?.taban ?? 0);
+      if (!liste.length) liste.push({ tur: 'not', ...o.not, y, boy: o.boy, kalin: o.kalin, egik: !!o.egik, altiCizili: !!o.altiCizili, renk: o.renk });
+    }
     else if (o.x > -o.boy && o.y > -o.boy && o.x < sayfa.genislik + o.boy && o.y < sayfa.yukseklik + o.boy) liste.push(yaziSatiri(o));
   });
   const sonuc: WordParcasi[] = [];
@@ -383,7 +393,7 @@ function yolCiz(o: YolOgesi, y: WordYerlesimi): Cizilen {
 
 /** Arial'de satırın eni (px); ölçülemezse ekrandaki eni */
 let _olcuTuvali: CanvasRenderingContext2D | null | undefined;
-function arialGenisligi(s: YaziSatiri): number {
+function arialGenisligi(s: Pick<YaziSatiri, 'kosumlar' | 'genislik'>): number {
   if (_olcuTuvali === undefined) _olcuTuvali = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
   const ctx = _olcuTuvali;
   if (!ctx) return s.genislik;
@@ -391,6 +401,51 @@ function arialGenisligi(s: YaziSatiri): number {
     ctx.font = `${k.egik ? 'italic ' : ''}${k.kalin ? 700 : 400} ${k.boy}px ${YAZI_TIPI}, sans-serif`;
     return t + ctx.measureText(k.metin).width;
   }, 0);
+}
+
+/** Koşumun (w:r) yazı özellikleri; boy ve yükseltme yarım puntodur, `en` harf genişliğinin yüzdesidir */
+function yaziOzellikleri(r: { kalin: boolean; egik: boolean; altiCizili?: boolean; renk: Renk }, boy: number, yukari = 0, en = 100): XmlNesnesi {
+  return el('w:rPr', null,
+    el('w:rFonts', { 'w:ascii': YAZI_TIPI, 'w:hAnsi': YAZI_TIPI, 'w:eastAsia': YAZI_TIPI, 'w:cs': YAZI_TIPI }),
+    r.kalin ? el('w:b') : null, r.egik ? el('w:i') : null, el('w:noProof'),
+    el('w:color', { 'w:val': yaziRengi(r.renk) }),
+    en === 100 ? null : el('w:w', { 'w:val': en }),
+    yukari ? el('w:position', { 'w:val': yukari }) : null,
+    el('w:sz', { 'w:val': boy }), el('w:szCs', { 'w:val': boy }),
+    r.altiCizili ? el('w:u', { 'w:val': 'single' }) : null);
+}
+
+const metinKutusu = (kimlik: Kimlik, yer: Yer, paragraflar: XmlNesnesi[], govde: Record<string, string>): XmlNesnesi =>
+  sekil(kimlik, el('wps:cNvSpPr', { txBox: '1' }),
+    [xfrm(yer, !!kimlik), hazir('rect'), el('a:noFill'), el('a:ln', null, el('a:noFill'))],
+    [
+      el('wps:txbx', null, el('w:txbxContent', null, ...paragraflar)),
+      el('wps:bodyPr', { rot: '0', vert: 'horz', lIns: '0', tIns: '0', rIns: '0', bIns: '0', anchorCtr: '0', ...govde }, el('a:spAutoFit')),
+    ]);
+
+/** Tuvalde notun satır aralığı, yazı boyunun katı (formulDizgisi.notDizgisi) */
+const NOT_SATIR_ARALIGI = 1.28;
+
+function notCiz(n: NotMetni, y: WordYerlesimi): Cizilen {
+  const paragraflar = n.metin.split('\n');
+  const eni = (metin: string) => arialGenisligi({ kosumlar: [{ ...n, metin, yukari: 0 }], genislik: [...metin].length * n.boy * 0.55 });
+  // Word'de alt satıra kayan notun yaklaşık satır sayısı (kutu yazıya göre kendiliğinden uzar, kısalır)
+  const satirSayisi = n.sar ? paragraflar.reduce((t, p) => t + Math.max(1, Math.ceil(eni(p) / Math.max(1, n.genislik) - 0.02)), 0) : paragraflar.length;
+  const genislik = n.sar ? n.genislik + 2 : Math.max(1, ...paragraflar.map(eni)) + 2;
+  const fazla = n.genislik - genislik;
+  const sol = n.sol + (n.sar || n.hiza === 'left' ? 0 : n.hiza === 'center' ? fazla / 2 : fazla);
+  const aralik = n.boy * NOT_SATIR_ARALIGI;
+  // Word fazla satır aralığını yazının altına koyar
+  const ust = n.y - n.boy * TABAN_PAYI;
+  const yer: Yer = { x: tam(y.ox + sol * y.olcek), y: tam(y.oy + ust * y.olcek), w: tam(genislik * y.olcek), h: tam(satirSayisi * aralik * y.olcek), aci: 0 };
+  const boy = Math.max(2, tam((n.boy * y.olcek * 2) / EMU_PUNTO));
+  const xml = paragraflar.map((p) => el('w:p', null,
+    el('w:pPr', null,
+      el('w:spacing', { 'w:before': 0, 'w:after': 0, 'w:line': tam((240 * NOT_SATIR_ARALIGI) / SATIR_YUKSEKLIGI), 'w:lineRule': 'auto' }),
+      el('w:jc', { 'w:val': n.hiza }),
+      p ? null : yaziOzellikleri(n, boy)),
+    p ? el('w:r', null, yaziOzellikleri(n, boy), el('w:t', { 'xml:space': 'preserve' }, p)) : null));
+  return { yer, icerik: (kimlik) => metinKutusu(kimlik, yer, xml, { wrap: n.sar ? 'square' : 'none', anchor: 't' }) };
 }
 
 function yaziCiz(s: YaziSatiri, y: WordYerlesimi): Cizilen {
@@ -413,27 +468,13 @@ function yaziCiz(s: YaziSatiri, y: WordYerlesimi): Cizilen {
     const yukari = yarimPunto(r.yukari);
     const boy = Math.max(2, yarimPunto(r.boy));
     return el('w:r', null,
-      el('w:rPr', null,
-        el('w:rFonts', { 'w:ascii': YAZI_TIPI, 'w:hAnsi': YAZI_TIPI, 'w:eastAsia': YAZI_TIPI, 'w:cs': YAZI_TIPI }),
-        r.kalin ? el('w:b') : null, r.egik ? el('w:i') : null, el('w:noProof'),
-        el('w:color', { 'w:val': yaziRengi(r.renk) }),
-        Math.abs(oran - 1) > 0.02 ? el('w:w', { 'w:val': tam(oran * 100) }) : null,
-        yukari ? el('w:position', { 'w:val': yukari }) : null,
-        el('w:sz', { 'w:val': boy }), el('w:szCs', { 'w:val': boy })),
+      yaziOzellikleri(r, boy, yukari, Math.abs(oran - 1) > 0.02 ? tam(oran * 100) : 100),
       el('w:t', { 'xml:space': 'preserve' }, r.metin));
   });
   const paragraf = el('w:p', null,
     el('w:pPr', null, el('w:spacing', { 'w:before': 0, 'w:after': 0, 'w:line': 240, 'w:lineRule': 'auto' }), el('w:jc', { 'w:val': s.hiza })),
     ...kosumlar);
-  return {
-    yer,
-    icerik: (kimlik) => sekil(kimlik, el('wps:cNvSpPr', { txBox: '1' }),
-      [xfrm(yer, !!kimlik), hazir('rect'), el('a:noFill'), el('a:ln', null, el('a:noFill'))],
-      [
-        el('wps:txbx', null, el('w:txbxContent', null, paragraf)),
-        el('wps:bodyPr', { rot: '0', vert: 'horz', wrap: 'none', lIns: '0', tIns: '0', rIns: '0', bIns: '0', anchor: 'ctr', anchorCtr: '0' }, el('a:spAutoFit')),
-      ]),
-  };
+  return { yer, icerik: (kimlik) => metinKutusu(kimlik, yer, [paragraf], { wrap: 'none', anchor: 'ctr' }) };
 }
 
 const A_AD_ALANI = 'http://schemas.openxmlformats.org/drawingml/2006/main';
@@ -448,7 +489,7 @@ function parcaCiz(parca: WordParcasi, yerlesim: WordYerlesimi, yeniKimlik: () =>
   const cocuklar = parca.altlar
     ? parca.altlar.flatMap((p) => { const c = parcaCiz(p, yerlesim, yeniKimlik); return c ? [{ c, ad: p.ad }] : []; })
     : parca.ogeler.flatMap((o, i) => {
-        const c = o.tur === 'yol' ? yolCiz(o, yerlesim) : o.tur === 'satir' ? yaziCiz(o, yerlesim) : null;
+        const c = o.tur === 'yol' ? yolCiz(o, yerlesim) : o.tur === 'satir' ? yaziCiz(o, yerlesim) : o.tur === 'not' ? notCiz(o, yerlesim) : null;
         return c ? [{ c, ad: `${parca.ad} ${i + 1}` }] : [];
       });
   if (cocuklar.length < 2) return cocuklar[0]?.c ?? null;

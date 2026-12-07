@@ -35,13 +35,37 @@ export interface SerbestKatmanBaglami {
   notGenisliginiBaslat?: (not: TextObject, olay: React.PointerEvent) => void;
   /** Belge çizimi (Word / PDF): notun kartı basılmaz, yalnız yazısı basılır */
   belge?: boolean;
+  /** Sayfa görünümü (A4) açıkken ekrandaki sayfa: sol kenar, en ve kenar payı (px); yazılar kâğıdın ölçeğindedir */
+  sayfa?: NotSayfasi | null;
 }
+
+export interface NotSayfasi { x: number; w: number; pay: number; olcek: number }
 
 /** Genişliği ayarlanmamış notun kaydırma genişliği (ekran pikseli, yazı ölçeği 1'de) */
 export const NOT_VARSAYILAN_GENISLIGI = 420;
 /** Genişlik tutamağının sınırları */
 export const NOT_EN_DAR = 80;
 export const NOT_EN_GENIS = 1600;
+/** Sayfa kenarına çok yakın yazının en dar hâli */
+const NOT_SAYFADA_EN_DAR = 120;
+
+/** Notun x'i yazının eninin kaçta kaçındadır (solda sol kenar, sağda sağ kenar) */
+export const CAPA_ORANI = { sol: 0, orta: 0.5, sag: 1 } as const;
+
+/**
+ * Notun satırlarının alt satıra geçtiği en (yazı ölçeği 1'de px): elle ayarlanan en; sayfada, yazının sayfa kenarına kadar
+ * olan yeri; yoksa NOT_VARSAYILAN_GENISLIGI.
+ */
+export function notEni(not: TextObject, ekranX: number, sayfa?: NotSayfasi | null): number {
+  if (not.genislik !== undefined) return not.genislik;
+  if (!sayfa) return NOT_VARSAYILAN_GENISLIGI;
+  const sutun = sayfa.x + Math.floor((ekranX - sayfa.x) / sayfa.w) * sayfa.w;
+  const solda = ekranX - sutun - sayfa.pay, sagda = sutun + sayfa.w - sayfa.pay - ekranX;
+  const hiza = not.hiza ?? 'sol';
+  const yer = hiza === 'sag' ? solda : hiza === 'orta' ? 2 * Math.min(solda, sagda) : sagda;
+  // Yuvarlama payı: ortalı yazının eni tam sayfa eniyken son sözcük alt satıra düşmesin
+  return Math.max(NOT_SAYFADA_EN_DAR, yer / sayfa.olcek + 0.5);
+}
 
 /** Ekran noktalarından kırık çizgi yolu: "M x y L x y …" */
 function kirikYol(noktalar: readonly Point2D[], viewport: ViewportTransform): string {
@@ -283,44 +307,64 @@ export function notKatmani(notlar: readonly TextObject[], b: SerbestKatmanBaglam
     const boy = not.fontSize || 14;
     // Formüllü ya da çok satırlı not (TEGM, Aralık 2026: formül editörü): dizgi kartın içine sol üstten çizilir;
     // düz tek satırlık not eskisi gibi tek yazıdır
-    // Genişliği ayarlanmış, formüllü, çok satırlı ya da varsayılan genişliğe sığmayan not kaydırmalı dizgiyle çizilir
-    const enGenislik = not.genislik ?? NOT_VARSAYILAN_GENISLIGI;
-    const zengin = zenginNotMu(not.text) || not.genislik !== undefined || not.text.length * boy * 0.62 > enGenislik;
-    const dizgi = zengin ? tuvalNotDizgisi(not.text, boy, enGenislik) : null;
-    const genislik = dizgi ? Math.max(70, (not.genislik ?? dizgi.w) + NOT_SOL_BOSLUK + 34) : Math.max(70, not.text.length * (boy * 0.62) + 28);
+    // Genişliği ayarlanmış, formüllü, çok satırlı, ortalı / sağa dayalı ya da sığmayan not kaydırmalı dizgiyle çizilir
+    const hiza = not.hiza ?? 'sol';
+    const enGenislik = notEni(not, e.x, b.sayfa);
+    const zengin = zenginNotMu(not.text) || not.genislik !== undefined || hiza !== 'sol' || not.text.length * boy * 0.62 > enGenislik;
+    const dizgi = zengin ? tuvalNotDizgisi(not.text, boy, enGenislik, { kalin: not.kalin, egik: not.egik, altiCizili: not.altiCizili, hiza, genislik: not.genislik }) : null;
+    const yaziEni = dizgi ? not.genislik ?? dizgi.w : 0;
+    /** Yazının sol kenarı: genişliği ayarlanmamış notta x, hizanın yanındadır */
+    const sol = e.x - (not.genislik === undefined ? CAPA_ORANI[hiza] * yaziEni : 0);
+    const genislik = dizgi ? Math.max(70, yaziEni + NOT_SOL_BOSLUK + 34) : Math.max(70, not.text.length * (boy * 0.62) + 28);
     const yukseklik = dizgi ? dizgi.h + 16 : boy + 16;
     const kartUstu = dizgi ? e.y - boy - 16 + NOT_ALT_BOSLUK : e.y - yukseklik + NOT_ALT_BOSLUK;
     const duzenle = (olay: React.SyntheticEvent) => {
       olay.stopPropagation();
       b.notuDuzenle(not);
     };
+    // Sayfada yazının kartı yoktur (kâğıda basılmaz): yalnız arkası hafif örtülür ki ızgara ve eksen sayıları yazıya
+    // karışmasın; kenarı seçilince ve üzerine gelince belirir
+    const kartsiz = b.belge || !!b.sayfa;
+    // Word'de formülsüz not tek metin kutusudur: paragrafları ve hizası korunur (wordSekilleri.ts)
+    const wordMetni = b.belge && dizgi && !zenginNotMu(not.text.replace(/\n/g, ' '))
+      ? {
+          'data-not-metni': not.text, 'data-not-hiza': hiza, 'data-not-sol': sol, 'data-not-en': yaziEni,
+          // Alt satıra kayan not Word'de de kendi eninde kayar
+          ...(not.genislik !== undefined || dizgi.satirlar.length > not.text.split('\n').length ? { 'data-not-sar': '' } : {}),
+        }
+      : undefined;
+    // Kalem düğmesinin payı sayfada kartın dışındadır: örtü sayfanın kenarına taşmaz
+    const kartEni = kartsiz && dizgi ? yaziEni + 2 * NOT_SOL_BOSLUK : genislik;
+    const sagKenar = sol - NOT_SOL_BOSLUK + kartEni;
     return (
       <g
         key={not.id}
         data-canvas-label=""
-        transform={b.etiketDonusumu(e.x, e.y)}
+        transform={b.sayfa ? `translate(${e.x} ${e.y}) scale(${b.sayfa.olcek}) translate(${-e.x} ${-e.y})` : b.etiketDonusumu(e.x, e.y)}
         className={`select-none group/txt ${b.imlec}`}
         {...b.olaylar(not)}
+        {...wordMetni}
         onDoubleClick={duzenle}
       >
         <rect
-          x={e.x - NOT_SOL_BOSLUK}
+          x={sol - NOT_SOL_BOSLUK}
           y={kartUstu}
-          width={genislik}
+          width={kartEni}
           height={yukseklik}
           rx={8}
           fill={b.belge ? 'none' : secili ? '#e4f3f0' : '#ffffff'}
-          stroke={b.belge ? 'none' : secili ? b.secimRengi : '#cbd5e1'}
+          fillOpacity={kartsiz ? 0.8 : undefined}
+          stroke={b.belge ? 'none' : secili ? b.secimRengi : kartsiz ? 'transparent' : '#cbd5e1'}
           strokeWidth={secili ? 2 : 1.2}
-          className="shadow-sm transition-colors group-hover/txt:stroke-primary dark:fill-card dark:stroke-border"
+          className={kartsiz ? 'transition-colors group-hover/txt:stroke-primary dark:fill-card' : 'shadow-sm transition-colors group-hover/txt:stroke-primary dark:fill-card dark:stroke-border'}
         />
         {dizgi ? (
           <>
             <title>{notDuzMetni(not.text)}</title>
-            <FormulOgeleri ogeler={dizgi.ogeler} x={e.x} y={kartUstu + 8} renk={not.color || '#1e293b'} sinif="dark:[&_text]:fill-foreground dark:[&_line]:stroke-foreground dark:[&_path]:stroke-foreground" />
+            <FormulOgeleri ogeler={dizgi.ogeler} x={sol} y={kartUstu + 8} renk={not.color || '#1e293b'} sinif="dark:[&_text]:fill-foreground dark:[&_line]:stroke-foreground dark:[&_path]:stroke-foreground" />
           </>
         ) : (
-          <text x={e.x} y={e.y} fill={not.color || '#1e293b'} fontSize={boy} className="font-bold font-sans dark:fill-foreground">
+          <text x={e.x} y={e.y} fill={not.color || '#1e293b'} fontSize={boy} fontStyle={not.egik ? 'italic' : undefined} textDecoration={not.altiCizili ? 'underline' : undefined} className={`${not.kalin === false ? 'font-medium' : 'font-bold'} font-sans dark:fill-foreground`}>
             {not.text}
           </text>
         )}
@@ -328,7 +372,7 @@ export function notKatmani(notlar: readonly TextObject[], b: SerbestKatmanBaglam
         {b.notGenisliginiBaslat && (
           <g data-not-genislik-tutamagi="" className={secili ? '' : 'opacity-0 group-hover/txt:opacity-100 transition-opacity'}>
             <rect
-              x={e.x - NOT_SOL_BOSLUK + genislik - 5}
+              x={sagKenar - 5}
               y={kartUstu + 4}
               width={10}
               height={Math.max(12, yukseklik - 8)}
@@ -344,9 +388,9 @@ export function notKatmani(notlar: readonly TextObject[], b: SerbestKatmanBaglam
               <title>Genişliği ayarlamak için sürükleyin</title>
             </rect>
             <line
-              x1={e.x - NOT_SOL_BOSLUK + genislik - 1}
+              x1={sagKenar - 1}
               y1={kartUstu + yukseklik / 2 - 7}
-              x2={e.x - NOT_SOL_BOSLUK + genislik - 1}
+              x2={sagKenar - 1}
               y2={kartUstu + yukseklik / 2 + 7}
               stroke={b.secimRengi}
               strokeWidth={3}
@@ -356,7 +400,7 @@ export function notKatmani(notlar: readonly TextObject[], b: SerbestKatmanBaglam
           </g>
         )}
         <g
-          transform={`translate(${e.x + genislik - 24}, ${kartUstu + 10 - NOT_ALT_BOSLUK})`}
+          transform={`translate(${sol + genislik - 24}, ${kartUstu + 10 - NOT_ALT_BOSLUK})`}
           className="opacity-0 group-hover/txt:opacity-100 transition-opacity"
           onClick={duzenle}
         >

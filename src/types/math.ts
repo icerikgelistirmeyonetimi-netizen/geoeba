@@ -475,6 +475,8 @@ export interface PenStrokeObject extends BaseMathObject {
   thickness: number;
 }
 
+export type YaziHizasi = 'sol' | 'orta' | 'sag';
+
 export interface TextObject extends BaseMathObject {
   type: 'text';
   text: string;
@@ -486,6 +488,15 @@ export interface TextObject extends BaseMathObject {
    * Kartın sağ kenarındaki tutamakla ayarlanır; verilmezse NOT_VARSAYILAN_GENISLIGI (kullanıcı, Aralık 2026).
    */
   genislik?: number;
+  /** Kalın yazı; verilmezse kalındır (eski notlar hep kalındı), sayfa görünümünün yazı araçları açıkça yazar */
+  kalin?: boolean;
+  egik?: boolean;
+  altiCizili?: boolean;
+  /**
+   * Satırların hizası (verilmezse sol). Genişliği ayarlanmamış notta x de bu yandadır (ortalı notta yazının ortası, sağa
+   * dayalı notta sağ kenarı); genişliği ayarlanmış notta x hep sol kenardır.
+   */
+  hiza?: YaziHizasi;
   /**
    * Canlı ilişki yazısı (math/canliIliski.ts): `text` her çözümde noktaların (ve varsa kaydırıcıların) o anki değerinden
    * yeniden yazılır: üçgen eşitsizliği, Pisagor, kosinüs / sinüs teoremi, açılar toplamı, dörtgenin türü. Başvurulan

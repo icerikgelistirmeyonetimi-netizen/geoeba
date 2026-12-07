@@ -195,6 +195,8 @@ export function validateProjectObjects(input: unknown): MathObject[] {
       case 'text':
         if (typeof o.text !== 'string') fail('yazı içeriği eksik');
         if (o.genislik !== undefined && !(finite(o.genislik) && o.genislik >= 40 && o.genislik <= 4000)) fail('yazı genişliği geçersiz');
+        for (const k of ['kalin', 'egik', 'altiCizili']) if (o[k] !== undefined && typeof o[k] !== 'boolean') fail('yazı biçimi geçersiz');
+        if (o.hiza !== undefined && !['sol', 'orta', 'sag'].includes(o.hiza)) fail('yazı hizası geçersiz');
         break;
       case 'curve':
         // Parametrik eğri (parametrikEgri.ts): dört ifade metni

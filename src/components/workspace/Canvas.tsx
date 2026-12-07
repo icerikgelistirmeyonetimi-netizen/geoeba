@@ -180,9 +180,11 @@ import { temaZemini, zeminTonu } from './zeminTonu';
 import { eksenSayilariniYerlestir, tuvalEngelleri, type EksenCentigi } from './eksenSayilari';
 import { belgeEksenEngelleri, belgeEksenleri, bolgeRozetleri, eksenler, izgaraKonumlari, izometrikIzgara, kareliIzgara, noktaliIzgara } from './katmanlar/izgaraVeEksenler';
 import { izKatmani, noktaKatmani } from './katmanlar/noktalarVeIzler';
-import { gorselKatmani, kalemKatmani, kalemOnizlemesi, kesirKatmani, notKatmani, NOT_EN_DAR, NOT_EN_GENIS, NOT_VARSAYILAN_GENISLIGI, type SerbestKatmanBaglami } from './katmanlar/serbestNesneler';
+import { gorselKatmani, kalemKatmani, kalemOnizlemesi, kesirKatmani, notEni, notKatmani, CAPA_ORANI, NOT_EN_DAR, NOT_EN_GENIS, NOT_VARSAYILAN_GENISLIGI, type SerbestKatmanBaglami } from './katmanlar/serbestNesneler';
 import { tuvalNotDizgisi } from './FormulCizimi';
-import { A4_KENAR_MM, A4_MM, a4EkranDikdortgeni, a4Sayfalari, nesneKutulari, olcekYazisi, sayfayaOdakla } from './a4Sayfa';
+import { a4EkranDikdortgeni, a4KenarPayi, a4Sayfalari, belgeKutulari, icerigeGoreSayfa, nesneKutulari, olcekYazisi, sayfaOlcegi, sayfaUstPayi, sayfayaOdakla, sayfayaDegerMi, yaziAraclariTekSatir } from './a4Sayfa';
+import { A4Simgesi, YaziAraclari } from './YaziAracCubugu';
+import { notYamasi, notunBicimi, puntodanPx, useYaziBicimi, yaziBicimiYaz, yeniNotBicimi, type YaziBicimi } from './yaziAraclari';
 import { a4Yerlesimi, otelemeleriUygula } from './a4Yerlesim';
 import { canliOlcmeAraciMi, olcmeOnizlemesi, pergelOnizlemesi, secimKutusu, surukleOnizlemesi, tiklaOnizlemesi } from './katmanlar/onizlemeler';
 import { pergelIlerlet, type PergelDurumu } from './pergel';
@@ -515,8 +517,13 @@ export function Canvas({
       // Canlı bağıntı yazısı elle değiştirilirse sabit nota döner: yoksa sonraki hesap yazılanı ezerdi (canliIliski.ts)
       updateObject(editingTextObj.id, { text: metin, color: renk, fontSize: boy, ...(editingTextObj.canliIliski && metin !== editingTextObj.text ? { canliIliski: undefined } : {}) } as Partial<MathObject>);
     } else if (pendingTextWorldPos) {
-      addObject(notNesnesi(metin, pendingTextWorldPos, renk, boy), `"${metin}" notu eklendi`);
+      const yeni = notNesnesi(metin, pendingTextWorldPos, renk, boy);
+      const sayfa = canliGorunum.a4Sayfa;
+      const not = sayfa ? yeniNotBicimi(yeni, yaziBicimi, sayfa) : yeni;
+      addObject(not, `"${metin}" notu eklendi`);
       if (activeTool === 'text') setActiveTool('select');
+      // Sayfada yeni yazı seçili kalır: yazı araçları hemen onu düzenler
+      if (sayfa) setSelectedObjectId(not.id);
     }
     notPenceresiniKapat();
   };
@@ -531,6 +538,62 @@ export function Canvas({
   const notuSil = (not: TextObject) => {
     deleteObject(not.id);
     notPenceresiniKapat();
+  };
+
+  /**
+   * SAYFA GÖRÜNÜMÜ (A4) DÜĞMESİ VE YAZI ARAÇLARI (kullanıcı, 7 Aralık 2026; yaziAraclari.ts): düğme sol üstte, yinele
+   * düğmesinin yanında; sayfa açıkken yazı araçları aynı satırda, dar tuvalde alt satırdadır.
+   */
+  const yaziBicimi = useYaziBicimi();
+  // Sağ üstte "3B cisimler" anahtarı varken yer daralır
+  const yaziTekSatir = yaziAraclariTekSatir(canliGorunum.width - (toplamCisim > 0 ? 160 : 0));
+  /** Yazı araçları alt satırdaysa tuvalin üstündeki öteki çubuklar onların altına iner */
+  const ustCubukYeri = canliGorunum.a4Sayfa && !yaziTekSatir ? { top: 116 } : undefined;
+  const seciliNotlar = canliGorunum.a4Sayfa
+    ? objects.filter((o): o is TextObject => o.type === 'text' && canliSeciliIdler.includes(o.id))
+    : [];
+  const yaziyaUygula = (yama: Partial<YaziBicimi>) => {
+    if (!seciliNotlar.length) {
+      yaziBicimiYaz(yama);
+      return;
+    }
+    const kimlikler = new Set(seciliNotlar.map((n) => n.id));
+    commit(
+      (prev) => prev.map((o) => (o.type === 'text' && kimlikler.has(o.id) ? { ...o, ...notYamasi(o, yama, canliGorunum.a4Sayfa) } : o)),
+      'Yazı biçimi değişti',
+    );
+  };
+  /** Renk kutusunda sürüklerken renk geçmişe yazılmaz; kutu bırakılınca tek adım olur */
+  const renkSuruklendiRef = useRef(false);
+  const yaziRengiCanli = (renk: string) => {
+    if (!seciliNotlar.length) {
+      yaziBicimiYaz({ renk });
+      return;
+    }
+    renkSuruklendiRef.current = true;
+    seciliNotlar.forEach((n) => updateObject(n.id, { color: renk } as Partial<MathObject>, false));
+  };
+  const yaziRengiBitti = () => {
+    if (renkSuruklendiRef.current) recordHistory('Yazı rengi değişti');
+    renkSuruklendiRef.current = false;
+  };
+  // Kapatılan sayfa yeniden açılınca eski yerindedir (çizim o sayfadan çıkmadıysa); kapanınca görünüm de eskisine döner
+  const sonA4Ref = useRef(canliGorunum.a4Sayfa);
+  if (canliGorunum.a4Sayfa) sonA4Ref.current = canliGorunum.a4Sayfa;
+  const sayfadanOncekiRef = useRef<Pick<ViewportTransform, 'zoom' | 'panX' | 'panY'> | null>(null);
+  const sayfayiAcKapat = () => {
+    if (canliGorunum.a4Sayfa) {
+      const onceki = sayfadanOncekiRef.current;
+      sayfadanOncekiRef.current = null;
+      setViewport((prev) => ({ ...prev, ...onceki, a4Sayfa: undefined }));
+      return;
+    }
+    const { zoom, panX, panY } = canliGorunum;
+    sayfadanOncekiRef.current = { zoom, panX, panY };
+    const kutular = belgeKutulari(objects, canliGorunum);
+    const son = sonA4Ref.current;
+    const sayfa = son && sayfayaDegerMi(son, kutular) ? son : icerigeGoreSayfa(kutular);
+    setViewport((prev) => ({ ...prev, a4Sayfa: sayfa, ...sayfayaOdakla(prev, sayfa, sayfaUstPayi(prev)) }));
   };
 
   // Sürükleme ve Kaydırma (Pan/Drag) Durumları
@@ -2877,7 +2940,7 @@ export function Canvas({
       separatorBefore: true,
       onSelect: () => {
         commit((prev) => otelemeleriUygula(prev, yer.oteleme), `Şekiller A4 sayfasına dizildi (${ayrinti})`);
-        setViewport((prev) => ({ ...prev, a4Sayfa: yer.sayfa, ...sayfayaOdakla(prev, yer.sayfa) }));
+        setViewport((prev) => ({ ...prev, a4Sayfa: yer.sayfa, ...sayfayaOdakla(prev, yer.sayfa, sayfaUstPayi(prev)) }));
         setHintMessage(
           `${yer.sekilSayisi} şekil ${yer.sutun} sütun hâlinde ${yer.sayfaSayisi > 1 ? `${yer.sayfaSayisi} sayfaya` : 'sayfaya'} dizildi` +
             (yer.sayfa.genislik !== sayfa.genislik ? '; en büyük şekil sığsın diye sayfanın ölçeği büyütüldü' : '') +
@@ -5111,6 +5174,9 @@ export function Canvas({
   const gorunenler = <T extends MathObject>(tur: T['type']) => objects.filter((n): n is T => n.type === tur && n.visible);
   /** A4 sayfa görünümünün ekran dikdörtgeni (kapalıysa null) */
   const a4Dikdortgeni = viewport.a4Sayfa ? a4EkranDikdortgeni(viewport.a4Sayfa, viewport) : null;
+  const notSayfasi = viewport.a4Sayfa && a4Dikdortgeni
+    ? { x: a4Dikdortgeni.x, w: a4Dikdortgeni.w, pay: a4KenarPayi(viewport.a4Sayfa, a4Dikdortgeni.w), olcek: Math.max(sayfaOlcegi(viewport.a4Sayfa, viewport), styleSettings.yaziAltSiniri || 0) }
+    : null;
 
   /**
    * "(0; 0)" ROZETİ ÇAKIŞMASI: şekil orijine değince alan, çevre, eğim ya da nokta adı yazıları rozetin altında
@@ -5147,6 +5213,7 @@ export function Canvas({
   const serbestBaglam: SerbestKatmanBaglami = {
     viewport,
     belge,
+    sayfa: notSayfasi,
     seciliMi: (id) => selectedObjectIds.includes(id),
     secimRengi,
     imlec: imlecSinifi(activeTool, 'nesne'),
@@ -5161,12 +5228,15 @@ export function Canvas({
     notGenisliginiBaslat: (not, olay) => {
       // Kart yazı ölçeğiyle büyütülüp küçültülür: ekrandaki kayma ölçeğe bölünür. Sürükleme tek geçmiş adımıdır.
       const boy = not.fontSize || 14;
-      const ilk = not.genislik ?? Math.min(NOT_VARSAYILAN_GENISLIGI, Math.max(NOT_EN_DAR, tuvalNotDizgisi(not.text, boy, NOT_VARSAYILAN_GENISLIGI).w));
+      const olcek = notSayfasi?.olcek || yaziOlcegi || 1;
+      const ilk = not.genislik ?? Math.max(NOT_EN_DAR, tuvalNotDizgisi(not.text, boy, notEni(not, worldToScreen(not, viewport).x, notSayfasi), not).w);
+      // Genişliği ayarlanan notun x'i sol kenarıdır: ortalı ya da sağa dayalı yazı yerinden oynamaz
+      const x = not.genislik === undefined ? not.x - (CAPA_ORANI[not.hiza ?? 'sol'] * ilk * olcek) / viewport.zoom : not.x;
       const basX = olay.clientX;
       let son = ilk;
       const tasi = (e: PointerEvent) => {
-        son = Math.round(Math.min(NOT_EN_GENIS, Math.max(NOT_EN_DAR, ilk + (e.clientX - basX) / (yaziOlcegi || 1))));
-        updateObject(not.id, { genislik: son } as Partial<MathObject>, false);
+        son = Math.round(Math.min(NOT_EN_GENIS, Math.max(NOT_EN_DAR, ilk + (e.clientX - basX) / olcek)));
+        updateObject(not.id, { genislik: son, x } as Partial<MathObject>, false);
       };
       const birak = () => {
         window.removeEventListener('pointermove', tasi);
@@ -5436,8 +5506,37 @@ export function Canvas({
           >
             <RotateCw className="w-[18px] h-[18px]" />
           </button>
+          {/* Sayfa görünümü (A4): aç / kapat */}
+          <button
+            type="button"
+            onClick={sayfayiAcKapat}
+            aria-label="Sayfa görünümü (A4)"
+            aria-pressed={!!canliGorunum.a4Sayfa}
+            title={canliGorunum.a4Sayfa ? 'Sayfa görünümünü kapat' : 'Sayfa görünümü (A4) ve yazı araçları'}
+            data-a4-dugmesi=""
+            className={`w-9 h-9 shrink-0 rounded-xl flex items-center justify-center border shadow-sm backdrop-blur-md transition-colors cursor-pointer ${
+              canliGorunum.a4Sayfa
+                ? 'bg-primary border-primary text-primary-foreground'
+                : 'bg-card/95 border-border text-foreground hover:bg-accent'
+            }`}
+          >
+            <A4Simgesi className="w-6 h-6" />
+          </button>
           {/* Düzlem (eksen / ızgara) ve Ayrıntılı / Sade seçimi sağ tık menüsünde ve Görünüm menüsündedir */}
         </div>
+
+        {canliGorunum.a4Sayfa && (
+          <div className={yaziTekSatir ? 'flex min-w-0 flex-1 justify-center' : 'order-last flex w-full justify-center'}>
+            <YaziAraclari
+              bicim={seciliNotlar.length ? notunBicimi(seciliNotlar[0]) : yaziBicimi}
+              onBicim={yaziyaUygula}
+              onRenkCanli={yaziRengiCanli}
+              onRenkBitti={yaziRengiBitti}
+              yaziAraciEtkin={activeTool === 'text'}
+              onYaziAraci={() => setActiveTool(activeTool === 'text' ? 'select' : 'text')}
+            />
+          </div>
+        )}
 
         {/* Sağ Alan: 3B cisim gösterimi (varsa) ve 2D / 3D geçişi (3B tuvaldekiyle birebir aynı anahtar) */}
         <div className="flex items-center gap-2 pointer-events-auto">
@@ -7290,7 +7389,7 @@ export function Canvas({
           const sayfaSayisi = a4Hucreleri.length;
           const kutular = a4Hucreleri.map((h) => ({ h, r: a4EkranDikdortgeni(h.sayfa, viewport) }));
           const delikler = kutular.map(({ r }) => `M${r.x} ${r.y} h${r.w} v${r.h} h${-r.w} Z`).join(' ');
-          const pay = (a4Dikdortgeni.w * A4_KENAR_MM) / (a4.yon === 'dikey' ? A4_MM.kisa : A4_MM.uzun);
+          const pay = a4KenarPayi(a4, a4Dikdortgeni.w);
           return (
             <g data-a4-cerceve="" data-a4-sayfa-sayisi={sayfaSayisi} pointerEvents="none" aria-hidden="true">
               {/* Sayfaların dışı soluk (her sayfa bir delik) */}
@@ -7352,7 +7451,7 @@ export function Canvas({
           if (sekil) ilkokulSimetrisiniCiz(sekil, yon);
         };
         return (
-          <KayanCubuk konum="ust" data-yansitma-cubugu data-ilkokul-simetri>
+          <KayanCubuk konum="ust" style={ustCubukYeri} data-yansitma-cubugu data-ilkokul-simetri>
             <CubukMetni
               vurgu="lavanta"
               simge={<FlipHorizontal2 className="w-4 h-4" />}
@@ -7388,7 +7487,7 @@ export function Canvas({
         const hedefAdi = hedefNesne ? hedefNesne.label || TYPE_LABELS[hedefNesne.type] || 'Nesne' : targetImage ? targetImage.label || 'Görsel' : '';
 
         return (
-          <KayanCubuk konum="ust" data-yansitma-cubugu>
+          <KayanCubuk konum="ust" style={ustCubukYeri} data-yansitma-cubugu>
             <CubukMetni
               vurgu="lavanta"
               simge={<FlipHorizontal2 className="w-4 h-4" />}
@@ -7418,7 +7517,7 @@ export function Canvas({
           kesisimNoktalariOlustur(ilk, KESISIM_EKSENLERI[eksen]);
         };
         return (
-          <KayanCubuk konum="ust" data-kesistir-eksen-cubugu>
+          <KayanCubuk konum="ust" style={ustCubukYeri} data-kesistir-eksen-cubugu>
             <CubukMetni simge={<Info className="w-4 h-4" />} baslik="Kesiştir" aciklama={`${ilk.label || 'Şekil'} seçildi. İkinci şekle tıklayın ya da bir eksen seçin:`} />
             <CubukAyirici />
             <CubukDugmesi onClick={() => eksenle('x')}>x ekseni</CubukDugmesi>
@@ -7539,7 +7638,7 @@ export function Canvas({
         <div
           className="absolute top-16 right-3 z-20 flex max-h-[calc(100%-9rem)] flex-col gap-2 overflow-y-auto pointer-events-none"
           // Kartlar sağ alttaki fonksiyon listesinin üstünde biter
-          style={listeYeri ? { maxHeight: Math.max(0, listeYeri.y - 64 - 8) } : undefined}
+          style={{ ...ustCubukYeri, ...(listeYeri ? { maxHeight: Math.max(0, listeYeri.y - (ustCubukYeri?.top ?? 64) - 8) } : {}) }}
           data-nitel-kartlar
         >
           {nitelKartlar.map(({ fn, satirlar }) => (
@@ -7603,7 +7702,7 @@ export function Canvas({
 
       {/* İPUCU ÇUBUĞU (Örn: "Önce bir şekil seçin"): yalnız bilgi verir, tıklamaları engellemez */}
       {hintMessage && (
-        <KayanCubuk konum="ust" etkilesimsiz className="z-40" role="status" aria-live="polite">
+        <KayanCubuk konum="ust" style={ustCubukYeri} etkilesimsiz className="z-40" role="status" aria-live="polite">
           {/* İpucu HER ZAMAN tam yazımdadır ("Yalnızca değer" yalnızca tuval etiketlerini seyreltir). */}
           <CubukMetni vurgu="altin" simge={<Lightbulb className="w-4 h-4" />} baslik={<MatematikMetni metin={hintMessage} ayar={{ olcuYazimi: 'tam', aciYazimi: yazim.aciYazimi }} className="leading-[1.45]" />} />
         </KayanCubuk>
@@ -7623,9 +7722,10 @@ export function Canvas({
         isOpen={isTextDialogOpen}
         onClose={notPenceresindenVazgec}
         initialText={editingTextObj?.text || ''}
-        initialColor={editingTextObj?.color || '#0f172a'}
-        initialFontSize={editingTextObj?.fontSize || 14}
+        initialColor={editingTextObj?.color || (canliGorunum.a4Sayfa && !editingTextObj ? yaziBicimi.renk : '#0f172a')}
+        initialFontSize={editingTextObj?.fontSize || (canliGorunum.a4Sayfa && !editingTextObj ? puntodanPx(yaziBicimi.punto) : 14)}
         initialWidth={editingTextObj?.genislik}
+        bicim={editingTextObj ?? (canliGorunum.a4Sayfa ? yaziBicimi : undefined)}
         onSave={notuKaydet}
         onDelete={editingTextObj ? () => notuSil(editingTextObj) : undefined}
       />

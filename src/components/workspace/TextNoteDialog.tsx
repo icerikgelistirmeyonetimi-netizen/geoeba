@@ -3,10 +3,11 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Type, Sigma, Check, Trash2, X, Code2 } from 'lucide-react';
-import type { Kaynak } from '@/math/formulDizgisi';
+import type { Kaynak, NotBicimi } from '@/math/formulDizgisi';
 import { FormulOnizleme } from './FormulCizimi';
 import { DOLGU, NotOnizlemeDuzenleyici } from './NotOnizlemeDuzenleyici';
 import { NOT_VARSAYILAN_GENISLIGI } from './katmanlar/serbestNesneler';
+import { YAZI_RENKLERI } from './yaziAraclari';
 
 interface TextNoteDialogProps {
   isOpen: boolean;
@@ -18,6 +19,8 @@ interface TextNoteDialogProps {
   initialFontSize?: number;
   /** Notun tuvaldeki kaydırma genişliği (ayarlandıysa): görünüm aynı satır kırılımıyla çizilir */
   initialWidth?: number;
+  /** Yazının kalınlığı, eğikliği ve altı çizililiği (sayfa görünümünün yazı araçları) */
+  bicim?: Pick<NotBicimi, 'kalin' | 'egik' | 'altiCizili'>;
 }
 
 /**
@@ -50,14 +53,7 @@ const MATH_SYMBOLS = [
 ];
 
 // Not: Palet yalnızca yazı rengini belirler; tuvaldeki not arka planı ortak beyaz zemindir.
-const COLOR_PALETTE = [
-  { id: 'slate', name: 'Koyu', text: '#0f172a', border: '#cbd5e1' },
-  { id: 'blue', name: 'Mavi', text: '#1d4ed8', border: '#93c5fd' },
-  { id: 'emerald', name: 'Yeşil', text: '#047857', border: '#a7f3d0' },
-  { id: 'amber', name: 'Sarı / Not', text: '#b45309', border: '#fde047' },
-  { id: 'rose', name: 'Kırmızı', text: '#be123c', border: '#fecdd3' },
-  { id: 'purple', name: 'Mor', text: '#6d28d9', border: '#d8b4fe' },
-];
+const COLOR_PALETTE = YAZI_RENKLERI;
 
 /** İmleç bir `$ … $` formülünün içinde mi (önündeki $ sayısı tek) */
 export function formulIcindeMi(metin: string, konum: number): boolean {
@@ -87,6 +83,7 @@ export function TextNoteDialog({
   initialColor = '#0f172a',
   initialFontSize = 14,
   initialWidth,
+  bicim,
 }: TextNoteDialogProps) {
   const [text, setText] = useState(initialText);
   const [selectedColor, setSelectedColor] = useState(initialColor);
@@ -244,6 +241,7 @@ export function TextNoteDialog({
           boy={Math.round(fontSize * olcek)}
           renk={selectedColor}
           enGenislik={enGenislik}
+          bicim={bicim}
           secim={secim}
           onSecim={setSecim}
           onMetin={(m, s) => {

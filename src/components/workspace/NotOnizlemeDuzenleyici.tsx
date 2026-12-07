@@ -13,8 +13,8 @@
  *   alanı açılır (Enter tamam, Esc vazgeç, Tab sonraki kutu) ve yazıldıkça görünüm değişir.
  */
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { dikeyImlec, imlecYeri, noktadanImlec, notParcalari, type FormulOgesi, type Kaynak } from '@/math/formulDizgisi';
-import { FormulOgeleri, tarayiciOlcucu, tuvalNotDizgisi } from './FormulCizimi';
+import { dikeyImlec, imlecYeri, noktadanImlec, notParcalari, type FormulOgesi, type Kaynak, type NotBicimi, type Olcucu } from '@/math/formulDizgisi';
+import { FormulOgeleri, tarayiciOlcucu as gercekOlcucu, tuvalNotDizgisi } from './FormulCizimi';
 
 type Alan = Extract<FormulOgesi, { t: 'alan' }>;
 
@@ -79,6 +79,8 @@ export interface NotDuzenleyiciProps {
   renk: string;
   /** Satır kaydırma genişliği (bu görünümün pikseli) */
   enGenislik?: number;
+  /** Düz yazının kalınlığı, eğikliği ve altı çizililiği */
+  bicim?: Pick<NotBicimi, 'kalin' | 'egik' | 'altiCizili'>;
   /** Ana yazının imleci / seçimi [bas, son] */
   secim: [number, number];
   onSecim: (secim: [number, number]) => void;
@@ -97,9 +99,12 @@ export interface NotDuzenleyiciProps {
 }
 
 export function NotOnizlemeDuzenleyici({
-  metin, boy, renk, enGenislik, secim, onSecim, onMetin, secili, onSec, onAlanDegisti, onVazgec, onKaydet, girdiRef, yaziRef, davet = 'Yazmaya başlayın…',
+  metin, boy, renk, enGenislik, bicim, secim, onSecim, onMetin, secili, onSec, onAlanDegisti, onVazgec, onKaydet, girdiRef, yaziRef, davet = 'Yazmaya başlayın…',
 }: NotDuzenleyiciProps) {
-  const dizgi = tuvalNotDizgisi(metin, boy, enGenislik);
+  const { kalin, egik, altiCizili } = bicim ?? {};
+  const dizgi = tuvalNotDizgisi(metin, boy, enGenislik, { kalin, egik, altiCizili });
+  // İmleç yerleri düz yazının biçimiyle ölçülür
+  const tarayiciOlcucu: Olcucu = (s, b) => gercekOlcucu(s, b, !!egik, kalin !== false);
   const alanlar = dizgi.ogeler.filter((o): o is Alan => o.t === 'alan');
   const kutular = alanlar.filter((a) => a.tur === 'kutu');
   const seciliAlan = secili ? alanlar.find((a) => a.bas === secili.bas && a.son === secili.son) : undefined;

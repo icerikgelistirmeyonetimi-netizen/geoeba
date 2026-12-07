@@ -34,12 +34,20 @@ export type VektorOge =
       tur: 'yazi'; metin: string; x: number; y: number; boy: number; kalin: boolean; hiza: 'left' | 'center' | 'right';
       taban: 'alphabetic' | 'middle' | 'hanging' | 'top' | 'bottom'; aci: number; renk: Renk; hale: { renk: Renk; kalinlik: number } | null;
       egik?: boolean;
+      altiCizili?: boolean;
+      /** Not ve formül sözcükleri yan yana dizilir: PDF'te harf aralığı, sözcük ekrandaki enini tutacak kadar ayarlanır */
+      dizili?: boolean;
+      /** Yazı formülsüz bir notun satırıdır: Word'de notun bütünü tek metin kutusu olur */
+      not?: NotKutusu;
       /** Ekranda ölçülen en ve y'den taban çizgisine uzaklık (px) */
       olcu?: { genislik: number; taban: number };
       /** Yazı içinde boyu ya da rengi değişen bölümler (alt indis, koordinat); kayma taban çizgisinin altına px */
       kosumlar?: { metin: string; boy: number; kalin: boolean; renk: Renk; kayma: number }[];
     }
   | { parca?: string; nesne?: string; tur: 'resim'; veri: string; bicim: string; x: number; y: number; w: number; h: number; saydamlik: number };
+
+/** Notun metni (paragraflar \n ile ayrılır), hizası ve yeri: sol kenar, en (px); `sar`: satırlar bu ende alt satıra kayar */
+export interface NotKutusu { metin: string; hiza: 'left' | 'center' | 'right'; sol: number; genislik: number; sar: boolean }
 
 /** Bir sayfanın vektör içeriği: kutu boyutu (SVG px), zemin rengi ve ilkeller (kutunun sol üstüne göre) */
 export interface VektorSayfa { genislik: number; yukseklik: number; zemin: Renk | null; ogeler: VektorOge[] }
@@ -272,6 +280,9 @@ const SAHIP_OZNITELIKLERI = ['data-object-id', 'data-label-object', 'data-esitli
 type Matris = { a: number; b: number; c: number; d: number; e: number; f: number };
 const uygula = (m: Matris, x: number, y: number): [number, number] => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f];
 
+const altiCiziliMi = (el: Element, cs: CSSStyleDeclaration): boolean =>
+  /underline/.test(cs.textDecorationLine || cs.textDecoration || el.getAttribute('text-decoration') || '');
+
 /** Yazının ekrandaki eni ve verilen y'den alfabetik taban çizgisine uzaklığı; ölçülemezse undefined */
 function yaziOlcusu(el: SVGTextElement, cs: CSSStyleDeclaration, y: number, olcek: number): { genislik: number; taban: number } | undefined {
   try {
@@ -348,7 +359,7 @@ export function svgdenVektor(svg: SVGSVGElement, kutu: { x: number; y: number; w
   const parcasi = (el: Element): string => {
     if (el.closest('[data-grid-style], .grid-lines')) return 'izgara';
     if (el.closest('.axes, [data-belge-eksenleri]')) return 'eksenler';
-    const etiket = el.closest('[data-yazim], [data-label-object], [data-esitlik-isareti], [data-insa-sahibi]');
+    const etiket = el.closest('[data-yazim], [data-not-metni], [data-label-object], [data-esitlik-isareti], [data-insa-sahibi]');
     if (etiket) return kimligi(etiket);
     const nesne = el.closest('[data-object-id]');
     if (nesne) return el.tagName.toLowerCase() === 'text' && nesne.querySelectorAll('text').length <= 3 ? kimligi(el) : kimligi(nesne);
@@ -359,6 +370,19 @@ export function svgdenVektor(svg: SVGSVGElement, kutu: { x: number; y: number; w
   const sahibi = (el: Element): string | undefined => {
     const oge = el.closest(SAHIP_OZNITELIKLERI.map((a) => `[${a}]`).join());
     return SAHIP_OZNITELIKLERI.map((a) => oge?.getAttribute(a)).find((v) => !!v) ?? undefined;
+  };
+
+  const notKutusu = (el: Element): NotKutusu | undefined => {
+    const not = el.closest('[data-not-metni]');
+    const n = not && matrisi(not as SVGGraphicsElement);
+    if (!not || !n) return undefined;
+    const sayi = (ad: string) => Number(not.getAttribute(ad)) || 0;
+    const hiza = not.getAttribute('data-not-hiza');
+    return {
+      metin: not.getAttribute('data-not-metni') ?? '',
+      hiza: hiza === 'orta' ? 'center' : hiza === 'sag' ? 'right' : 'left',
+      sol: uygula(n, sayi('data-not-sol'), 0)[0], genislik: sayi('data-not-en') * (Math.hypot(n.a, n.b) || 1), sar: not.hasAttribute('data-not-sar'),
+    };
   };
 
   const gez = (el: Element, saydamlik: number) => {
@@ -401,7 +425,7 @@ export function svgdenVektor(svg: SVGSVGElement, kutu: { x: number; y: number; w
         return r ?? renk;
       });
       ogeler.push({
-        parca: parcasi(el), nesne: sahibi(el), egik: /^(italic|oblique)/.test(cs.fontStyle) || undefined,
+        parca: parcasi(el), nesne: sahibi(el), not: notKutusu(el), altiCizili: altiCiziliMi(el, cs) || undefined, dizili: !!el.closest('[data-formul]') || undefined, egik: /^(italic|oblique)/.test(cs.fontStyle) || undefined,
         olcu: yaziOlcusu(el as SVGTextElement, cs, sayiOz('y'), olcek), kosumlar,
         tur: 'yazi', metin: ham, x, y, boy: (parseFloat(cs.fontSize) || 12) * olcek, kalin: (Number(cs.fontWeight) || 400) >= 600,
         hiza: hizaHam === 'middle' ? 'center' : hizaHam === 'end' ? 'right' : 'left', taban,
@@ -487,6 +511,7 @@ interface PdfBelgesi {
   setLineJoin(j: string): unknown;
   setLineDashPattern(d: number[], p: number): unknown;
   setGState(g: unknown): unknown;
+  Matrix: new (a: number, b: number, c: number, d: number, e: number, f: number) => unknown;
   GState: new (p: { opacity?: number; 'stroke-opacity'?: number }) => unknown;
   moveTo(x: number, y: number): unknown;
   lineTo(x: number, y: number): unknown;
@@ -504,6 +529,7 @@ interface PdfBelgesi {
   restoreGraphicsState(): unknown;
   setFont(ad: string, stil?: string): unknown;
   setFontSize(pt: number): unknown;
+  getTextWidth(metin: string): number;
   text(metin: string, x: number, y: number, secenek?: Record<string, unknown>): unknown;
   addImage(veri: string, bicim: string, x: number, y: number, w: number, h: number, alias?: string, sikistirma?: string): unknown;
   addFileToVFS(ad: string, veri: string): unknown;
@@ -513,6 +539,8 @@ interface PdfBelgesi {
 }
 
 const PT_MM = 25.4 / 72;
+/** Gömülü yazı tipinin eğik kesimi yoktur: harfler bu kadar yatırılır (tan 12°) */
+const EGIKLIK = 0.2126;
 
 function base64(tampon: ArrayBuffer): string {
   const b = new Uint8Array(tampon);
@@ -541,7 +569,7 @@ function yaziGoruntusu(o: Extract<VektorOge, { tur: 'yazi' }>): { veri: string; 
   const tuval = document.createElement('canvas');
   const ctx = tuval.getContext('2d');
   if (!ctx) return null;
-  const yazi = `${o.kalin ? 700 : 500} ${o.boy * kat}px Manrope, system-ui, sans-serif`;
+  const yazi = `${o.egik ? 'italic ' : ''}${o.kalin ? 700 : 500} ${o.boy * kat}px Manrope, system-ui, sans-serif`;
   ctx.font = yazi;
   const olcu = ctx.measureText(o.metin);
   const yukari = olcu.fontBoundingBoxAscent || o.boy * kat * 0.95;
@@ -642,18 +670,39 @@ export async function vektorPdfOlustur(sayfalar: readonly VektorSayfa[], secenek
         }
         pdf.setFont('Manrope', o.kalin ? 'bold' : 'normal');
         pdf.setFontSize((o.boy * olcek) / PT_MM);
-        const ortak = { align: o.hiza, baseline: o.taban, angle: Math.abs(o.aci) > 0.01 ? o.aci : undefined };
+        const donuk = Math.abs(o.aci) > 0.01;
+        const yatik = !!o.egik && !donuk;
+        const fark = o.dizili && o.olcu ? (o.olcu.genislik * olcek - pdf.getTextWidth(metin)) / [...metin].length : 0;
+        const aralik = Math.abs(fark) < o.boy * olcek * 0.06 ? fark : 0;
+        const ortak = { align: o.hiza, baseline: o.taban, charSpace: aralik || undefined, angle: donuk ? o.aci : yatik ? new pdf.Matrix(1, 0, EGIKLIK, 1, 0, 0) : undefined };
+        // Yatırma sayfanın altına göredir: yazının yeri kaymasın diye geri alınır
+        const yaziX = X(o.x) - (yatik ? EGIKLIK * (H - Y(o.y)) : 0);
         if (o.hale) {
           pdf.setDrawColor(o.hale.renk.r, o.hale.renk.g, o.hale.renk.b);
           pdf.setLineWidth(o.hale.kalinlik * olcek);
           pdf.setLineJoin('round');
           pdf.setLineDashPattern([], 0);
           saydamlikAyarla(o.renk.a, o.hale.renk.a);
-          pdf.text(metin, X(o.x), Y(o.y), { ...ortak, renderingMode: 'stroke' });
+          pdf.text(metin, yaziX, Y(o.y), { ...ortak, renderingMode: 'stroke' });
         }
         saydamlikAyarla(o.renk.a, 1);
         pdf.setTextColor(o.renk.r, o.renk.g, o.renk.b);
-        pdf.text(metin, X(o.x), Y(o.y), { ...ortak, renderingMode: 'fill' });
+        // Harf aralığı PDF'te sonraki yazıya da geçer: durum saklanıp geri alınır
+        if (aralik) pdf.saveGraphicsState();
+        pdf.text(metin, yaziX, Y(o.y), { ...ortak, renderingMode: 'fill' });
+        if (aralik) pdf.restoreGraphicsState();
+        if (o.altiCizili && o.olcu && !donuk) {
+          const sol = o.x - (o.hiza === 'center' ? o.olcu.genislik / 2 : o.hiza === 'right' ? o.olcu.genislik : 0);
+          const y = Y(o.y + o.olcu.taban + o.boy * 0.12);
+          pdf.setDrawColor(o.renk.r, o.renk.g, o.renk.b);
+          pdf.setLineWidth(o.boy * 0.06 * olcek);
+          pdf.setLineCap('butt');
+          pdf.setLineDashPattern([], 0);
+          saydamlikAyarla(1, o.renk.a);
+          pdf.moveTo(X(sol), y);
+          pdf.lineTo(X(sol + o.olcu.genislik), y);
+          pdf.stroke();
+        }
       }
     }
     pdf.restoreGraphicsState();
