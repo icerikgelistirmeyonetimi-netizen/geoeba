@@ -81,10 +81,10 @@ const ISLEV_TUSLARI: Tus[] = [
   t('cot', 'cot()', 1, 'Kotanjant (radyan)', 'islev'),
   t('ln', 'ln()', 1, 'Doğal logaritma', 'islev'),
 
-  t('arcsin', 'arcsin()', 1, 'Arksinüs (sonuç radyan)', 'islev'),
-  t('arccos', 'arccos()', 1, 'Arkkosinüs (sonuç radyan)', 'islev'),
-  t('arctan', 'arctan()', 1, 'Arktanjant (sonuç radyan)', 'islev'),
-  t('arccot', 'arccot()', 1, 'Arkkotanjant (sonuç radyan)', 'islev'),
+  t('arcsin', 'arcsin()', 1, 'Arcsinüs (sonuç radyan)', 'islev'),
+  t('arccos', 'arccos()', 1, 'Arccosinüs (sonuç radyan)', 'islev'),
+  t('arctan', 'arctan()', 1, 'Arctanjant (sonuç radyan)', 'islev'),
+  t('arccot', 'arccot()', 1, 'Arccotanjant (sonuç radyan)', 'islev'),
   t(<>log<sub className="text-[8px]">10</sub></>, 'log()', 1, '10 tabanında logaritma', 'islev'),
 
   t('sin°', 'sind()', 1, 'Sinüs (derece)', 'islev'),

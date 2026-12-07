@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dikdortgenYolu, elipsYolu, griyeCevir, koyuMu, pdfYazisi, renkCoz, siyahaCevir, yayBezier, yolAyristir } from '@/utils/vektorPdf';
+import { dikdortgenYolu, elipsYolu, griyeCevir, pdfYazisi, renkCoz, siyahaCevir, siyahCizimMi, yayBezier, yolAyristir } from '@/utils/vektorPdf';
 
 /* Kullanıcı, 2026-12-01: Word / PDF'te şekiller vektör olarak eklensin. Saf parçalar: yol, yay, renk, yazı kapsamı. */
 
@@ -76,14 +76,13 @@ describe('vektör PDF: renk ve yazı', () => {
     expect(griyeCevir(null)).toBeNull();
   });
 
-  // Kullanıcı, 7 Aralık 2026: "siyah beyazda renkler gri olmasın, siyah olsun hepsi"
-  it('siyah–beyazda çizgi, nokta ve yazı renkleri siyahtır; beyaz beyaz kalır', () => {
+  // Kullanıcı, 7 Aralık 2026: "siyah beyazda renkler gri olmasın, siyah olsun hepsi"; yalnız Word / PDF'te
+  it('belgede Renksiz: çizgi, nokta ve yazı renkleri siyahtır; beyaz beyaz kalır', () => {
     for (const renk of ['#5b8db8', '#c29a52', '#94a3b8', '#fde68a', '#15302d']) expect(siyahaCevir(renkCoz(renk))).toEqual({ r: 0, g: 0, b: 0, a: 1 });
     for (const renk of ['#ffffff', '#fbf7ee']) expect(siyahaCevir(renkCoz(renk))).toEqual({ r: 255, g: 255, b: 255, a: 1 });
     expect(siyahaCevir({ r: 91, g: 141, b: 184, a: 0.15 })?.a).toBe(0.15);
-    // Koyu temadan alınan görüntüde siyah çizgi görünmez: beyazdır
-    expect(koyuMu('rgb(16, 32, 35)')).toBe(true);
-    expect(koyuMu('#ffffff')).toBe(false);
-    expect(siyahaCevir(renkCoz('#5b8db8'), true)).toEqual({ r: 255, g: 255, b: 255, a: 1 });
+    // Tuvalin kendi siyah–beyaz modu bu kurala girmez: yalnız belge çizimi
+    const svg = (belge: string | null) => ({ getAttribute: (ad: string) => (ad === 'data-belge' ? belge : 'url(#geoeba-siyah-beyaz)') }) as unknown as SVGSVGElement;
+    expect([svg('siyah'), svg(''), svg(null)].map(siyahCizimMi)).toEqual([true, false, false]);
   });
 });

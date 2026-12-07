@@ -1,4 +1,4 @@
-import { griyeCevir, koyuMu, renkCoz, siyahaCevir, SOLUK_DOLGU, svgdenVektor, vektorPdfOlustur, type VektorSayfa } from './vektorPdf';
+import { griyeCevir, renkCoz, siyahaCevir, siyahCizimMi, SOLUK_DOLGU, svgdenVektor, vektorPdfOlustur, type VektorSayfa } from './vektorPdf';
 import { standartCizimUygula } from './standartCizim';
 /**
  * Tuvali görsel, PDF ve Word olarak dışa aktarma.
@@ -35,17 +35,14 @@ export function canvasBackground(svg: SVGSVGElement): string {
   return '#ffffff';
 }
 
-/** Siyah–beyaz (Renksiz) açık mı: tuvalin kök süzgeci */
-const siyahBeyazMi = (svg: SVGSVGElement) => /siyah-beyaz/.test(svg.getAttribute('filter') ?? '');
-
 /**
- * Siyah–beyazda bir öğenin renkleri kopyaya satır içi yazılır (Word SVG süzgecini uygulamayabilir): çizgi, nokta ve yazı
- * siyah, soluk dolgu yok, ızgara gri (vektorPdf.siyahaCevir ile aynı kural).
+ * Siyah çizimde (Word / PDF, "Renksiz") bir öğenin renkleri kopyaya satır içi yazılır: çizgi, nokta ve yazı siyah, soluk
+ * dolgu yok, ızgara gri (vektorPdf.siyahaCevir ile aynı kural).
  */
-function siyahBeyazYaz(oge: SVGElement, cs: CSSStyleDeclaration, hedef: SVGElement, koyuZemin: boolean) {
+function siyahYaz(oge: SVGElement, cs: CSSStyleDeclaration, hedef: SVGElement) {
   const izgara = !!oge.closest('[data-grid-style]');
   const yazi = /^t(ext|span)$/i.test(oge.tagName);
-  const cevir = (deger: string) => (izgara ? griyeCevir(renkCoz(deger)) : siyahaCevir(renkCoz(deger), koyuZemin));
+  const cevir = (deger: string) => (izgara ? griyeCevir(renkCoz(deger)) : siyahaCevir(renkCoz(deger)));
   const yaz = (r: NonNullable<ReturnType<typeof cevir>>) => `rgba(${r.r}, ${r.g}, ${r.b}, ${r.a})`;
   if (cs.fill && cs.fill !== 'none') {
     const r = cevir(cs.fill);
@@ -97,8 +94,7 @@ export async function svgToPngDataUrl(
 
   // Tailwind sınıflarıyla gelen renkler dışa aktarımda kaybolur; hesaplanmış
   // renkleri satır içi stile kopyalayarak çıktıyı ekrandakine eşitliyoruz.
-  const siyahBeyaz = siyahBeyazMi(svg);
-  const koyuZemin = siyahBeyaz && koyuMu(options.arkaPlan ?? canvasBackground(svg));
+  const siyah = siyahCizimMi(svg);
   const kaynakOgeler = svg.querySelectorAll<SVGElement>('*');
   const kopyaOgeler = kopya.querySelectorAll<SVGElement>('*');
   for (let i = 0; i < kaynakOgeler.length && i < kopyaOgeler.length; i++) {
@@ -114,7 +110,7 @@ export async function svgToPngDataUrl(
     hedef.style.fontWeight = cs.fontWeight;
     if (cs.opacity !== '1') hedef.style.opacity = cs.opacity;
     if (cs.display === 'none') hedef.style.display = 'none';
-    if (siyahBeyaz) siyahBeyazYaz(kaynakOgeler[i], cs, hedef, koyuZemin);
+    if (siyah) siyahYaz(kaynakOgeler[i], cs, hedef);
   }
 
   // Açık ölçme aracı (cetvel, açıölçer, gönye, alan modeli) çizimin parçası değil: çıktıya girmesin.
@@ -164,8 +160,8 @@ export function svgToStandaloneXml(svg: SVGSVGElement): { xml: string; genislik:
 
   const kaynak = svg.querySelectorAll<SVGElement>('*');
   const hedefler = kopya.querySelectorAll<SVGElement>('*');
-  const griMi = siyahBeyazMi(svg);
-  const koyuZemin = griMi && koyuMu(canvasBackground(svg));
+  const griMi = /siyah-beyaz/.test(svg.getAttribute('filter') ?? '');
+  const siyah = siyahCizimMi(svg);
   for (let i = 0; i < kaynak.length && i < hedefler.length; i++) {
     // Süzgeç/gradyan tanımları çizilmez; hesaplanmış stil yazmak tanımı bozar
     if (kaynak[i].closest('defs')) continue;
@@ -179,7 +175,13 @@ export function svgToStandaloneXml(svg: SVGSVGElement): { xml: string; genislik:
     h.style.fontWeight = cs.fontWeight;
     if (cs.opacity !== '1') h.style.opacity = cs.opacity;
     if (cs.display === 'none') h.style.display = 'none';
-    if (griMi) siyahBeyazYaz(kaynak[i], cs, h, koyuZemin);
+    // Siyah–beyaz (Renksiz): renkler satır içi siyaha ya da griye çevrilir; Word SVG süzgecini uygulamayabilir
+    if (siyah) siyahYaz(kaynak[i], cs, h);
+    else if (griMi) {
+      const griYaz = (deger: string) => { const r = griyeCevir(renkCoz(deger)); return r ? `rgba(${r.r}, ${r.g}, ${r.b}, ${r.a})` : deger; };
+      if (cs.fill && cs.fill !== 'none') h.style.fill = griYaz(cs.fill);
+      if (cs.stroke && cs.stroke !== 'none') h.style.stroke = griYaz(cs.stroke);
+    }
     // Sınıf adları dışa aktarımda anlamsız; dosyayı da şişirirler
     h.removeAttribute('class');
   }

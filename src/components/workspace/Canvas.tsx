@@ -4981,10 +4981,6 @@ export function Canvas({
     [belge, viewport.backgroundColor, koyuTema]
   );
   const zeminTonuDegeri = useMemo(() => zeminTonu(tuvalZemini), [tuvalZemini]);
-  // SİYAH–BEYAZ (kullanıcı, 7 Aralık 2026: "renkler gri olmasın, siyah olsun hepsi"): nesne renkleri (parlaklık 0,5–0,65)
-  // siyaha iner, ızgara soluk gri ve dolgular neredeyse beyaz kalır. Koyu zeminde tersi: çizgiler beyazlaşır.
-  const siyahBeyazEgrisi =
-    zeminTonuDegeri === 'koyu' || (!zeminTonuDegeri && koyuTema) ? '0 0.1 0.2 0.32 0.5 0.9 1 1 1 1 1' : '0 0 0 0 0 0 0 0.5 0.78 0.94 1';
 
   // Kökenin ekrandaki yeri (eksenler, ızgara ve bölge rozetleri buna göre çizilir)
   const originScreen = useMemo(() => worldToScreen({ x: 0, y: 0 }, viewport), [viewport]);
@@ -5476,7 +5472,8 @@ export function Canvas({
       <svg
         ref={svgRef}
         data-workspace-canvas="2d"
-        data-belge={belge ? '' : undefined}
+        // Belge çizimi; 'siyah': önizlemede "Renksiz" seçili, dosyada çizgi, nokta ve yazılar siyahtır (exportCanvas.siyahCizimMi)
+        data-belge={belgeCizimi ? (belgeCizimi.gorunum.blackWhite ? 'siyah' : '') : undefined}
         // A4 sayfa görünümü: dışa aktarım ve yazdırma yalnız sayfanın ekran dikdörtgenini verir (exportCanvas.a4Kirpimi)
         data-a4-kirp={a4Dikdortgeni ? `${a4Dikdortgeni.x} ${a4Dikdortgeni.y} ${a4Dikdortgeni.w} ${a4Dikdortgeni.h}` : undefined}
         className="w-full h-full block transition-colors duration-200"
@@ -5531,16 +5528,9 @@ export function Canvas({
       >
         <CanvasLayers>
         <defs>
-          {/* saturate=0 renkleri gri tona indirger; eğri (siyahBeyazEgrisi) gri tonları siyaha ya da beyaza iter */}
+          {/* saturate=0: parlaklığı koruyarak renkleri gri tona indirger */}
           <filter id="geoeba-siyah-beyaz" colorInterpolationFilters="sRGB">
             <feColorMatrix type="saturate" values="0" />
-            {viewport.blackWhite && (
-              <feComponentTransfer>
-                <feFuncR type="table" tableValues={siyahBeyazEgrisi} />
-                <feFuncG type="table" tableValues={siyahBeyazEgrisi} />
-                <feFuncB type="table" tableValues={siyahBeyazEgrisi} />
-              </feComponentTransfer>
-            )}
           </filter>
         </defs>
 

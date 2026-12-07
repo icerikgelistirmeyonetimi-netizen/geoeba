@@ -5,7 +5,8 @@
  * düzlemi istendiğinde kaldırılabilmeli; şekiller vektörel olarak eklenmeli, resim olarak değil").
  *
  * Dosya > Word belgesi / Belge (PDF) önce bu pencereyi açar; görünüm kendiliğinden A4 sayfaya geçer ve çizim soru kâğıdı
- * ölçüsündedir: ince çizgi, küçük nokta (kullanıcı, 7 Aralık 2026). Sayfalar küçük resim olarak gösterilir; "Izgara" ve "Eksenler" kapatılınca sayfalar düzlemsiz yeniden hazırlanır. İndir:
+ * ölçüsündedir: ince çizgi, küçük nokta (kullanıcı, 7 Aralık 2026). Sayfalar küçük resim olarak gösterilir. "Izgara" ve
+ * "Eksenler" kapalı gelir; işaretlenince sayfalar koordinat düzlemiyle yeniden hazırlanır. İndir:
  * PDF vektör (vektorPdf.ts), Word SVG vektör (Office 2016 öncesi için PNG kopyasıyla). Sayfalar hazırlanırken tuval
  * arkada sayfadan sayfaya kayar; bitince eski hâline döner.
  */
@@ -25,7 +26,7 @@ interface BelgeOnizlemeModaliProps {
   bicim: BelgeBicimi;
   onBicim: (b: BelgeBicimi) => void;
   onKapat: () => void;
-  /** Açılıştaki düzlem (tuvaldeki ızgara ve eksenler) */
+  /** Açılıştaki seçenekler (ızgara ve eksenler kapalı) */
   varsayilan: DuzlemSecenegi;
   /** Seçilen düzlemle sayfaları yakalar (WorkspaceMenuBar) */
   yakala: (secenek: DuzlemSecenegi) => Promise<A4SayfaGoruntusu[]>;
@@ -45,7 +46,7 @@ export function BelgeOnizlemeModali({ acik, bicim, onBicim, onKapat, varsayilan,
   const ilkokul = useIlkokulKipindeMi();
   const indirRef = useRef<HTMLButtonElement>(null);
 
-  // Her açılışta tuvaldeki düzlemle başlar
+  // Her açılışta varsayılan seçeneklerle başlar
   useEffect(() => {
     if (acik) setSecenek(varsayilan);
     // varsayılan yalnız açılışta okunur
@@ -150,7 +151,7 @@ export function BelgeOnizlemeModali({ acik, bicim, onBicim, onKapat, varsayilan,
             {!ilkokul && kutu('Eksenler ve sayılar', secenek.eksenler, 'eksenler')}
             {!ilkokul && (
               <p className="text-[12px] leading-snug text-muted-foreground">
-                İkisini de kapatırsanız belgede yalnız şekiller, yazılar ve ölçüler kalır.
+                İkisi de kapalıyken belgede yalnız şekiller, yazılar ve ölçüler olur.
               </p>
             )}
             <p className="mt-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Renk</p>

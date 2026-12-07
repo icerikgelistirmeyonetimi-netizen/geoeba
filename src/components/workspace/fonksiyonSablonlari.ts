@@ -50,10 +50,10 @@ export const FONKSIYON_SABLONLARI: readonly FonksiyonSablonu[] = [
   { kimlik: 'tanjant', obek: 'trigonometrik', ad: 'Tanjant', yazim: 'a·tan(bx + c) + d', expr: 'a*tan(b*x + c) + d', surguler: TRIG },
   { kimlik: 'kotanjant', obek: 'trigonometrik', ad: 'Kotanjant', yazim: 'a·cot(bx + c) + d', expr: 'a*cot(b*x + c) + d', surguler: TRIG },
   { kimlik: 'derece', obek: 'trigonometrik', ad: 'Sinüs (derece)', yazim: 'a·sind(bx + c) + d', expr: 'a*sind(b*x + c) + d', surguler: TRIG },
-  { kimlik: 'arcsin', obek: 'ters', ad: 'Arksinüs', yazim: 'a·arcsin(bx + c) + d', expr: 'a*arcsin(b*x + c) + d', surguler: TRIG },
-  { kimlik: 'arccos', obek: 'ters', ad: 'Arkkosinüs', yazim: 'a·arccos(bx + c) + d', expr: 'a*arccos(b*x + c) + d', surguler: TRIG },
-  { kimlik: 'arctan', obek: 'ters', ad: 'Arktanjant', yazim: 'a·arctan(bx + c) + d', expr: 'a*arctan(b*x + c) + d', surguler: TRIG },
-  { kimlik: 'arccot', obek: 'ters', ad: 'Arkkotanjant', yazim: 'a·arccot(bx + c) + d', expr: 'a*arccot(b*x + c) + d', surguler: TRIG },
+  { kimlik: 'arcsin', obek: 'ters', ad: 'Arcsinüs', yazim: 'a·arcsin(bx + c) + d', expr: 'a*arcsin(b*x + c) + d', surguler: TRIG },
+  { kimlik: 'arccos', obek: 'ters', ad: 'Arccosinüs', yazim: 'a·arccos(bx + c) + d', expr: 'a*arccos(b*x + c) + d', surguler: TRIG },
+  { kimlik: 'arctan', obek: 'ters', ad: 'Arctanjant', yazim: 'a·arctan(bx + c) + d', expr: 'a*arctan(b*x + c) + d', surguler: TRIG },
+  { kimlik: 'arccot', obek: 'ters', ad: 'Arccotanjant', yazim: 'a·arccot(bx + c) + d', expr: 'a*arccot(b*x + c) + d', surguler: TRIG },
 ];
 
 const OBEK_ADLARI: Readonly<Record<SablonObegi, string>> = {

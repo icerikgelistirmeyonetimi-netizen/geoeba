@@ -139,7 +139,7 @@ const kaydetmeIndirme: YardimKonusu = {
       kademeler: ['ilkokul'],
       maddeler: [
         'Dosya > Görsel (PNG): Tuvalde gördüğün çizim resim olarak iner.',
-        'Dosya > Word belgesi ya da Belge (PDF): Önce önizleme açılır ve tuvalde bir A4 kâğıdı belirir. Izgarayı kaldırabilir, «Renksiz» ile siyah–beyaz yapabilir, «Dolguları kaldır» ile şekillerin içini boş bırakabilirsin. Sonra «İndir»e dokun.',
+        'Dosya > Word belgesi ya da Belge (PDF): Önce önizleme açılır ve tuvalde bir A4 kâğıdı belirir. Izgarayı ekleyebilir, «Renksiz» ile siyah–beyaz yapabilir, «Dolguları kaldır» ile şekillerin içini boş bırakabilirsin. Sonra «İndir»e dokun.',
         'Dosya > Yazdır: Çizimini kâğıda basar.',
         'Görünüm > A4 Sayfa > Dikey sayfa: Tuvalde bir kâğıt belirir. Kâğıdın içindekiler indirilir ve yazdırılır.',
       ],
@@ -186,7 +186,7 @@ const kaydetmeIndirme: YardimKonusu = {
       kademeler: ['ortaokul', 'lise'],
       adimlar: [
         'Dosya > «Word belgesi» ya da «Belge (PDF)»yi seçin: indirmeden önce önizleme penceresi açılır. Görünüm kendiliğinden A4 sayfaya geçer: çizim sayfanın ortasında ve 1 birim = 1 cm ölçeğindedir; sığmazsa yatay sayfa seçilir ya da ölçek küçülür. Kapatmak için Görünüm > A4 Sayfa > «Kapalı». Penceredeki «Word» / «PDF» düğmesiyle biçim değiştirilir.',
-        'Koordinat düzlemi: «Izgara» ve «Eksenler ve sayılar» işaretini kaldırınca belge koordinat düzlemi olmadan hazırlanır; yalnız şekiller, yazılar ve ölçüler kalır.',
+        'Koordinat düzlemi: «Izgara» ve «Eksenler ve sayılar» kapalı gelir; belgede yalnız şekiller, yazılar ve ölçüler olur. İşaretleyince belge koordinat düzlemiyle hazırlanır.',
         'Renk: «Renksiz (siyah–beyaz)» bütün çizgi, nokta ve yazıları siyah yapar, soluk dolguları kaldırır (siyah–beyaz yazıcı ve fotokopi için); «Dolguları kaldır» çokgen, çember ve elipslerin içini boş bırakır, yalnız çizgileri kalır.',
         'Sayfalar küçük resim olarak görünür; seçenek değişince yeniden hazırlanır; her sayfa ayrı gösterilir.',
         '«Word olarak indir» ya da «PDF olarak indir»e basın. Seçenekler yalnız belgeye uygulanır: tuvaldeki ızgara, eksenler ve renkler değişmez.',

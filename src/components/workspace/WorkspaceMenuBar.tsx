@@ -1627,7 +1627,8 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
           bicim={belgeOnizleme ?? 'pdf'}
           onBicim={(b) => setBelgeOnizleme(b)}
           onKapat={() => setBelgeOnizleme(null)}
-          varsayilan={{ izgara: viewport.showGrid !== false, eksenler: viewport.showAxes !== false, renksiz: !!viewport.blackWhite, dolgusuz: !!styleSettings.hideFills }}
+          // Belge yalın başlar: ızgara ve eksenler tuvalde açık olsa da kapalı gelir (kullanıcı, 7 Aralık 2026)
+          varsayilan={{ izgara: false, eksenler: false, renksiz: !!viewport.blackWhite, dolgusuz: !!styleSettings.hideFills }}
           yakala={(secenek) => belgeSayfalariniYakala(secenek)}
           indir={belgeyiIndir}
           a4Bilgisi={viewport.a4Sayfa ? `A4 ${viewport.a4Sayfa.yon} · ${olcekYazisi(viewport.a4Sayfa)}` : null}

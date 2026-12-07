@@ -816,7 +816,7 @@ export function PropertiesPanel({
                 </label>
                 <p className="text-[10px] text-muted-foreground leading-snug px-1">
                   {viewport.blackWhite
-                    ? 'Çizgiler, noktalar ve yazılar siyah; indirilen PNG, SVG, PDF ve Word dosyaları da siyah–beyaz olacak.'
+                    ? 'Çizim gri tonlamada; indirilen PNG, SVG, PDF ve Word dosyaları da siyah–beyaz olacak.'
                     : 'Açarsanız hem tuval hem de indirilen dosyalar renksiz (baskıya uygun) olur.'}
                 </p>
                 <div className="flex flex-col gap-2">

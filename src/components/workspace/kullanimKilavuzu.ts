@@ -168,7 +168,7 @@ export function kilavuzBolumleri(kademe: KademeDuzeyi): KilavuzBolumu[] {
       maddeler: [
         'Dosya > Kaydet (Ctrl+S): Çalışma, verdiğiniz adla dosya olarak kaydedilir; Dosya > Aç (Ctrl+O) ile yeniden açılır.',
         'Dosya > Dışa Aktar: Görsel (PNG), Vektör (SVG), Belge (PDF) ya da Word belgesi (.docx). Dosya > Yazdır (Ctrl+P).',
-        'Word ve PDF önce önizleme açar ve görünüm kendiliğinden A4 sayfaya geçer; çizim soru kâğıdındaki gibi ince çizgi ve küçük noktalarla basılır. Izgara ile Eksenler ve sayılar kapatılabilir (koordinat düzlemi olmadan), «Renksiz (siyah–beyaz)» ve «Dolguları kaldır» seçilebilir; sayfalar küçük resim olarak görünür.',
+        'Word ve PDF önce önizleme açar ve görünüm kendiliğinden A4 sayfaya geçer; çizim soru kâğıdındaki gibi ince çizgi ve küçük noktalarla basılır. Izgara ile Eksenler ve sayılar kapalı gelir, istenirse açılır; «Renksiz (siyah–beyaz)» ve «Dolguları kaldır» seçilebilir; sayfalar küçük resim olarak görünür.',
         'Şekiller ve yazılar belgeye vektör olarak eklenir: PDF’te büyütünce bulanıklaşmaz ve yazılar seçilebilir; Word’de çizim SVG’dir, Microsoft 365 ve Office 2019 ve sonrasında sağ tık > «Şekle Dönüştür» ile parçalar ayrı düzenlenir.',
         'Görünüm > A4 Sayfa: tuvalde A4 kâğıt belirir; taşan çizim komşu sayfalara geçer ve Word, PDF, PNG ile yazdırma sayfa sayfa yapılır. A4 açıkken şekillere sağ tıklayıp «A4’e sığdır» ile şekiller 1 ya da 2 sütun hâlinde sayfalara dizilir.',
         'Dosya > Yeni (Ctrl+N): Kaydedilmemiş değişiklik varsa önce kaydetmek isteyip istemediğiniz sorulur.',
