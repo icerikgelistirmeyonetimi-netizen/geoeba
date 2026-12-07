@@ -9,7 +9,7 @@ export function InsaGosterimleri({ objects, viewport }: { objects: readonly Math
     const g = gorunenInsa(o, objects);
     if (!g) return null;
     const renk = o.color || '#0f766e';
-    return <g key={o.id} stroke={renk} strokeWidth={1.5} fill="none">
+    return <g key={o.id} data-insa-sahibi={o.id} stroke={renk} strokeWidth={1.5} fill="none">
       <title>{INSA_ADIMLARI[o.insaGosterimi!.tur].join(' ')}</title>
       {g.parcalar.map(([a,b],i) => { const p=screen(a), q=screen(b); return <line key={`p${i}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} strokeOpacity={0.7} />; })}
       {g.cemberler.map((c,i) => { const p=screen(c.merkez); return <circle key={`c${i}`} cx={p.x} cy={p.y} r={c.r*viewport.zoom} strokeDasharray="5 4" strokeOpacity={0.55} />; })}

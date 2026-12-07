@@ -165,7 +165,7 @@ export function BelgeOnizlemeModali({ acik, bicim, onBicim, onKapat, varsayilan,
             <p className="mt-1 rounded-xl bg-muted/50 px-3 py-2 text-[12px] leading-snug text-muted-foreground">
               {bicim === 'pdf'
                 ? 'Şekiller ve yazılar PDF’e vektör olarak eklenir: büyütünce bulanıklaşmaz, yazılar seçilebilir.'
-                : 'Her şekil, nokta ve yazı Word’de ayrı bir parçadır: tıklayıp taşıyabilir, rengini değiştirebilir, silebilirsiniz.'}
+                : 'Şekil; noktaları, yazıları ve işaretleriyle Word’de gruptur: birlikte taşınır. Grubun içinde her parçayı ayrı seçip değiştirebilirsiniz.'}
             </p>
           </div>
 

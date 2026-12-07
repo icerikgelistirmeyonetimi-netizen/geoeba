@@ -7,6 +7,7 @@ import { useTheme } from '@/state/ThemeContext';
 import { DEFAULT_STYLE_SETTINGS, ToolMode } from '@/types/workspace';
 import { LayoutMode } from './PropertiesPanel';
 import { exportPng, exportSvg, printSvg, a4SayfasiniYakala, a4PngIndir, a4WordIndir, a4Yazdir, a4SvgIndir, gorunenAlaniYakala, vektorPdfIndir, type A4SayfaGoruntusu } from '@/utils/exportCanvas';
+import { sekilGruplari } from '@/math/sekilGruplari';
 import { BelgeOnizlemeModali, type BelgeBicimi, type DuzlemSecenegi } from './BelgeOnizlemeModali';
 import { a4Sayfalari, gorunumeSigdir, nesneKutulari, olcekYazisi, santimetreOlcegi, belgeKutulari, belgeSayfasiGorunumu, icerigeGoreSayfa, sayfayaOdakla, yonuDegistir } from './a4Sayfa';
 import { parseProjectFile } from '@/math/projectFile';
@@ -404,7 +405,7 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
   const [belgeOnizleme, setBelgeOnizleme] = useState<BelgeBicimi | null>(null);
   const belgeyiIndir = async (bicim: BelgeBicimi, sayfalar: A4SayfaGoruntusu[]) => {
     if (bicim === 'pdf') await vektorPdfIndir(sayfalar, 'EBA Matematik Çizimi');
-    else await a4WordIndir(sayfalar, 'EBA Matematik Çizimi');
+    else await a4WordIndir(sayfalar, 'EBA Matematik Çizimi', sekilGruplari(objects));
   };
 
   // Dışa aktarma eylemi

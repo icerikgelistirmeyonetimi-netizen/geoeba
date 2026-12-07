@@ -1,4 +1,5 @@
 import { griyeCevir, renkCoz, siyahaCevir, siyahCizimMi, SOLUK_DOLGU, svgdenVektor, vektorPdfOlustur, type VektorSayfa } from './vektorPdf';
+import type { SekilGrubu } from '@/math/sekilGruplari';
 import { standartCizimUygula } from './standartCizim';
 import { parcaXml, wordParcalari, wordSirasi, type WordYerlesimi, type XmlNesnesi } from './wordSekilleri';
 /**
@@ -440,9 +441,10 @@ async function wordGorseli(veri: string, bicim: string): Promise<{ type: 'png' |
 
 /**
  * Sayfaları Word belgesine yazar; her sayfa ayrı Word sayfasıdır. Her şekil, etiket ve nokta ayrı bir Word şeklidir
- * (wordSekilleri.ts): tek tek seçilir, taşınır, rengi değişir. Vektörü olmayan sayfa tek görsel olarak eklenir.
+ * (wordSekilleri.ts): tek tek seçilir, rengi değişir; aynı gruptakiler (`gruplar`, sekilGruplari) birlikte taşınır.
+ * Vektörü olmayan sayfa tek görsel olarak eklenir.
  */
-export async function a4WordBelgesi(sayfalar: readonly A4SayfaGoruntusu[]): Promise<Blob> {
+export async function a4WordBelgesi(sayfalar: readonly A4SayfaGoruntusu[], gruplar?: ReadonlyMap<string, SekilGrubu>): Promise<Blob> {
   const {
     Document, Packer, Paragraph, ImageRun, PageOrientation, AlignmentType, XmlComponent,
     HorizontalPositionRelativeFrom, VerticalPositionRelativeFrom, TextWrappingType,
@@ -495,9 +497,9 @@ export async function a4WordBelgesi(sayfalar: readonly A4SayfaGoruntusu[]): Prom
     // Word şekillerini tanımayan görüntüleyici (telefon önizlemesi, Office 2007) sayfanın resmini gösterir
     let sayfaResmi: Calistir | null = yuzenGorsel({ type: 'png', data: dataUrlToBytes(s.png) }, { x: 0, y: 0, w: vektor.genislik, h: vektor.yukseklik }, yer, 'Sayfa');
     const sonuc: Calistir[] = [];
-    for (const p of wordParcalari(vektor)) {
+    for (const p of wordParcalari(vektor, gruplar)) {
       const o = p.ogeler[0];
-      if (o.tur === 'resim') { sonuc.push(yuzenGorsel(await wordGorseli(o.veri, o.bicim), o, yer, p.ad)); continue; }
+      if (o?.tur === 'resim') { sonuc.push(yuzenGorsel(await wordGorseli(o.veri, o.bicim), o, yer, p.ad)); continue; }
       const yedek: XmlNesnesi[] = [];
       const xml = parcaXml(p, yer, yeniKimlik, yedek);
       if (!xml) continue;
@@ -548,9 +550,9 @@ export async function a4WordBelgesi(sayfalar: readonly A4SayfaGoruntusu[]): Prom
   return Packer.toBlob(belge);
 }
 
-export async function a4WordIndir(sayfalar: readonly A4SayfaGoruntusu[], baslik = 'geoeba-cizim') {
+export async function a4WordIndir(sayfalar: readonly A4SayfaGoruntusu[], baslik = 'geoeba-cizim', gruplar?: ReadonlyMap<string, SekilGrubu>) {
   if (!sayfalar.length) return;
-  indir(await a4WordBelgesi(sayfalar), `${guvenliAd(baslik)}.docx`);
+  indir(await a4WordBelgesi(sayfalar, gruplar), `${guvenliAd(baslik)}.docx`);
 }
 
 /** Yazdırma: her sayfa kâğıdın tamamı, sayfa sonlarıyla */

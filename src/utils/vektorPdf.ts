@@ -17,17 +17,20 @@ const renkCozHam = (deger: string | null | undefined) => renkCoz(deger);
 export interface Renk { r: number; g: number; b: number; a: number }
 export type YolKomutu = { op: 'M' | 'L' | 'C' | 'Z'; p: number[] };
 
-/** `parca`: ilkelin ait olduğu parça (nesne, etiket, ızgara …); Word'de aynı parçanın ilkelleri birlikte seçilir */
+/**
+ * `parca`: ilkelin ait olduğu parça (nesnenin kendisi, bir etiketi, bir çentiği, ızgara …); Word'de ayrı seçilir.
+ * `nesne`: parçanın sahibi olan çalışma nesnesinin kimliği; Word'de nesnenin parçaları bir grupta toplanır.
+ */
 export type VektorOge =
   | {
-      parca?: string;
+      parca?: string; nesne?: string;
       tur: 'yol'; yol: YolKomutu[]; dolgu: Renk | null; cizgi: Renk | null; kalinlik: number; kesik: number[] | null;
       uc: 'butt' | 'round' | 'square'; birlesim: 'miter' | 'round' | 'bevel'; ciftTek: boolean;
       /** Yol eksenlere paralel bir elips ya da çemberdir (Word'de elips şekli olur) */
       elips?: { cx: number; cy: number; rx: number; ry: number };
     }
   | {
-      parca?: string;
+      parca?: string; nesne?: string;
       tur: 'yazi'; metin: string; x: number; y: number; boy: number; kalin: boolean; hiza: 'left' | 'center' | 'right';
       taban: 'alphabetic' | 'middle' | 'hanging' | 'top' | 'bottom'; aci: number; renk: Renk; hale: { renk: Renk; kalinlik: number } | null;
       egik?: boolean;
@@ -36,7 +39,7 @@ export type VektorOge =
       /** Yazı içinde boyu ya da rengi değişen bölümler (alt indis, koordinat); kayma taban çizgisinin altına px */
       kosumlar?: { metin: string; boy: number; kalin: boolean; renk: Renk; kayma: number }[];
     }
-  | { parca?: string; tur: 'resim'; veri: string; bicim: string; x: number; y: number; w: number; h: number; saydamlik: number };
+  | { parca?: string; nesne?: string; tur: 'resim'; veri: string; bicim: string; x: number; y: number; w: number; h: number; saydamlik: number };
 
 /** Bir sayfanın vektör içeriği: kutu boyutu (SVG px), zemin rengi ve ilkeller (kutunun sol üstüne göre) */
 export interface VektorSayfa { genislik: number; yukseklik: number; zemin: Renk | null; ogeler: VektorOge[] }
@@ -263,6 +266,9 @@ export function pdfYazisi(metin: string): { metin: string; basilir: boolean } {
 const ATLANAN_ETIKETLER = new Set(['title', 'desc', 'defs', 'filter', 'clippath', 'mask', 'pattern', 'lineargradient', 'radialgradient', 'style', 'script', 'foreignobject', 'symbol', 'metadata']);
 const ATLANAN_SECICI = '[data-olcme-araci], [data-a4-cerceve], [data-kaydirici-dugmesi], [data-kaydirici-bagi]';
 
+/** Öğenin hangi çalışma nesnesine ait olduğunu söyleyen öznitelikler */
+const SAHIP_OZNITELIKLERI = ['data-object-id', 'data-label-object', 'data-esitlik-sahibi', 'data-insa-sahibi', 'data-konik-denklemi', 'data-fonksiyon-etiketi'] as const;
+
 type Matris = { a: number; b: number; c: number; d: number; e: number; f: number };
 const uygula = (m: Matris, x: number, y: number): [number, number] => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f];
 
@@ -332,7 +338,7 @@ export function svgdenVektor(svg: SVGSVGElement, kutu: { x: number; y: number; w
     return maxX >= -pay && minX <= kutu.w + pay && maxY >= -pay && minY <= kutu.h + pay;
   };
 
-  // PARÇALAR (wordSekilleri.ts): ızgara ve eksenler tek parça; her etiket, her nesne ve nesnenin kendi yazısı ayrı parça
+  // PARÇALAR (wordSekilleri.ts): ızgara ve eksenler tek parça; her nesne, etiket, yazı ve eşitlik çentiği ayrı parça
   const kimlikler = new Map<Element, string>();
   const kimligi = (el: Element) => {
     let k = kimlikler.get(el);
@@ -342,13 +348,17 @@ export function svgdenVektor(svg: SVGSVGElement, kutu: { x: number; y: number; w
   const parcasi = (el: Element): string => {
     if (el.closest('[data-grid-style], .grid-lines')) return 'izgara';
     if (el.closest('.axes, [data-belge-eksenleri]')) return 'eksenler';
-    const etiket = el.closest('[data-yazim], [data-label-object]');
+    const etiket = el.closest('[data-yazim], [data-label-object], [data-esitlik-isareti], [data-insa-sahibi]');
     if (etiket) return kimligi(etiket);
     const nesne = el.closest('[data-object-id]');
     if (nesne) return el.tagName.toLowerCase() === 'text' && nesne.querySelectorAll('text').length <= 3 ? kimligi(el) : kimligi(nesne);
     let ust = el;
     while (ust.parentElement && ust.parentElement !== (svg as Element) && !ust.parentElement.hasAttribute('data-canvas-layer')) ust = ust.parentElement;
     return kimligi(ust);
+  };
+  const sahibi = (el: Element): string | undefined => {
+    const oge = el.closest(SAHIP_OZNITELIKLERI.map((a) => `[${a}]`).join());
+    return SAHIP_OZNITELIKLERI.map((a) => oge?.getAttribute(a)).find((v) => !!v) ?? undefined;
   };
 
   const gez = (el: Element, saydamlik: number) => {
@@ -391,7 +401,7 @@ export function svgdenVektor(svg: SVGSVGElement, kutu: { x: number; y: number; w
         return r ?? renk;
       });
       ogeler.push({
-        parca: parcasi(el), egik: /^(italic|oblique)/.test(cs.fontStyle) || undefined,
+        parca: parcasi(el), nesne: sahibi(el), egik: /^(italic|oblique)/.test(cs.fontStyle) || undefined,
         olcu: yaziOlcusu(el as SVGTextElement, cs, sayiOz('y'), olcek), kosumlar,
         tur: 'yazi', metin: ham, x, y, boy: (parseFloat(cs.fontSize) || 12) * olcek, kalin: (Number(cs.fontWeight) || 400) >= 600,
         hiza: hizaHam === 'middle' ? 'center' : hizaHam === 'end' ? 'right' : 'left', taban,
@@ -408,7 +418,7 @@ export function svgdenVektor(svg: SVGSVGElement, kutu: { x: number; y: number; w
       const sayiOz = (n: string) => Number(el.getAttribute(n) ?? 0) || 0;
       const [x0, y0] = uygula(m, sayiOz('x'), sayiOz('y'));
       const [x1, y1] = uygula(m, sayiOz('x') + sayiOz('width'), sayiOz('y') + sayiOz('height'));
-      ogeler.push({ parca: parcasi(el), tur: 'resim', veri: href, bicim, x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0), saydamlik: op });
+      ogeler.push({ parca: parcasi(el), nesne: sahibi(el), tur: 'resim', veri: href, bicim, x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0), saydamlik: op });
       return;
     }
 
@@ -452,7 +462,7 @@ export function svgdenVektor(svg: SVGSVGElement, kutu: { x: number; y: number; w
       elips = { cx, cy, rx: yuvarlak.rx * Math.hypot(m.a, m.b), ry: yuvarlak.ry * Math.hypot(m.c, m.d) };
     }
     ogeler.push({
-      parca: parcasi(el), elips,
+      parca: parcasi(el), nesne: sahibi(el), elips,
       tur: 'yol', yol: donusmus, dolgu: dolguVar ? dolgu : null, cizgi: cizgiVar ? cizgi : null, kalinlik,
       kesik: kesikHam && kesikHam.length && kesikHam.some((v) => v > 0) ? kesikHam : null,
       uc: (cs.strokeLinecap as 'butt' | 'round' | 'square') || 'butt', birlesim: (cs.strokeLinejoin as 'miter' | 'round' | 'bevel') || 'miter',

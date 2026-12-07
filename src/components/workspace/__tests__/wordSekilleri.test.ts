@@ -92,6 +92,40 @@ describe('Word belgesinde her şekil ayrı', () => {
   });
 });
 
+/* Kullanıcı, aynı gün: "ona bağlı nokta adları vs. ile gruplandır"; "çentiklerin her biri ayrı … bağlı oldukları şeyle gruplu". */
+describe('bağlı şekiller birlikte taşınır', () => {
+  const sahipli = <T extends VektorOge>(nesne: string, o: T): T => ({ ...o, nesne });
+  const vektor = sayfa([
+    sahipli('abc', ucgen.ogeler[0] as Yol),
+    sahipli('cember', ucgen.ogeler[2] as Yol),
+    // Aynı renkte iki çentik, biri çift: ayrı parçalar
+    sahipli('abc', cizgi('c1', 195, 300, 195, 310)),
+    sahipli('abc', yol('c2', [{ op: 'M', p: [140, 200] }, { op: 'L', p: [150, 206] }, { op: 'M', p: [142, 196] }, { op: 'L', p: [152, 202] }])),
+    sahipli('a', ucgen.ogeler[1] as Yol),
+    sahipli('a', yazi('ad', 'A', 90, 320)),
+  ]);
+  const gruplar = new Map([['abc', { anahtar: 'g', ad: 'ABC' }], ['a', { anahtar: 'g', ad: 'ABC' }], ['cember', { anahtar: 'cember', ad: 'Çember' }]]);
+
+  it('üçgen, köşesi, adı ve çentikleri tek grup; çember ayrı', () => {
+    const p = wordParcalari(vektor, gruplar);
+    expect(p.map((x) => [x.ad, x.altlar?.map((a) => a.ad) ?? null])).toEqual([
+      ['ABC', ['Şekil', 'Çizgi', 'Şekil', 'Nokta', 'A']],
+      ['Çember', null],
+    ]);
+  });
+
+  it('eşitlik çentikleri tek tek çizgidir', async () => {
+    const { xml } = await ac(await a4WordBelgesi([goruntu(vektor)], gruplar));
+    expect(say(xml, /prst="line"/g)).toBe(3);
+    expect(say(xml, /<wpg:wgp>/g)).toBe(1);
+    // Çift çentik grubun içinde küçük gruptur
+    expect(say(xml, /<wpg:grpSp>/g)).toBe(1);
+    expect(say(xml, /<mc:Choice /g)).toBe(2);
+    const kimlikler = [...xml.matchAll(/<(?:wps|wpg):cNvPr id="(\d+)"|<wp:docPr id="(\d+)"/g)].map((m) => m[1] ?? m[2]);
+    expect(new Set(kimlikler).size).toBe(kimlikler.length);
+  });
+});
+
 describe('parçalara ayırma', () => {
   it('yan yana yazı parçaları tek metin kutusu olur, üs yükseltilir', () => {
     const [p] = wordParcalari(sayfa([

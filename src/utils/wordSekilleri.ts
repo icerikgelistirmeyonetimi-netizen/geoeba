@@ -1,13 +1,15 @@
 /**
  * WORD ŞEKİLLERİ (kullanıcı, 7 Aralık 2026: "word indir dediğimde her şekil neden ayrı değil, tüm sayfa tek parça resim").
  *
- * Sayfanın vektör ilkelleri (vektorPdf.svgdenVektor) Word'ün kendi şekillerine çevrilir: her nesne, her etiket ve her nokta
- * ayrı seçilip taşınan, rengi ve kalınlığı Word'de değişen bir parçadır. Tek ilkelli parça tek şekil (wps), çok ilkelli
- * parça (ızgara, eksenler, kesirli etiket) gruptur (wpg). Çizgi "çizgi", çember "elips", yazı "metin kutusu" olur; ötekiler
- * serbest biçimdir. Sayfa kenarından taşan çizgiler kırpılır: Word kırpma bilmez.
+ * Sayfanın vektör ilkelleri (vektorPdf.svgdenVektor) Word'ün kendi şekillerine çevrilir: her nesne, etiket, nokta ve eşitlik
+ * çentiği ayrı seçilen, rengi ve kalınlığı Word'de değişen bir parçadır. Birbirine bağlı nesnelerin parçaları (üçgen, köşeleri,
+ * adları, ölçüleri, açıları, çentikleri; math/sekilGruplari.ts) bir Word grubudur: birlikte taşınır, grubun içindeki parça yine
+ * tek tek seçilir. Çizgi "çizgi", çember "elips", yazı "metin kutusu" olur; ötekiler serbest biçimdir. Sayfa kenarından taşan
+ * çizgiler kırpılır: Word kırpma bilmez.
  *
  * Çıktı, docx'in kullandığı `xml` paketinin nesne biçimidir ({ 'w:r': [{ _attr: … }, …] }); konumlar sayfaya göre EMU'dur.
  */
+import type { SekilGrubu } from '@/math/sekilGruplari';
 import type { Renk, VektorOge, VektorSayfa, YolKomutu } from './vektorPdf';
 
 export type XmlNesnesi = { [ad: string]: unknown };
@@ -26,7 +28,8 @@ export interface YaziSatiri {
   sigdir: boolean;
 }
 export type WordOgesi = YolOgesi | ResimOgesi | YaziSatiri;
-export interface WordParcasi { ad: string; ogeler: WordOgesi[] }
+/** Word'de seçilen parça; `altlar` varsa birlikte taşınan parçaların grubudur */
+export interface WordParcasi { ad: string; ogeler: WordOgesi[]; altlar?: WordParcasi[] }
 
 /** Sayfa pikselinden kâğıda: EMU/px ölçeği ve sayfanın sol üstünün kâğıttaki yeri (EMU) */
 export interface WordYerlesimi { olcek: number; ox: number; oy: number }
@@ -148,13 +151,13 @@ const renkEsit = (a: Renk | null, b: Renk | null) =>
 const cizgiEsit = (a: YolOgesi, b: YolOgesi) =>
   renkEsit(a.cizgi, b.cizgi) && Math.abs(a.kalinlik - b.kalinlik) < 1e-3 && String(a.kesik) === String(b.kesik) && a.uc === b.uc && a.birlesim === b.birlesim;
 
-/** Aynı parçanın ardışık ilkelleri: dolgusuz aynı çizgiler tek şekil, aynı yolun dolgusu ile çizgisi tek şekil */
-function yollariBirlestir(ogeler: readonly WordOgesi[]): WordOgesi[] {
+/** Aynı yolun dolgusu ile çizgisi tek şekildir; `duz` (ızgara, eksenler): ardışık aynı çizgiler de tek şekil */
+function yollariBirlestir(ogeler: readonly WordOgesi[], duz: boolean): WordOgesi[] {
   const sonuc: WordOgesi[] = [];
   for (const o of ogeler) {
     const son = sonuc[sonuc.length - 1];
     if (o.tur === 'yol' && son?.tur === 'yol') {
-      if (!o.dolgu && !son.dolgu && !o.elips && !son.elips && cizgiEsit(o, son)) {
+      if (duz && !o.dolgu && !son.dolgu && !o.elips && !son.elips && cizgiEsit(o, son)) {
         sonuc[sonuc.length - 1] = { ...son, yol: [...son.yol, ...o.yol] };
         continue;
       }
@@ -166,6 +169,12 @@ function yollariBirlestir(ogeler: readonly WordOgesi[]): WordOgesi[] {
     sonuc.push(o);
   }
   return sonuc;
+}
+
+/** Birden çok doğru parçasından oluşan işaret (iki ya da üç çentik) tek tek çizgilere ayrılır */
+function cizgilereAyir(o: YolOgesi): YolOgesi[] {
+  if (o.dolgu || o.yol.length < 4 || o.yol.length % 2 || !o.yol.every((k, i) => k.op === (i % 2 ? 'L' : 'M'))) return [o];
+  return Array.from({ length: o.yol.length / 2 }, (_, i) => ({ ...o, yol: o.yol.slice(2 * i, 2 * i + 2) }));
 }
 
 /** Yazının yönü (u) ve altı (v): aci saat yönünün tersine derece, y aşağı */
@@ -232,6 +241,9 @@ const ikiUc = (o: YolOgesi): [Nokta, Nokta] | null =>
     ? [[o.yol[0].p[0], o.yol[0].p[1]], [o.yol[1].p[0], o.yol[1].p[1]]]
     : null;
 
+/** Çizgileri tek şekilde toplanan parçalar */
+const DUZ_PARCALAR: ReadonlySet<string> = new Set(['izgara', 'eksenler']);
+
 /** Word'ün Seçim Bölmesi'nde görünen ad */
 function parcaAdi(anahtar: string, ogeler: readonly WordOgesi[]): string {
   if (anahtar === 'izgara') return 'Izgara';
@@ -243,28 +255,45 @@ function parcaAdi(anahtar: string, ogeler: readonly WordOgesi[]): string {
   return 'Şekil';
 }
 
-/** Sayfayı Word'de ayrı ayrı seçilecek parçalara ayırır (çizim sırasıyla: sonraki öndedir) */
-export function wordParcalari(sayfa: VektorSayfa): WordParcasi[] {
+/**
+ * Sayfayı Word'de ayrı ayrı seçilecek parçalara ayırır (çizim sırasıyla: sonraki öndedir). Aynı gruptaki nesnelerin
+ * (`sekilGruplari`; yoksa aynı nesnenin) parçaları bir grupta toplanır.
+ */
+export function wordParcalari(sayfa: VektorSayfa, sekilGruplari?: ReadonlyMap<string, SekilGrubu>): WordParcasi[] {
   const gruplar = new Map<string, WordOgesi[]>();
+  const sahipler = new Map<string, string>();
   sayfa.ogeler.forEach((o, i) => {
     const anahtar = o.parca ?? `oge-${i}`;
     let liste = gruplar.get(anahtar);
     if (!liste) gruplar.set(anahtar, (liste = []));
-    if (o.tur === 'yol') liste.push(...yolKirp(o, sayfa.genislik, sayfa.yukseklik));
-    else if (o.tur === 'resim') liste.push(o);
+    if (o.nesne) sahipler.set(anahtar, o.nesne);
+    if (o.tur === 'yol') {
+      const kirpilan = yolKirp(o, sayfa.genislik, sayfa.yukseklik);
+      liste.push(...(DUZ_PARCALAR.has(anahtar) ? kirpilan : kirpilan.flatMap(cizgilereAyir)));
+    } else if (o.tur === 'resim') liste.push(o);
     else if (o.x > -o.boy && o.y > -o.boy && o.x < sayfa.genislik + o.boy && o.y < sayfa.yukseklik + o.boy) liste.push(yaziSatiri(o));
   });
   const sonuc: WordParcasi[] = [];
+  const birlikte = new Map<string, WordParcasi>();
   for (const [anahtar, ham] of Array.from(gruplar)) {
-    const ogeler = yazilariBirlestir(yollariBirlestir(ham));
+    const ogeler = yazilariBirlestir(yollariBirlestir(ham, DUZ_PARCALAR.has(anahtar)));
     const kalan = ogeler.filter((o) => o.tur !== 'resim');
     // Görseller gruplanmaz (docx görseli ayrı bir çalıştır olarak ekler)
     ogeler.forEach((o) => { if (o.tur === 'resim') sonuc.push({ ad: 'Görsel', ogeler: [o] }); });
     if (!kalan.length) continue;
     // Birden çok satırı ya da süsü (kesir çizgisi, kök) olan etikette yerler tutsun diye yazı ekrandaki enine sığdırılır
     if (kalan.length > 1 && anahtar !== 'eksenler') kalan.forEach((o) => { if (o.tur === 'satir') o.sigdir = true; });
-    sonuc.push({ ad: parcaAdi(anahtar, kalan), ogeler: kalan });
+    const parca: WordParcasi = { ad: parcaAdi(anahtar, kalan), ogeler: kalan };
+    const sahip = sahipler.get(anahtar);
+    if (!sahip) { sonuc.push(parca); continue; }
+    const grup = sekilGruplari?.get(sahip) ?? { anahtar: sahip, ad: parca.ad };
+    const eldeki = birlikte.get(grup.anahtar);
+    if (eldeki?.altlar) { eldeki.altlar.push(parca); continue; }
+    const yeni: WordParcasi = { ad: grup.ad, ogeler: [], altlar: [parca] };
+    birlikte.set(grup.anahtar, yeni);
+    sonuc.push(yeni);
   }
+  sonuc.forEach((p, i) => { if (p.altlar?.length === 1) sonuc[i] = p.altlar[0]; });
   const z = sayfa.zemin;
   if (z && Math.min(z.r, z.g, z.b) < 250) {
     const W = sayfa.genislik, H = sayfa.yukseklik;
@@ -311,7 +340,7 @@ function cizgiXml(o: YolOgesi, olcek: number): XmlNesnesi {
 
 interface Yer { x: number; y: number; w: number; h: number; aci: number }
 type Kimlik = { id: number; ad: string } | null;
-interface Cizilen { yer: Yer; icerik: (kimlik: Kimlik) => XmlNesnesi }
+interface Cizilen { yer: Yer; icerik: (kimlik: Kimlik) => XmlNesnesi; grup?: boolean }
 
 const tam = (n: number) => Math.round(n);
 
@@ -414,30 +443,46 @@ const GRUP_TURU = 'http://schemas.microsoft.com/office/word/2010/wordprocessingG
 const ILK_SIRA = 251658240;
 export const wordSirasi = (kimlik: number) => ILK_SIRA + kimlik * 1024;
 
+/** Parçanın şekli: tek ilkel şeklin kendisi, birden çoğu (ya da alt parçalar) grup */
+function parcaCiz(parca: WordParcasi, yerlesim: WordYerlesimi, yeniKimlik: () => number): Cizilen | null {
+  const cocuklar = parca.altlar
+    ? parca.altlar.flatMap((p) => { const c = parcaCiz(p, yerlesim, yeniKimlik); return c ? [{ c, ad: p.ad }] : []; })
+    : parca.ogeler.flatMap((o, i) => {
+        const c = o.tur === 'yol' ? yolCiz(o, yerlesim) : o.tur === 'satir' ? yaziCiz(o, yerlesim) : null;
+        return c ? [{ c, ad: `${parca.ad} ${i + 1}` }] : [];
+      });
+  if (cocuklar.length < 2) return cocuklar[0]?.c ?? null;
+  const kutu = bosKutu();
+  cocuklar.forEach(({ c: { yer } }) => { buyut(kutu, yer.x, yer.y); buyut(kutu, yer.x + yer.w, yer.y + yer.h); });
+  const yer: Yer = { x: kutu.x0, y: kutu.y0, w: Math.max(1, kutu.x1 - kutu.x0), h: Math.max(1, kutu.y1 - kutu.y0), aci: 0 };
+  return {
+    yer, grup: true,
+    // Çocuklar kâğıt konumuyla yazılır: grubun iç koordinatı kâğıdınkidir
+    icerik: (kimlik) => el(kimlik ? 'wpg:grpSp' : 'wpg:wgp', null,
+      kimlik ? el('wpg:cNvPr', { id: kimlik.id, name: kimlik.ad }) : null,
+      el('wpg:cNvGrpSpPr'),
+      el('wpg:grpSpPr', null, el('a:xfrm', null,
+        el('a:off', { x: kimlik ? yer.x : 0, y: kimlik ? yer.y : 0 }), el('a:ext', { cx: yer.w, cy: yer.h }),
+        el('a:chOff', { x: yer.x, y: yer.y }), el('a:chExt', { cx: yer.w, cy: yer.h }))),
+      ...cocuklar.map(({ c, ad }) => c.icerik({ id: yeniKimlik(), ad }))),
+  };
+}
+
 /**
- * Parçayı kâğıda yerleştiren çalıştır (w:r): tek ilkel şekil, birden çoğu grup. Görsel parçalarını çağıran ekler.
- * `yedek`: Word şekillerini tanımayan görüntüleyicinin göstereceği öğeler.
+ * Parçayı kâğıda yerleştiren çalıştır (w:r). Görsel parçalarını çağıran ekler. `yedek`: Word şekillerini tanımayan
+ * görüntüleyicinin göstereceği öğeler.
  */
 export function parcaXml(parca: WordParcasi, yerlesim: WordYerlesimi, yeniKimlik: () => number, yedek: XmlNesnesi[] = []): XmlNesnesi | null {
-  const cizilen = parca.ogeler.flatMap((o) => (o.tur === 'yol' ? [yolCiz(o, yerlesim)] : o.tur === 'satir' ? [yaziCiz(o, yerlesim)] : []));
-  if (!cizilen.length) return null;
-  const tek = cizilen.length === 1;
-  const kutu = bosKutu();
-  cizilen.forEach(({ yer }) => { buyut(kutu, yer.x, yer.y); buyut(kutu, yer.x + yer.w, yer.y + yer.h); });
-  const alt = tek ? 0 : 1;
-  const g = { x: kutu.x0, y: kutu.y0, w: Math.max(alt, kutu.x1 - kutu.x0), h: Math.max(alt, kutu.y1 - kutu.y0) };
+  const cizilen = parcaCiz(parca, yerlesim, yeniKimlik);
+  if (!cizilen) return null;
+  const { yer: g, grup } = cizilen;
   const kimlik = yeniKimlik();
-  const icerik = tek
-    ? cizilen[0].icerik(null)
-    : el('wpg:wgp', null, el('wpg:cNvGrpSpPr'),
-        el('wpg:grpSpPr', null, el('a:xfrm', null,
-          el('a:off', { x: 0, y: 0 }), el('a:ext', { cx: g.w, cy: g.h }), el('a:chOff', { x: g.x, y: g.y }), el('a:chExt', { cx: g.w, cy: g.h }))),
-        ...cizilen.map((c, i) => c.icerik({ id: yeniKimlik(), ad: `${parca.ad} ${i + 1}` })));
+  const icerik = cizilen.icerik(null);
   const capa = { distT: 0, distB: 0, distL: 0, distR: 0, simplePos: 0, relativeHeight: wordSirasi(kimlik), behindDoc: 0, locked: 0, layoutInCell: 1, allowOverlap: 1 };
   return el('w:r', null,
     el('w:rPr', null, el('w:noProof')),
     el('mc:AlternateContent', null,
-      el('mc:Choice', { Requires: tek ? 'wps' : 'wpg' },
+      el('mc:Choice', { Requires: grup ? 'wpg' : 'wps' },
         el('w:drawing', null,
           el('wp:anchor', capa,
             el('wp:simplePos', { x: 0, y: 0 }),
@@ -448,6 +493,6 @@ export function parcaXml(parca: WordParcasi, yerlesim: WordYerlesimi, yeniKimlik
             el('wp:wrapNone'),
             el('wp:docPr', { id: kimlik, name: parca.ad }),
             el('wp:cNvGraphicFramePr'),
-            el('a:graphic', { 'xmlns:a': A_AD_ALANI }, el('a:graphicData', { uri: tek ? SEKIL_TURU : GRUP_TURU }, icerik))))),
+            el('a:graphic', { 'xmlns:a': A_AD_ALANI }, el('a:graphicData', { uri: grup ? GRUP_TURU : SEKIL_TURU }, icerik))))),
       { 'mc:Fallback': yedek }));
 }
