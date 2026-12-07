@@ -143,7 +143,9 @@ export function BelgeOnizlemeModali({ acik, bicim, onBicim, onKapat, varsayilan,
           </div>
         </header>
 
-        <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto p-4 sm:grid-cols-[13rem_1fr] sm:p-5">
+        {/* auto-rows-max: satır sayfaların tamamı kadar uzar. Yoksa satır pencereye sığan yükseklikte kalıyor, zemin son
+            sayfaların altında bitiyordu (kullanıcı, 7 Aralık 2026) */}
+        <div className="grid min-h-0 auto-rows-max flex-1 gap-4 overflow-y-auto p-4 sm:grid-cols-[13rem_1fr] sm:p-5">
           {/* Seçenekler */}
           <div className="flex flex-col gap-2.5">
             <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{ilkokul ? 'Zemin' : 'Koordinat düzlemi'}</p>
@@ -163,7 +165,7 @@ export function BelgeOnizlemeModali({ acik, bicim, onBicim, onKapat, varsayilan,
             <p className="mt-1 rounded-xl bg-muted/50 px-3 py-2 text-[12px] leading-snug text-muted-foreground">
               {bicim === 'pdf'
                 ? 'Şekiller ve yazılar PDF’e vektör olarak eklenir: büyütünce bulanıklaşmaz, yazılar seçilebilir.'
-                : 'Çizim Word’e vektör (SVG) olarak eklenir: büyütünce bulanıklaşmaz. Microsoft 365 ve Office 2019 ve sonrasında çizime sağ tıklayıp «Şekle Dönüştür» ile parçaları ayrı ayrı düzenleyebilirsiniz.'}
+                : 'Her şekil, nokta ve yazı Word’de ayrı bir parçadır: tıklayıp taşıyabilir, rengini değiştirebilir, silebilirsiniz.'}
             </p>
           </div>
 

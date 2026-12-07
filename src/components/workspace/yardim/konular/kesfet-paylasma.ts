@@ -5,7 +5,7 @@
  * Dosya > Bağlantıyla paylaş (PaylasimModal.tsx, math/cizimPaylasimi.ts: 8 000 karakter uyarısı, 1 000 000 karakter
  * sınırı, 'z' / 'j' biçimleri ve kendi açıcımızla eski tarayıcıda açılış), açılış (sinif/PaylasimAcilisi.tsx: oturum
  * ekranı atlanır, Geri Al kendi çizime döner), Dosya menüsü ve dışa aktarma (WorkspaceMenuBar.tsx, utils/exportCanvas.ts:
- * PNG iki kat çözünürlük, SVG bağımsız vektör, PDF tek sayfa A4, Word .docx (vektör + PNG yedeği), yazdırma A4; dışa
+ * PNG iki kat çözünürlük, SVG bağımsız vektör, PDF tek sayfa A4, Word .docx (her şekil ayrı Word şekli), yazdırma A4; dışa
  * aktarma 2D tuvali alır). A4 sayfa düzeni (components/workspace/a4Sayfa.ts; Görünüm > A4 Sayfa): taşan çizim komşu
  * sayfalara geçer, Word ve PDF tek belgede sayfa sayfa, PNG ve SVG sayfa başına bir dosya iner (kullanıcı, 2026-12-01).
  */
@@ -176,7 +176,7 @@ const kaydetmeIndirme: YardimKonusu = {
         'Görsel (PNG): tuvalin o anki görüntüsü ekran çözünürlüğünün iki katı netlikte «EBA-Matematik-Çizimi.png» olarak iner; sunuya, çalışma kâğıdına ya da EBA’ya eklenebilir. A4 sayfa düzeni açıkken her sayfa baskı çözünürlüğünde (uzun kenarı yaklaşık 3500 piksel, 300 dpi) ayrı bir dosyadır: «…-sayfa-1.png», «…-sayfa-2.png».',
         'Vektör (SVG): büyütülünce bozulmayan vektör çizim iner; tarayıcıda, Office’te ve çizim programlarında renkleriyle açılır. A4 düzeninde sayfa başına bir SVG iner.',
         'Belge (PDF): şekiller ve yazılar vektör olarak eklenir (resim olarak değil): büyütünce bulanıklaşmaz, yazılar seçilip aranabilir; Türkçe harfler gömülü yazı tipiyle basılır. A4 düzeni kapalıysa kendiliğinden açılır; her sayfa kâğıdın tamamına, ölçek korunarak basılır ve bütün sayfalar tek PDF’tedir. Gömülü yazı tipinde olmayan nadir simgeler (∠ gibi) küçük yüksek çözünürlüklü görüntü olarak konur.',
-        'Word belgesi (.docx): çizim Word’e vektör (SVG) olarak gömülür; Microsoft 365, Office 2021, 2019 ve güncel 2016’da çizime sağ tıklayıp «Şekle Dönüştür» ile her parça (doğru, çember, yazı) ayrı düzenlenebilir, eski sürümler PNG kopyasını gösterir. Her A4 sayfa Word’de ayrı bir sayfadır ve kenar boşluğu sıfırdır (sayfanın kendi 1 cm payı çizimin içindedir).',
+        'Word belgesi (.docx): her şekil, nokta ve yazı Word’de ayrı bir parçadır (Word 2010 ve sonrası): tıklanıp taşınır, rengi ve kalınlığı değişir, silinir; yazının içine tıklanıp metni düzeltilir. Izgara tek parça, eksenler sayılarıyla tek parçadır. Çizim kâğıttaki yerinde durur, boş yere yazı yazılabilir. Her A4 sayfa Word’de ayrı bir sayfadır.',
         'Word, PDF ve A4 sayfaları soru kâğıdı ölçüsündedir: çizgiler yaklaşık 1 punto, noktalar 1,4 mm, yazılar 10–11 punto; eksenlerin ucunda x ve y yazar, zemin beyazdır.',
         'A4 düzeni kapalıyken PNG ve SVG’de tuvalde ne görünüyorsa o iner: zemin rengi, ızgara, eksenler ve ölçüler dahil. Önce ev düğmesiyle ya da boş alana sağ tık > «Tüm Nesneleri Göster» ile çizimi ortalayın; ölçüler görünmesin istiyorsanız Sade Görünüm’e geçin.',
       ],

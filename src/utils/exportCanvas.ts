@@ -1,5 +1,6 @@
 import { griyeCevir, renkCoz, siyahaCevir, siyahCizimMi, SOLUK_DOLGU, svgdenVektor, vektorPdfOlustur, type VektorSayfa } from './vektorPdf';
 import { standartCizimUygula } from './standartCizim';
+import { parcaXml, wordParcalari, wordSirasi, type WordYerlesimi, type XmlNesnesi } from './wordSekilleri';
 /**
  * Tuvali görsel, PDF ve Word olarak dışa aktarma.
  *
@@ -315,84 +316,9 @@ function xmlToBytes(xml: string): Uint8Array {
   return new TextEncoder().encode(xml);
 }
 
-/**
- * Çizimi GERÇEK bir .docx (Office Open XML) belgesi olarak indirir.
- *
- * Çizim VEKTÖR (SVG) olarak gömülür. SVG ve "Şekle Dönüştür" desteği Microsoft 365,
- * Office 2021/2019 ve güncel Office 2016 sürümlerinde vardır; Office 2013 ve öncesi
- * bunu tanımaz ve belgeye birlikte konan PNG kopyasını gösterir.
- * Böylece:
- *  - görsel büyütülünce bulanıklaşmaz,
- *  - kullanıcı Word'de görsele sağ tıklayıp "Şekle Dönüştür" diyerek her parçayı
- *    (doğru, çember, yazı) ayrı ayrı düzenlenebilir Word şekline çevirebilir.
- * Eski Word sürümleri için aynı çizimin PNG yedeği de belgeye konur; Word hangisini
- * destekliyorsa onu gösterir.
- *
- * NOT: Önceki sürüm base64 gömülü HTML .doc üretiyordu; Word bu biçimdeki `data:` URI
- * görsellerini göstermediği için çizim boş çıkıyordu.
- */
+/** Çizimin görünen alanını Word belgesi (.docx) olarak indirir: her şekil ayrı parçadır (a4WordBelgesi). */
 export async function exportWord(svg: SVGSVGElement, baslik = 'geoeba-cizim') {
-  const { xml, genislik, yukseklik } = svgToStandaloneXml(svg);
-  const { dataUrl } = await svgToPngDataUrl(svg, { olcek: 2 });
-  const { Document, Packer, Paragraph, TextRun, ImageRun, HeadingLevel, AlignmentType } = await import('docx');
-
-  // A4 dikey, 2,5 cm kenar boşluğuyla kullanılabilir genişlik ≈ 605 pt
-  const enFazlaPt = 605;
-  const oran = Math.min(1, enFazlaPt / genislik);
-  const g = Math.round(genislik * oran);
-  const y = Math.round(yukseklik * oran);
-
-  const belge = new Document({
-    sections: [
-      {
-        children: [
-          new Paragraph({ text: baslik, heading: HeadingLevel.HEADING_1 }),
-          new Paragraph({
-            children: [
-              new TextRun({ text: 'EBA Matematik — Etkileşimli Çalışma Ortamı', size: 18, color: '666666' }),
-            ],
-            spacing: { after: 240 },
-          }),
-          new Paragraph({
-            alignment: AlignmentType.CENTER,
-            children: [
-              new ImageRun({
-                type: 'svg',
-                // docx `data` alanını base64 metin sayıp çözmeye çalışıyor; ham XML
-                // verilince "atob: not correctly encoded" hatası veriyordu. Bayt dizisi
-                // geçince böyle bir çözümleme yapılmıyor.
-                data: xmlToBytes(xml),
-                transformation: { width: g, height: y },
-                // Yedek görsel boyutu ana görselden alınır; ayrıca belirtilmez
-                fallback: {
-                  type: 'png',
-                  data: dataUrlToBytes(dataUrl),
-                },
-              }),
-            ],
-          }),
-          new Paragraph({
-            spacing: { before: 240 },
-            children: [
-              new TextRun({
-                text:
-                  'İpucu: Çizime sağ tıklayıp "Şekle Dönüştür" derseniz her parçayı (doğru, çember, yazı) ' +
-                  'Word içinde ayrı ayrı düzenleyebilirsiniz. Bu seçenek Microsoft 365, Office 2021, 2019 ve ' +
-                  'güncel Office 2016 sürümlerinde bulunur. Daha eski sürümlerde (Office 2013 ve öncesi) ' +
-                  'çizim, belgeye gömülü PNG kopyası olarak görünür ve şekle dönüştürülemez.',
-                size: 16,
-                color: '888888',
-                italics: true,
-              }),
-            ],
-          }),
-        ],
-      },
-    ],
-  });
-
-  const blob = await Packer.toBlob(belge);
-  indir(blob, `${guvenliAd(baslik)}.docx`);
+  await a4WordIndir([await gorunenAlaniYakala(svg)], baslik);
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
@@ -487,16 +413,46 @@ export async function a4PdfIndir(sayfalar: readonly A4SayfaGoruntusu[], baslik =
 const A4_TWIP = { kisa: 11906, uzun: 16838 } as const;
 const A4_PIKSEL = { kisa: 793, uzun: 1122 } as const;
 
+/** Kâğıdın eni ve boyu, EMU (210 × 297 mm) */
+const A4_EMU = { kisa: 7560000, uzun: 10692000 } as const;
+/** Görünen alanda kenar boşluğu: 1 cm */
+const KENAR_EMU = 360000;
+
+/** Çizimin kâğıttaki yeri: A4 sayfası kâğıdın tamamıdır, görünen alan kenar boşluklu sayfaya ortalanarak sığar */
+function wordYerlesimi(vektor: VektorSayfa, yatay: boolean, tamSayfa: boolean): WordYerlesimi {
+  const W = yatay ? A4_EMU.uzun : A4_EMU.kisa, H = yatay ? A4_EMU.kisa : A4_EMU.uzun;
+  const kenar = tamSayfa ? 0 : KENAR_EMU;
+  const olcek = Math.min((W - 2 * kenar) / vektor.genislik, (H - 2 * kenar) / vektor.yukseklik);
+  return { olcek, ox: tamSayfa ? 0 : (W - vektor.genislik * olcek) / 2, oy: tamSayfa ? 0 : (H - vektor.yukseklik * olcek) / 2 };
+}
+
+/** Word'ün tanıdığı görsel: PNG, JPEG ve GIF olduğu gibi, WebP PNG'ye çevrilerek */
+async function wordGorseli(veri: string, bicim: string): Promise<{ type: 'png' | 'jpg' | 'gif'; data: Uint8Array }> {
+  if (bicim === 'PNG' || bicim === 'JPEG' || bicim === 'GIF') return { type: bicim === 'JPEG' ? 'jpg' : bicim === 'PNG' ? 'png' : 'gif', data: dataUrlToBytes(veri) };
+  const resim = new Image();
+  resim.src = veri;
+  await resim.decode();
+  const tuval = document.createElement('canvas');
+  tuval.width = resim.naturalWidth; tuval.height = resim.naturalHeight;
+  tuval.getContext('2d')?.drawImage(resim, 0, 0);
+  return { type: 'png', data: dataUrlToBytes(tuval.toDataURL('image/png')) };
+}
+
 /**
- * Word belgesi: her A4 sayfa Word'de ayrı bir sayfa; kenar boşluğu 0 (sayfanın kendi 1 cm baskı payı çizimdedir).
- * Çizim vektör (SVG) gömülür, Office 2016 öncesi için PNG yedeğiyle (exportWord ile aynı yol: "Şekle Dönüştür").
+ * Sayfaları Word belgesine yazar; her sayfa ayrı Word sayfasıdır. Her şekil, etiket ve nokta ayrı bir Word şeklidir
+ * (wordSekilleri.ts): tek tek seçilir, taşınır, rengi değişir. Vektörü olmayan sayfa tek görsel olarak eklenir.
  */
 export async function a4WordBelgesi(sayfalar: readonly A4SayfaGoruntusu[]): Promise<Blob> {
-  const { Document, Packer, Paragraph, ImageRun, PageOrientation, AlignmentType } = await import('docx');
+  const {
+    Document, Packer, Paragraph, ImageRun, PageOrientation, AlignmentType, XmlComponent,
+    HorizontalPositionRelativeFrom, VerticalPositionRelativeFrom, TextWrappingType,
+  } = await import('docx');
   const yatay = sayfalar[0]?.yatay ?? false;
   // A4 sayfası kâğıdın tamamıdır (kenar boşluğu 0); görünen alan 1 cm kenar boşluklu sayfaya oranı korunarak sığar
   const tamSayfa = sayfalar[0]?.tamSayfa !== false;
-  const kenarTwip = tamSayfa ? 0 : 567;
+  // Şekiller kâğıda göre konumlanır: kenar boşluğu çizimi etkilemez, belgeye yazı yazmak için olağan boşluk bırakılır
+  const sekilli = sayfalar.every((s) => !!s.vektor);
+  const kenarTwip = sekilli ? 1134 : tamSayfa ? 0 : 567;
   const kenarPx = tamSayfa ? 0 : 38;
   const sayfaG = yatay ? A4_PIKSEL.uzun : A4_PIKSEL.kisa;
   const sayfaY = yatay ? A4_PIKSEL.kisa : A4_PIKSEL.uzun;
@@ -506,7 +462,76 @@ export async function a4WordBelgesi(sayfalar: readonly A4SayfaGoruntusu[]): Prom
     const oran = Math.min(kullanG / s.genislik, kullanY / s.yukseklik);
     return { g: Math.round(s.genislik * oran), y: Math.round(s.yukseklik * oran) };
   };
+
+  type Calistir = InstanceType<typeof ImageRun>;
+  type Baglam = Parameters<Calistir['prepForXml']>[0];
+  /** Hazır XML'i paragrafa olduğu gibi koyan docx bileşeni; `resim` çizimini `yedek` dizisine yazar */
+  class HazirXml extends XmlComponent {
+    constructor(private readonly nesne: XmlNesnesi, private readonly yedek: XmlNesnesi[], private readonly resim: Calistir | null) { super('w:r'); }
+    prepForXml(baglam: Baglam) {
+      if (this.resim && !this.yedek.length) {
+        const cizim = (this.resim.prepForXml(baglam)?.['w:r'] as XmlNesnesi[] | undefined)?.find((c) => 'w:drawing' in c);
+        if (cizim) this.yedek.push(cizim);
+      }
+      return this.nesne;
+    }
+  }
+  let sonKimlik = 1000;
+  const yeniKimlik = () => ++sonKimlik;
+  /** Kâğıda göre konumlanmış görsel (kutu px, yerleşim EMU/px) */
+  const yuzenGorsel = (g: { type: 'png' | 'jpg' | 'gif'; data: Uint8Array }, k: { x: number; y: number; w: number; h: number }, yer: WordYerlesimi, ad: string) =>
+    new ImageRun({
+      ...g,
+      transformation: { width: (k.w * yer.olcek) / 9525, height: (k.h * yer.olcek) / 9525 },
+      altText: { name: ad, title: ad, description: ad },
+      floating: {
+        horizontalPosition: { relative: HorizontalPositionRelativeFrom.PAGE, offset: Math.round(yer.ox + k.x * yer.olcek) },
+        verticalPosition: { relative: VerticalPositionRelativeFrom.PAGE, offset: Math.round(yer.oy + k.y * yer.olcek) },
+        wrap: { type: TextWrappingType.NONE }, allowOverlap: true, zIndex: wordSirasi(yeniKimlik()),
+      },
+    });
+  const sekiller = async (s: A4SayfaGoruntusu, vektor: VektorSayfa): Promise<Calistir[]> => {
+    const yer = wordYerlesimi(vektor, yatay, tamSayfa);
+    // Word şekillerini tanımayan görüntüleyici (telefon önizlemesi, Office 2007) sayfanın resmini gösterir
+    let sayfaResmi: Calistir | null = yuzenGorsel({ type: 'png', data: dataUrlToBytes(s.png) }, { x: 0, y: 0, w: vektor.genislik, h: vektor.yukseklik }, yer, 'Sayfa');
+    const sonuc: Calistir[] = [];
+    for (const p of wordParcalari(vektor)) {
+      const o = p.ogeler[0];
+      if (o.tur === 'resim') { sonuc.push(yuzenGorsel(await wordGorseli(o.veri, o.bicim), o, yer, p.ad)); continue; }
+      const yedek: XmlNesnesi[] = [];
+      const xml = parcaXml(p, yer, yeniKimlik, yedek);
+      if (!xml) continue;
+      sonuc.push(new HazirXml(xml, yedek, sayfaResmi) as unknown as Calistir);
+      sayfaResmi = null;
+    }
+    return sonuc;
+  };
+
+  const paragraflar = await Promise.all(sayfalar.map(async (s, i) => {
+    if (s.vektor) {
+      return new Paragraph({
+        pageBreakBefore: i > 0,
+        spacing: { before: 0, after: 0 },
+        children: await sekiller(s, s.vektor),
+      });
+    }
+    const { g, y } = boyut(s);
+    return new Paragraph({
+      pageBreakBefore: i > 0,
+      alignment: AlignmentType.CENTER,
+      spacing: { before: 0, after: 0, line: 240 },
+      children: [
+        new ImageRun({
+          type: 'svg',
+          data: xmlToBytes(s.svg),
+          transformation: { width: g, height: y },
+          fallback: { type: 'png', data: dataUrlToBytes(s.png) },
+        }),
+      ],
+    });
+  }));
   const belge = new Document({
+    compatabilityModeVersion: 15,
     sections: [
       {
         properties: {
@@ -516,23 +541,7 @@ export async function a4WordBelgesi(sayfalar: readonly A4SayfaGoruntusu[]): Prom
             margin: { top: kenarTwip, right: kenarTwip, bottom: kenarTwip, left: kenarTwip, header: 0, footer: 0, gutter: 0 },
           },
         },
-        children: sayfalar.map((s, i) => {
-          const { g, y } = boyut(s);
-          return new Paragraph({
-            pageBreakBefore: i > 0,
-            alignment: AlignmentType.CENTER,
-            spacing: { before: 0, after: 0, line: 240 },
-            children: [
-              // Çizim VEKTÖR (SVG) gömülür; Office 2016 öncesi PNG kopyasını gösterir
-              new ImageRun({
-                type: 'svg',
-                data: xmlToBytes(s.svg),
-                transformation: { width: g, height: y },
-                fallback: { type: 'png', data: dataUrlToBytes(s.png) },
-              }),
-            ],
-          });
-        }),
+        children: paragraflar,
       },
     ],
   });

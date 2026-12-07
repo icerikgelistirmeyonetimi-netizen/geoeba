@@ -17,16 +17,26 @@ const renkCozHam = (deger: string | null | undefined) => renkCoz(deger);
 export interface Renk { r: number; g: number; b: number; a: number }
 export type YolKomutu = { op: 'M' | 'L' | 'C' | 'Z'; p: number[] };
 
+/** `parca`: ilkelin ait olduğu parça (nesne, etiket, ızgara …); Word'de aynı parçanın ilkelleri birlikte seçilir */
 export type VektorOge =
   | {
+      parca?: string;
       tur: 'yol'; yol: YolKomutu[]; dolgu: Renk | null; cizgi: Renk | null; kalinlik: number; kesik: number[] | null;
       uc: 'butt' | 'round' | 'square'; birlesim: 'miter' | 'round' | 'bevel'; ciftTek: boolean;
+      /** Yol eksenlere paralel bir elips ya da çemberdir (Word'de elips şekli olur) */
+      elips?: { cx: number; cy: number; rx: number; ry: number };
     }
   | {
+      parca?: string;
       tur: 'yazi'; metin: string; x: number; y: number; boy: number; kalin: boolean; hiza: 'left' | 'center' | 'right';
       taban: 'alphabetic' | 'middle' | 'hanging' | 'top' | 'bottom'; aci: number; renk: Renk; hale: { renk: Renk; kalinlik: number } | null;
+      egik?: boolean;
+      /** Ekranda ölçülen en ve y'den taban çizgisine uzaklık (px) */
+      olcu?: { genislik: number; taban: number };
+      /** Yazı içinde boyu ya da rengi değişen bölümler (alt indis, koordinat); kayma taban çizgisinin altına px */
+      kosumlar?: { metin: string; boy: number; kalin: boolean; renk: Renk; kayma: number }[];
     }
-  | { tur: 'resim'; veri: string; bicim: string; x: number; y: number; w: number; h: number; saydamlik: number };
+  | { parca?: string; tur: 'resim'; veri: string; bicim: string; x: number; y: number; w: number; h: number; saydamlik: number };
 
 /** Bir sayfanın vektör içeriği: kutu boyutu (SVG px), zemin rengi ve ilkeller (kutunun sol üstüne göre) */
 export interface VektorSayfa { genislik: number; yukseklik: number; zemin: Renk | null; ogeler: VektorOge[] }
@@ -256,6 +266,42 @@ const ATLANAN_SECICI = '[data-olcme-araci], [data-a4-cerceve], [data-kaydirici-d
 type Matris = { a: number; b: number; c: number; d: number; e: number; f: number };
 const uygula = (m: Matris, x: number, y: number): [number, number] => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f];
 
+/** Yazının ekrandaki eni ve verilen y'den alfabetik taban çizgisine uzaklığı; ölçülemezse undefined */
+function yaziOlcusu(el: SVGTextElement, cs: CSSStyleDeclaration, y: number, olcek: number): { genislik: number; taban: number } | undefined {
+  try {
+    const kutu = el.getBBox();
+    const ctx = renkTuvali();
+    if (!ctx || !(kutu.width > 0)) return undefined;
+    ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const { fontBoundingBoxAscent: ust, fontBoundingBoxDescent: alt } = ctx.measureText('A');
+    if (!(ust > 0)) return undefined;
+    // Alt indisli yazının kutusu aşağı uzar: taban çizgisi kutunun üstünden bulunur
+    const taban = (el.childElementCount ? kutu.y + ust : kutu.y + (kutu.height * ust) / (ust + alt)) - y;
+    return { genislik: kutu.width * olcek, taban: taban * olcek };
+  } catch {
+    return undefined;
+  }
+}
+
+/** Alt parçalı (tspan) yazının bölümleri: boy, renk ve taban çizgisinden kayma; tek biçimli yazıda undefined */
+function yaziKosumlari(el: Element, olcek: number, rengi: (cs: CSSStyleDeclaration) => Renk) {
+  if (!el.querySelector('tspan')) return undefined;
+  const sonuc: { metin: string; boy: number; kalin: boolean; renk: Renk; kayma: number }[] = [];
+  let kayma = 0;
+  for (const c of Array.from(el.childNodes)) {
+    const oge = c.nodeType === 1 ? (c as Element) : el;
+    const metin = (c.textContent ?? '').replace(/\u200b/g, '').replace(/\s+/g, ' ');
+    const cs = window.getComputedStyle(oge);
+    const boy = parseFloat(cs.fontSize) || 12;
+    if (oge !== el) {
+      const dy = oge.getAttribute('dy') ?? '';
+      kayma += (parseFloat(dy) || 0) * (/em$/.test(dy) ? boy : 1);
+    }
+    if (metin) sonuc.push({ metin, boy: boy * olcek, kalin: (Number(cs.fontWeight) || 400) >= 600, renk: rengi(cs), kayma: kayma * olcek });
+  }
+  return sonuc.length > 1 ? sonuc : undefined;
+}
+
 /**
  * Canlı SVG'yi kutu içindeki vektör ilkellere çevirir. `kutu` kök SVG'nin kullanıcı birimiyle (CSS px) kesim alanıdır.
  * Her öğenin konumu kök SVG'ye göre (getScreenCTM farkı: pencerenin açılış ölçeği gibi dış dönüşümler düşer) alınır.
@@ -284,6 +330,25 @@ export function svgdenVektor(svg: SVGSVGElement, kutu: { x: number; y: number; w
     for (let i = 0; i < pts.length; i += 2) { minX = Math.min(minX, pts[i]); maxX = Math.max(maxX, pts[i]); minY = Math.min(minY, pts[i + 1]); maxY = Math.max(maxY, pts[i + 1]); }
     const pay = 4;
     return maxX >= -pay && minX <= kutu.w + pay && maxY >= -pay && minY <= kutu.h + pay;
+  };
+
+  // PARÇALAR (wordSekilleri.ts): ızgara ve eksenler tek parça; her etiket, her nesne ve nesnenin kendi yazısı ayrı parça
+  const kimlikler = new Map<Element, string>();
+  const kimligi = (el: Element) => {
+    let k = kimlikler.get(el);
+    if (!k) kimlikler.set(el, (k = `p${kimlikler.size + 1}`));
+    return k;
+  };
+  const parcasi = (el: Element): string => {
+    if (el.closest('[data-grid-style], .grid-lines')) return 'izgara';
+    if (el.closest('.axes, [data-belge-eksenleri]')) return 'eksenler';
+    const etiket = el.closest('[data-yazim], [data-label-object]');
+    if (etiket) return kimligi(etiket);
+    const nesne = el.closest('[data-object-id]');
+    if (nesne) return el.tagName.toLowerCase() === 'text' && nesne.querySelectorAll('text').length <= 3 ? kimligi(el) : kimligi(nesne);
+    let ust = el;
+    while (ust.parentElement && ust.parentElement !== (svg as Element) && !ust.parentElement.hasAttribute('data-canvas-layer')) ust = ust.parentElement;
+    return kimligi(ust);
   };
 
   const gez = (el: Element, saydamlik: number) => {
@@ -320,7 +385,14 @@ export function svgdenVektor(svg: SVGSVGElement, kutu: { x: number; y: number; w
       const haleRengi = /^stroke/.test(cs.paintOrder || '') ? renkCoz(cs.stroke) : null;
       const haleKalinlik = (parseFloat(cs.strokeWidth) || 0) * olcek;
       if (haleRengi) haleRengi.a *= Number(cs.strokeOpacity || 1) * op;
+      const kosumlar = yaziKosumlari(el, olcek, (c) => {
+        const r = renkCoz(c.fill);
+        if (r) { r.a *= Number(c.fillOpacity || 1) * op; if (siyah) r.a = 1; }
+        return r ?? renk;
+      });
       ogeler.push({
+        parca: parcasi(el), egik: /^(italic|oblique)/.test(cs.fontStyle) || undefined,
+        olcu: yaziOlcusu(el as SVGTextElement, cs, sayiOz('y'), olcek), kosumlar,
         tur: 'yazi', metin: ham, x, y, boy: (parseFloat(cs.fontSize) || 12) * olcek, kalin: (Number(cs.fontWeight) || 400) >= 600,
         hiza: hizaHam === 'middle' ? 'center' : hizaHam === 'end' ? 'right' : 'left', taban,
         aci: (-Math.atan2(m.b, m.a) * 180) / Math.PI, renk,
@@ -336,7 +408,7 @@ export function svgdenVektor(svg: SVGSVGElement, kutu: { x: number; y: number; w
       const sayiOz = (n: string) => Number(el.getAttribute(n) ?? 0) || 0;
       const [x0, y0] = uygula(m, sayiOz('x'), sayiOz('y'));
       const [x1, y1] = uygula(m, sayiOz('x') + sayiOz('width'), sayiOz('y') + sayiOz('height'));
-      ogeler.push({ tur: 'resim', veri: href, bicim, x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0), saydamlik: op });
+      ogeler.push({ parca: parcasi(el), tur: 'resim', veri: href, bicim, x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0), saydamlik: op });
       return;
     }
 
@@ -371,7 +443,16 @@ export function svgdenVektor(svg: SVGSVGElement, kutu: { x: number; y: number; w
     });
     if (!icinde(donusmus.flatMap((k) => k.p))) return;
     const kesikHam = cs.strokeDasharray && cs.strokeDasharray !== 'none' ? cs.strokeDasharray.split(/[\s,]+/).map((v) => parseFloat(v) * olcek).filter((v) => Number.isFinite(v) && v >= 0) : null;
+    // Elips: dönüşüm yalnız taşıma ve ölçek (çemberde dönme de olabilir)
+    const yuvarlak = ad === 'circle' ? { rx: n('r'), ry: n('r') } : ad === 'ellipse' ? { rx: n('rx'), ry: n('ry') } : null;
+    const donuk = Math.abs(m.b) > 1e-6 || Math.abs(m.c) > 1e-6;
+    let elips: { cx: number; cy: number; rx: number; ry: number } | undefined;
+    if (yuvarlak && !(donuk && Math.abs(yuvarlak.rx - yuvarlak.ry) > 1e-6)) {
+      const [cx, cy] = uygula(m, n('cx'), n('cy'));
+      elips = { cx, cy, rx: yuvarlak.rx * Math.hypot(m.a, m.b), ry: yuvarlak.ry * Math.hypot(m.c, m.d) };
+    }
     ogeler.push({
+      parca: parcasi(el), elips,
       tur: 'yol', yol: donusmus, dolgu: dolguVar ? dolgu : null, cizgi: cizgiVar ? cizgi : null, kalinlik,
       kesik: kesikHam && kesikHam.length && kesikHam.some((v) => v > 0) ? kesikHam : null,
       uc: (cs.strokeLinecap as 'butt' | 'round' | 'square') || 'butt', birlesim: (cs.strokeLinejoin as 'miter' | 'round' | 'bevel') || 'miter',
