@@ -805,6 +805,7 @@ export function WorkspaceView() {
         <AlgebraView
           solids={solids}
           onOpenFunctionDialog={() => setIsFunctionDialogOpen(true)}
+          onEditFunction={fonksiyonPenceresiniAc}
           onOpenSliderDialog={() => setIsSliderDialogOpen(true)}
           onAddSolid={handleAddSolid}
         />

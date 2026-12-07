@@ -11,6 +11,16 @@ interface FunctionExpressionEditorProps {
   onBackspace: () => void;
   onClear: () => void;
   ileriIslevler: boolean;
+  /** Üstte ek satır: bütün denklemi yazdıran yerde (Cebir girdisi) gereken "f(x) =", "y", "=", "," gibi tuşlar */
+  ekTuslar?: readonly EditorEkTusu[];
+}
+
+export interface EditorEkTusu {
+  simge: React.ReactNode;
+  ad: string;
+  metin: string;
+  /** Yedi sütunluk satırda iki sütun kaplar */
+  genis?: boolean;
 }
 
 interface EditorTusu {
@@ -72,7 +82,7 @@ const ISLEVLER: EditorTusu[] = [
 ];
 
 /** Kompakt tuş takımı, şablonu metin kutusundaki seçime uygular. */
-export function FunctionExpressionEditor({ id = 'function-expression-editor', onInsert, onText, onBackspace, onClear, ileriIslevler }: FunctionExpressionEditorProps) {
+export function FunctionExpressionEditor({ id = 'function-expression-editor', onInsert, onText, onBackspace, onClear, ileriIslevler, ekTuslar }: FunctionExpressionEditorProps) {
   const [islevlerAcik, setIslevlerAcik] = useState(false);
   const [kokIpucu, setKokIpucu] = useState(false);
   const islevler = ileriIslevler && islevlerAcik;
@@ -102,6 +112,18 @@ export function FunctionExpressionEditor({ id = 'function-expression-editor', on
           </div>
         )}
       </div>
+      {ekTuslar && ekTuslar.length > 0 && (
+        <div className="grid grid-cols-7 gap-1" data-editor-ek-tuslar>
+          {ekTuslar.map((tus) => (
+            <button key={tus.ad} type="button" aria-label={tus.ad} title={tus.ad}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => { setKokIpucu(false); onText(tus.metin); }}
+              className={`flex h-9 min-w-0 items-center justify-center rounded-md border border-border bg-primary/5 font-mono text-sm text-primary transition-colors hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${tus.genis ? 'col-span-2' : ''}`}>
+              <span aria-hidden="true" className="truncate">{tus.simge}</span>
+            </button>
+          ))}
+        </div>
+      )}
       <div className={`grid gap-1 ${islevler ? 'grid-cols-4' : 'grid-cols-7'}`}>
         {(islevler ? ISLEVLER : TUSLAR).map((tus) => (
           <button key={tus.ad} type="button" aria-label={tus.ad} title={tus.ad}

@@ -31,6 +31,11 @@ import { searchCommands, CommandSuggestion } from '@/math/commandSearch';
 import { interpretSemanticMatch } from '@/math/semanticCommands';
 import { useSemanticCommands } from '@/hooks/useSemanticCommands';
 import { useSliderPlayback } from '@/hooks/useSliderPlayback';
+import { useKademeDuzeyi } from '@/hooks/useKademeDuzeyi';
+import { nextFunctionName } from '@/math/functionNames';
+import { FunctionExpressionEditor } from './FunctionExpressionEditor';
+import { ifadedenGeriSil, ifadeyeMetinEkle, ifadeyeSablonEkle } from './fonksiyonEditoru';
+import { trigonometriIpucuGosterilir } from './fonksiyonSablonlari';
 import {
   Play,
   Pause,
@@ -49,6 +54,8 @@ import {
   Box,
   CornerDownLeft,
   Ruler,
+  Pencil,
+  Radical,
 } from 'lucide-react';
 
 interface AlgebraViewProps {
@@ -57,6 +64,8 @@ interface AlgebraViewProps {
   selectedSolidId?: string | null;
   onDeleteSolid?: (id: string) => void;
   onOpenFunctionDialog?: () => void;
+  /** Fonksiyonu matematik editörlü Fonksiyon penceresinde düzenler (satırdaki kalem, çift tıklama) */
+  onEditFunction?: (id: string) => void;
   onOpenSliderDialog?: () => void;
   onAddSolid?: (type: any) => void;
   className?: string;
@@ -69,6 +78,7 @@ export function AlgebraView({
   selectedSolidId,
   onDeleteSolid,
   onOpenFunctionDialog,
+  onEditFunction,
   onOpenSliderDialog,
   onAddSolid,
   className = '',
@@ -113,6 +123,42 @@ export function AlgebraView({
   const [commandFeedback, setCommandFeedback] = useState<{ ok: boolean; message: string } | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // MATEMATİK EDİTÖRÜ (kullanıcı, 7 Aralık 2026: "cebirde formül yazma alanlarında math editörümüz olmalıydı"): Fonksiyon
+  // penceresindeki tuş takımı girdi kutusunun üstünde açılır; tuşlar imlecin yerine ya da seçili bölüme uygulanır.
+  const [kademe] = useKademeDuzeyi();
+  const [editorAcik, setEditorAcik] = useState(false);
+  const secimRef = useRef({ bas: 0, son: 0 });
+  const secimiKaydet = () => {
+    const kutu = inputRef.current;
+    if (kutu) secimRef.current = { bas: kutu.selectionStart ?? kutu.value.length, son: kutu.selectionEnd ?? kutu.value.length };
+  };
+  const editorUygula = (yeni: { ifade: string; bas: number; son: number }) => {
+    setInputVal(yeni.ifade);
+    setActiveSuggestion(-1);
+    secimRef.current = { bas: yeni.bas, son: yeni.son };
+    requestAnimationFrame(() => {
+      const kutu = inputRef.current;
+      if (!kutu) return;
+      // Dokunmatikte kutuya odaklanılmaz: ekran klavyesi tuş takımının üstüne açılırdı
+      if (!window.matchMedia?.('(pointer: coarse)').matches) kutu.focus();
+      if (document.activeElement === kutu) kutu.setSelectionRange(yeni.bas, yeni.son);
+    });
+  };
+  /** Kutu odaktaysa imlecin şimdiki yeri, değilse son bilinen yeri */
+  const secim = () => {
+    if (document.activeElement === inputRef.current) secimiKaydet();
+    return secimRef.current;
+  };
+  const yeniAd = nextFunctionName(objects);
+  const editorTuslari = [
+    { simge: `${yeniAd}(x)=`, ad: `${yeniAd}(x) fonksiyonu`, metin: `${yeniAd}(x) = `, genis: true },
+    { simge: 'y', ad: 'Değişken y', metin: 'y' },
+    { simge: '=', ad: 'Eşittir', metin: ' = ' },
+    { simge: 'a', ad: 'a sürgüsü', metin: 'a' },
+    { simge: 'b', ad: 'b sürgüsü', metin: 'b' },
+    { simge: ',', ad: 'Virgül (nokta koordinatı)', metin: ', ' },
+  ];
 
   // Semantic and lexical autocomplete suggestions
   const meaning = useSemanticCommands(inputVal, isInputFocused);
@@ -178,6 +224,7 @@ export function AlgebraView({
     }
 
     setInputVal('');
+    secimRef.current = { bas: 0, son: 0 };
     setActiveSuggestion(-1);
     setCommandFeedback({ ok: true, message: plan.message });
     setTimeout(() => setCommandFeedback(null), 3500);
@@ -342,7 +389,7 @@ export function AlgebraView({
     <div className={`flex flex-col h-full w-full bg-card/95 border-r border-border backdrop-blur-sm select-none overflow-hidden ${className}`}>
       {/* BAŞLIK & FİLTRE */}
       {showHeader && (
-        <div className="flex items-center justify-between px-3 py-2 border-b border-border/80 bg-muted/30">
+        <div className={`flex items-center justify-between px-3 py-2 border-b border-border/80 bg-muted/30 ${editorAcik ? 'basik:hidden' : ''}`}>
           <div className="flex items-center gap-2">
             <span className="text-xs font-black tracking-wider uppercase text-foreground/90">CEBİR</span>
             <span className="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-primary/15 text-primary">
@@ -370,7 +417,7 @@ export function AlgebraView({
       )}
 
       {/* NESNE LİSTESİ (GEOGEBRA STYLE ALGEBRA VIEW) */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden p-2 space-y-3">
+      <div className={`flex-1 overflow-y-auto overflow-x-hidden p-2 space-y-3 ${editorAcik ? 'basik:hidden' : ''}`}>
         {groups.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-48 text-center p-4 text-muted-foreground/70 space-y-2">
             <Box className="w-8 h-8 opacity-40" />
@@ -456,6 +503,7 @@ export function AlgebraView({
                             setSelectedObjectIds([obj.id]);
                             if (obj.type === 'slider' && !sliderBound) setSliderSettingsId(obj.id);
                           }}
+                          onDoubleClick={obj.type === 'function' && onEditFunction ? () => onEditFunction(obj.id) : undefined}
                           className={`group flex flex-col px-2.5 py-1.5 rounded-lg text-xs transition-all cursor-pointer border ${
                             isSelected
                               ? 'bg-primary/15 border-primary/40 shadow-sm'
@@ -500,6 +548,22 @@ export function AlgebraView({
 
                             {/* Sağ Eylemler (Ayarlar / Sil / Oynat) */}
                             <div className="flex items-center gap-1">
+                              {obj.type === 'function' && onEditFunction && (
+                                <button
+                                  type="button"
+                                  data-cebir-fonksiyon-duzenle={obj.id}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onEditFunction(obj.id);
+                                  }}
+                                  onDoubleClick={(e) => e.stopPropagation()}
+                                  aria-label={`${expr.header}: formülü düzenle`}
+                                  title="Formülü düzenle"
+                                  className="p-1 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                >
+                                  <Pencil className="w-3 h-3" aria-hidden="true" />
+                                </button>
+                              )}
                               {obj.type === 'slider' && (
                                 <button
                                   type="button"
@@ -594,7 +658,8 @@ export function AlgebraView({
       )}
 
       {/* GİRDİ ÇUBUĞU (COMMAND / ALGEBRA INPUT BAR) */}
-      <div className="relative border-t border-border bg-background p-2">
+      {/* Alçak ekranda (yatay telefon) editör açıkken liste gizlenir, sığmazsa editör kayar; girdi kutusu hep görünür */}
+      <div className="relative flex min-h-0 flex-col border-t border-border bg-background p-2">
         {/* Öneri Listesi */}
         {isInputFocused && suggestions.length > 0 && (
           <div className="absolute bottom-full left-2 right-2 mb-1 bg-popover/98 border border-border shadow-xl rounded-xl overflow-hidden z-30 divide-y divide-border/40">
@@ -617,7 +682,21 @@ export function AlgebraView({
           </div>
         )}
 
-        <div className="relative flex items-center gap-1.5">
+        {editorAcik && (
+          <div className="mb-2 min-h-0 overflow-y-auto">
+            <FunctionExpressionEditor
+              id="cebir-matematik-editoru"
+              ekTuslar={editorTuslari}
+              onInsert={(eylem) => editorUygula(ifadeyeSablonEkle(inputVal, secim().bas, secim().son, eylem))}
+              onText={(metin) => editorUygula(ifadeyeMetinEkle(inputVal, secim().bas, secim().son, metin))}
+              onBackspace={() => editorUygula(ifadedenGeriSil(inputVal, secim().bas, secim().son))}
+              onClear={() => editorUygula({ ifade: '', bas: 0, son: 0 })}
+              ileriIslevler={trigonometriIpucuGosterilir(kademe)}
+            />
+          </div>
+        )}
+
+        <div className="relative flex shrink-0 items-center gap-1.5">
           <span className="text-primary font-bold text-sm pl-1 font-mono">+</span>
           <input
             ref={inputRef}
@@ -627,17 +706,38 @@ export function AlgebraView({
             onChange={(e) => {
               setInputVal(e.target.value);
               setActiveSuggestion(-1);
+              secimiKaydet();
             }}
+            onSelect={secimiKaydet}
             onFocus={() => setIsInputFocused(true)}
-            onBlur={() => setTimeout(() => setIsInputFocused(false), 200)}
+            onBlur={() => {
+              secimiKaydet();
+              setTimeout(() => setIsInputFocused(false), 200);
+            }}
             onKeyDown={handleKeyDown}
-            className="flex-1 h-8 px-2.5 text-xs font-mono rounded-lg bg-muted/40 border border-border/80 focus:bg-background focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary text-foreground placeholder:text-muted-foreground/60 transition-all"
+            className="min-w-0 flex-1 h-10 px-2.5 text-[13px] font-mono rounded-lg bg-muted/40 border border-border/80 focus:bg-background focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary text-foreground placeholder:text-muted-foreground/60 transition-all"
           />
+          <button
+            type="button"
+            data-cebir-editoru
+            aria-label={editorAcik ? 'Matematik editörünü kapat' : 'Matematik editörünü aç'}
+            title={editorAcik ? 'Matematik editörünü kapat' : 'Matematik editörünü aç'}
+            aria-expanded={editorAcik}
+            aria-controls="cebir-matematik-editoru"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => setEditorAcik((acik) => !acik)}
+            className={`h-10 w-10 shrink-0 rounded-lg border flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+              editorAcik ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-card text-primary hover:bg-muted'
+            }`}
+          >
+            <Radical className="w-[18px] h-[18px]" aria-hidden="true" />
+          </button>
           <button
             type="button"
             disabled={!inputVal.trim()}
             onClick={() => executeCommand(inputVal)}
-            className="h-8 px-2.5 rounded-lg bg-primary text-primary-foreground text-xs font-bold flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-primary/90 transition-all cursor-pointer shrink-0 shadow-xs"
+            aria-label="Uygula"
+            className="h-10 w-10 justify-center rounded-lg bg-primary text-primary-foreground text-xs font-bold flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-primary/90 transition-all cursor-pointer shrink-0 shadow-xs"
             title="Uygula (Enter)"
           >
             <CornerDownLeft className="w-3.5 h-3.5" />

@@ -27,7 +27,7 @@ const {
   paletDurumunuCoz, paletOlustur, paletSec, paletSil, paleteEkle, paletleriGuncelle, paletleriOku, palettekiniDegistir,
   palettenCikar, paletteTasi, paneliAcKapat, seciliPalet, yeniPaletAdi,
 } = await import('../paletler');
-const { PaletPaneli } = await import('../PaletPaneli');
+const { PaletPaneli, ipucuYeri } = await import('../PaletPaneli');
 const { PaleteEkleDugmesi, paletSurukleme } = await import('../PaleteEkle');
 const { UstAracCubugu } = await import('../UstAracCubugu');
 
@@ -189,6 +189,24 @@ describe('alttaki panel (çizim)', () => {
     const satir = html.slice(0, html.indexOf('data-palet-araci'));
     expect(satir).toMatch(/class="[^"]*flex-nowrap[^"]*overflow-x-auto/);
     expect(satir).not.toMatch(/max-width:519px\)\]:flex-wrap/); // yalnız telefonda, düzenlerken alt satıra iner
+  });
+
+  it('düğmeler yalnız simge; adı üzerine gelince balonda (kullanıcı, 7 Aralık 2026)', () => {
+    for (const duzenleme of [false, true]) {
+      const html = ciz({ ...durum(['2D:segment', '2D:point']), duzenleme });
+      expect(html).not.toMatch(/>(Doğru Parçası|Nokta|Araç ekle|Düzenle)</);
+      expect(html).toMatch(/aria-label="Doğru Parçası/);
+      expect(html).toContain('aria-label="Araç ekle"');
+      expect(html).not.toMatch(/data-palet-araci="[^"]+"[^>]* title=/); // tarayıcının gecikmeli balonu ikinci kez açılmaz
+      expect(html).not.toContain('data-palet-ipucu');
+    }
+  });
+
+  it('ad balonu düğmenin ortasında; panelin kenarında kenara yaslanır, taşmaz', () => {
+    const panel = { left: 100, right: 1100 };
+    expect(ipucuYeri(panel, { left: 574, right: 626 })).toEqual({ hiza: 'orta', uzaklik: 500 });
+    expect(ipucuYeri(panel, { left: 110, right: 162 })).toEqual({ hiza: 'sol', uzaklik: 10 });
+    expect(ipucuYeri(panel, { left: 1052, right: 1096 })).toEqual({ hiza: 'sag', uzaklik: 8 });
   });
 
   it('düzenleme modu: ad kutusu, her araçta ×, paleti sil ve Bitti', () => {

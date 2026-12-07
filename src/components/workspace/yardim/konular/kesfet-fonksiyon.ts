@@ -129,6 +129,7 @@ const fonksiyonYazimi: YardimKonusu = {
       kademeler: ['ortaokul', 'lise'],
       maddeler: [
         'Cebir panelli bir düzende (Görünüm > 2D + Cebir) «Girdi» kutusuna f(x) = 2x + 1 yazıp Enter’a basın; “a = 2” bir sürgü oluşturur. Girdi kutusu yazılı komutları da anlar.',
+        'Girdi kutusunun yanındaki √ düğmesi matematik editörünü açar: üs, kök, kesir ve işlevler tuşla yazılır. Listedeki fonksiyonun kalem düğmesi formülü düzenletir.',
         'Tuvalin sağ altındaki «Yazarak komut ver» kutusu da aynı yazımları anlar: “f(x) = 2x - 3”, “y = 2x + 1 doğrusunu çiz”, “y eşittir 2x artı 1”.',
       ],
     },

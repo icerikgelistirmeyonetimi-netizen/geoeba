@@ -3,10 +3,12 @@
 /**
  * ALTTAKİ PALET PANELİ (kullanıcı, 7 Aralık 2026; kurallar ve kayıt: paletler.ts). Tuvalin altında tek şerittir:
  *
- *   [palet adı ▴]  ‹ [araç] [araç] [araç] … ›                 [+ Araç ekle] [Düzenle] [×]
+ *   [palet adı ▴]  ‹ [araç] [araç] [araç] … ›                 [+] [kalem] [×]
  *
  *  - Araçlar hep TEK SATIRDIR (kullanıcı, aynı gün: "araç çubuğu tek satır olsun"): sığmayınca yana kayar (‹ › düğmeleri,
- *    fare tekerleği, parmakla kaydırma). Dar panelde (telefon, yan yana düzenler) düğmeler yalnız simgeye iner.
+ *    fare tekerleği, parmakla kaydırma).
+ *  - Düğmeler YALNIZ SİMGEDİR; üzerine gelince ad balonu açılır (kullanıcı, aynı gün: "yazı yerine sadece ikonlar olsa,
+ *    üzerine gelindiğinde tooltip açılsa"). Klavyeyle odaklanınca ve dokunmatikte basılı tutunca da açılır.
  *  - Palet adı: paletlerim listesi (seç) ve "Yeni palet oluştur".
  *  - Araç düğmesi: aracı seçer (araç çubuğundaki düğmeyle aynı iş).
  *  - Araç ekle: bütün araçların listesi yukarı açılır; dokununca eklenir, yeniden dokununca çıkar. Araç çubuğundaki
@@ -61,6 +63,17 @@ export interface PaletPaneliProps {
   baslangic?: 'secici' | 'liste';
 }
 
+/** Ad balonu: düğmenin ortasının üstünde; panelin kenarına yakınsa o kenara yaslanır, ekrandan taşmaz */
+export interface PaletIpucu { metin: string; hiza: 'sol' | 'orta' | 'sag'; uzaklik: number }
+const IPUCU_YARI_GENISLIK = 120;
+const IPUCU_KENAR = 8;
+export function ipucuYeri(panel: { left: number; right: number }, dugme: { left: number; right: number }): Omit<PaletIpucu, 'metin'> {
+  const orta = (dugme.left + dugme.right) / 2 - panel.left;
+  if (orta < IPUCU_YARI_GENISLIK) return { hiza: 'sol', uzaklik: Math.max(IPUCU_KENAR, dugme.left - panel.left) };
+  if (panel.right - panel.left - orta < IPUCU_YARI_GENISLIK) return { hiza: 'sag', uzaklik: Math.max(IPUCU_KENAR, panel.right - dugme.right) };
+  return { hiza: 'orta', uzaklik: orta };
+}
+
 /** Sürükleme bu kadar (px) ilerlemeden başlamaz: dokunma, sürükleme sayılmaz */
 const SURUKLEME_ESIGI = 6;
 
@@ -76,14 +89,18 @@ interface Surukleme {
   kutular: Kutu[];
 }
 
+interface IpucuOlaylari {
+  onPointerEnter: (olay: React.PointerEvent<HTMLElement>) => void;
+  onPointerLeave: () => void;
+  onFocus: (olay: React.FocusEvent<HTMLElement>) => void;
+  onBlur: () => void;
+}
+
 const DUGME =
   'inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
-/** Sağ uçtaki düğmelerin yazısı: panel darsa yalnız simge kalır */
-const DUGME_YAZISI = 'hidden [@container(min-width:760px)]:inline';
-const SIMGE = 'flex h-6 w-6 shrink-0 items-center justify-center text-sm font-bold [&>svg]:h-[22px] [&>svg]:w-[22px] [&>svg]:shrink-0';
-/** Araç düğmesi: simge + iki satıra kadar ad; basık ekranda (yatay telefon) ve dar panelde yalnız simge */
-const KARO = 'h-[62px] w-[78px] basik:h-11 basik:w-11 [@container(max-width:519px)]:h-11 [@container(max-width:519px)]:w-11 shrink-0 rounded-xl flex flex-col items-center justify-center gap-0.5 px-1 select-none';
-const KARO_ADI = 'line-clamp-2 w-full text-center text-[11px] font-semibold leading-[1.15] basik:hidden [@container(max-width:519px)]:hidden';
+const SIMGE = 'flex h-6 w-6 shrink-0 items-center justify-center text-sm font-bold [&>svg]:h-6 [&>svg]:w-6 [&>svg]:shrink-0';
+/** Araç düğmesi: yalnız simge (adı balonda); düzenlemede simge sol alta çekilir, sağ üst köşe çıkarma düğmesinindir */
+const KARO = 'h-[52px] w-[52px] basik:h-11 basik:w-11 [@container(max-width:519px)]:h-11 [@container(max-width:519px)]:w-11 shrink-0 rounded-xl flex select-none';
 const ACILIR = 'absolute bottom-full z-50 mb-1.5 rounded-xl border border-border/90 bg-popover text-popover-foreground shadow-2xl animate-in fade-in-0 zoom-in-95 duration-100';
 
 export function PaletPaneli({ boyut, gruplar, etkinMi, onAracSec, baslangic }: PaletPaneliProps) {
@@ -97,6 +114,7 @@ export function PaletPaneli({ boyut, gruplar, etkinMi, onAracSec, baslangic }: P
   const [adTaslagi, setAdTaslagi] = useState<string | null>(null);
   const [birakmaAlani, setBirakmaAlani] = useState(false);
   const [surukleme, setSurukleme] = useState<Surukleme | null>(null);
+  const [ipucu, setIpucu] = useState<PaletIpucu | null>(null);
   const basilan = useRef<{ isaretci: number; x: number; kaydirma: number; anahtar: string; sira: number } | null>(null);
   /** Satır sığmıyor mu; hangi yana kaydırılabilir */
   const [tasma, setTasma] = useState({ sol: false, sag: false });
@@ -149,6 +167,7 @@ export function PaletPaneli({ boyut, gruplar, etkinMi, onAracSec, baslangic }: P
     const satir = karolarRef.current;
     if (!satir) return;
     const olc = () => {
+      setIpucu(null); // düğmeler kayınca balon yanlış yerde kalmasın
       const sol = satir.scrollLeft > 1;
       const sag = satir.scrollLeft + satir.clientWidth < satir.scrollWidth - 1;
       setTasma((o) => (o.sol === sol && o.sag === sag ? o : { sol, sag }));
@@ -163,6 +182,11 @@ export function PaletPaneli({ boyut, gruplar, etkinMi, onAracSec, baslangic }: P
     };
   }, [durum.acik, palet?.id, gorunenler.length, duzenleme]);
 
+  // Düğme değişince ya da yerinden kalkınca (çıkarıldı, mod değişti, liste açıldı) balonu kapanır
+  useEffect(() => {
+    setIpucu(null);
+  }, [durum.acik, palet?.id, gorunenler.length, duzenleme, acilir]);
+
   // Sona eklenen araç görünür yere gelir
   const sonArac = useRef<{ palet?: string; arac?: string; sayi: number }>({ sayi: 0 });
   useEffect(() => {
@@ -174,6 +198,21 @@ export function PaletPaneli({ boyut, gruplar, etkinMi, onAracSec, baslangic }: P
   });
 
   if (!durum.acik) return null;
+
+  const ipucuGoster = (dugme: Element, metin: string) => {
+    const panel = kokRef.current;
+    if (panel && !surukleme) setIpucu({ metin, ...ipucuYeri(panel.getBoundingClientRect(), dugme.getBoundingClientRect()) });
+  };
+  const ipucuGizle = () => setIpucu(null);
+  /** Simge düğmesinin ad balonu: fare üzerine gelince, parmak basılıyken, klavyeyle odaklanınca */
+  const ipucuOlaylari = (metin: string): IpucuOlaylari => ({
+    onPointerEnter: (olay) => ipucuGoster(olay.currentTarget, metin),
+    onPointerLeave: ipucuGizle,
+    onFocus: (olay) => {
+      if (olay.target === olay.currentTarget && olay.currentTarget.matches(':focus-visible')) ipucuGoster(olay.currentTarget, metin);
+    },
+    onBlur: ipucuGizle,
+  });
 
   const kaydir = (yon: 1 | -1) => {
     const satir = karolarRef.current;
@@ -219,6 +258,7 @@ export function PaletPaneli({ boyut, gruplar, etkinMi, onAracSec, baslangic }: P
     if (!b || !satir || b.isaretci !== olay.pointerId) return;
     if (!surukleme && Math.abs(olay.clientX - b.x) < SURUKLEME_ESIGI) return;
     // Yerler sürükleme başlarken bir kez, satır içinde ölçülür: düğmeler yalnız kaydırılarak (transform) gösterilir
+    if (!surukleme) ipucuGizle();
     const kutular = surukleme?.kutular ?? karoKutulari().map((k) => ({ left: k.left + b.kaydirma, top: k.top, width: k.width, height: k.height }));
     // Kenara gelince satır kayar
     const kenar = satir.getBoundingClientRect();
@@ -307,7 +347,7 @@ export function PaletPaneli({ boyut, gruplar, etkinMi, onAracSec, baslangic }: P
             <Plus className="h-4 w-4" aria-hidden="true" />
             Palet oluştur
           </button>
-          <KapatDugmesi />
+          <KapatDugmesi olaylar={ipucuOlaylari('Kapat')} />
         </div>
       ) : (
         /* Tek satır; darlık ekranın değil panelin genişliğidir. Yalnız çok dar panelde düzenlerken (telefon) araçlar alt
@@ -359,7 +399,6 @@ export function PaletPaneli({ boyut, gruplar, etkinMi, onAracSec, baslangic }: P
           >
             {gorunenler.map((anahtar, sira) => {
               const arac = araclar.get(anahtar)!;
-              const ad = <span className={KARO_ADI}>{arac.name}</span>;
               const simge = <span className={`${SIMGE} ${arac.iconColor}`}>{arac.icon}</span>;
               if (duzenleme) {
                 return (
@@ -369,27 +408,25 @@ export function PaletPaneli({ boyut, gruplar, etkinMi, onAracSec, baslangic }: P
                     data-palet-araci={anahtar}
                     tabIndex={0}
                     aria-label={`${arac.name}: yerini değiştirmek için sürükleyin ya da sol ve sağ ok tuşlarını kullanın`}
-                    title="Yerini değiştirmek için sürükleyin"
+                    {...ipucuOlaylari(arac.name)}
                     style={kayma(sira)}
                     onPointerDown={(olay) => basildi(olay, anahtar, sira)}
                     onPointerMove={suruklendi}
                     onPointerUp={() => birakildi(true)}
                     onPointerCancel={() => birakildi(false)}
                     onKeyDown={(olay) => karoTusu(olay, anahtar, sira)}
-                    className={`relative touch-none border border-dashed border-border bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${KARO} ${
+                    className={`relative touch-none items-end justify-start border border-dashed border-border bg-background p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${KARO} ${
                       surukleme?.anahtar === anahtar ? 'cursor-grabbing border-primary shadow-lg' : 'cursor-grab'
                     }`}
                   >
                     {simge}
-                    {ad}
                     <button
                       type="button"
                       data-palet-cikar={anahtar}
                       aria-label={`${arac.name}: paletten çıkar`}
-                      title="Paletten çıkar"
                       onPointerDown={(olay) => olay.stopPropagation()}
                       onClick={() => cikar(anahtar)}
-                      className="absolute right-0 top-0 grid h-7 w-7 place-items-center rounded-bl-xl rounded-tr-xl bg-destructive/10 text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground cursor-pointer basik:h-5 basik:w-5"
+                      className="absolute right-0 top-0 grid h-6 w-6 place-items-center rounded-bl-xl rounded-tr-xl bg-destructive/10 text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground cursor-pointer basik:h-5 basik:w-5"
                     >
                       <X className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
@@ -404,21 +441,23 @@ export function PaletPaneli({ boyut, gruplar, etkinMi, onAracSec, baslangic }: P
                   data-palet-araci={anahtar}
                   aria-pressed={etkin}
                   aria-label={arac.name}
-                  title={`${arac.name} — ${arac.description}`}
-                  onClick={() => onAracSec(arac.id)}
-                  className={`cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${KARO} ${
+                  {...ipucuOlaylari(arac.name)}
+                  onClick={() => {
+                    ipucuGizle();
+                    onAracSec(arac.id);
+                  }}
+                  className={`cursor-pointer items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${KARO} ${
                     etkin ? 'bg-accent text-foreground ring-2 ring-inset ring-primary/60' : 'text-foreground/85 hover:bg-muted/80 hover:text-foreground'
                   }`}
                 >
                   {simge}
-                  {ad}
                 </button>
               );
             })}
 
             {gorunenler.length === 0 && (
               <p className="min-w-0 flex-1 px-2 text-[13px] leading-snug text-muted-foreground">
-                {palet.araclar.length === 0 ? 'Bu palet boş. Araç ekle düğmesiyle araçları seçin.' : 'Bu paletin araçları bu görünümde yok.'}
+                {palet.araclar.length === 0 ? 'Bu palet boş. + düğmesiyle araç ekleyin.' : 'Bu paletin araçları bu görünümde yok.'}
               </p>
             )}
           </div>
@@ -433,15 +472,14 @@ export function PaletPaneli({ boyut, gruplar, etkinMi, onAracSec, baslangic }: P
               aria-haspopup="dialog"
               aria-expanded={acilir === 'secici'}
               aria-label="Araç ekle"
-              title="Palete araç ekle"
+              {...ipucuOlaylari('Araç ekle')}
               onClick={() => {
                 setArama('');
                 setAcilir((a) => (a === 'secici' ? null : 'secici'));
               }}
-              className={`${DUGME} text-primary hover:bg-primary/10 ${acilir === 'secici' ? 'bg-primary/10' : ''}`}
+              className={`${DUGME} px-0 text-primary hover:bg-primary/10 ${acilir === 'secici' ? 'bg-primary/10' : ''}`}
             >
               <Plus className="h-5 w-5" aria-hidden="true" />
-              <span className={DUGME_YAZISI}>Araç ekle</span>
             </button>
             {duzenleme ? (
               <>
@@ -464,7 +502,7 @@ export function PaletPaneli({ boyut, gruplar, etkinMi, onAracSec, baslangic }: P
                     type="button"
                     data-palet-sil
                     aria-label="Paleti sil"
-                    title="Paleti sil"
+                    {...ipucuOlaylari('Paleti sil')}
                     onClick={() => (palet.araclar.length === 0 ? sil() : setSilmeOnayi(true))}
                     className={`${DUGME} px-0 text-destructive hover:bg-destructive/10`}
                   >
@@ -489,20 +527,31 @@ export function PaletPaneli({ boyut, gruplar, etkinMi, onAracSec, baslangic }: P
                 type="button"
                 data-palet-duzenle
                 aria-label="Düzenle"
-                title="Düzenle: araçların yerini değiştir ya da çıkar"
+                {...ipucuOlaylari('Düzenle')}
                 onClick={() => {
                   setDuzenleme(true);
                   setAcilir(null);
                 }}
-                className={`${DUGME} text-foreground hover:bg-muted`}
+                className={`${DUGME} px-0 text-foreground hover:bg-muted`}
               >
-                <Pencil className="h-4 w-4" aria-hidden="true" />
-                <span className={DUGME_YAZISI}>Düzenle</span>
+                <Pencil className="h-[18px] w-[18px]" aria-hidden="true" />
               </button>
             )}
             {/* Dar panelde yer araçlara kalır; araç çubuğundaki Paletlerim düğmesi kapatır */}
-            <KapatDugmesi className="[@container(max-width:519px)]:hidden" />
+            <KapatDugmesi className="[@container(max-width:519px)]:hidden" olaylar={ipucuOlaylari('Kapat')} />
           </div>
+        </div>
+      )}
+
+      {/* Simgenin ad balonu: panelin üstünde, tuvalin önünde */}
+      {ipucu && (
+        <div
+          role="tooltip"
+          data-palet-ipucu
+          className={`pointer-events-none absolute bottom-full z-50 mb-1.5 whitespace-nowrap rounded-lg bg-foreground px-2.5 py-1.5 text-[13px] font-semibold leading-none text-background shadow-lg ${ipucu.hiza === 'orta' ? '-translate-x-1/2' : ''}`}
+          style={ipucu.hiza === 'sag' ? { right: ipucu.uzaklik } : { left: ipucu.uzaklik }}
+        >
+          {ipucu.metin}
         </div>
       )}
 
@@ -631,13 +680,13 @@ function KaydirDugmesi({ yon, acik, onKaydir }: { yon: 1 | -1; acik: boolean; on
   );
 }
 
-function KapatDugmesi({ className = '' }: { className?: string }) {
+function KapatDugmesi({ className = '', olaylar }: { className?: string; olaylar: IpucuOlaylari }) {
   return (
     <button
       type="button"
       data-palet-kapat
       aria-label="Paletlerimi kapat"
-      title="Kapat"
+      {...olaylar}
       onClick={paletPaneliniAcKapat}
       className={`${DUGME} px-0 text-muted-foreground hover:bg-muted hover:text-foreground ${className}`}
     >
