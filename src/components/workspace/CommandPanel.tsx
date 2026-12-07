@@ -8,6 +8,7 @@ import { useWorkspace } from '@/state/WorkspaceContext';
 import { ToolMode } from '@/types/workspace';
 import { COMMAND_CATALOG, COMMAND_EXAMPLES, executeTurkishCommand, normalizeCommand } from '@/math/turkishCommands';
 import { MAX_COMMAND_LENGTH } from '@/math/commands/engine';
+import { ornegiAdlandir, ornegiHazirla } from '@/math/commands/ornekUyarlama';
 import {
   KOMUT_KENAR_PAYI, fitViewport, historyConflict, historySteps, sanitizeViewportPatch, shouldForceMeasurements, viewportCenter,
   yeniNesneleriGoster, zoomViewport,
@@ -306,17 +307,25 @@ export function CommandPanel({ onSelectTool, variant = 'bar', visible = true, in
         <Search aria-hidden className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
         <input type="search" aria-label="Komut örneklerinde ara" value={helpFilter} onChange={e => setHelpFilter(e.target.value)}
           onKeyDown={e => { if (e.key === 'Escape') { e.preventDefault(); setHelp(false); inputRef.current?.focus(); } }}
-          placeholder="Örneklerde ara: çember, yansıt, alan, kaydırıcı…" autoComplete="off"
+          placeholder="Örneklerde ara: çember, yansıt, alan, sürgü…" autoComplete="off"
           className="w-full rounded-lg border border-border bg-background py-1.5 pl-7 pr-2 text-xs outline-none focus:ring-2 focus:ring-primary/30" />
       </label>
       <div className="min-h-0 flex-1 space-y-2.5 overflow-auto pr-1">
+        {/* Örnekler tuvale uyarlanır (ornekUyarlama): oluşturduğu ad tuvalde varsa sıradaki boş harf görünür; seçilince
+            dayandığı eksik nesneler de önce eklenecek biçimde kutuya yazılır */}
         {helpGroups.map(group => <section key={group.id} aria-label={group.title}>
           <h3 className="mb-1 text-[11px] font-bold text-foreground">{group.title}</h3>
-          <div className="flex flex-wrap gap-1.5">{group.examples.map(example => <button key={example} type="button" onClick={() => { chooseSuggestion(example); setHelp(false); }} className="rounded-lg border border-border px-2 py-1.5 text-left text-xs hover:bg-muted">{example}</button>)}</div>
+          <div className="flex flex-wrap gap-1.5">{group.examples.map(example => {
+            const gorunen = ornegiAdlandir(example, kaynakNesneler);
+            return <button key={example} type="button" onClick={() => {
+              chooseSuggestion(ornegiHazirla(gorunen, kaynakNesneler, selectedObjectIds, { viewport, styleSettings, pendingPointIds, showMeasurementsOnCreate: false }).komut);
+              setHelp(false);
+            }} className="rounded-lg border border-border px-2 py-1.5 text-left text-xs hover:bg-muted">{gorunen}</button>;
+          })}</div>
         </section>)}
         {helpGroups.length === 0 && <p className="text-xs text-muted-foreground">“{helpFilter}” için örnek bulunamadı. Yine de cümlenizi yazıp deneyebilirsiniz.</p>}
       </div>
-      <p className="mt-2 text-[11px] text-muted-foreground">Araç kutusundaki işlerin hepsi yazarak ya da konuşarak da yapılabilir: çizim, inşa, dönüşüm, ölçüm, düzenleme, görünüm, kaydırıcı ve fonksiyonlar; ayrıca teoremler: Öklid, Pisagor, Tales, üçgen ve çember teoremleri (“Öklid üçgeni çiz”, “kesenler teoremini göster”).</p>
+      <p className="mt-2 text-[11px] text-muted-foreground">Araç kutusundaki işlerin hepsi yazarak ya da konuşarak da yapılabilir: çizim, inşa, dönüşüm, ölçüm, düzenleme, görünüm, sürgü ve fonksiyonlar; ayrıca teoremler: Öklid, Pisagor, Tales, üçgen ve çember teoremleri (“Öklid üçgeni çiz”, “kesenler teoremini göster”).</p>
       {/* Ayrıntılı anlatım (adımlar, sağ tık menüsü, görseller) Yardım > Keşfet'te; arama metni oraya taşınır */}
       <button type="button" data-kesfete-git
         onClick={() => { setHelp(false); kesfetiAc({ sorgu: helpGroups.some(group => group.id === helpFilter) ? '' : helpFilter.trim() }); }}

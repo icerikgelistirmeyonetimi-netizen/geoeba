@@ -10,6 +10,7 @@ import { chooseSpokenCommand, looksIncomplete } from '@/math/commands/speechChoi
 import { executeTurkishCommand } from '@/math/turkishCommands';
 import { useWorkspace } from '@/state/WorkspaceContext';
 import { KOMUT_DENE_OLAYI, type KomutDenemesi } from './yardim/yardimOlaylari';
+import { ornegiHazirla } from '@/math/commands/ornekUyarlama';
 
 const AUTO_RUN_KEY = 'geoeba_ses_otomatik_uygula_v1';
 const ENGINE_NAME: Record<SpeechEngine, string> = { browser: 'Tarayıcı ses tanıma', device: 'Cihaz üstü ses tanıma' };
@@ -92,12 +93,18 @@ export function CommandAssistant({ onSelectTool }: { onSelectTool: (tool: ToolMo
       }
     };
     const onToggle = () => setOpen(value => !value);
-    // Yardımdaki komut örneğinin "Dene" düğmesi (yardim/yardimOlaylari.komutuDene): kutu açılır, örnek yazılır ve uygulanır
+    // Yardımdaki komut örneğinin "Dene" düğmesi (yardim/yardimOlaylari.komutuDene): kutu açılır, örnek yazılır ve uygulanır.
+    // Örnek tuvale uyarlanır (ornekUyarlama): oluşturduğu ad tuvalde varsa sıradaki boş harf yazılır, dayandığı nesne
+    // yoksa eksikler önce eklenir; kutuda uygulanan tam metin görünür.
     const onTry = (event: Event) => {
       const detail = (event as CustomEvent<KomutDenemesi>).detail;
-      const text = detail?.metin?.trim();
-      if (!text) return;
+      const ornek = detail?.metin?.trim();
+      if (!ornek) return;
       detail.alindi = true;
+      const w = latest.current;
+      const text = ornegiHazirla(ornek, w.kaynakNesneler, w.selectedObjectIds, {
+        viewport: w.viewport, styleSettings: w.styleSettings, pendingPointIds: w.pendingPointIds, showMeasurementsOnCreate: false,
+      }).komut;
       setOpen(true);
       setQueue(list => [...list, { text, nonce: ++nonce.current, run: true, yerlestir: true }]);
     };

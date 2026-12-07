@@ -17,6 +17,8 @@ import { KADEME_ORNEKLERI, gorunurKonular, kademeOrnekAramalari, kategorilereAyi
 import { KESFET_AC_OLAYI, komutuDene, panoyaYaz, type KesfetIstegi } from './yardimOlaylari';
 import { KonuSimgesi } from './KonuSimgesi';
 import { YardimKonuGovdesi, type DenemeSonucu } from './YardimKonuGovdesi';
+import { useWorkspace } from '@/state/WorkspaceContext';
+import { ornegiAdlandir } from '@/math/commands/ornekUyarlama';
 
 /** Başlıktaki kapsam: "Lise kapsamı" ya da "Bütün kademeler" */
 function kapsamAdi(kademe: KademeDuzeyi): string {
@@ -49,6 +51,9 @@ export function KesfetPaneli({ konular = YARDIM_KONULARI }: KesfetPaneliProps) {
   /** Araç kategorileri kapalı başlar (az bilişsel yük); açılanlar burada */
   const [acikKategoriler, setAcikKategoriler] = useState<ReadonlySet<string>>(() => new Set());
   const [kademe] = useKademeDuzeyi();
+  // Komut örnekleri tuvale göre: tuvalde A varsa "A(2; 3) noktası oluştur" → "B(2; 3) noktası oluştur"
+  const { kaynakNesneler } = useWorkspace();
+  const ornekUyarla = useCallback((ornek: string) => ornegiAdlandir(ornek, kaynakNesneler), [kaynakNesneler]);
   const darEkran = useDarEkran();
   const aramaRef = useRef<HTMLInputElement>(null);
   const icerikRef = useRef<HTMLDivElement>(null);
@@ -288,7 +293,7 @@ export function KesfetPaneli({ konular = YARDIM_KONULARI }: KesfetPaneliProps) {
           </h2>
         </div>
       </header>
-      <YardimKonuGovdesi key={secili.id} konu={secili} kademe={kademe} onKomutDene={komutDene} onIlgiliSec={konuyuAc} ilgiliBasliklari={basliklar} />
+      <YardimKonuGovdesi key={secili.id} konu={secili} kademe={kademe} onKomutDene={komutDene} ornekUyarla={ornekUyarla} onIlgiliSec={konuyuAc} ilgiliBasliklari={basliklar} />
     </article>
   ) : (
     hosGeldin

@@ -110,6 +110,11 @@ interface YardimKonuGovdesiProps {
   kademe: KademeDuzeyi;
   /** Komut örneğini dener; sonucu döner (düğmenin altındaki kısa bildirim için) */
   onKomutDene: (ornek: string) => DenemeSonucu | Promise<DenemeSonucu>;
+  /**
+   * Komut örneğini tuvale uyarlar (ör. tuvalde A varsa "A(2; 3) noktası oluştur" → "B(2; 3) noktası oluştur");
+   * görünen ve denenen metin budur. Verilmezse örnek olduğu gibi gösterilir.
+   */
+  ornekUyarla?: (ornek: string) => string;
   /** İlgili konu bağlantısı; verilmezse bağlantılar gösterilmez */
   onIlgiliSec?: (id: string) => void;
   /** İlgili konuların başlıkları (kimlik → başlık) */
@@ -118,15 +123,16 @@ interface YardimKonuGovdesiProps {
   dar?: boolean;
 }
 
-export function YardimKonuGovdesi({ konu, kademe, onKomutDene, onIlgiliSec, ilgiliBasliklari, dar = false }: YardimKonuGovdesiProps) {
+export function YardimKonuGovdesi({ konu, kademe, onKomutDene, ornekUyarla, onIlgiliSec, ilgiliBasliklari, dar = false }: YardimKonuGovdesiProps) {
   const [deneme, setDeneme] = useState<{ ornek: string; sonuc: DenemeSonucu } | null>(null);
   const kisayol = konuKisayolu(konu, kademe);
   const komutlar = konu.komutlar ?? [];
   const sagTik = konu.sagTik ?? [];
   const ilgili = (konu.ilgili ?? []).filter((id) => ilgiliBasliklari?.has(id));
 
-  const dene = async (ornek: string) => {
-    const sonuc = await onKomutDene(ornek);
+  /** `ornek`: listedeki örnek (bildirimin anahtarı); `metin`: tuvale uyarlanmış, gösterilen ve denenen hali */
+  const dene = async (ornek: string, metin: string) => {
+    const sonuc = await onKomutDene(metin);
     setDeneme({ ornek, sonuc });
   };
 
@@ -218,11 +224,12 @@ export function YardimKonuGovdesi({ konu, kademe, onKomutDene, onIlgiliSec, ilgi
           <ul className="space-y-2">
             {komutlar.map((k, i) => {
               const sonuc = deneme?.ornek === k.ornek ? deneme.sonuc : null;
+              const metin = ornekUyarla ? ornekUyarla(k.ornek) : k.ornek;
               return (
                 <li key={`${i}-${k.ornek}`} className="flex items-center gap-2 rounded-2xl border border-border bg-card py-1.5 pl-3 pr-1.5">
                   <div className="min-w-0 flex-1 py-0.5">
                     <p className="break-words text-[13.5px] font-semibold leading-snug text-foreground">
-                      {k.ornek}
+                      {metin}
                       <KademeEtiketi kademeler={k.kademeler} kademe={kademe} />
                     </p>
                     {k.aciklama && <p className="mt-0.5 text-[12px] leading-snug text-muted-foreground">{k.aciklama}</p>}
@@ -238,9 +245,9 @@ export function YardimKonuGovdesi({ konu, kademe, onKomutDene, onIlgiliSec, ilgi
                   </div>
                   <button
                     type="button"
-                    onClick={() => void dene(k.ornek)}
+                    onClick={() => void dene(k.ornek, metin)}
                     title="Komut kutusuna yazar ve uygular"
-                    aria-label={`Dene: ${k.ornek}`}
+                    aria-label={`Dene: ${metin}`}
                     className="flex min-h-[34px] shrink-0 items-center gap-1.5 self-start rounded-xl border border-primary/30 bg-primary/10 px-3 text-[12px] font-bold text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
                   >
                     {sonuc === 'gonderildi' ? <Check className="h-3.5 w-3.5" /> : sonuc === 'kopyalandi' ? <Copy className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}

@@ -25,6 +25,7 @@ import { arac3BKonusu, etkinAracKonusu, gorunurKonular, konuBasligi, konuBul } f
 import { ARAC_YARDIMI_AC_OLAYI, kesfetiAc, komutuDene, panoyaYaz, type AracYardimIstegi } from './yardimOlaylari';
 import { KonuSimgesi } from './KonuSimgesi';
 import { YardimKonuGovdesi, type DenemeSonucu } from './YardimKonuGovdesi';
+import { ornegiAdlandir } from '@/math/commands/ornekUyarlama';
 
 /** Pencereyle açılan araçlar: etkin araç olmazlar, yardımları pencere açılınca gösterilir */
 const PENCERE_ARACLARI: ReadonlySet<ToolMode> = new Set<ToolMode>(['function', 'slider']);
@@ -42,7 +43,9 @@ interface AracYardimiProps {
 }
 
 export function AracYardimi({ konular = YARDIM_KONULARI, boyut = '2D', arac3B }: AracYardimiProps) {
-  const { activeTool, isFunctionDialogOpen, isSliderDialogOpen } = useWorkspace();
+  const { activeTool, isFunctionDialogOpen, isSliderDialogOpen, kaynakNesneler } = useWorkspace();
+  // Komut örnekleri tuvale göre: tuvalde A varsa "A(2; 3) noktası oluştur" → "B(2; 3) noktası oluştur"
+  const ornekUyarla = useCallback((ornek: string) => ornegiAdlandir(ornek, kaynakNesneler), [kaynakNesneler]);
   const [kademe] = useKademeDuzeyi();
   /** Yardımı gösterilecek 2B araç (null: düğme yok) */
   const [baglam, setBaglam] = useState<ToolMode | null>(null);
@@ -196,6 +199,7 @@ export function AracYardimi({ konular = YARDIM_KONULARI, boyut = '2D', arac3B }:
               konu={paneldeki}
               kademe={kademe}
               onKomutDene={komutDene}
+              ornekUyarla={ornekUyarla}
               onIlgiliSec={(id) => {
                 setAcik(false);
                 kesfetiAc({ konuId: id });
