@@ -95,6 +95,7 @@ import {
 } from '@/math/arcMeasure';
 import { fitPolynomial, polynomialToExpression, coefficientOfDetermination, noktalardanTamGeciyor } from '@/math/regression';
 import { uydurmaBagi, uydurmalariGuncelle } from '@/math/polinomUydurma';
+import { goruntuBagimliliklari, grafikGoruntuleriniGuncelle } from '@/math/grafikGoruntusu';
 import { araligiCoz, ifadeliNoktalariGuncelle, kisitliFonksiyon, nesneDegiskenleri } from '@/math/fonksiyonAraligi';
 import { egriDegiskenleri } from '@/math/parametrikEgri';
 import { surguKapsami } from '@/math/surguKapsami';
@@ -874,6 +875,10 @@ export function objectDependencies(o: MathObject): string[] {
     case 'point':
       // Bir nesnenin ÜZERİNDE duran nokta, o nesneye bağlıdır
       return [...(o.onObjectId ? [o.onObjectId] : []), ...constructionDependencies(o)];
+    // Dönüşüm görüntüsü: kaynak grafik, ayna, merkez ya da vektör silinince görüntü de silinir
+    case 'function':
+    case 'curve':
+      return o.goruntu ? goruntuBagimliliklari(o.goruntu) : [];
     default:
       return [];
   }
@@ -1486,7 +1491,10 @@ function resolveUpdater(next: ObjectsUpdater, prev: MathObject[]): MathObject[] 
   // Yay/dilimin yön noktası, üzerindeki noktalar oturtulmadan ÖNCE yaya döner: yayın ucu onun doğrultusundan çıkar.
   // Noktalar yerine oturduktan SONRA onlara uydurulmuş polinomlar yeniden hesaplanır (polinomUydurma): nokta taşınınca eğri izler.
   // İfadeli noktalar ("P = (a + h; f(a + h))") kaydırıcı ve fonksiyonlardan, ilişkiler kurulmadan önce yeniden hesaplanır.
-  return bagimliZleriHesapla(uydurmalariGuncelle(bagliNoktalariOturt(yayYonNoktalariniOturt(resolveCommandBindings(ifadeliNoktalariGuncelle(dropDanglingArcMeasurements(raw))), prev), prev)));
+  const cozulmus = uydurmalariGuncelle(bagliNoktalariOturt(yayYonNoktalariniOturt(resolveCommandBindings(ifadeliNoktalariGuncelle(dropDanglingArcMeasurements(raw))), prev), prev));
+  // Fonksiyon grafiklerinin dönüşüm görüntüleri (grafikGoruntusu) en son yenilenir; değişen grafiğin ÜZERİNDEKİ noktalar ona oturur.
+  const goruntulu = grafikGoruntuleriniGuncelle(cozulmus);
+  return bagimliZleriHesapla(goruntulu === cozulmus ? cozulmus : bagliNoktalariOturt(goruntulu, prev));
 }
 
 /** İki nesne dizisi içerikçe aynı mı (aynı sıra, aynı alanlar)? Değişmeyen nesneler çoğunlukla aynı başvurudur. */
@@ -4501,7 +4509,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       // 8. YANSITMA / SİMETRİ: Simetri ekseni eksen düğmeleriyle veya tuvaldeki bir
       // doğruya tıklanarak seçilir; boş tuval tıklaması yansıma üretmez.
       if (tool === 'reflect' || tool === 'symmetry') {
-        const hasShape = currentObjects.some((o) => o.id === currentSelectedId && o.type === 'polygon');
+        const hasShape = currentObjects.some((o) => o.id === currentSelectedId && nesneyeGoreDonusturulebilir(o));
         setHintMessage(
           hasShape
             ? 'Simetri ekseni için yukarıdaki eksen düğmelerine veya tuvaldeki bir doğruya tıklayın'

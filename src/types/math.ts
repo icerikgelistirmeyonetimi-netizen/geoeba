@@ -166,8 +166,12 @@ export interface PointObject extends BaseMathObject {
     | { kind: 'bisector'; pointIds: [string, string, string] }
     /** İki nesnenin (doğru/ışın/parça, çember/yay/dilim, elips) index. kesişim noktası; kesişim yoksa son konumda kalır. */
     | { kind: 'intersection'; objectIds: [string, string]; index: number }
-    /** Doğruya (axisPointIds), noktaya (centerId) veya eksene göre yansıma. */
-    | { kind: 'reflect'; sourceId: string; axisPointIds?: [string, string]; centerId?: string; axis?: 'x' | 'y' | 'y=x' | 'y=-x' }
+    /** Doğruya (axisPointIds), doğrusal fonksiyona (axisFunctionId), noktaya (centerId) veya eksene göre yansıma. */
+    | {
+        kind: 'reflect'; sourceId: string; axisPointIds?: [string, string]; centerId?: string; axis?: 'x' | 'y' | 'y=x' | 'y=-x';
+        /** Ayna doğrusal bir fonksiyonun grafiği (f(x) = 2x + 1); fonksiyon doğrusal değilken görüntü son yerinde bekler. */
+        axisFunctionId?: string;
+      }
     /**
      * Merkez noktası (centerId) ya da sabit merkez etrafında saat yönünün tersine döndürme. Sürgüye bağlanabilir (canlandırma):
      * sliderId varsa açı sliderSign · (kaydırıcının değeri) olur (sliderSign -1: saat yönünde); degrees yedek değerdir.
@@ -425,6 +429,34 @@ export interface FunctionObject extends BaseMathObject {
    * yalnız bu aralıkta çizilir; kapalı uç (varsayılan) dolu, açık uç boş daireyle gösterilir (math/fonksiyonAraligi.ts).
    */
   tanimAraligi?: { alt?: string; ust?: string; altKapali?: boolean; ustKapali?: boolean };
+  /** Başka bir grafiğin dönüşüm görüntüsü (yansıma, öteleme, dönme): kaynak ya da ayna değişince ifade yenilenir. */
+  goruntu?: GrafikGoruntusu;
+}
+
+type KaynaksizKural<T> = T extends { sourceId: string } ? Omit<T, 'sourceId'> : never;
+/** Nokta kurulumlarındaki dönüşüm kuralının kaynaksız hâli (kaynak `GrafikGoruntusu.kaynakId`). */
+export type DonusumKurali = KaynaksizKural<Extract<NonNullable<PointObject['construction']>, { kind: 'reflect' | 'rotate' | 'translate' | 'dilate' }>>;
+
+/** Afin dönüşüm (x; y) → (a·x + b·y + e; c·x + d·y + f), [a, b, c, d, e, f] sırasıyla. */
+export type AfinMatris = [number, number, number, number, number, number];
+
+/**
+ * Fonksiyon grafiğinin (ya da eğrinin) CANLI dönüşüm görüntüsü (math/grafikGoruntusu.ts). Görüntü yine y = g(x) biçiminde
+ * yazılabiliyorsa fonksiyon, yazılamıyorsa (30° dönmüş parabol, y = x'e göre yansıma) eğri nesnesidir; ayna sürüklendikçe
+ * aynı kimlikle biri ötekine dönüşebilir.
+ */
+export interface GrafikGoruntusu {
+  kaynakId: string;
+  kural: DonusumKurali;
+  /** Fonksiyon biçimindeyken taşıdığı ad ("g"); eğriden fonksiyona dönünce yeniden kullanılır */
+  ad: string;
+  /** Kuralın son hesaplanan matrisi (kaynaktan görüntüye) */
+  matris: AfinMatris;
+  /** Fonksiyon: son hesaplanan ifade. Formül elle değiştirilirse (expression ≠ ifade) bağ çözülür. */
+  ifade?: string;
+  /** Eğri: çizilecek asıl grafik ve ondan görüntüye giden bileşik matris */
+  kokId?: string;
+  kokMatrisi?: AfinMatris;
 }
 
 export interface SliderObject extends BaseMathObject {
@@ -643,6 +675,8 @@ export interface CurveObject extends BaseMathObject {
   tUst: string;
   color: string;
   thickness?: number;
+  /** Bir fonksiyon grafiğinin dönüşüm görüntüsü: t ifadeleriyle değil kaynağın grafiğinden çizilir */
+  goruntu?: GrafikGoruntusu;
 }
 
 export interface ViewportTransform {

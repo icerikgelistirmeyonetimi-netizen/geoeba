@@ -1,9 +1,10 @@
-import type { MathObject, PointObject, PolygonObject, SliderObject } from '@/types/math';
+import type { DonusumKurali, GrafikGoruntusu, MathObject, PointObject, PolygonObject, SliderObject } from '@/types/math';
 import { constructionDependencies, resolveCommandBindings } from './commandBindings';
 import { DUZGUN_COKGEN_EN_AZ_KENAR, DUZGUN_COKGEN_EN_COK_KENAR, donusYonu, duzgunCokgenAdi, duzgunMu, kenarCercevesi, kenarCercevesinden } from './duzgunCokgen';
 import { extractVariableNames } from './parser';
 import { withUserFunctions } from './functionNames';
 import { nesneDegiskenleri } from './fonksiyonAraligi';
+import { goruntuBagimliliklari } from './grafikGoruntusu';
 
 export interface SliderBindingTarget {
   id: string;
@@ -312,6 +313,8 @@ export function sliderIsBound(objects: readonly MathObject[], sliderId: string):
   if (slider.cisimBagi && !slider.cisimBagi.askida) return true;
   return objects.some(o => (o.type === 'point' && constructionDependencies(o).includes(sliderId)) ||
     (o.type === 'ellipse' && Object.values(o.sliderBindings ?? {}).includes(sliderId)) ||
+    // Fonksiyon grafiğinin sürgülü dönüşüm görüntüsü
+    ((o.type === 'function' || o.type === 'curve') && !!o.goruntu && goruntuBagimliliklari(o.goruntu).includes(sliderId)) ||
     // Fonksiyon ifadesi, tanım aralığı sınırları ve ifadeli nokta koordinatları (fonksiyonAraligi.nesneDegiskenleri)
     ((o.type === 'function' || o.type === 'curve' || (o.type === 'point' && !!o.ifadeKonumu)) && nesneDegiskenleri(o).includes(slider.variableName)));
 }
@@ -366,6 +369,23 @@ function freezeSliderRule(rule: Construction | undefined, removed: ReadonlySet<s
   return null;
 }
 
+/** Fonksiyon grafiğinin dönüşüm görüntüsünde silinen sürgü yerine o anki değeri. */
+function donusumKuraliniDondur(g: GrafikGoruntusu, removed: ReadonlySet<string>, values: ReadonlyMap<string, number>): DonusumKurali {
+  const k = g.kural;
+  const gone = (id: string | undefined): id is string => !!id && removed.has(id) && values.has(id);
+  if (k.kind === 'rotate' && gone(k.sliderId)) {
+    const { sliderId, sliderVariableName: _ad, sliderSign = 1, ...sabit } = k;
+    return { ...sabit, degrees: sliderSign * values.get(sliderId)! };
+  }
+  if (k.kind === 'dilate' && gone(k.sliderId)) {
+    const { sliderId, ...sabit } = k;
+    return { ...sabit, factor: values.get(sliderId)! };
+  }
+  // Öteleme: o anki vektör (matrisin öteleme sütunu) sabitlenir
+  if (k.kind === 'translate' && (gone(k.xSliderId) || gone(k.ySliderId) || gone(k.lengthSliderId))) return { kind: 'translate', vector: { x: g.matris[4], y: g.matris[5] } };
+  return k;
+}
+
 /** Çağıran, dondurulacak koordinatları eski kaydırıcı değerleriyle önceden çözer. */
 function detachSliderGeometry(objects: readonly MathObject[], removed: ReadonlySet<string>): MathObject[] {
   const values = new Map(objects.flatMap(o => o.type === 'slider' ? [[o.id, o.value] as const] : []));
@@ -404,6 +424,10 @@ function detachSliderGeometry(objects: readonly MathObject[], removed: ReadonlyS
       if (frozen) return { ...next, construction: frozen };
       if (next !== o && !rule && !next.onObjectId && !next.dependsOn?.length) return { ...next, isIndependent: true };
       return next;
+    }
+    // Sürgülü dönüşüm görüntüsü: silinen sürgünün değeri sabit sayı olur, görüntü yerinden oynamaz
+    if ((o.type === 'function' || o.type === 'curve') && o.goruntu && goruntuBagimliliklari(o.goruntu).some(id => removed.has(id) && values.has(id))) {
+      return { ...o, goruntu: { ...o.goruntu, kural: donusumKuraliniDondur(o.goruntu, removed, values) } };
     }
     if (o.type === 'ellipse' && Object.values(o.sliderBindings ?? {}).some(id => removed.has(id))) {
       const { sliderBindings, preBindingValues, ...rest } = o;
@@ -530,7 +554,8 @@ export function detachSliderBindings(objects: MathObject[], sliderIds: readonly 
       });
       if (expression !== o.expression) {
         const label = o.label.endsWith(o.expression) ? o.label.slice(0, o.label.length - o.expression.length) + expression : o.label;
-        return { ...o, expression, label };
+        // Görüntünün ifadesi kaynağıyla birlikte değişir: bağ "elle değiştirildi" sanılıp çözülmesin
+        return { ...o, expression, label, ...(o.goruntu ? { goruntu: { ...o.goruntu, ifade: expression } } : {}) };
       }
     }
     return o;

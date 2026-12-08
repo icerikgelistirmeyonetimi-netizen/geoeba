@@ -10,9 +10,10 @@
  * Saf bir modüldür: React'e, duruma ve görünüme bağlı değildir. Hem sağ tık menüsü
  * (Canvas.tsx) hem de yazılı/sesli komut motoru aynı kuralı buradan alır.
  */
-import type { MathObject, PointObject, SegmentObject } from '@/types/math';
+import type { GrafikGoruntusu, MathObject, PointObject, SegmentObject } from '@/types/math';
 import { GERI_AL_IPUCU, describeList } from '@/math/nesneAdlari';
 import { constructionDependencies, resolveCommandBindings } from '@/math/commandBindings';
+import { goruntuBagimliliklari } from '@/math/grafikGoruntusu';
 
 /** "Üst üste" sayılma sınırı: ekranda bu kadar piksele kadar yakın noktalar bir aradadır. */
 export const BIRLESTIRME_PIKSELI = 12;
@@ -63,6 +64,8 @@ export function bagimliliklar(o: MathObject): string[] {
     case 'input_box': return [o.targetId];
     case 'text': return o.canliIliski ? [...o.canliIliski.pointIds, ...(o.canliIliski.sliderIds ?? [])] : [];
     case 'point': return [...(o.onObjectId ? [o.onObjectId] : []), ...kurulumKaynaklari(o)];
+    case 'function':
+    case 'curve': return o.goruntu ? goruntuBagimliliklari(o.goruntu) : [];
     default: return [];
   }
 }
@@ -232,7 +235,12 @@ export function baglariYonlendir(o: MathObject, eski: string, yeni: string): Mat
     }
     case 'input_box': return { ...o, targetId: r(o.targetId) };
     // Noktalara uydurulmuş polinom: birleşen nokta bağda bir kez kalır (polinomUydurma)
-    case 'function': return o.uydurma ? { ...o, uydurma: { ...o.uydurma, pointIds: benzersiz(rList(o.uydurma.pointIds)) } } : o;
+    case 'function': return !o.uydurma && !o.goruntu ? o : {
+      ...o,
+      ...(o.uydurma ? { uydurma: { ...o.uydurma, pointIds: benzersiz(rList(o.uydurma.pointIds)) } } : {}),
+      ...(o.goruntu ? { goruntu: goruntuyuYonlendir(o.goruntu, r) } : {}),
+    };
+    case 'curve': return o.goruntu ? { ...o, goruntu: goruntuyuYonlendir(o.goruntu, r) } : o;
     // Canlı ilişki yazısı (canliIliski.ts): köşe sırası anlamlıdır, yinelenen köşe yazıda "doğrusal" görünür
     case 'text': return o.canliIliski ? { ...o, canliIliski: { ...o.canliIliski, pointIds: rList(o.canliIliski.pointIds) } } : o;
     case 'point': {
@@ -245,6 +253,12 @@ export function baglariYonlendir(o: MathObject, eski: string, yeni: string): Mat
     }
     default: return o;
   }
+}
+
+/** Fonksiyon grafiğinin dönüşüm görüntüsü (grafikGoruntusu.ts): ayna, merkez ve vektör noktaları birleşen noktaya yönlenir. */
+function goruntuyuYonlendir(g: GrafikGoruntusu, r: (id: string) => string): GrafikGoruntusu {
+  const { sourceId: _kaynak, ...kural } = kurulumuYonlendir({ ...g.kural, sourceId: g.kaynakId } as NonNullable<PointObject['construction']>, r) as { sourceId: string } & GrafikGoruntusu['kural'];
+  return { ...g, kural: kural as GrafikGoruntusu['kural'] };
 }
 
 function kurulumuYonlendir(rule: NonNullable<PointObject['construction']>, r: (id: string) => string): NonNullable<PointObject['construction']> {

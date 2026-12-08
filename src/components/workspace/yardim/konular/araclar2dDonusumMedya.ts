@@ -59,7 +59,7 @@ const dondurme: YardimKonusu = {
       kademeler: LISE,
       adimlar: [
         'Araç panelinden Döndürme’yi seçin (kısayol R).',
-        'Döndürülecek şekle tıklayın: çokgen, doğru parçası, yay, daire dilimi ya da görsel. Şeklin çevresinde döndürme paleti belirir.',
+        'Döndürülecek şekle tıklayın: çokgen, doğru parçası, yay, daire dilimi, fonksiyon grafiği ya da görsel. Şeklin çevresinde döndürme paleti belirir.',
         'Hazır açılardan birine tıklayın (30°, 45°, 60°, 90°, 120°, 135°, 180°, 270°: saat yönünün tersine; «↷ 90°»: saat yönünde 90°) ya da döndürme kolunu (iki oklu daire) sürükleyin; Shift basılıyken kol 15° adımlarla döner ve derece yazılır.',
         'Tam bir açı için «Açı yaz»a basın: «Döndürme açısı» penceresine açıyı yazın (pozitif açı saat yönünün tersine, negatif açı ör. −30 saat yönünde).',
       ],
@@ -89,16 +89,26 @@ const dondurme: YardimKonusu = {
       },
     },
     {
+      baslik: 'Fonksiyon grafiğini döndürmek',
+      kademeler: LISE,
+      metin:
+        'Fonksiyonun grafiğine tıklayın ve bir açı seçin. Grafik yerinde kalır, dönmüş hâli başka renkle çizilir. Grafik orijin etrafında döner; merkezi sürükleyerek ya da bir noktaya tıklayarak değiştirebilirsiniz.',
+      maddeler: [
+        'Fonksiyonun formülü değişince dönmüş hâli de değişir.',
+        'Dönmüş grafiği yeniden döndürürseniz yeni bir grafik çizilmez, açısı artar.',
+      ],
+    },
+    {
       baslik: 'Sürgüyle adım adım döndürme',
       kademeler: LISE,
       metin:
-        '«Açı yaz» kutusuna sayı yerine bir sürgü adı (ör. α, a) yazarsanız şeklin kendisi dönmez; sürgüye bağlı döndürülmüş bir kopyası çizilir. Sürgü yoksa 0°–360° aralığıyla oluşturulur. Merkez bir noktaya taşınmışsa kopya o noktaya bağlı kurulur. Sürgüyü kaydırın ya da sağ tıklayıp «Animasyonu Aç»ı seçin: kopya adım adım döner. Bu yol çokgen, doğru parçası, yay ve daire diliminde çalışır (görsel için sayı yazın).',
+        '«Açı yaz» kutusuna sayı yerine bir sürgü adı (ör. α, a) yazarsanız şeklin kendisi dönmez; sürgüye bağlı döndürülmüş bir kopyası çizilir. Sürgü yoksa 0°–360° aralığıyla oluşturulur. Merkez bir noktaya taşınmışsa kopya o noktaya bağlı kurulur. Sürgüyü kaydırın ya da sağ tıklayıp «Animasyonu Aç»ı seçin: kopya adım adım döner. Bu yol çokgen, doğru parçası, yay, daire dilimi ve fonksiyon grafiğinde çalışır (görsel için sayı yazın).',
     },
     {
       baslik: 'Bilmeniz gerekenler',
       kademeler: LISE,
       maddeler: [
-        'Palet şeklin kendisini döndürür; ayrı bir görüntü çizmez. Görüntüyü ayrı çizmek için yazarak komut verin: «ABC üçgenini A etrafında 90 derece döndür» A′B′C′ görüntüsünü çizer ve A’ya bağlar.',
+        'Palet şeklin kendisini döndürür; ayrı bir görüntü çizmez (fonksiyon grafiği dışında). Görüntüyü ayrı çizmek için yazarak komut verin: «ABC üçgenini A etrafında 90 derece döndür» A′B′C′ görüntüsünü çizer ve A’ya bağlar.',
         'Çember döndürülünce aynı göründüğü için döndürülmez; yay ya da daire dilimi kullanın. Doğru ve ışın da bu araçla döndürülmez.',
         'Açı en çok 3600° yazılabilir; işlem de yazılabilir (ör. 90 - 15).',
         'Her döndürme tek bir geri alma adımıdır (Ctrl+Z).',
@@ -144,7 +154,7 @@ const oteleme: YardimKonusu = {
       baslik: 'Nasıl kullanılır',
       adimlar: [
         'Araç panelinden Öteleme’yi seçin (kısayol Shift+V).',
-        'Ötelenecek şekle tıklayın (nokta değil, bir şekil: doğru parçası, doğru, ışın, çokgen, çember, yay, daire dilimi, açı ya da görsel). İpucu «… seçildi. Şimdi vektörün başlangıç ve bitiş noktasına ya da vektör olacak bir doğru parçasına tıklayın» der.',
+        'Ötelenecek şekle tıklayın (nokta değil, bir şekil: doğru parçası, doğru, ışın, çokgen, çember, yay, daire dilimi, açı, fonksiyon grafiği ya da görsel). İpucu «… seçildi. Şimdi vektörün başlangıç ve bitiş noktasına ya da vektör olacak bir doğru parçasına tıklayın» der.',
         'Vektörün başlangıç noktasına, sonra bitiş noktasına tıklayın (var olan noktalar ya da boş yerler). Ya da vektör olacak bir doğru parçasına ya da ışına tıklayın: başlangıcından ucuna doğru vektör alınır.',
         'Görüntü mor renkle çizilir; noktaları A′, B′ … diye adlandırılır (A′ kullanılmışsa A″).',
       ],
@@ -159,6 +169,7 @@ const oteleme: YardimKonusu = {
       maddeler: [
         'Vektörün uçlarını sürükleyin: görüntü canlı kayar. Asıl şekli değiştirirseniz görüntü de ona uyar.',
         'Asıl şekil ile görüntünün karşılıklı noktalarını doğru parçalarıyla birleştirip bu parçaların eş ve paralel olduğunu gösterin.',
+        'Fonksiyon grafiğini öteleyince yeni grafiğin formülü de yazılır: f(x) = x², (2; 3) vektörüyle g(x) = (x − 2)² + 3 olur. Vektörün ucunu sürükleyince formül de değişir.',
         'Görselin ötelenmiş kopyası vektöre bağlı değildir; oluştuğu yerde kalır. Görselde vektörü iki noktaya tıklayarak verin.',
       ],
     },
@@ -219,7 +230,7 @@ const yansima: YardimKonusu = {
       kademeler: OL,
       adimlar: [
         'Araç panelinden Yansıma’yı seçin (kısayol Shift+R).',
-        'Yansıtılacak nesneye tıklayın: nokta, doğru parçası, doğru, ışın, çokgen, çember, yay, daire dilimi, açı ya da görsel. Üstteki «Yansıma» çubuğu «… için ayna seçin» der.',
+        'Yansıtılacak nesneye tıklayın: nokta, doğru parçası, doğru, ışın, çokgen, çember, yay, daire dilimi, açı, fonksiyon grafiği ya da görsel. Üstteki «Yansıma» çubuğu «… için ayna seçin» der.',
         'Aynayı seçin: bir doğruya, doğru parçasına ya da ışına tıklayın (doğruya göre yansıma) ya da bir noktaya tıklayın (noktaya göre yansıma). Çubuktaki «x ekseni», «y ekseni», «y = x», «y = −x» ve «Orijin» düğmeleri de ayna olur.',
         'Görüntü mor renkle çizilir (A′, B′ …) ve aynaya bağlı kalır: ayna doğrusu ya da nokta sürüklenince görüntü de değişir; asıl şekil değişince görüntü ona uyar.',
       ],
@@ -235,6 +246,8 @@ const yansima: YardimKonusu = {
       kademeler: OL,
       maddeler: [
         'Sıra tersine de olur: önce ayna doğrusuna, sonra şekle tıklarsanız şekil o doğruya göre yansıtılır.',
+        'Fonksiyon grafiğinin yansıması da başka renkle çizilir, formülü yazılır: f(x) = x² − 2, x eksenine göre g(x) = −x² + 2 olur. Görüntü artık bir fonksiyon değilse (ör. y = x² grafiğinin y = x’e göre yansıması) eğri olarak çizilir.',
+        'Doğrusal bir fonksiyonun grafiği ayna da olabilir: önce şekle, sonra bu grafiğe tıklayın.',
         'Görsel bir doğruya, bir eksene ya da bir noktaya göre yansıtılabilir; görselin aynalanmış kopyası «… (yansıma)» adıyla eklenir ve aynaya bağlı değildir.',
         'Yalnız şekli yansıtıp görüntü çizmeden yerinde çevirmek için yazın: «ABC’yi yerinde x eksenine göre yansıt».',
       ],
@@ -270,6 +283,7 @@ const yansima: YardimKonusu = {
     { ornek: 'ABC üçgenini y = x doğrusuna göre yansıt', kademeler: OL },
     { ornek: "ABC'yi x = 3 doğrusuna göre yansıt", kademeler: OL },
     { ornek: "[AB]'yi orijine göre yansıt", kademeler: OL },
+    { ornek: 'f fonksiyonunu x eksenine göre yansıt', kademeler: LISE },
     { ornek: '(2, 3) noktasının orijine göre simetriğini bul', kademeler: OL },
     { ornek: "ABC'yi yerinde x eksenine göre yansıt", kademeler: OL },
   ],

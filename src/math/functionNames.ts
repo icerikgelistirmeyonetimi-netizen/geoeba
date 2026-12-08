@@ -63,8 +63,8 @@ export const FONKSIYON_RENK_SIRASI: readonly string[] = [
 
 /** Sıradaki fonksiyon rengi: başka bir fonksiyonun kullanmadığı ilk renk; hepsi kullanılıyorsa sıra başa döner. */
 export function nextFunctionColor(objects: readonly MathObject[]): string {
-  const fonksiyonlar = objects.filter((o) => o.type === 'function');
-  const kullanilan = new Set(fonksiyonlar.map((o) => (o as FunctionObject).color?.toLowerCase()));
+  const fonksiyonlar = objects.filter((o) => o.type === 'function' || o.type === 'curve');
+  const kullanilan = new Set(fonksiyonlar.map((o) => o.color?.toLowerCase()));
   return FONKSIYON_RENK_SIRASI.find((renk) => !kullanilan.has(renk.toLowerCase()))
     ?? FONKSIYON_RENK_SIRASI[fonksiyonlar.length % FONKSIYON_RENK_SIRASI.length];
 }

@@ -1,4 +1,4 @@
-import type { MathObject, ViewportTransform } from '@/types/math';
+import type { GrafikGoruntusu, MathObject, ViewportTransform } from '@/types/math';
 import type { LayoutMode, StyleSettings } from '@/types/workspace';
 import { DEFAULT_STYLE_SETTINGS, STYLE_SECENEKLERI } from '@/types/workspace';
 import type { Camera3D, Solid3DObject } from '@/types/workspace3d';
@@ -168,6 +168,7 @@ export function validateProjectObjects(input: unknown): MathObject[] {
           for (const k of ['altKapali', 'ustKapali']) if (a[k] !== undefined && typeof a[k] !== 'boolean') fail('fonksiyonun tanım aralığı geçersiz');
           o.tanimAraligi = Object.fromEntries(['alt', 'ust', 'altKapali', 'ustKapali'].filter((k) => a[k] !== undefined).map((k) => [k, a[k]]));
         }
+        if (o.goruntu !== undefined) o.goruntu = grafikGoruntusu(o.goruntu);
         // Noktalara uydurulmuş polinomun bağı (polinomUydurma): nokta kimlikleri, derece, son uydurulan ifade
         if (o.uydurma !== undefined) {
           const bag = row(o.uydurma);
@@ -202,6 +203,7 @@ export function validateProjectObjects(input: unknown): MathObject[] {
         // Parametrik eğri (parametrikEgri.ts): dört ifade metni
         for (const k of ['xIfade', 'yIfade', 'tAlt', 'tUst']) if (!str(o[k]) || o[k].length > 300) fail('parametrik eğrinin ifadeleri geçersiz');
         if (o.thickness !== undefined) numbers(o, ['thickness'], true);
+        if (o.goruntu !== undefined) o.goruntu = grafikGoruntusu(o.goruntu);
         break;
       case 'image':
         id(o, 'src'); numbers(o, ['width', 'height'], true);
@@ -296,7 +298,7 @@ export function validateProjectObjects(input: unknown): MathObject[] {
           } else if (!['x', 'y'].includes(c.mode)) fail('sürgü inşasının özelliği geçersiz');
           break;
         case 'triangleCenter': ids(c, 'pointIds', 3, 3); if (!['centroid', 'circumcenter', 'incenter', 'orthocenter'].includes(c.center)) fail('üçgen merkezi geçersiz'); break;
-        case 'reflect': id(c, 'sourceId'); if (c.axisPointIds) ids(c, 'axisPointIds', 2, 2); else if (!c.centerId && !['x', 'y', 'y=x', 'y=-x'].includes(c.axis)) fail('yansıma ekseni eksik'); break;
+        case 'reflect': id(c, 'sourceId'); if (c.axisPointIds) ids(c, 'axisPointIds', 2, 2); else if (c.axisFunctionId !== undefined) id(c, 'axisFunctionId'); else if (!c.centerId && !['x', 'y', 'y=x', 'y=-x'].includes(c.axis)) fail('yansıma ekseni eksik'); break;
         case 'rotate':
           id(c, 'sourceId'); numbers(c, ['degrees']); if (!c.centerId) numbers(row(c.center), ['x', 'y']);
           if (c.sliderSign !== undefined && ![1, -1].includes(c.sliderSign)) fail('döndürme sürgüsünün yönü geçersiz');
@@ -371,6 +373,25 @@ export function validateProjectObjects(input: unknown): MathObject[] {
   };
   for (const key of dependencies.keys()) visit(key);
   return objects as MathObject[];
+}
+
+/** Fonksiyon grafiğinin dönüşüm görüntüsü (grafikGoruntusu.ts): kaynak, kural ve son matris. Başvurular references() ile denetlenir. */
+function grafikGoruntusu(deger: unknown): GrafikGoruntusu {
+  const g = row(deger), k = row(g.kural);
+  id(g, 'kaynakId');
+  const matris = (m: unknown) => { if (!Array.isArray(m) || m.length !== 6 || !m.every(finite)) fail('grafik görüntüsünün matrisi geçersiz'); };
+  matris(g.matris);
+  if (g.kokMatrisi !== undefined) matris(g.kokMatrisi);
+  if (g.kokId !== undefined) id(g, 'kokId');
+  if (typeof g.ad !== 'string' || (g.ifade !== undefined && typeof g.ifade !== 'string')) fail('grafik görüntüsü geçersiz');
+  switch (k.kind) {
+    case 'reflect': if (k.axisPointIds) ids(k, 'axisPointIds', 2, 2); else if (!k.centerId && !k.axisFunctionId && !['x', 'y', 'y=x', 'y=-x'].includes(k.axis)) fail('yansıma ekseni eksik'); break;
+    case 'rotate': numbers(k, ['degrees']); if (!k.centerId) numbers(row(k.center), ['x', 'y']); break;
+    case 'dilate': numbers(k, ['factor']); if (!k.centerId) numbers(row(k.center), ['x', 'y']); break;
+    case 'translate': if (k.vectorPointIds) ids(k, 'vectorPointIds', 2, 2); else numbers(row(k.vector), ['x', 'y']); break;
+    default: fail('grafik görüntüsünün dönüşümü geçersiz');
+  }
+  return g as unknown as GrafikGoruntusu;
 }
 
 /** Kaydırıcıya bağlanabilen cisim özellikleri (cisimBaglari.CISIM_OZELLIKLERI ile aynı) */

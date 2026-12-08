@@ -307,10 +307,10 @@ describe('core parse 2 repair: “seçtiğim” in measurements and circles', ()
 });
 
 describe('core parse 2 repair: functions among transform targets', () => {
-  it('refuses to reflect a function with its own name', () => {
-    const message = fails('f yi x eksenine göre yansıt', functions());
-    expect(message).toContain('f bir fonksiyon');
-    expect(message).not.toContain('F dönüştürülebilen');
+  it('reflects a function named in the sentence (dönüşüm araçları fonksiyon grafiğiyle de çalışır)', () => {
+    const r = ok('f yi x eksenine göre yansıt', functions());
+    expect(r.message).toContain('f fonksiyonu x eksenine göre yansıtıldı');
+    expect(byType(r.objects, 'function')).toHaveLength(byType(functions(), 'function').length + 1);
   });
 
   it('translates the point and shifts the function in one sentence', () => {

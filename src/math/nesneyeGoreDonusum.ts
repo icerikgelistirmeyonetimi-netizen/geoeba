@@ -2,7 +2,7 @@ import type { MathObject, Point2D, ViewportTransform } from '@/types/math';
 import { COLORS, CommandScene, fail, trNum } from './commands/scene';
 import {
   type Anchor, type PointMap, TRANSFORMABLE, createImages, describeAll, imageNames,
-  reflectAxisMap, reflectLineMap, reflectPointMap, rotateMap, translateMap,
+  reflectAxisMap, reflectFunctionMap, reflectLineMap, reflectPointMap, rotateMap, translateMap,
 } from './commands/handlers/transforms/core';
 
 /*
@@ -19,6 +19,8 @@ import {
 export type NesneyeGoreDonusum =
   /** Doğru, doğru parçası ya da ışının iki tanım noktasından geçen doğruya göre yansıma */
   | { tur: 'yansitDogru'; noktaIds: [string, string]; ad?: string }
+  /** Doğrusal bir fonksiyonun grafiğine göre yansıma (ad yönelme hâlinde: "f(x) = 2x + 1 doğrusuna") */
+  | { tur: 'yansitFonksiyon'; fonksiyonId: string; ad?: string }
   /** Bir noktaya göre yansıma (nokta simetrisi): merkezId varsa o noktaya bağlı, yoksa sabit merkez (orijin) */
   | { tur: 'yansitNokta'; merkezId?: string; merkez?: Point2D }
   /** Koordinat eksenlerine ya da y = ±x doğrularına göre yansıma */
@@ -39,7 +41,7 @@ export interface NesneyeGoreSonuc {
   ileti: string;
 }
 
-/** Bu nesne nesneye göre dönüştürülebilir mi (nokta, parça, doğru, ışın, çokgen, çember, elips, yay, dilim, açı) */
+/** Bu nesne nesneye göre dönüştürülebilir mi (nokta, parça, doğru, ışın, çokgen, çember, elips, yay, dilim, açı, fonksiyon grafiği) */
 export const nesneyeGoreDonusturulebilir = (o: MathObject | undefined): boolean => !!o && TRANSFORMABLE.includes(o.type);
 
 const EKSEN_ADI = { x: 'x eksenine', y: 'y eksenine', 'y=x': 'y = x doğrusuna', 'y=-x': 'y = −x doğrusuna' } as const;
@@ -69,6 +71,12 @@ export function nesneyeGoreGoruntu(
       map = reflectLineMap(scene, a.id, b.id);
       // `ad` yönelme hâlinde verilir: "d doğrusuna", "[AB] doğru parçasına"
       nasil = `${donusum.ad || `${a.label}${b.label} doğrusuna`} göre yansıtıldı`;
+      break;
+    }
+    case 'yansitFonksiyon': {
+      if (hedefler.some(h => h.id === donusum.fonksiyonId)) fail('Grafik kendisine göre yansıtılamaz: başka bir ayna seçin.');
+      map = reflectFunctionMap(scene, donusum.fonksiyonId);
+      nasil = `${donusum.ad || `${scene.get(donusum.fonksiyonId)?.label ?? 'seçilen'} doğrusuna`} göre yansıtıldı`;
       break;
     }
     case 'yansitNokta': {

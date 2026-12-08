@@ -217,7 +217,7 @@ export function aracYonergesi(
     case 'translate':
       return {
         baslik: 'Öteleme',
-        aciklama: 'Önce ötelenecek şekle tıklayın; sonra vektörün başlangıç ve bitiş noktasına ya da vektör olacak bir doğru parçasına tıklayın. Görüntü vektöre bağlıdır: uçlar sürüklenince görüntü de kayar.',
+        aciklama: 'Önce ötelenecek şekle ya da fonksiyon grafiğine tıklayın; sonra vektörün başlangıç ve bitiş noktasına ya da vektör olacak bir doğru parçasına tıklayın. Görüntü vektöre bağlıdır: uçlar sürüklenince görüntü de kayar.',
       };
     case 'measure_slope':
       return { baslik: 'Eğim', aciklama: `İki noktaya tıklayın; aradaki doğrunun eğimi m = Δy/Δx olarak gösterilir${sayac(secilen, 2)}.` };
@@ -250,7 +250,7 @@ export function aracYonergesi(
     case 'reflect':
       return {
         baslik: 'Yansıma',
-        aciklama: 'Önce yansıtılacak nesneye (nokta, doğru parçası, doğru, çokgen, çember, yay, görsel…), sonra aynaya tıklayın: bir doğru, doğru parçası ya da ışın, bir nokta ya da çember; ya da yukarıdaki eksen düğmeleri. Görüntü aynaya bağlıdır: ayna sürüklenince görüntü de değişir.',
+        aciklama: 'Önce yansıtılacak nesneye (nokta, doğru parçası, doğru, çokgen, çember, yay, fonksiyon grafiği, görsel…), sonra aynaya tıklayın: bir doğru, doğru parçası ya da ışın, bir nokta ya da çember; ya da yukarıdaki eksen düğmeleri. Görüntü aynaya bağlıdır: ayna sürüklenince görüntü de değişir.',
       };
     default:
       return null;

@@ -4,6 +4,7 @@
 
 import type { CurveObject, FunctionObject, MathObject } from '@/types/math';
 import { degerliFonksiyon, degerliIfade } from '@/math/degerliYazim';
+import { egriGoruntusuYazimi } from '@/math/grafikGoruntusu';
 import { fonksiyonAdiYazimi, fonksiyonEtiketiYazimi, ifadeYazimi } from '@/math/fonksiyonYazimi';
 import { NESNE_RENGI } from '@/utils/nesneRenkleri';
 
@@ -21,8 +22,13 @@ function fonksiyonMetni(fn: FunctionObject, kapsam: Record<string, number>): str
   return ozelAd ? `${etiket}: ${fonksiyonEtiketiYazimi({ ...degerli, label: '' })}` : fonksiyonEtiketiYazimi(degerli);
 }
 
-/** Parametrik eğri: "k(t) = (3cos t; 3sin t)". Eğrinin kendi t'si aynı adlı sürgünün değeriyle değişmez. */
-function egriMetni(egri: CurveObject, kapsam: Record<string, number>): string {
+/**
+ * Parametrik eğri: "k(t) = (3cos t; 3sin t)". Eğrinin kendi t'si aynı adlı sürgünün değeriyle değişmez. Fonksiyon
+ * grafiğinin görüntüsü olan eğri (grafikGoruntusu.ts): "x = y²" ya da "c: f(x) grafiğinin yansıması".
+ */
+function egriMetni(egri: CurveObject, kapsam: Record<string, number>, nesneler: readonly MathObject[]): string {
+  const goruntu = egriGoruntusuYazimi(egri, nesneler, kapsam);
+  if (goruntu) return 'denklem' in goruntu ? `x = ${ifadeYazimi(degerliIfade(goruntu.denklem, kapsam))}` : `${egri.label}: ${goruntu.aciklama}`;
   const { t: _t, ...digerleri } = kapsam;
   const yaz = (ifade: string) => ifadeYazimi(degerliIfade(ifade, digerleri));
   return `${egri.label}(t) = (${yaz(egri.xIfade)}; ${yaz(egri.yIfade)})`;
@@ -38,7 +44,7 @@ export function fonksiyonAciklamalari(nesneler: readonly MathObject[], kapsam: R
   return nesneler.flatMap((o) => {
     if (!o.visible) return [];
     if (o.type === 'function') return [{ id: o.id, renk: o.color || NESNE_RENGI.mavi, metin: fonksiyonMetni(o, kapsam) }];
-    if (o.type === 'curve') return [{ id: o.id, renk: o.color || NESNE_RENGI.mavi, metin: egriMetni(o, kapsam) }];
+    if (o.type === 'curve') return [{ id: o.id, renk: o.color || NESNE_RENGI.mavi, metin: egriMetni(o, kapsam, nesneler) }];
     return [];
   });
 }

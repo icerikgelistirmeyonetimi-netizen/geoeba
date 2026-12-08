@@ -48,6 +48,8 @@ import { FonksiyonAnalizKarti, type AnalizSatiri } from './FonksiyonAnalizKarti'
 import { analizSatirlari, fonksiyonuAnalizEt } from '@/math/fonksiyonAnalizi';
 import { araligiCoz, kisitliFonksiyon, ucNoktalari } from '@/math/fonksiyonAraligi';
 import { egriParcalari } from '@/math/parametrikEgri';
+import { egriGoruntusuYazimi, goruntuParcalari, grafikMi } from '@/math/grafikGoruntusu';
+import { fonksiyonDogrusu } from '@/math/dogrusalFonksiyon';
 import { bekleyenYapistirmayiAl, panodakiGorsel } from './panoYapistirma';
 import { gorseliKucult } from './gorselKucultme';
 import { aciyiDuzelt, gorseliDogruyaGoreYansit, gorseliNoktayaGoreYansit } from '@/math/gorselDonusumu';
@@ -198,7 +200,7 @@ import { kutuyaDuserMi } from './kutuSecimi';
 import type { CisimSuruklemesi, KutuSecimi, NesneSuruklemesi, YansitmaEkseni } from './tuvalEtkilesimi';
 import { surguEkranBoyu, surguEngelleri, surguUzunlugu, yeniSurguYerleri } from './surguYerlesimi';
 import { fonksiyonParcalari, parcalardanYol } from '@/math/fonksiyonCizimi';
-import { fonksiyonAdiYazimi, fonksiyonEtiketiYazimi } from '@/math/fonksiyonYazimi';
+import { fonksiyonAdiYazimi, fonksiyonEtiketiYazimi, ifadeYazimi } from '@/math/fonksiyonYazimi';
 import { degerliFonksiyon } from '@/math/degerliYazim';
 import { fonksiyonAciklamalari, listeSigarMi } from './fonksiyonAciklamalari';
 import { FonksiyonListesi, type KutuYeri } from './FonksiyonListesi';
@@ -2057,9 +2059,15 @@ export function Canvas({
     const sicrama = Math.max(worldBounds.maxX - worldBounds.minX, worldBounds.maxY - worldBounds.minY);
     for (const o of objects) {
       if (o.type !== 'curve' || !o.visible) continue;
-      const parcalar = egriParcalari(o, sliderScope, sicrama).map((parca) => parca.map((q) => worldToScreen(q, viewport)));
+      // Fonksiyon grafiğinin dönüşüm görüntüsü (grafikGoruntusu.ts) kaynağın grafiğinden çizilir: her yakınlıkta kesintisiz
+      const dunya = o.goruntu ? goruntuParcalari(o, objects, sliderScope, worldBounds, Math.min(800, Math.max(200, Math.floor(viewport.width / 2)))) : egriParcalari(o, sliderScope, sicrama);
+      const parcalar = dunya.map((parca) => parca.map((q) => worldToScreen(q, viewport)));
       const sonParca = parcalar[parcalar.length - 1];
-      sonuc.set(o.id, { d: parcalardanYol(parcalar, (q) => q), son: sonParca ? sonParca[sonParca.length - 1] : null });
+      const son = o.goruntu
+        // Sonsuz grafiğin ucu ekran dışındadır: ad, görünen son noktaya yazılır
+        ? parcalar.flat().filter((q) => q.x > 40 && q.x < viewport.width - 120 && q.y > 60 && q.y < viewport.height - 60).pop() ?? null
+        : sonParca ? sonParca[sonParca.length - 1] : null;
+      sonuc.set(o.id, { d: parcalardanYol(parcalar, (q) => q), son });
     }
     return sonuc;
   }, [objects, viewport, worldBounds, sliderScope]);
@@ -4038,6 +4046,12 @@ export function Canvas({
     setReflectAxisLine(null);
     setReflectTargetPolyId(null);
   };
+  // Araçtan çıkınca yarım kalan seçim unutulur (geri dönünce eski hedef beklenmedik bir yansıma çizmesin)
+  useEffect(() => {
+    if (activeTool === 'reflect' || activeTool === 'symmetry') return;
+    setReflectAxisLine(null);
+    setReflectTargetPolyId(null);
+  }, [activeTool]);
 
   /** Hedefi aynaya göre yansıtır: doğrusal ayna ve nokta canlı, çember (evirtim) çokgende; görsel kendi yoluyla */
   const aynayaGoreYansit = (hedef: MathObject, ayna: MathObject) => {
@@ -4048,11 +4062,18 @@ export function Canvas({
         if (a && b) gorselYansimasiEkle(g, gorseliDogruyaGoreYansit(g, a, b), aynaAdi(ayna).replace(/na$/, ''));
       } else if (ayna.type === 'point') {
         gorselYansimasiEkle(g, gorseliNoktayaGoreYansit(g, ayna as PointObject), `${ayna.label || 'seçilen'} noktasına`);
+      } else if (ayna.type === 'function') {
+        const dogru = fonksiyonDogrusu(objects, ayna.id);
+        if (dogru) gorselYansimasiEkle(g, gorseliDogruyaGoreYansit(g, dogru[0], dogru[1]), `${fonksiyonEtiketiYazimi(ayna)} doğrusuna`);
       } else {
         setHintMessage('Görsel bir doğruya ya da noktaya göre yansıtılabilir.');
         return;
       }
       yansitmaSeciminiBitir();
+      return;
+    }
+    if (ayna.type === 'function') {
+      nesneyeGoreUygula([hedef.id], { tur: 'yansitFonksiyon', fonksiyonId: ayna.id, ad: `${fonksiyonEtiketiYazimi(ayna)} doğrusuna` }, yansitmaSeciminiBitir);
       return;
     }
     if (ayna.type === 'circle') {
@@ -4073,13 +4094,17 @@ export function Canvas({
 
   /**
    * Yansıma aracında (ortaokul, lise) nesneye basış. Önce yansıtılacak nesne (nokta, parça, doğru, ışın, çokgen, çember,
-   * elips, yay, dilim, açı ya da görsel), sonra ayna (doğru, doğru parçası, ışın, nokta ya da çember) seçilir; ayna önce
+   * elips, yay, dilim, açı, fonksiyon grafiği ya da görsel), sonra ayna (doğru, doğru parçası, ışın, nokta, çember ya da
+   * doğrusal fonksiyonun grafiği) seçilir; ayna önce
    * seçildiyse ve ikinci nesne ayna olamıyorsa sıra kendiliğinden çevrilir (eski "önce eksen, sonra çokgen" akışı).
    */
   const nesneyeGoreYansitmaTiklamasi = (obj: MathObject) => {
     const hedef = objects.find((o) => o.id === (reflectTargetPolyId || selectedObjectId));
     const yansitilabilir = (o: MathObject | undefined): o is MathObject => !!o && (nesneyeGoreDonusturulebilir(o) || o.type === 'image');
-    const aynaOlabilir = dogrusalMi(obj) || obj.type === 'point' || obj.type === 'circle';
+    // Doğrusal fonksiyonun grafiği de aynadır; ama yalnız hedef bu araçla seçildiyse (önceden seçili kalmış bir nesne
+    // varken fonksiyona tıklamak fonksiyonu yansıtılacak nesne olarak seçer)
+    const fonksiyonAynasi = obj.type === 'function' ? fonksiyonDogrusu(objects, obj.id) : null;
+    const aynaOlabilir = dogrusalMi(obj) || obj.type === 'point' || obj.type === 'circle' || (!!fonksiyonAynasi && !!reflectTargetPolyId);
     if (yansitilabilir(hedef) && hedef.id !== obj.id && aynaOlabilir) {
       aynayaGoreYansit(hedef, obj);
       return;
@@ -4091,7 +4116,7 @@ export function Canvas({
       return;
     }
     if (!yansitilabilir(obj)) {
-      setHintMessage('Bu nesne yansıtılamıyor. Nokta, doğru parçası, doğru, ışın, çokgen, çember, elips, yay, açı ya da görsel seçin.');
+      setHintMessage('Bu nesne yansıtılamıyor. Nokta, doğru parçası, doğru, ışın, çokgen, çember, elips, yay, açı, fonksiyon ya da görsel seçin.');
       return;
     }
     setReflectTargetPolyId(obj.id);
@@ -4100,10 +4125,12 @@ export function Canvas({
     if (dogrusalMi(obj)) {
       const [a, b] = tanimNoktalari(obj).map((id) => pointsById.get(id));
       setReflectAxisLine(a && b ? { id: obj.id, p1: { x: a.x, y: a.y }, p2: { x: b.x, y: b.y }, name: obj.label || `${a.label}${b.label} Doğrusu` } : null);
+    } else if (fonksiyonAynasi) {
+      setReflectAxisLine({ id: obj.id, p1: fonksiyonAynasi[0], p2: fonksiyonAynasi[1], name: obj.label });
     } else {
       setReflectAxisLine(null);
     }
-    setHintMessage(`${obj.label || 'Nesne'} seçildi. Şimdi aynayı seçin: bir doğru, doğru parçası, ışın, nokta ya da çember; ya da üstteki eksen düğmeleri.`);
+    setHintMessage(`${obj.label || 'Nesne'} seçildi. Şimdi aynayı seçin: bir doğru, doğru parçası, ışın, nokta${obj.type === 'polygon' ? ', çember' : ''} ya da doğrusal fonksiyon; ya da üstteki eksen düğmeleri.`);
   };
 
   /** Çokgeni eksene göre yansıtır ve yansıtma seçimini (eksen, hedef çokgen) bitirir */
@@ -4384,7 +4411,7 @@ export function Canvas({
         setHintMessage(
           obj.type === 'circle'
             ? 'Çember döndürülünce aynı görünür; döndürmek için yay veya daire dilimi kullanın.'
-            : 'Bu şekil döndürülemiyor. Çokgen, yay, daire dilimi ve doğru parçası döndürülebilir.'
+            : `Bu şekil döndürülemiyor. Çokgen, yay, daire dilimi${ilkokul ? ' ve doğru parçası' : ', doğru parçası ve fonksiyon grafiği'} döndürülebilir.`
         );
       }
       return;
@@ -4545,7 +4572,45 @@ export function Canvas({
       };
     }
 
+    // Fonksiyon grafiği ORİJİN etrafında döner (orijin görünmüyorsa ekranın ortası); dönmüş görüntü kendi merkezinde sürer
+    if (grafikMi(obj)) {
+      const kural = obj.goruntu?.kural;
+      if (kural?.kind === 'rotate') {
+        const merkez = kural.centerId ? pointsById.get(kural.centerId) : kural.center;
+        if (merkez) return { points: [], pivot: { x: merkez.x, y: merkez.y } };
+      }
+      const gorunur = worldBounds.minX < 0 && worldBounds.maxX > 0 && worldBounds.minY < 0 && worldBounds.maxY > 0;
+      return { points: [], pivot: gorunur ? { x: 0, y: 0 } : { x: Math.round((worldBounds.minX + worldBounds.maxX) / 2), y: Math.round((worldBounds.minY + worldBounds.maxY) / 2) } };
+    }
+
     return null;
+  };
+
+  /**
+   * Fonksiyon grafiğini döndürür: grafik yerinde kalır, dönmüş GÖRÜNTÜSÜ çizilir (grafikGoruntusu.ts) ve seçilir. Aynı merkez
+   * etrafında dönmüş bir görüntü yeniden döndürülünce yeni görüntü çizilmez, açısı artar.
+   */
+  const grafigiDondur = (obj: FunctionObject | CurveObject, derece: number) => {
+    const veri = merkezliDonusVerisi(obj);
+    if (!veri || derece === 0) return;
+    const merkezId = donmeMerkezi?.hedefId === obj.id ? donmeMerkezi.noktaId : undefined;
+    const g = obj.goruntu;
+    if (g?.kural.kind === 'rotate' && !g.kural.sliderId && !veri.ozel) {
+      const toplam = (g.kural.degrees + derece) % 360;
+      updateObject(obj.id, { goruntu: { ...g, kural: { ...g.kural, degrees: toplam } } } as Partial<MathObject>, false);
+      recordHistory(`${obj.label} ${formatTurkishNumber(derece)}° döndürüldü`);
+      setHintMessage(`Grafik ${formatTurkishNumber(derece)}° daha döndürüldü (toplam ${formatTurkishNumber(toplam)}°).`);
+      return;
+    }
+    try {
+      const sonuc = nesneyeGoreGoruntu(objects, [obj.id], { tur: 'dondur', ...(merkezId ? { merkezId } : { merkez: veri.pivot }), derece }, { viewport });
+      if (!sonuc.zatenVardi) commit(() => sonuc.nesneler, sonuc.ileti);
+      setSelectedObjectId(sonuc.goruntuIds[0]);
+      setSelectedObjectIds([sonuc.goruntuIds[0]]);
+      setHintMessage(sonuc.ileti);
+    } catch (hata) {
+      setHintMessage(hata instanceof Error ? hata.message : 'Grafik döndürülemedi.');
+    }
   };
 
   /** Bu şekil döndürme aracıyla çevrilebilir mi? (Tam çemberi döndürmek görsel olarak anlamsızdır.) */
@@ -4711,6 +4776,10 @@ export function Canvas({
       donusuCanlandir(obj, veri, deg);
       return;
     }
+    if (grafikMi(obj)) {
+      grafigiDondur(obj, deg);
+      return;
+    }
     const { points, pivot } = veri;
     if (obj.type === 'ellipse') {
       const elp = obj as EllipseObject;
@@ -4804,7 +4873,9 @@ export function Canvas({
     };
     const birak = () => {
       setRotatingFeedback(null);
-      if (sonDerece !== 0) {
+      // Grafik sürüklerken yalnız önizlenir; görüntü bırakınca çizilir
+      if (grafikMi(obj)) grafigiDondur(obj, sonDerece);
+      else if (sonDerece !== 0) {
         recordHistory(`${obj.label || 'Şekil'} ${ilkokul ? ilkokulDonusAdi(sonDerece) : `${formatTurkishNumber(sonDerece)}°`} döndürüldü`);
       }
       window.removeEventListener('pointermove', tasi);
@@ -5654,9 +5725,11 @@ export function Canvas({
             if (!cizim || !cizim.d) return null;
             const secili = selectedObjectIds.includes(egri.id);
             const renk = secili ? secimRengi : egri.color || NESNE_RENGI.mavi;
+            const goruntuYazisi = egriGoruntusuYazimi(egri, objects, sliderScope);
+            const denklem = goruntuYazisi && 'denklem' in goruntuYazisi ? `x = ${ifadeYazimi(goruntuYazisi.denklem)}` : null;
             return (
               <g key={egri.id} data-parametrik-egri={egri.id} className={`function-plot ${imlecSinifi(activeTool, 'nesne')}`} {...nesneOlaylari(egri)}>
-                <title>{`${egri.label}(t) = (${egri.xIfade}; ${egri.yIfade}), ${egri.tAlt} ≤ t ≤ ${egri.tUst}`}</title>
+                <title>{goruntuYazisi ? denklem ?? `${egri.label}: ${'aciklama' in goruntuYazisi ? goruntuYazisi.aciklama : ''}` : `${egri.label}(t) = (${egri.xIfade}; ${egri.yIfade}), ${egri.tAlt} ≤ t ≤ ${egri.tUst}`}</title>
                 <path d={cizim.d} fill="none" stroke="transparent" strokeWidth={14} />
                 <path d={cizim.d} fill="none" stroke={renk} strokeWidth={(egri.thickness || 2.5) + (secili ? 1.5 : 0)} strokeLinecap="round" strokeLinejoin="round" />
                 {egri.showLabel && cizim.son && (
@@ -5670,7 +5743,7 @@ export function Canvas({
                     paintOrder="stroke"
                     className="font-bold select-none"
                   >
-                    {egri.label}
+                    {denklem ?? egri.label}
                   </text>
                 )}
               </g>
@@ -7276,13 +7349,22 @@ export function Canvas({
         {kesirKatmani(gorunenler<FractionObject>('fraction'), serbestBaglam)}
         {notKatmani(gorunenler<TextObject>('text'), serbestBaglam)}
         {gorselKatmani(gorunenler<ImageObject>('image'), serbestBaglam)}
-        {/* Seçili görselin döndürme paleti (Döndürme aracı): kendi merkezi etrafında */}
+        {/* Seçili görselin (kendi merkezi etrafında) ve seçili fonksiyon grafiğinin (orijin etrafında) döndürme paleti */}
         {activeTool === 'rotate' && (() => {
-          const gorsel = objects.find((o): o is ImageObject => o.type === 'image' && o.id === selectedObjectId && o.visible);
-          if (!gorsel) return null;
+          const gorsel = objects.find((o): o is ImageObject | FunctionObject | CurveObject => (o.type === 'image' || grafikMi(o)) && o.id === selectedObjectId && o.visible);
+          const veri = gorsel && donusVerisi(gorsel);
+          if (!gorsel || !veri) return null;
+          const merkez = paletMerkezi(gorsel, worldToScreen(veri.pivot, viewport));
+          const yol = fonksiyonCizimleri.get(gorsel.id)?.d ?? egriCizimleri.get(gorsel.id)?.d;
+          const donus = rotatingFeedback?.shapeId === gorsel.id ? rotatingFeedback.deg : 0;
           return (
+            <>
+            {/* Grafik döndürülürken dönmüş hâli kesik çizgiyle görünür */}
+            {yol && donus !== 0 && (
+              <path data-donus-onizlemesi d={yol} transform={`rotate(${-donus} ${merkez.x} ${merkez.y})`} fill="none" stroke={secimRengi} strokeWidth={2.5} strokeDasharray="8,6" className="pointer-events-none" />
+            )}
             <RotateGizmo
-              center={paletMerkezi(gorsel, worldToScreen(gorsel, viewport))}
+              center={merkez}
               feedbackDeg={rotatingFeedback?.shapeId === gorsel.id ? rotatingFeedback.deg : null}
               onFreeRotateStart={(e) => handleStartRotateShape(e, gorsel)}
               onRotate={(deg) => rotateShapeByAngle(gorsel, deg)}
@@ -7292,6 +7374,7 @@ export function Canvas({
               stil={styleSettings}
               olcek={yaziOlcegi}
             />
+            </>
           );
         })()}
 

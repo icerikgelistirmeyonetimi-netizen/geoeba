@@ -1,4 +1,5 @@
-import { CircleObject, MathObject, Point2D, PointObject } from '@/types/math';
+import { CircleObject, DonusumKurali, MathObject, Point2D, PointObject } from '@/types/math';
+import { fonksiyonDogrusu } from './dogrusalFonksiyon';
 import { angleBisectorPoint, calculateCircumcircle, intersectCircles, intersectLineCircle, intersectLineEllipse, intersectLines } from './geometry';
 import { duzgunCokgenKoseleriniEsle, duzgunKose, kenarSayisi } from './duzgunCokgen';
 import { akaKosesi, canliIliskileriGuncelle, ucgenEsitsizligi } from './canliIliski';
@@ -36,7 +37,7 @@ export function constructionDependencies(point: PointObject): string[] {
     case 'direction': return [rule.throughId, ...rule.linePointIds];
     case 'bisector': return rule.pointIds;
     case 'intersection': return rule.objectIds;
-    case 'reflect': return [rule.sourceId, ...(rule.axisPointIds ?? []), ...(rule.centerId ? [rule.centerId] : [])];
+    case 'reflect': return [rule.sourceId, ...(rule.axisPointIds ?? []), ...(rule.centerId ? [rule.centerId] : []), ...(rule.axisFunctionId ? [rule.axisFunctionId] : [])];
     case 'rotate': return [rule.sourceId, ...(rule.centerId ? [rule.centerId] : []), ...(rule.sliderId ? [rule.sliderId] : [])];
     case 'translate': return [rule.sourceId, ...(rule.vectorPointIds ?? []), ...[rule.xSliderId, rule.ySliderId, rule.lengthSliderId].filter((id): id is string => !!id)];
     case 'dilate': return [rule.sourceId, ...(rule.centerId ? [rule.centerId] : []), ...(rule.sliderId ? [rule.sliderId] : [])];
@@ -109,19 +110,74 @@ export function rotateAround(p: Point2D, center: Point2D, degrees: number): Poin
   return { x: center.x + dx * cos - dy * sin, y: center.y + dx * sin + dy * cos };
 }
 
+/** Dönüşüm kuralının okuduğu sahne: çözülmüş noktalar, sürgüler ve doğrusal fonksiyonlar. */
+export interface DonusumOrtami {
+  point(id: string): Point2D;
+  bul(id: string): MathObject | undefined;
+  /** Doğrusal fonksiyonun grafiği üzerinde iki nokta; doğrusal değilse null */
+  dogru(fonksiyonId: string): [Point2D, Point2D] | null;
+}
+
+/** Kurulumun okuduğu kaydırıcının değeri (yoksa ya da sonlu değilse açıklayıcı hata). */
+function surguDegeri(ortam: Pick<DonusumOrtami, 'bul'>, id: string, what: string): number {
+  const slider = ortam.bul(id);
+  if (!slider || slider.type !== 'slider') throw new Error(`${what} sürgüsü bulunamadı.`);
+  if (!Number.isFinite(slider.value)) throw new Error('Sürgü değeri sonlu bir sayı olmalı.');
+  return slider.value;
+}
+
+/**
+ * p noktasının dönüşüm kuralına göre görüntüsü (yansıma, döndürme, öteleme, homotete). Nokta kurulumları ve fonksiyon
+ * grafiklerinin görüntüleri (grafikGoruntusu.ts) birlikte kullanır. Ayna fonksiyonu doğrusal değilse null.
+ */
+export function donusmusNokta(r: DonusumKurali, p: Point2D, ortam: DonusumOrtami): Point2D | null {
+  switch (r.kind) {
+    case 'reflect': {
+      if (r.axisPointIds) return reflectAcross(p, ortam.point(r.axisPointIds[0]), ortam.point(r.axisPointIds[1]));
+      if (r.axisFunctionId) { const d = ortam.dogru(r.axisFunctionId); return d ? reflectAcross(p, d[0], d[1]) : null; }
+      if (r.centerId) { const c = ortam.point(r.centerId); return { x: 2 * c.x - p.x, y: 2 * c.y - p.y }; }
+      if (r.axis === 'x') return { x: p.x, y: -p.y };
+      if (r.axis === 'y') return { x: -p.x, y: p.y };
+      if (r.axis === 'y=x') return { x: p.y, y: p.x };
+      if (r.axis === 'y=-x') return { x: -p.y, y: -p.x };
+      throw new Error('Yansıma ekseni tanımlı değil.');
+    }
+    case 'rotate': {
+      const center = r.centerId ? ortam.point(r.centerId) : r.center ?? { x: 0, y: 0 };
+      const slider = r.sliderId ? ortam.bul(r.sliderId) : undefined;
+      const deg = slider && slider.type === 'slider' ? (r.sliderSign ?? 1) * slider.value : r.degrees;
+      return rotateAround(p, center, deg);
+    }
+    case 'translate': {
+      let vector = r.vectorPointIds
+        ? { x: ortam.point(r.vectorPointIds[1]).x - ortam.point(r.vectorPointIds[0]).x, y: ortam.point(r.vectorPointIds[1]).y - ortam.point(r.vectorPointIds[0]).y }
+        : r.vector ?? { x: 0, y: 0 };
+      // Bileşen kaydırıcıları: vector bileşeni katsayıdır (1 ya da -1), değer kaydırıcıdan gelir
+      if (r.xSliderId) vector = { ...vector, x: (r.vector?.x ?? 1) * surguDegeri(ortam, r.xSliderId, 'Öteleme vektörünün x bileşeni') };
+      if (r.ySliderId) vector = { ...vector, y: (r.vector?.y ?? 1) * surguDegeri(ortam, r.ySliderId, 'Öteleme vektörünün y bileşeni') };
+      if (r.lengthSliderId) {
+        const length = surguDegeri(ortam, r.lengthSliderId, 'Öteleme uzunluğu'), current = Math.hypot(vector.x, vector.y);
+        // Doğrultu geçici olarak kaybolursa (vektörün iki ucu üst üste) öteleme sıfır olur
+        vector = current > 1e-12 ? { x: vector.x * length / current, y: vector.y * length / current } : { x: 0, y: 0 };
+      }
+      return { x: p.x + vector.x, y: p.y + vector.y };
+    }
+    case 'dilate': {
+      const center = r.centerId ? ortam.point(r.centerId) : r.center ?? { x: 0, y: 0 };
+      const factor = r.sliderId ? surguDegeri(ortam, r.sliderId, 'Homotete oranı') : r.factor;
+      return { x: center.x + (p.x - center.x) * factor, y: center.y + (p.y - center.y) * factor };
+    }
+    default: throw new Error('Tanınmayan dönüşüm.');
+  }
+}
+
 /** Atomik: geçersiz bir ilişki varsa hiçbir koordinat/parametre güncellemesi uygulanmaz. */
 export function resolveCommandBindings(objects: MathObject[]): MathObject[] {
   // Kenar sayısı kaydırıcıya bağlı düzgün çokgenlerde önce köşe SAYISI eşlenir (noktalar eklenir / silinir)
   objects = duzgunCokgenKoseleriniEsle(objects);
   if (!objects.some(o => (o.type === 'point' && o.construction) || (o.type === 'ellipse' && o.sliderBindings) || (o.type === 'text' && o.canliIliski))) return objects;
   const byId = new Map(objects.map(o => [o.id, o]));
-  /** Kurulumun okuduğu kaydırıcının değeri (yoksa ya da sonlu değilse açıklayıcı hata). */
-  const sliderValue = (id: string, what: string): number => {
-    const slider = byId.get(id);
-    if (!slider || slider.type !== 'slider') throw new Error(`${what} sürgüsü bulunamadı.`);
-    if (!Number.isFinite(slider.value)) throw new Error('Sürgü değeri sonlu bir sayı olmalı.');
-    return slider.value;
-  };
+  const sliderValue = (id: string, what: string): number => surguDegeri(ortam, id, what);
   // Şekil parametreleri nokta inşalarından önce çözülür: elips kesişimleri aynı
   // işlemde yeni yarıçapları görür, sahnedeki nesne sırası sonucu değiştirmez.
   for (const object of objects) if (object.type === 'ellipse' && object.sliderBindings) {
@@ -139,6 +195,7 @@ export function resolveCommandBindings(objects: MathObject[]): MathObject[] {
   }
   const solved = new Map<string, PointObject>();
   const visiting = new Set<string>();
+  const ortam: DonusumOrtami = { point: id => point(id), bul: id => byId.get(id), dogru: id => fonksiyonDogrusu(objects, id) };
   const point = (id: string): PointObject => {
     if (solved.has(id)) return solved.get(id)!;
     const original = byId.get(id);
@@ -236,46 +293,13 @@ export function resolveCommandBindings(objects: MathObject[]): MathObject[] {
         position = found?.[r.index] ?? { x: original.x, y: original.y };
         break;
       }
-      case 'reflect': {
-        const p = point(r.sourceId);
-        if (r.axisPointIds) position = reflectAcross(p, point(r.axisPointIds[0]), point(r.axisPointIds[1]));
-        else if (r.centerId) { const c = point(r.centerId); position = { x: 2 * c.x - p.x, y: 2 * c.y - p.y }; }
-        else if (r.axis === 'x') position = { x: p.x, y: -p.y };
-        else if (r.axis === 'y') position = { x: -p.x, y: p.y };
-        else if (r.axis === 'y=x') position = { x: p.y, y: p.x };
-        else if (r.axis === 'y=-x') position = { x: -p.y, y: -p.x };
-        else throw new Error('Yansıma ekseni tanımlı değil.');
+      case 'reflect':
+      case 'rotate':
+      case 'translate':
+      case 'dilate':
+        // Ayna fonksiyonu doğrusal olmaktan çıktıysa nokta son konumunda bekler
+        position = donusmusNokta(r, point(r.sourceId), ortam) ?? { x: original.x, y: original.y };
         break;
-      }
-      case 'rotate': {
-        const center = r.centerId ? point(r.centerId) : r.center ?? { x: 0, y: 0 };
-        const slider = r.sliderId ? byId.get(r.sliderId) : undefined;
-        const deg = slider && slider.type === 'slider' ? (r.sliderSign ?? 1) * (slider as { value: number }).value : r.degrees;
-        position = rotateAround(point(r.sourceId), center, deg);
-        break;
-      }
-      case 'translate': {
-        const p = point(r.sourceId);
-        let vector = r.vectorPointIds
-          ? { x: point(r.vectorPointIds[1]).x - point(r.vectorPointIds[0]).x, y: point(r.vectorPointIds[1]).y - point(r.vectorPointIds[0]).y }
-          : r.vector ?? { x: 0, y: 0 };
-        // Bileşen kaydırıcıları: vector bileşeni katsayıdır (1 ya da -1), değer kaydırıcıdan gelir
-        if (r.xSliderId) vector = { ...vector, x: (r.vector?.x ?? 1) * sliderValue(r.xSliderId, 'Öteleme vektörünün x bileşeni') };
-        if (r.ySliderId) vector = { ...vector, y: (r.vector?.y ?? 1) * sliderValue(r.ySliderId, 'Öteleme vektörünün y bileşeni') };
-        if (r.lengthSliderId) {
-          const length = sliderValue(r.lengthSliderId, 'Öteleme uzunluğu'), current = Math.hypot(vector.x, vector.y);
-          // Doğrultu geçici olarak kaybolursa (vektörün iki ucu üst üste) öteleme sıfır olur
-          vector = current > 1e-12 ? { x: vector.x * length / current, y: vector.y * length / current } : { x: 0, y: 0 };
-        }
-        position = { x: p.x + vector.x, y: p.y + vector.y };
-        break;
-      }
-      case 'dilate': {
-        const p = point(r.sourceId), center = r.centerId ? point(r.centerId) : r.center ?? { x: 0, y: 0 };
-        const factor = r.sliderId ? sliderValue(r.sliderId, 'Homotete oranı') : r.factor;
-        position = { x: center.x + (p.x - center.x) * factor, y: center.y + (p.y - center.y) * factor };
-        break;
-      }
       case 'polar': {
         const anchor = point(r.anchorId);
         const distance = r.distanceSliderId ? sliderValue(r.distanceSliderId, 'Uzunluk') : r.distance;

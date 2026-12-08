@@ -14,6 +14,7 @@ import { formatTurkishNumber, getVisibleWorldBounds } from '../coordinates';
 import { extractVariableNames, validateMathExpression } from '../parser';
 import { functionLabel, functionNameOf, nextFunctionColor, nextFunctionName, syncUserFunctions } from '../functionNames';
 import { uydurmalariGuncelle } from '../polinomUydurma';
+import { grafikGoruntuleriniGuncelle } from '../grafikGoruntusu';
 import { ifadeliNoktalariGuncelle } from '../fonksiyonAraligi';
 import type { AppAction, EngineOptions } from './types';
 import { type Clause, type KnownNames, type LabelRef, labelKey } from './text';
@@ -482,7 +483,7 @@ export class CommandScene {
   /** Canlı inşaları yeniden hesaplar; geçersizse komut açıklamayla reddedilir. */
   resolve() {
     // Noktalara uydurulmuş polinomlar da noktaların yeni konumuna göre yenilenir (tuvaldeki zincirle aynı sıra)
-    try { this.objects = uydurmalariGuncelle(resolveCommandBindings(ifadeliNoktalariGuncelle(this.objects))); }
+    try { this.objects = grafikGoruntuleriniGuncelle(uydurmalariGuncelle(resolveCommandBindings(ifadeliNoktalariGuncelle(this.objects)))); }
     catch (error) { fail(error instanceof Error ? error.message : 'Geometrik ilişki geçersiz.'); }
   }
 

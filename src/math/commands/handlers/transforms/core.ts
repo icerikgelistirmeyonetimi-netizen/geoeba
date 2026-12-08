@@ -1,7 +1,9 @@
-import type { MathObject, ObjectType, Point2D, PointObject, SliderObject } from '@/types/math';
+import type { DonusumKurali, MathObject, ObjectType, Point2D, PointObject, SliderObject } from '@/types/math';
 import { createId } from '@/state/ids';
 import { functionNameOf } from '@/math/functionNames';
+import { ayniGoruntu, grafikMi, yeniGrafikGoruntusu } from '@/math/grafikGoruntusu';
 import { reflectAcross, rotateAround } from '../../../commandBindings';
+import { fonksiyonDogrusu } from '../../../dogrusalFonksiyon';
 import { COLORS, type CommandScene, fail, tidy, trNum } from '../../scene';
 import { type Clause, type LabelRef, type VerbKind, STOPWORDS, fold, labelKey, parseClause } from '../../text';
 
@@ -11,7 +13,7 @@ import { type Clause, type LabelRef, type VerbKind, STOPWORDS, fold, labelKey, p
  */
 
 export type Construction = NonNullable<PointObject['construction']>;
-export const TRANSFORMABLE: ObjectType[] = ['point', 'segment', 'line', 'ray', 'polygon', 'circle', 'ellipse', 'arc', 'sector', 'angle'];
+export const TRANSFORMABLE: ObjectType[] = ['point', 'segment', 'line', 'ray', 'polygon', 'circle', 'ellipse', 'arc', 'sector', 'angle', 'function', 'curve'];
 
 export const dist = (a: Point2D, b: Point2D) => Math.hypot(a.x - b.x, a.y - b.y);
 /** Tam sayıya çok yakın değerleri yuvarlar; diğerlerini olduğu gibi bırakır (tidy 9 basamağa keser). */
@@ -346,11 +348,7 @@ export function findTargets(ctx: Ctx, o: TargetOptions): MathObject[] {
     if (!candidates.length) {
       const coord = rest.match(new RegExp(String.raw`\$${index}(?!\d)\s*@(\d+)`));
       if (coord) { found.push(ensureLabeledPoint(ctx, ref, ctx.coord(coord[1]))); continue; }
-      const named = scene.resolveLabel(ref);
-      // "f yi x eksenine göre yansıt": fonksiyonun adı küçük harfle ve fonksiyona özgü açıklamayla anılır.
-      const functionName = named.length && named.every(o => o.type === 'function') ? functionNameOf(named[0]) : undefined;
-      if (functionName) fail(`${functionName} bir fonksiyon; yansıtma, döndürme ve homotete yalnızca şekillere uygulanır. Fonksiyonun grafiğini kaydırmak için “${functionName} fonksiyonunu 2 birim sağa ötele” yazın.`);
-      if (named.length) fail(`${ref.text} dönüştürülebilen bir şekil değil. Nokta, doğru parçası, doğru, ışın, çokgen, çember, elips, yay, daire dilimi ya da açı seçin.`);
+      if (scene.resolveLabel(ref).length) fail(`${ref.text} dönüştürülebilen bir şekil değil. Nokta, doğru parçası, doğru, ışın, çokgen, çember, elips, yay, daire dilimi, açı ya da fonksiyon seçin.`);
       fail(`${ref.text} adlı nesne bulunamadı.`);
     }
     if (noun) {
@@ -379,7 +377,10 @@ export function findTargets(ctx: Ctx, o: TargetOptions): MathObject[] {
   }
 
   const noun = firstNoun(rest);
-  const allowed = (obj: MathObject | undefined): obj is MathObject => transformable(obj) && !exclude.has(obj.id) && (!noun || obj.type === noun);
+  // "fonksiyonu x eksenine göre yansıt": yalnız fonksiyonlar; yoksa adı anılmayan fonksiyon şekillerin önüne geçmez
+  const functionNoun = /\b(?:fonksiyon|grafi[kg])[a-z]*/.test(rest);
+  const allowed = (obj: MathObject | undefined): obj is MathObject => transformable(obj) && !exclude.has(obj.id)
+    && (functionNoun ? grafikMi(obj) : !noun || obj.type === noun);
 
   if (/\b(?:tum|butun|hepsi|hepsini|tamami|tamamini|her\s+sey|her\s+seyi)\b/.test(rest)) {
     const all = scene.objects.filter(obj => allowed(obj) && obj.visible);
@@ -400,8 +401,9 @@ export function findTargets(ctx: Ctx, o: TargetOptions): MathObject[] {
     if (!all.length) fail(`Önce bir ${NOUN_TR[noun]} oluşturun.`);
     fail(`Birden fazla ${NOUN_TR[noun]} var. Hangisi olduğunu adıyla yazın (ör. ${o.example}) ya da önce seçin.`);
   }
-  const shapes = scene.objects.filter(obj => allowed(obj) && obj.type !== 'point');
+  const shapes = scene.objects.filter(obj => allowed(obj) && obj.type !== 'point' && (functionNoun || !grafikMi(obj)));
   if (shapes.length === 1) return shapes;
+  if (functionNoun) fail(shapes.length ? `Birden fazla fonksiyon var. Hangisi olduğunu adıyla yazın (ör. “${functionNameOf(shapes[0]) ?? 'f'} fonksiyonunu …”).` : 'Önce bir fonksiyon çizin.');
   const cap = o.action.charAt(0).toLocaleUpperCase('tr') + o.action.slice(1);
   if (!shapes.length) fail(`${cap} bir şekil bulunamadı. Önce bir şekil çizin ya da adını yazın (ör. ${o.example}).`);
   fail(`${cap} şekli adıyla yazın (ör. ${o.example}) ya da önce seçin.`);
@@ -447,6 +449,19 @@ export function reflectLineMap(scene: CommandScene, aId: string, bId: string): P
   return {
     rule: sourceId => ({ kind: 'reflect', sourceId, axisPointIds: [aId, bId] }),
     apply: p => reflectAcross(p, scene.pos(aId), scene.pos(bId)),
+    reversing: true,
+    rotation: r => norm360(2 * theta - r),
+    scale: 1,
+  };
+}
+/** Doğrusal fonksiyonun grafiğine göre yansıma: fonksiyon (ya da sürgüsü) değişince ayna da değişir. */
+export function reflectFunctionMap(scene: CommandScene, functionId: string): PointMap {
+  const axis = (): [Point2D, Point2D] => fonksiyonDogrusu(scene.objects, functionId) ?? fail('Ayna olarak doğrusal bir fonksiyon seçin (ör. f(x) = 2x + 1).');
+  const [a, b] = axis();
+  const theta = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+  return {
+    rule: sourceId => ({ kind: 'reflect', sourceId, axisFunctionId: functionId }),
+    apply: p => reflectAcross(p, ...axis()),
     reversing: true,
     rotation: r => norm360(2 * theta - r),
     scale: 1,
@@ -671,6 +686,14 @@ export function createImages(scene: CommandScene, targets: MathObject[], map: Po
       if (created === before) reused++;
       return image;
     }
+    // Fonksiyon grafiği: görüntü yine fonksiyon (denklemiyle) ya da eğridir; kaynağa ve aynaya bağlı kalır (grafikGoruntusu.ts)
+    if (grafikMi(target)) {
+      const { sourceId: _kaynak, ...kural } = map.rule(target.id) as Extract<Construction, { kind: DonusumKurali['kind'] }>;
+      const existing = ayniGoruntu(scene.objects, target.id, kural as DonusumKurali);
+      if (existing) { reused++; return existing; }
+      created++;
+      return scene.add(yeniGrafikGoruntusu(scene.objects, target, kural as DonusumKurali));
+    }
     const make = (patch: Record<string, unknown>): MathObject => {
       const { selected: _selected, locked: _locked, labelAnchors, ...base } = target as MathObject & { selected?: boolean; locked?: boolean };
       const draft = { ...base, id: createId(PREFIX[target.type] ?? 'obj'), createdAt: Date.now(), color, ...patch } as MathObject;
@@ -757,6 +780,7 @@ export function createImages(scene: CommandScene, targets: MathObject[], map: Po
 
 /** Şekli yerinde dönüştürür (kopya oluşturmaz). İnşaya bağlı noktalar taşınamaz. */
 export function transformInPlace(scene: CommandScene, targets: MathObject[], map: PointMap, cannot: string) {
+  if (targets.some(grafikMi)) fail(`Fonksiyonun grafiği yerinde ${cannot}. “yerinde” sözcüğünü kaldırın; görüntüsü çizilir.`);
   if (map.slider) fail(`Sürgüye bağlı dönüşüm şeklin kendisine uygulanamaz (şekil yerinde ${cannot}). “yerinde” sözcüğünü kaldırın; sürgüyle canlı değişen görüntüsü oluşturulur.`);
   const ids = unique(targets.flatMap(t => scene.definingPointIds(t)));
   for (const id of ids) {
@@ -803,6 +827,8 @@ export function describe(o: MathObject): string {
     const n = o.pointIds.length;
     return `${o.label} ${n === 3 ? 'üçgeni' : n === 4 ? 'dörtgeni' : 'çokgeni'}`;
   }
+  if (o.type === 'function') { const ad = functionNameOf(o); return ad ? `${ad} fonksiyonu` : `${o.label} grafiği`; }
+  if (o.type === 'curve') return `${o.label} eğrisi`;
   if (/çember|elips|yay|dilim|doğru|ışın|∠|açı/i.test(o.label)) return o.label;
   const noun: Partial<Record<ObjectType, string>> = { segment: 'doğru parçası', line: 'doğrusu', ray: 'ışını', circle: 'çemberi', ellipse: 'elipsi', arc: 'yayı', sector: 'daire dilimi', angle: 'açısı' };
   return `${o.label} ${noun[o.type] ?? ''}`.trim();
