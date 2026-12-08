@@ -651,7 +651,7 @@ const cokgen: YardimKonusu = {
   ozet: 'Köşelere sırayla tıklayarak üçgen, dörtgen ya da başka bir çokgen çizer; ilk köşeye yeniden tıklayınca ya da «Tamamla» düğmesine basınca şekil kapanır.',
   kademeler: panelKademeleri('polygon'),
   anahtarSozcukler: [
-    'çokgen çiz', 'üçgen çiz', 'dörtgen çiz', 'beşgen çiz', 'şekil oluştur', 'kapalı şekil', 'köşe ekle', 'kenar uzunlukları', 'şeklin çevresi',
+    'çokgen çiz', 'üçgen çiz', 'dörtgen çiz', 'beşgen çiz', 'dikdörtgen çiz', 'şekil oluştur', 'kapalı şekil', 'köşe ekle', 'kenar uzunlukları', 'şeklin çevresi',
   ],
   kisayol: kisayolu('polygon'),
   bolumler: [
@@ -717,7 +717,7 @@ const cokgen: YardimKonusu = {
       maddeler: [
         'Köşeler aynı doğru üzerindeyse alan sıfır olduğu için şekil kapanmaz; köşelerden birini doğrunun dışına taşıyın.',
         'Zaten seçtiğiniz bir köşeye (ilki dışında) yeniden tıklarsanız ipucu çubuğu uyarır; ilk köşeye tıklamak şekli kapatır.',
-        'Kare, dikdörtgen ve düzgün çokgen için Düzgün Çokgenler grubundaki araçlar daha hızlıdır.',
+        'Kare ve düzgün çokgen için Düzgün Çokgen aracı daha hızlıdır. Dikdörtgeni yazarak da çizebilirsiniz: «Eni 3 boyu 5 olan dikdörtgen çiz».',
         GERI_AL_MADDESI,
       ],
     },
@@ -727,6 +727,8 @@ const cokgen: YardimKonusu = {
     { ornek: 'Üçgen çiz', kademeler: ILK },
     { ornek: 'Dörtgen çiz', kademeler: ILK },
     { ornek: '5 köşeli çokgen çiz', kademeler: ILK },
+    { ornek: 'Dikdörtgen çiz' },
+    { ornek: 'Eni 3 boyu 5 olan dikdörtgen çiz' },
     { ornek: 'ABCDE çokgenini çiz', kademeler: OL },
     { ornek: '(0; 0), (4; 0), (4; 3), (0; 3) köşeli çokgen çiz', kademeler: OL },
     { ornek: 'A, B, C ve D noktalarından dörtgen oluştur', kademeler: OL },
@@ -736,7 +738,7 @@ const cokgen: YardimKonusu = {
     { ornek: "ABC'nin alanı kaç?", kademeler: OL },
     { ornek: 'Üçgenin tüm kenarlarını ölç', kademeler: OL },
   ],
-  ilgili: ['arac-regular_polygon', 'arac-square', 'arac-rectangle', 'arac-measure_area', 'arac-measure_perimeter', 'kesfet-olcme'],
+  ilgili: ['arac-regular_polygon', 'arac-measure_area', 'arac-measure_perimeter', 'kesfet-olcme'],
 };
 
 /* ------------------------------------------------------------------ Kalem */
@@ -776,7 +778,7 @@ const kalem: YardimKonusu = {
     {
       baslik: 'İpuçları',
       maddeler: [
-        'Düz çizgi ve köşeli şekiller için Çokgen ya da Dikdörtgen aracını kullan; kalem serbest çizim içindir.',
+        'Düz çizgi ve köşeli şekiller için Çokgen aracını kullan; kalem serbest çizim içindir.',
         GERI_AL_MADDESI_ILK,
       ],
     },

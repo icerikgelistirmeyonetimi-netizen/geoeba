@@ -6,7 +6,9 @@ export const TOOL_SHORTCUTS: Record<ToolMode, string> = {
   select: 'V', point: 'N', segment: 'L', line: 'D', ray: 'I',
   circle: 'C', circle_radius: 'Shift+C', circle_3points: 'Shift+O',
   ellipse: 'E', arc: 'Y', sector: 'Shift+Y', angle: 'A',
-  polygon: 'P', square: 'K', rectangle: 'Shift+D', regular_polygon: 'Shift+P',
+  polygon: 'P', regular_polygon: 'Shift+P',
+  // Panelde olmayan araçların kısayolu yoktur (toolDefinitions.PANEL_DISI_ARAC_KAYITLARI)
+  square: '', rectangle: '',
   midpoint: 'O', divide_ratio: 'Shift+B', perp_bisector: 'Shift+M',
   angle_bisector: 'Shift+A', perpendicular: 'Shift+H', parallel: 'Shift+J',
   segment_length: 'Shift+L', compass: 'G', intersect: 'X', translate: 'Shift+V',

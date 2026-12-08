@@ -22,7 +22,7 @@ vi.mock('@/state/ThemeContext', async (gercekModul) => ({
 import type { MathObject, PointObject, ViewportTransform } from '@/types/math';
 import { visibleGridStep } from '@/math/coordinates';
 import { MIN_ZOOM, clampZoom } from '@/math/commands/viewActions';
-import { a4EkranDikdortgeni, acilacakSayfa, belgeSayfasiGorunumu, birimMilimetresi, icerigeGoreSayfa, sayfayaOdakla, yonuDegistir } from '../a4Sayfa';
+import { a4EkranDikdortgeni, a4Sayfalari, acilacakSayfa, belgeSayfasiGorunumu, birimMilimetresi, bosSayfaninYerine, gorunenSayfaOrani, icerigeGoreSayfa, nesneKutulari, sayfayaOdakla, yonuDegistir, type A4Sayfa } from '../a4Sayfa';
 import { donukKopya } from '../tuvalOrtusu';
 import { tarayiciOrtamiKur } from './kancaKosumu';
 import { SABIT_AN, calismaKur } from './temelCizimKosumu';
@@ -89,6 +89,56 @@ describe('açılacak sayfa', () => {
   });
 });
 
+/* Kullanıcı, 8 Aralık 2026: "sayfa boşaldığında sayfa kaldırılmıyor, boş kalmaya devam ediyor". */
+describe('boşalan sayfa', () => {
+  const sayfa: A4Sayfa = { yon: 'dikey', x: 0, y: 29.7, genislik: 21 };
+  const sayfalari = (nesneler: MathObject[], s = sayfa) => a4Sayfalari(s, nesneKutulari(nesneler)).map((h) => `${h.sutun},${h.satir}`);
+  const uc = (id: string, dx: number): MathObject[] => [nk(`${id}1`, dx + 3, 10), nk(`${id}2`, dx + 8, 10), nk(`${id}3`, dx + 5, 14)];
+
+  it('ana sayfa boşalınca dolu sayfa ana sayfa olur, yeri değişmez', () => {
+    expect(bosSayfaninYerine(sayfa, [...uc('a', 0), ...uc('b', 21)])).toBeNull();
+    const yeni = bosSayfaninYerine(sayfa, uc('b', 21))!;
+    expect(yeni).toEqual({ ...sayfa, x: 21 });
+    expect(sayfalari(uc('b', 21), yeni)).toEqual(['0,0']);
+    // Geri alınca eski sayfa yine aynı yerde
+    expect(sayfalari([...uc('a', 0), ...uc('b', 21)], yeni)).toEqual(['-1,0', '0,0']);
+  });
+
+  it('hiç çizim yoksa sayfa durur', () => {
+    expect(bosSayfaninYerine(sayfa, [])).toBeNull();
+    expect(bosSayfaninYerine(sayfa, [nk('U', 5000, 5000)])).toBeNull();
+  });
+
+  it('sayfada grafik, doğru ya da sürgü kaldıysa sayfa kalkmaz', () => {
+    const dolu = (o: object) => bosSayfaninYerine(sayfa, [...uc('b', 21), { id: 'o', visible: true, label: 'o', ...o } as MathObject]) === null;
+    expect(dolu({ type: 'function', expression: 'x' })).toBe(true);
+    expect(dolu({ type: 'line', point1Id: 'b1', point2Id: 'b2' })).toBe(true); // yatay doğru ana sayfadan geçer
+    expect(dolu({ type: 'ray', startPointId: 'b1', throughPointId: 'b2' })).toBe(false); // sağa giden ışın geçmez
+    expect(dolu({ type: 'ray', startPointId: 'b2', throughPointId: 'b1' })).toBe(true);
+    expect(dolu({ type: 'slider', x: 4, y: 20, length: 4 })).toBe(true);
+    expect(dolu({ type: 'slider', x: 30, y: 20, length: 4 })).toBe(false);
+    expect(dolu({ type: 'function', expression: 'x', visible: false })).toBe(false);
+  });
+
+  it('çizimin değmediği komşu sayfa açılmaz: çemberin köşesi, görselin üstü, eğik kenarın yanı', () => {
+    const gizli = (id: string, x: number, y: number) => ({ ...nk(id, x, y), visible: false });
+    const cember = [gizli('O', 18, 4), { id: 'c', type: 'circle', label: 'c', visible: true, centerPointId: 'O', fixedRadius: 4.5 } as MathObject];
+    expect(sayfalari(cember)).toEqual(['0,0', '1,0', '0,1']);
+    const gorsel = [{ id: 'g', type: 'image', label: 'g', visible: true, x: 10, y: 27, width: 18, height: 4 } as MathObject];
+    expect(sayfalari(gorsel)).toEqual(['0,0']);
+    const parca = [gizli('A', 18, 2), gizli('B', 24, -5), { id: 'p', type: 'segment', label: 'p', visible: true, startPointId: 'A', endPointId: 'B' } as MathObject];
+    expect(sayfalari(parca)).not.toContain('1,0');
+    // Uçları dışarıda olsa da kenarın geçtiği sayfa açılır
+    const uzun = [gizli('A', 5, 10), gizli('B', 58, 10), { id: 'p', type: 'segment', label: 'p', visible: true, startPointId: 'A', endPointId: 'B' } as MathObject];
+    expect(sayfalari(uzun)).toEqual(['0,0', '1,0', '2,0']);
+  });
+
+  it('sayfanın ekranda görünen oranı', () => {
+    expect(gorunenSayfaOrani(sayfa, { ...gorunum, ...sayfayaOdakla(gorunum, sayfa) })).toBeCloseTo(1, 6);
+    expect(gorunenSayfaOrani({ ...sayfa, x: 400 }, { ...gorunum, ...sayfayaOdakla(gorunum, sayfa) })).toBe(0);
+  });
+});
+
 describe('aç ve kapat', () => {
   let ortamiGeriAl: () => void;
   beforeEach(() => {
@@ -129,6 +179,25 @@ describe('aç ve kapat', () => {
     expect(k.d.viewport.zoom).toBe(sayfada);
     k.yap((d) => d.sayfaGorunumunuKapat());
     expect(k.d.viewport.zoom).toBe(once);
+  });
+
+  it('ana sayfadaki çizim silinince sayfa kalkar, görünüm kalan sayfaya gider; geri alınca sayfa geri gelir', () => {
+    const k = calismaKur();
+    k.yap((d) => d.addObjects(ucgen, 'hazır'));
+    k.yap((d) => d.sayfaGorunumunuAc());
+    const ana = k.d.viewport.a4Sayfa!;
+    const sayfaSayisi = () => a4Sayfalari(k.d.viewport.a4Sayfa!, nesneKutulari(k.d.objects)).length;
+    k.yap((d) => d.addObjects([nk('D', 0, -60), nk('E', 3, -60)], 'uzakta'));
+    expect([k.d.viewport.a4Sayfa, sayfaSayisi()]).toEqual([ana, 2]);
+    k.yap((d) => d.deleteObjects(['A', 'B', 'C']));
+    expect(sayfaSayisi()).toBe(1);
+    expect(k.d.viewport.a4Sayfa!.y).toBeCloseTo(ana.y - 2 * 29.7, 6);
+    expect(gorunenSayfaOrani(k.d.viewport.a4Sayfa!, k.d.viewport)).toBeCloseTo(1, 6);
+    k.yap((d) => d.undo());
+    expect(sayfaSayisi()).toBe(2);
+    // Her şey silinince bir sayfa kalır
+    k.yap((d) => d.deleteObjects(['A', 'B', 'C', 'D', 'E']));
+    expect([k.d.objects.length, sayfaSayisi()]).toEqual([0, 1]);
   });
 });
 

@@ -16,6 +16,7 @@ import { alanModeliEngelleri, alanModeliniYerlestir } from '../olcmeAraclari';
 import { aracYonergesi, YONERGELI_ARACLAR } from '../aracYonergeleri';
 import { gruplariSuz } from '../kademeDuzeyleri';
 import { TREE_TOOL_GROUPS } from '../treeToolDefinitions';
+import { TUM_ARACLAR } from '../toolDefinitions';
 import { adayYerler, noktaAdiYeri, noktaEngelleri } from '../noktaAdi';
 import { olcuMetni, uzunluk } from '@/math/matematikYazimi';
 import { parseProjectFile } from '@/math/projectFile';
@@ -226,7 +227,7 @@ describe('[153] Kare: tıklanan köşe + kenar uzunluğu', () => {
     expect(ctx).toMatch(/label: 'Kenar uzunluğu'/);
     expect(YONERGELI_ARACLAR).toContain('square');
     expect(aracYonergesi('square', 0)?.aciklama).toMatch(/kenar uzunluğunu yazın/);
-    const kare = TREE_TOOL_GROUPS.flatMap((g) => g.tools).find((t) => t.id === 'square');
+    const kare = TUM_ARACLAR.find((t) => t.id === 'square');
     expect(kare?.description).toMatch(/kenar uzunluğunu yazın/);
   });
 });

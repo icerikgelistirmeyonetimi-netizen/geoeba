@@ -22,8 +22,8 @@ export const TOOLS: ToolInfo[] = [
   { id: 'ray', name: 'Işın', description: 'Başlangıç noktası ve üzerinden geçen ikinci nokta ile ışın çizin.', aliases: [/\bisin\b/] },
   { id: 'segment_length', name: 'Ölçülü Doğru Parçası', description: 'Bir başlangıç noktasına tıklayın, uzunluğu sayı olarak girin.', aliases: [/\bolculu (?:dogru )?parca(?:si)?\b/, /\buzunlugu verilen parca\b/] },
   { id: 'circle', name: 'Çember', description: 'Merkez ve yarıçap noktasıyla çember çizin.', aliases: [/\bcember\b/, /\bdaire\b/] },
-  // Çokgen temel çizim araçlarındadır; Düzgün Çokgen, Kare ve Dikdörtgen "Düzgün Çokgenler" grubundadır (toolDefinitions ile aynı sıra)
   { id: 'polygon', name: 'Çokgen', description: 'Köşeleri belirleyerek çokgen çizin.', aliases: [/\bcokgen\b/] },
+  { id: 'regular_polygon', name: 'Düzgün Çokgen', description: 'Kenar sayısını girerek düzgün çokgen oluşturun.', aliases: [/\bduzgun cokgen\b/] },
   { id: 'pen', name: 'Kalem', description: 'Serbest çizim kalemi.', aliases: [/\bkalem\b/, /\bserbest cizim\b/], bare: /\bkalem(?:i|e|le|im)?\b|\bserbest cizim(?:e|i)?\b/ },
   { id: 'select', name: 'Seç ve Taşı', description: 'Noktaları veya nesneleri seçip sürükleyin.', aliases: [/\bsec ve tasi\b/, /\bsecme\b/, /\bsecim\b/, /\btasi(?:ma)?\b/, /\bimlec\b/, /\bfare\b/, /\bok\b/], bare: /\bimlec(?:i|e)?\b|\bsecim moduna\b/ },
   { id: 'delete', name: 'Sil', description: 'Silmek istediğiniz nesneye dokunun.', aliases: [/\bsil(?:me)?\b/, /\bsilgi\b/], bare: /\bsilgi(?:yi|ye)?\b/ },
@@ -45,9 +45,6 @@ export const TOOLS: ToolInfo[] = [
   { id: 'arc', name: 'Yay', description: 'Merkez, başlangıç ve bitiş noktasına tıklayın; saat yönünün tersine yay çizilir.', aliases: [/\byay\b/] },
   { id: 'sector', name: 'Daire Dilimi', description: 'Yay ile aynı üç tıklama, ama içi dolu pasta dilimi çizilir.', aliases: [/\bdaire dilimi?\b/, /\bdilim\b/, /\bpasta dilimi?\b/] },
   { id: 'ellipse', name: 'Elips', description: 'Tuvalde sürükleyin; sürüklediğiniz kutuya içten teğet elips çizilir.', aliases: [/\belips\b/] },
-  { id: 'regular_polygon', name: 'Düzgün Çokgen', description: 'Kenar sayısını girerek düzgün çokgen oluşturun.', aliases: [/\bduzgun cokgen\b/] },
-  { id: 'square', name: 'Kare', description: 'Köşeye dokunup kenar uzunluğunu yazın ya da sürükleyerek çizin.', aliases: [/\bkare\b/] },
-  { id: 'rectangle', name: 'Dikdörtgen', description: 'Köşeden karşı köşeye sürükleyerek dikdörtgen çizin.', aliases: [/\bdikdortgen\b/] },
   { id: 'function', name: 'Fonksiyon', description: 'f(x) ifadesi girerek grafik çizin.', aliases: [/\bfonksiyon\b/, /\bgrafik\b/] },
   { id: 'midpoint', name: 'Orta Nokta', description: 'İki noktaya tıklayın; aralarındaki orta nokta oluşur.', aliases: [/\borta nokta\b/] },
   { id: 'divide_ratio', name: 'Oranda Böl', description: 'İki noktaya tıklayın, sonra m:n oranını girin (örn. 2:1).', aliases: [/\boranda bol(?:me)?\b/, /\boran(?:la)? bol(?:me)?\b/] },
@@ -72,7 +69,13 @@ export const TOOLS: ToolInfo[] = [
 /** Araç çubuğunda olmayan ama ToolMode'da bulunan kaydırma (el) aracı. */
 export const PAN_TOOL: ToolInfo = { id: 'pan', name: 'El (Kaydır)', description: 'Tuvali sürükleyerek görünümü kaydırın.', aliases: [/\bel\b/, /\bkaydirma\b/, /\bgorunum kaydir(?:ma)?\b/] };
 
-const ALL_TOOLS = [...TOOLS, PAN_TOOL];
+/** Panelden kalkan araçlar (toolDefinitions.PANEL_DISI_ARAC_KAYITLARI): yalnız adıyla seçilir ("kare aracını seç"). */
+const PANEL_DISI_TOOLS: ToolInfo[] = [
+  { id: 'square', name: 'Kare', description: 'Köşeye dokunup kenar uzunluğunu yazın ya da sürükleyerek çizin.', aliases: [/\bkare\b/] },
+  { id: 'rectangle', name: 'Dikdörtgen', description: 'Köşeden karşı köşeye sürükleyerek dikdörtgen çizin.', aliases: [/\bdikdortgen\b/] },
+];
+
+const ALL_TOOLS = [...TOOLS, ...PANEL_DISI_TOOLS, PAN_TOOL];
 
 /** Araç adlarını karşılaştırmak için sade metin: katlanmış, kesme işaretsiz, harf/rakam dışı karakterler boşluk. */
 export function plain(folded: string): string {

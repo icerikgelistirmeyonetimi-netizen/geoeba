@@ -126,9 +126,8 @@ function AracKisayolu({ arac }: { arac: ToolMode }) {
 }
 
 /** Araçlar menüsünde alt menüye çevrilen panel grupları. Eskiden ölçüm, dönüşüm ve geometri araçları birer gruplu
- *  satırdı; satırın adı birkaç araç (ortaokulda olmayan teğet dahil) sayarken satır tek bir aracı açıyordu (alan uzmanı, 4. tur).
- *  Düzgün Çokgenler (Düzgün Çokgen, Kare, Dikdörtgen) da alt menüdür (TEGM geri bildirimi, Kasım 2026). */
-export const ARACLAR_MENUSU_ALT_GRUPLARI: readonly string[] = ['olcme', 'duzgun_cokgenler', 'insa', 'donusum'];
+ *  satırdı; satırın adı birkaç araç (ortaokulda olmayan teğet dahil) sayarken satır tek bir aracı açıyordu (alan uzmanı, 4. tur). */
+export const ARACLAR_MENUSU_ALT_GRUPLARI: readonly string[] = ['olcme', 'insa', 'donusum'];
 
 /**
  * Menü çubuğunun iletişim kutuları (Ayarlar, Kısayollar, Kılavuz, Yeni) Atölye penceresinin köküne taşınır: menü çubuğu
@@ -271,8 +270,6 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
     olcme: <Ruler className="w-3.5 h-3.5 text-ada-altin" />,
     insa: <Wrench className="w-3.5 h-3.5 text-ada-deniz" />,
     donusum: <FlipHorizontal className="w-3.5 h-3.5 text-ada-mercan" />,
-    // Düzgün Çokgen, Kare ve Dikdörtgen: panelde olduğu gibi tek başlık (TEGM geri bildirimi, Kasım 2026)
-    duzgun_cokgenler: <Hexagon className="w-3.5 h-3.5 text-ada-vurgu" />,
   };
   // İlkokulda koordinat ekseni, nokta koordinatları ve bölge adları zemin seçeneklerinde sunulmaz (ilkokulKipi.ts)
   const ilkokul = kademeDuzeyi === 'ilkokul';
@@ -1231,7 +1228,21 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
                   </button>
                 )}
 
-                {/* Düzgün Çokgen, Kare ve Dikdörtgen aşağıdaki "Düzgün Çokgenler" alt menüsündedir (panelle aynı grup) */}
+                {aracMenudeGorunur('regular_polygon') && (
+                  <button
+                    onClick={() => {
+                      closeMenu();
+                      onSelectTool('regular_polygon');
+                    }}
+                    className="w-full min-h-[44px] px-3 py-1.5 flex items-center justify-between gap-3 text-left text-[13px] [&_svg]:shrink-0 text-foreground hover:bg-muted/70 transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Hexagon className="w-3.5 h-3.5 text-ada-vurgu" />
+                      <span>Düzgün Çokgen</span>
+                    </div>
+                    <AracKisayolu arac="regular_polygon" />
+                  </button>
+                )}
 
                 {/* Gruplu satırlar alt menüdür: içindeki her araç paneldeki adı ve kısayoluyla, kademe süzgecinden geçmiş
                     listeden (gruplariSuz) gelir. Dokunmatik tahtada da çalışsın diye alt menü tıklamayla açılır, yerinde genişler. */}

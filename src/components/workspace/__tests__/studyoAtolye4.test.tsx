@@ -42,9 +42,9 @@ describe('[166] ortaokulda kısayolla ve komutla araç seçimi kademe süzgecind
     }
   });
 
-  it('ortaokulda paneldeki araçlar ve tuval şeridindeki El (kaydırma) seçilebilir', () => {
+  it('ortaokulda paneldeki araçlar, tuval şeridindeki El (kaydırma) ve adıyla istenen Kare, Dikdörtgen seçilebilir', () => {
     for (const arac of Object.keys(TOOL_SHORTCUTS)) {
-      const beklenen = arac === 'pan' || aracGorunurMu('ortaokul', arac);
+      const beklenen = ['pan', 'square', 'rectangle'].includes(arac) || aracGorunurMu('ortaokul', arac);
       expect(aracSecilebilirMi('ortaokul', arac), arac).toBe(beklenen);
     }
     // E tuşu Elips'i seçer; ortaokulda kapalıdır
@@ -78,11 +78,11 @@ describe('[166] ortaokulda kısayolla ve komutla araç seçimi kademe süzgecind
 });
 
 describe('[167] Klavye Kısayolları seçili kademeye göre', () => {
-  it('ortaokulda listelenen araçlar panelin 40 aracıyla birebir aynı', () => {
+  it('ortaokulda listelenen araçlar panelin 38 aracıyla birebir aynı', () => {
     const liste = TOOL_GROUPS.flatMap((g) => g.tools).filter((t) => aracSecilebilirMi('ortaokul', t.id)).map((t) => t.id).sort();
     // Panelde aynı araç iki grupta durabilir (Çember: Temel + Çember Araçları); kısayol listesi araç başına tek satırdır
     const panel = [...new Set(gruplariSuz(TREE_TOOL_GROUPS, 'ortaokul').flatMap((g) => g.tools.map((t) => t.id)))].sort();
-    expect(liste).toHaveLength(40);
+    expect(liste).toHaveLength(38);
     expect(liste).toEqual(panel);
     for (const yok of ['ellipse', 'pen', 'divide_ratio', 'rotate', 'symmetry', 'checkbox', 'button', 'input_box']) {
       expect(liste).not.toContain(yok);
@@ -188,8 +188,7 @@ describe('[144] menü çubuğunda başlıklar arası geçiş', () => {
 describe('[146] Araçlar menüsü gerçek araç adları ve alt menüler', () => {
   it('gruplu satırlar paneldeki Ölçme, İnşa, Dönüşüm gruplarıdır; ortaokulda Teğet yok', () => {
     const menu = oku('WorkspaceMenuBar.tsx');
-    // TEGM geri bildirimi, Kasım 2026: Düzgün Çokgenler (Düzgün Çokgen, Kare, Dikdörtgen) da alt menüdür
-    expect(menu).toContain("export const ARACLAR_MENUSU_ALT_GRUPLARI: readonly string[] = ['olcme', 'duzgun_cokgenler', 'insa', 'donusum'];");
+    expect(menu).toContain("export const ARACLAR_MENUSU_ALT_GRUPLARI: readonly string[] = ['olcme', 'insa', 'donusum'];");
     expect(menu).toContain('gruplariSuz(TREE_TOOL_GROUPS, kademeDuzeyi).filter((g) => ARACLAR_MENUSU_ALT_GRUPLARI.includes(g.id))');
     expect(menu).toContain('<span>Seç ve Taşı</span>');
     expect(menu).toContain('<span>Doğru Parçası</span>');

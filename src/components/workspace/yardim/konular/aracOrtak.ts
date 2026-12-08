@@ -38,7 +38,6 @@ export const GRUP = {
   duzenleme: 'Düzenleme Araçları',
   olcme: 'Ölçme Araçları',
   cember: 'Çember Araçları',
-  cokgen: 'Düzgün Çokgenler',
   cebir: 'Cebir & Fonksiyon',
   insa: 'İnşa Araçları',
   donusum: 'Dönüşüm Araçları',
@@ -133,7 +132,7 @@ export const BOS_ALAN_MENUSU_ILK: YardimSagTik = {
 };
 
 /**
- * Çokgenin (Çokgen, Kare, Dikdörtgen, Düzgün Çokgen ve alan modelinden eklenen dikdörtgen) sağ tık menüsü:
+ * Çokgenin (Çokgen, Düzgün Çokgen, yazarak çizilen kare ve dikdörtgen, alan modelinden eklenen dikdörtgen) sağ tık menüsü:
  * Canvas.tsx contextMenuItems 'polygon' dalı + eşitlik + sürgü + iz + ortak maddeler. `ad`: menünün sahibi ("Kare").
  */
 export function cokgenSagTik(ad: string): YardimSagTik[] {

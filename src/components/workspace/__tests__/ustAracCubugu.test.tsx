@@ -5,13 +5,13 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { LayoutMode } from '@/types/workspace';
-import { TOOL_GROUPS } from '../toolDefinitions';
+import { TOOL_GROUPS, aracAdi } from '../toolDefinitions';
 import { TREE_TOOL_GROUPS } from '../treeToolDefinitions';
 import { TOOL_SHORTCUTS } from '../toolShortcuts';
 import { KADEME_DUZEYLERI, KADEME_KIMLIKLERI, HER_KADEMEDE_ACIK_ARACLAR, gorunenAracSayisi, gruplariSuz, type KademeDuzeyi } from '../kademeDuzeyleri';
 import { kilavuzBolumleri } from '../kullanimKilavuzu';
 import { TOOLBAR_OPERATIONS } from '@/math/commands/catalog';
-import { TOOLS } from '@/math/commands/handlers/app/tools';
+import { TOOLS, findTool } from '@/math/commands/handlers/app/tools';
 import {
   ARAC_CUBUGU_KONUMU_ANAHTARI,
   ARAC_CUBUGU_SECENEKLERI,
@@ -27,9 +27,10 @@ import { UST_PANEL_DUGMELERI, UstAracCubugu, listeYeriniHesapla } from '../UstAr
 import { GorunumDuzeniPaneli } from '../gorunumDuzenleri';
 
 /*
- * TEGM geri bildirimi, Kasım 2026:
- *  1. "Çokgen Araçları" kaldırıldı; Düzgün Çokgen, Kare ve Dikdörtgen "Düzgün Çokgenler" başlığında (Çokgen temelde kalır).
- *  2. Cebir paneliyle birlikte çizim alanı daralmasın diye 2B araç çubuğu üstte de durabilir (aracCubuguKonumu.ts).
+ * 1. Kullanıcı, 8 Aralık 2026: "düzgün çokgenlerden dikdörtgeni ve kareyi kaldıralım; düzgün çokgeni temel çizime alalım;
+ *    sürgü etkileşim bölümünde de olmalı".
+ * 2. TEGM geri bildirimi, Kasım 2026: Cebir paneliyle birlikte çizim alanı daralmasın diye 2B araç çubuğu üstte de
+ *    durabilir (aracCubuguKonumu.ts).
  */
 
 const KOK = path.resolve(__dirname, '..');
@@ -37,69 +38,48 @@ const oku = (dosya: string) => readFileSync(path.join(KOK, dosya), 'utf8');
 const DUZENLER: LayoutMode[] = ['2d_only', '3d_only', '2d_3d', 'algebra_only', 'algebra_2d', 'algebra_3d', 'three_col', 'default'];
 const EMOJI = /\p{Extended_Pictographic}/u;
 
-describe('Düzgün Çokgenler grubu', () => {
-  it('"Çokgen Araçları" yok; "Düzgün Çokgenler" tek başlık: Düzgün Çokgen, Kare, Dikdörtgen', () => {
-    for (const ad of [...TOOL_GROUPS.map((g) => g.groupName), ...TREE_TOOL_GROUPS.map((g) => g.name)]) expect(ad).not.toBe('Çokgen Araçları');
-    const gruplar = TREE_TOOL_GROUPS.filter((g) => g.name === 'Düzgün Çokgenler');
-    expect(gruplar).toHaveLength(1);
-    expect(gruplar[0].id).toBe('duzgun_cokgenler');
-    expect(gruplar[0].tools.map((t) => `${t.id}: ${t.name}`)).toEqual(['regular_polygon: Düzgün Çokgen', 'square: Kare', 'rectangle: Dikdörtgen']);
-    // Kare ve dikdörtgen gibi şekillerin hepsi bu başlıkta: başka grupta yoklar
-    const baskaGruplarda = TREE_TOOL_GROUPS.filter((g) => g.id !== 'duzgun_cokgenler').flatMap((g) => g.tools.map((t) => t.id));
-    for (const arac of ['regular_polygon', 'square', 'rectangle']) expect(baskaGruplarda, arac).not.toContain(arac);
-  });
-
-  it('Çokgen Temel Çizim Araçları\'nda kalır', () => {
+describe('çokgen araçları', () => {
+  it('"Düzgün Çokgenler" grubu yok; Düzgün Çokgen Temel Çizim Araçları\'nda, Çokgen\'den sonra', () => {
+    for (const ad of [...TOOL_GROUPS.map((g) => g.groupName), ...TREE_TOOL_GROUPS.map((g) => g.name)]) expect(ad).not.toMatch(/Çokgen/);
     const temel = TREE_TOOL_GROUPS.find((g) => g.id === 'temel_cizim')!;
-    expect(temel.tools.map((t) => t.id)).toEqual(['point', 'segment', 'line', 'ray', 'segment_length', 'circle', 'polygon', 'pen']);
+    expect(temel.tools.map((t) => t.id)).toEqual(['point', 'segment', 'line', 'ray', 'segment_length', 'circle', 'polygon', 'regular_polygon', 'pen']);
+    expect(TOOLBAR_OPERATIONS.find((o) => o.tool === 'regular_polygon')?.group).toBe('Temel Çizim Araçları');
   });
 
-  it('dikdörtgen düzgün çokgen değildir: açıklaması onu düzgün diye anmaz', () => {
-    const dikdortgen = TOOL_GROUPS.flatMap((g) => g.tools).find((t) => t.id === 'rectangle')!;
-    expect(dikdortgen.description).not.toMatch(/düzgün/i);
-    expect(dikdortgen.description).toBe('Köşeden karşı köşeye sürükleyerek dikdörtgen çizin.');
-  });
-
-  it('komut kataloğundaki grup adları paneldeki grupla aynı (çokgen araçları)', () => {
-    const grubu = new Map(TOOL_GROUPS.flatMap((g) => g.tools.map((t) => [t.id as string, g.groupName] as const)));
-    for (const arac of ['polygon', 'regular_polygon', 'square', 'rectangle']) {
-      const kayit = TOOLBAR_OPERATIONS.find((o) => o.tool === arac)!;
-      expect(kayit.group, arac).toBe(grubu.get(arac));
+  it('Kare ve Dikdörtgen panelde, kısayollarda ve kılavuzda yok; yazarak adıyla seçilir', () => {
+    for (const arac of ['square', 'rectangle'] as const) {
+      expect(TREE_TOOL_GROUPS.flatMap((g) => g.tools.map((t) => t.id))).not.toContain(arac);
+      expect(TOOL_SHORTCUTS[arac]).toBe('');
+      for (const id of KADEME_KIMLIKLERI) expect(KADEME_DUZEYLERI[id].araclar).not.toContain(arac);
     }
-    expect(TOOLBAR_OPERATIONS.some((o) => o.group === 'Çokgen Araçları')).toBe(false);
-  });
-
-  it('komut motorunun araç listesi aynı sırada (Düzgün Çokgen Elips\'ten sonra, Kare ve Dikdörtgenle)', () => {
-    const sira = TOOLS.map((t) => t.id);
-    expect(sira.slice(sira.indexOf('ellipse'), sira.indexOf('ellipse') + 4)).toEqual(['ellipse', 'regular_polygon', 'square', 'rectangle']);
-  });
-
-  it('kısayollar değişmez (Shift+P Düzgün Çokgen, K Kare, Shift+D Dikdörtgen, P Çokgen)', () => {
-    expect([TOOL_SHORTCUTS.regular_polygon, TOOL_SHORTCUTS.square, TOOL_SHORTCUTS.rectangle, TOOL_SHORTCUTS.polygon]).toEqual(['Shift+P', 'K', 'Shift+D', 'P']);
-  });
-
-  it('her kademe araçlarını korur; ilkokulda üçü de Düzgün Çokgenler\'de', () => {
-    for (const id of KADEME_KIMLIKLERI) {
-      expect(gorunenAracSayisi(TREE_TOOL_GROUPS, id), id).toBe(KADEME_DUZEYLERI[id].araclar.length + HER_KADEMEDE_ACIK_ARACLAR.length);
-      const grup = gruplariSuz(TREE_TOOL_GROUPS, id).find((g) => g.id === 'duzgun_cokgenler');
-      expect(grup?.tools.map((t) => t.id), id).toEqual(['regular_polygon', 'square', 'rectangle']);
-    }
-  });
-
-  it('kullanım kılavuzu grubu yeni adıyla ve örneğiyle anlatır', () => {
+    expect([aracAdi('square'), aracAdi('rectangle')]).toEqual(['Kare', 'Dikdörtgen']);
+    expect([findTool('kare')?.id, findTool('dikdortgen')?.id]).toEqual(['square', 'rectangle']);
+    expect(TOOLS.map((t) => t.id)).not.toContain('square');
     const gruplar = kilavuzBolumleri('ortaokul').find((b) => b.baslik === 'Araç grupları')!;
-    const madde = gruplar.maddeler!.find((m) => m.startsWith('Düzgün Çokgenler:'));
-    expect(madde).toBe('Düzgün Çokgenler: Düzgün Çokgen, Kare, Dikdörtgen. Örnek: Düzgün Çokgen ile kenar sayısına 6 yazın; düzgün altıgen çizilir.');
-    expect(JSON.stringify(kilavuzBolumleri('tum'))).not.toContain('Çokgen Araçları');
+    expect(gruplar.maddeler!.join(' ')).not.toMatch(/Kare|Dikdörtgen/);
   });
 
-  it('Araçlar menüsü: Düzgün Çokgenler alt menüdür; elle yazılmış Düzgün Çokgen maddesi kalmadı', () => {
+  it('Çokgen P, Düzgün Çokgen Shift+P', () => {
+    expect([TOOL_SHORTCUTS.polygon, TOOL_SHORTCUTS.regular_polygon]).toEqual(['P', 'Shift+P']);
+  });
+
+  it('Araçlar menüsünde Düzgün Çokgen, Çokgen\'in altında bir satır', () => {
     const menu = oku('WorkspaceMenuBar.tsx');
-    expect(menu).toMatch(/ARACLAR_MENUSU_ALT_GRUPLARI: readonly string\[\] = \['olcme', 'duzgun_cokgenler', 'insa', 'donusum'\]/);
-    expect(menu).toContain('duzgun_cokgenler: <Hexagon');
     const blok = menu.slice(menu.indexOf('4. ARAÇLAR MENÜSÜ'), menu.indexOf('5. EKLE MENÜSÜ'));
-    expect(blok).not.toContain('<span>Düzgün Çokgen</span>');
-    expect(blok).not.toContain("aracMenudeGorunur('regular_polygon')");
+    expect(blok.indexOf('<span>Düzgün Çokgen</span>')).toBeGreaterThan(blok.indexOf('<span>Çokgen</span>'));
+    expect(blok).toContain("aracMenudeGorunur('regular_polygon')");
+  });
+});
+
+describe('Sürgü iki grupta', () => {
+  it('Düzenleme\'de ve Etkileşim\'de; tek araç sayılır', () => {
+    const gruplari = (duzey: KademeDuzeyi) => gruplariSuz(TREE_TOOL_GROUPS, duzey).filter((g) => g.tools.some((t) => t.id === 'slider')).map((g) => g.id);
+    expect(gruplari('tum')).toEqual(['duzenleme', 'etkilesim']);
+    expect(gruplari('lise')).toEqual(['duzenleme', 'etkilesim']);
+    // Ortaokulda etkileşim araçları, ilkokulda sürgü yoktur
+    expect(gruplari('ortaokul')).toEqual(['duzenleme']);
+    expect(gruplari('ilkokul')).toEqual([]);
+    for (const id of KADEME_KIMLIKLERI) expect(gorunenAracSayisi(TREE_TOOL_GROUPS, id), id).toBe(KADEME_DUZEYLERI[id].araclar.length + HER_KADEMEDE_ACIK_ARACLAR.length);
   });
 });
 
@@ -167,15 +147,16 @@ describe('üst çubuğun grup düğmesi (saf yardımcılar)', () => {
   it('etkin grup: aracın asıl grubu; aynı araç başka gruptan seçildiyse o grup', () => {
     expect(etkinGrubuBul(gruplar, 'circle')).toBe('temel_cizim');
     expect(etkinGrubuBul(gruplar, 'circle', 'cember')).toBe('cember');
-    expect(etkinGrubuBul(gruplar, 'square', 'temel_cizim')).toBe('duzgun_cokgenler');
+    expect(etkinGrubuBul(gruplar, 'ellipse', 'temel_cizim')).toBe('cember');
+    expect(etkinGrubuBul(gruplar, 'square')).toBeNull();
     expect(etkinGrubuBul(gruplar, 'pan')).toBeNull();
   });
 
   it('temsilci: etkin grupta etkin araç; değilse son seçilen, o da yoksa ilk araç', () => {
-    const grup = gruplar.find((g) => g.id === 'duzgun_cokgenler')!;
-    expect(grupTemsilcisi(grup, 'select', 'duzenleme', {})?.id).toBe('regular_polygon');
-    expect(grupTemsilcisi(grup, 'select', 'duzenleme', { duzgun_cokgenler: 'rectangle' })?.id).toBe('rectangle');
-    expect(grupTemsilcisi(grup, 'square', 'duzgun_cokgenler', { duzgun_cokgenler: 'rectangle' })?.id).toBe('square');
+    const grup = gruplar.find((g) => g.id === 'donusum')!;
+    expect(grupTemsilcisi(grup, 'select', 'duzenleme', {})?.id).toBe('rotate');
+    expect(grupTemsilcisi(grup, 'select', 'duzenleme', { donusum: 'reflect' })?.id).toBe('reflect');
+    expect(grupTemsilcisi(grup, 'translate', 'donusum', { donusum: 'reflect' })?.id).toBe('translate');
     // Kademe süzgecinin gizlediği son seçim sayılmaz
     const temel = gruplariSuz(TREE_TOOL_GROUPS, 'ilkokul').find((g) => g.id === 'temel_cizim')!;
     expect(grupTemsilcisi(temel, 'select', 'duzenleme', { temel_cizim: 'segment' })?.id).toBe('point');
@@ -209,19 +190,19 @@ describe('üst çubuk (çizim)', () => {
   });
 
   it('etkin aracın grubu vurgulanır ve düğme o aracın adını taşır', () => {
-    const html = ciz('tum', { etkinArac: 'square' });
-    const dugme = html.match(/<button[^>]*data-ust-grup="duzgun_cokgenler"[^>]*>/)![0];
-    expect(dugme).toContain('aria-label="Düzgün Çokgenler: Kare"');
+    const html = ciz('tum', { etkinArac: 'translate' });
+    const dugme = html.match(/<button[^>]*data-ust-grup="donusum"[^>]*>/)![0];
+    expect(dugme).toContain('aria-label="Dönüşüm Araçları: Öteleme"');
     expect(dugme).toContain('ring-primary/60');
     expect(html.match(/<button[^>]*data-ust-grup="temel_cizim"[^>]*>/)![0]).not.toContain('ring-primary/60');
   });
 
   it('açık grup listesi: simge, ad ve kısayol; ilkokulda kısayol harfi yok, kademe notu var', () => {
-    const html = ciz('tum', { baslangicAcikGrup: 'duzgun_cokgenler' });
-    const liste = html.slice(html.indexOf('data-ust-grup-listesi="duzgun_cokgenler"'));
-    expect([...liste.matchAll(/role="menuitemradio"[^>]*>[\s\S]*?<span class="flex-1[^"]*">([^<]+)<\/span>/g)].map((m) => m[1])).toEqual(['Düzgün Çokgen', 'Kare', 'Dikdörtgen']);
+    const html = ciz('tum', { baslangicAcikGrup: 'donusum' });
+    const liste = html.slice(html.indexOf('data-ust-grup-listesi="donusum"'));
+    expect([...liste.matchAll(/role="menuitemradio"[^>]*>[\s\S]*?<span class="flex-1[^"]*">([^<]+)<\/span>/g)].map((m) => m[1])).toEqual(['Döndürme', 'Öteleme', 'Yansıma', 'Simetri Keşfet']);
     expect(liste).toContain('<kbd');
-    const ilkokul = ciz('ilkokul', { baslangicAcikGrup: 'duzgun_cokgenler' });
+    const ilkokul = ciz('ilkokul', { baslangicAcikGrup: 'donusum' });
     expect(ilkokul.slice(ilkokul.indexOf('data-ust-grup-listesi'))).not.toContain('<kbd');
     expect(ilkokul).toContain('İlkokul araçları gösteriliyor.');
   });

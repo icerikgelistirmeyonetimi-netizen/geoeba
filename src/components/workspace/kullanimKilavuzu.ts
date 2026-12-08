@@ -38,12 +38,6 @@ const GRUP_ORNEKLERI: Record<string, readonly (readonly [string, string])[]> = {
     ['circle_radius', 'Yarıçapla Çember ile merkeze dokunun, yarıçapa 3 yazın.'],
     ['arc', 'Yay aracıyla merkeze, sonra yayın başına ve sonuna dokunun.'],
   ],
-  // "Çokgen Araçları" kaldırıldı; Düzgün Çokgen, Kare ve Dikdörtgen tek başlıkta (TEGM geri bildirimi, Kasım 2026)
-  duzgun_cokgenler: [
-    ['regular_polygon', 'Düzgün Çokgen ile kenar sayısına 6 yazın; düzgün altıgen çizilir.'],
-    ['square', 'Kare ile sol alt köşeye dokunun, kenar uzunluğuna 4 yazın.'],
-    ['rectangle', 'Dikdörtgen ile bir köşeden karşı köşeye sürükleyin.'],
-  ],
   cebir_fonksiyon: [['function', 'Fonksiyon penceresine 2x + 1 yazın; doğrusal fonksiyonun grafiği çizilir.']],
   insa: [
     ['perp_bisector', 'Orta Dikme ile bir doğru parçasının iki ucuna dokunun; orta dikme çizilir.'],

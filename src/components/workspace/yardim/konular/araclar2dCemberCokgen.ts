@@ -1,7 +1,7 @@
 /**
- * 2B araç yardımı: Çember Araçları (Yarıçapla Çember, 3 Noktalı Çember, Yay, Daire Dilimi, Elips) ve Düzgün Çokgenler
- * (Düzgün Çokgen, Kare, Dikdörtgen). Pencereler: CircleRadiusDialog.tsx, RegularPolygonDialog.tsx; kare penceresi ve
- * tıklamayla eklenen standart boyutlar WorkspaceContext.handleCanvasClick; sürükleyerek çizim Canvas.surukleyerekOlustur.
+ * 2B araç yardımı: Çember Araçları (Yarıçapla Çember, 3 Noktalı Çember, Yay, Daire Dilimi, Elips) ve Temel Çizim
+ * Araçları'ndaki Düzgün Çokgen. Pencereler: CircleRadiusDialog.tsx, RegularPolygonDialog.tsx; sürükleyerek çizim
+ * Canvas.surukleyerekOlustur.
  */
 import type { YardimKonusu, YardimSagTik } from '../yardimTurleri';
 import {
@@ -363,11 +363,11 @@ const duzgunCokgen: YardimKonusu = {
   id: 'arac-regular_polygon',
   tur: 'arac',
   arac: 'regular_polygon',
-  kategori: GRUP.cokgen,
+  kategori: GRUP.temel,
   baslik: 'Düzgün Çokgen',
   ozet: 'Kenar sayısını ve büyüklüğünü seçtiğiniz düzgün çokgeni (eşkenar üçgen, kare, beşgen, altıgen …) tabanı yatay olarak çizer.',
   kademeler: panelKademeleri('regular_polygon'),
-  anahtarSozcukler: ['düzgün çokgen', 'düzgün beşgen', 'düzgün altıgen', 'düzgün sekizgen', 'eşkenar üçgen', 'kenar sayısı', 'eşit kenarlı çokgen'],
+  anahtarSozcukler: ['düzgün çokgen', 'düzgün beşgen', 'düzgün altıgen', 'düzgün sekizgen', 'eşkenar üçgen', 'kare', 'kenar sayısı', 'eşit kenarlı çokgen'],
   kisayol: kisayolu('regular_polygon'),
   bolumler: [
     {
@@ -428,11 +428,12 @@ const duzgunCokgen: YardimKonusu = {
       ],
     },
     { baslik: 'Döndürmek', kademeler: LISE, metin: 'Döndürme aracıyla çokgeni merkezi ya da seçtiğiniz bir nokta etrafında döndürün; düzgün n-genin 360°/n döndürülünce kendisiyle çakıştığını gösterin.' },
-    { baslik: 'İpuçları', kademeler: ILK, maddeler: [GERI_AL_MADDESI_ILK] },
+    { baslik: 'İpuçları', kademeler: ILK, maddeler: ['Kare çizmek için «4 Gen»e dokun.', GERI_AL_MADDESI_ILK] },
     {
       baslik: 'İpuçları',
       kademeler: OL,
       maddeler: [
+        'Kare için kenar sayısını 4 yapın.',
         'Belli bir kenar uzunluğuyla çizmek için yazarak komut verin: «Kenar uzunluğu 2 olan düzgün sekizgen çiz».',
         'Bir kenarı verilen düzgün çokgen için: «AB kenarlı düzgün altıgen çiz».',
         GERI_AL_MADDESI,
@@ -444,156 +445,16 @@ const duzgunCokgen: YardimKonusu = {
     { ornek: 'Düzgün beşgen çiz' },
     { ornek: 'Düzgün altıgen çiz' },
     { ornek: 'Düzgün çokgen penceresini aç' },
+    { ornek: 'Kenar uzunluğu 4 olan kare çiz' },
     { ornek: '6 kenarlı düzgün çokgen çiz', kademeler: OL },
     { ornek: 'Kenar uzunluğu 2 olan düzgün sekizgen çiz', kademeler: OL },
     { ornek: 'AB kenarlı düzgün altıgen çiz', kademeler: OL },
     { ornek: '12 kenarlı düzgün çokgen çiz', kademeler: OL },
     { ornek: 'Yarıçapı 3 olan düzgün 7-gen çiz', kademeler: LISE },
   ],
-  ilgili: ['arac-polygon', 'arac-square', 'arac-symmetry', 'arac-rotate'],
-};
-
-/* ------------------------------------------------------------------ Kare */
-
-const kare: YardimKonusu = {
-  id: 'arac-square',
-  tur: 'arac',
-  arac: 'square',
-  kategori: GRUP.cokgen,
-  baslik: 'Kare',
-  ozet: 'Bir köşeye tıklayıp kenar uzunluğunu yazarak ya da köşeden sürükleyerek kare çizer.',
-  kademeler: panelKademeleri('square'),
-  anahtarSozcukler: ['kare çiz', 'kenar uzunluğu', 'eşit kenarlı dörtgen', 'kare oluştur', 'kenarı 4 olan kare'],
-  kisayol: kisayolu('square'),
-  bolumler: [
-    {
-      baslik: 'Nasıl kullanılır',
-      kademeler: ILK,
-      adimlar: [
-        'Araçlardan Kare’yi seç.',
-        'Karenin sol alt köşesi olacak yere dokun.',
-        'Açılan pencereye kenar uzunluğunu yaz ve onayla: Kare sağa ve yukarı doğru çizilir.',
-        'İstersen köşeden basılı tutup sürükleyerek de çizebilirsin.',
-      ],
-      gorsel: {
-        dosya: 'kare-ilkokul-pencere.webp',
-        aciklama: 'Köşeye dokununca kenar uzunluğunun yazıldığı pencere açılır.',
-        cekim: 'Kademe: İlkokul. Kareli zemin. Kare aracıyla (0; 0) köşesine dokunulmuş; «Kare» penceresi açık, «Kenar uzunluğu» kutusunda 3 yazıyor.',
-        kademeler: ILK,
-      },
-    },
-    {
-      baslik: 'Nasıl kullanılır',
-      kademeler: OL,
-      adimlar: [
-        'Araç panelinden Kare’yi seçin (kısayol K). Alt çubuk «Karenin sol alt köşesine dokunun ve kenar uzunluğunu yazın» der.',
-        'Sol alt köşeye tıklayın; «Kare» penceresindeki «Kenar uzunluğu» kutusuna değeri yazın (önerilen 4 br, en çok 100). Sayı yerine işlem ya da sürgü adı da yazılabilir; o anki değeri kullanılır.',
-        'Kare sağa ve yukarı doğru çizilir (ör. «Kare oluşturuldu (a = 4 br)»).',
-        'Ya da köşeden sürükleyin: sürüklenen yatay ve dikey uzaklıktan büyük olanı kenar olur (0,1 br’ye yuvarlanır).',
-      ],
-    },
-    {
-      baslik: 'Sonra neler yapabilirsin',
-      kademeler: ILK,
-      maddeler: [
-        'Kareyi içinden tutup Seç ve Taşı ile taşı.',
-        'Bir köşeyi sürüklersen şekil artık kare olmayabilir; bunu dene ve kenarlarını ölç.',
-        'Kenarlarını ölçmek için sağ tıklayıp «Tüm kenarları ölç»e, çevresini görmek için «Çevresini ölç»e dokun.',
-      ],
-    },
-    {
-      baslik: 'Sonra neler yapabilirsiniz',
-      kademeler: OL,
-      maddeler: [
-        'Kareyi içinden sürükleyerek taşıyın; köşeler bağımsız olduğu için tek bir köşeyi sürüklerseniz şekil kare olmaktan çıkar.',
-        'Kenar uzunluğunu sonradan değiştirmek için «karenin kenarını 5 yap» yazın.',
-        'Kenarları, alanı, çevreyi ve köşegenleri ölçün («karenin köşegenlerini çiz»).',
-        'Kenarları sürgüye bağlı kare için «sürgülü kare çiz» yazın.',
-      ],
-    },
-  ],
-  sagTik: cokgenSagTik('Kare'),
-  komutlar: [
-    { ornek: 'Kare çiz' },
-    { ornek: 'Kenar uzunluğu 4 olan kare çiz' },
-    { ornek: 'Alanı 16 olan kare çiz', kademeler: OL },
-    { ornek: 'Köşegeni 6 olan kare çiz', kademeler: OL },
-    { ornek: 'AB kenarlı kare çiz', kademeler: OL },
-    { ornek: 'karenin kenarını 5 yap', kademeler: OL },
-    { ornek: 'karenin köşegenlerini çiz', kademeler: OL },
-    { ornek: 'sürgülü kare çiz', kademeler: OL },
-  ],
-  ilgili: ['arac-rectangle', 'arac-regular_polygon', 'arac-polygon', 'arac-measure_area'],
-};
-
-/* ------------------------------------------------------------------ Dikdörtgen */
-
-const dikdortgen: YardimKonusu = {
-  id: 'arac-rectangle',
-  tur: 'arac',
-  arac: 'rectangle',
-  kategori: GRUP.cokgen,
-  baslik: 'Dikdörtgen',
-  ozet: 'Bir köşeden karşı köşeye sürükleyerek dikdörtgen çizer; yalnızca tıklanırsa hazır boyutlu bir dikdörtgen eklenir.',
-  kademeler: panelKademeleri('rectangle'),
-  anahtarSozcukler: ['dikdörtgen çiz', 'en boy', 'uzun kenar kısa kenar', 'dikdörtgen oluştur', 'dörtgen'],
-  kisayol: kisayolu('rectangle'),
-  bolumler: [
-    {
-      baslik: 'Nasıl kullanılır',
-      kademeler: ILK,
-      adimlar: [
-        'Araçlardan Dikdörtgen’i seç.',
-        'Bir köşeden karşı köşeye sürükleyerek çiz.',
-        'Yalnızca dokunursan hazır bir dikdörtgen eklenir.',
-      ],
-      gorsel: {
-        dosya: 'dikdortgen-ilkokul-surukle.webp',
-        aciklama: 'Bir köşeden karşı köşeye sürükleyerek dikdörtgen çizilir.',
-        cekim: 'Kademe: İlkokul. Kareli zemin. Dikdörtgen aracıyla (0; 0)’dan (5; 3)’e sürüklenirken (bırakılmadan) çek; önizleme ve boyut yazısı görünsün.',
-        kademeler: ILK,
-      },
-    },
-    {
-      baslik: 'Nasıl kullanılır',
-      kademeler: OL,
-      adimlar: [
-        'Araç panelinden Dikdörtgen’i seçin (kısayol Shift+D).',
-        'Bir köşeden karşı köşeye sürükleyin; boyutlar 0,1 br’ye yuvarlanır (ör. «Dikdörtgen oluşturuldu (5 x 3 br)»).',
-        'Yalnızca tıklarsanız tıkladığınız yer merkez olmak üzere 6 × 4 br’lik dikdörtgen eklenir.',
-      ],
-    },
-    {
-      baslik: 'Sonra neler yapabilirsin',
-      kademeler: ILK,
-      maddeler: [
-        'Dikdörtgeni içinden tutup Seç ve Taşı ile taşı.',
-        'Kenarlarını ölç: Karşılıklı kenarların eşit olduğunu gör.',
-        'Gönyeyle köşelerinin dik açı olduğunu sına.',
-      ],
-    },
-    {
-      baslik: 'Sonra neler yapabilirsiniz',
-      kademeler: OL,
-      maddeler: [
-        'Dikdörtgeni içinden sürükleyerek taşıyın; tek bir köşeyi sürüklerseniz şekil dikdörtgen olmaktan çıkar.',
-        'Boyutları yazarak değiştirin: «dikdörtgenin boyutlarını 3 ve 6 yap».',
-        'Kenarları, alanı ve çevreyi ölçün; köşegenleri «ABCD dörtgeninin köşegenlerini çiz» ile çizin.',
-      ],
-    },
-  ],
-  sagTik: cokgenSagTik('Dikdörtgen'),
-  komutlar: [
-    { ornek: 'Dikdörtgen çiz' },
-    { ornek: '3x4 dikdörtgen çiz' },
-    { ornek: 'Eni 3 boyu 5 olan dikdörtgen çiz' },
-    { ornek: 'Alanı 12, bir kenarı 3 olan dikdörtgen çiz', kademeler: OL },
-    { ornek: 'dikdörtgenin boyutlarını 3 ve 6 yap', kademeler: OL },
-    { ornek: 'sürgülü dikdörtgen çiz', kademeler: OL },
-  ],
-  ilgili: ['arac-square', 'arac-polygon', 'arac-area_model', 'arac-measure_area'],
+  ilgili: ['arac-polygon', 'arac-symmetry', 'arac-rotate'],
 };
 
 export const CEMBER_COKGEN_KONULARI: readonly YardimKonusu[] = [
-  yaricaplaCember, ucNoktaliCember, yay, daireDilimi, elips, duzgunCokgen, kare, dikdortgen,
+  yaricaplaCember, ucNoktaliCember, yay, daireDilimi, elips, duzgunCokgen,
 ];

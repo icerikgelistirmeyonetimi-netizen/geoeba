@@ -797,7 +797,7 @@ const alaniModelle: YardimKonusu = {
     { ornek: 'alan modeli çiz' },
     { ornek: '2x7 alan modeli oluştur' },
   ],
-  ilgili: ['arac-unit_measure', 'arac-measure_perimeter', 'arac-rectangle'],
+  ilgili: ['arac-unit_measure', 'arac-measure_perimeter', 'arac-polygon'],
 };
 
 /* ------------------------------------------------------------------ Cetvel */

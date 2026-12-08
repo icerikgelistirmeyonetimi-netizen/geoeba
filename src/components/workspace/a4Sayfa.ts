@@ -6,9 +6,11 @@
  * birim olur (yatayda 29,7 × 21): ızgara kâğıtta gerçek santimetredir. Sayfa açıkken PNG, PDF, Word ve yazdırma yalnız
  * sayfayı verir (exportCanvas.ts `data-a4-kirp`).
  */
-import type { MathObject, Point2D, ViewportTransform } from '@/types/math';
+import type { MathObject, Point2D, PointObject, ViewportTransform } from '@/types/math';
 import { A4_PX, getVisibleWorldBounds, kagitYakinligi, worldToScreen } from '@/math/coordinates';
-import { clampZoom, nesneKutusu, type DunyaKutusu } from '@/math/commands/viewActions';
+import { clampZoom, type DunyaKutusu } from '@/math/commands/viewActions';
+import { circleGeometryOf } from '@/math/arcMeasure';
+import { yayGeometrisi } from '@/math/olcuYazimlari';
 import { surguEngelleri } from './surguYerlesimi';
 
 export type A4Yonu = 'dikey' | 'yatay';
@@ -105,14 +107,81 @@ export function komsuSayfa(s: A4Sayfa, sutun: number, satir: number): A4Sayfa {
   return { ...s, x: s.x + sutun * s.genislik, y: s.y - satir * a4Yuksekligi(s) };
 }
 
-/** Görünür nesnelerin tek tek dünya kutuları (sayfa taşmasını bulmak için); işlev grafikleri sonsuz olduğundan sayılmaz */
+/** Eğrilerin kaç parçaya bölüneceği; kenarlar da en az bu kadar sık bölünür */
+const EGRI_PARCASI = 48;
+const KENAR_PARCASI = 12;
+
+/**
+ * Görünür çizimin dünya kutuları (hangi sayfalara düştüğünü bulmak için). Şeklin tamamını saran tek kutu yerine çizgisini
+ * izleyen küçük kutular verilir: çemberin sardığı karenin köşesine ya da eğik bir kenarın üçgen boşluğuna düşen sayfa
+ * BOŞTUR ve açılmaz. Doğru, ışın ve fonksiyon grafikleri uçsuz olduğundan sayılmaz (noktaları sayılır).
+ */
 export function nesneKutulari(objects: readonly MathObject[]): DunyaKutusu[] {
   const kutular: DunyaKutusu[] = [];
+  const noktalar = new Map<string, PointObject>();
+  for (const o of objects) if (o.type === 'point') noktalar.set(o.id, o);
+  const nokta = (id: string | undefined) => (id ? noktalar.get(id) ?? null : null);
+  const ekle = (...p: readonly Point2D[]) => {
+    const k = {
+      minX: Math.min(...p.map((n) => n.x)), maxX: Math.max(...p.map((n) => n.x)),
+      minY: Math.min(...p.map((n) => n.y)), maxY: Math.max(...p.map((n) => n.y)),
+    };
+    if (Object.values(k).every(Number.isFinite)) kutular.push(k);
+  };
+  const zincir = (p: readonly Point2D[]) => {
+    for (let i = 1; i < p.length; i++) ekle(p[i - 1], p[i]);
+  };
+  const kenar = (a: Point2D | null, b: Point2D | null) => {
+    if (!a || !b) return;
+    zincir(Array.from({ length: KENAR_PARCASI + 1 }, (_, i) => ({
+      x: a.x + ((b.x - a.x) * i) / KENAR_PARCASI,
+      y: a.y + ((b.y - a.y) * i) / KENAR_PARCASI,
+    })));
+  };
+  const egri = (f: (t: number) => Point2D) => zincir(Array.from({ length: EGRI_PARCASI + 1 }, (_, i) => f(i / EGRI_PARCASI)));
+
   for (const o of objects) {
     if (o.visible === false) continue;
-    if (!['point', 'text', 'fraction', 'image', 'pen', 'circle'].includes(o.type)) continue;
-    const k = nesneKutusu(objects, new Set([o.id]));
-    if (k) kutular.push(k);
+    if (o.type === 'point' || o.type === 'text') ekle(o);
+    else if (o.type === 'fraction') ekle({ x: o.x - o.radius, y: o.y - o.radius }, { x: o.x + o.radius, y: o.y + o.radius });
+    else if (o.type === 'image') {
+      const aci = ((o.donme ?? 0) * Math.PI) / 180;
+      const c = Math.abs(Math.cos(aci)), s = Math.abs(Math.sin(aci));
+      const w = (o.width * c + o.height * s) / 2, h = (o.width * s + o.height * c) / 2;
+      ekle({ x: o.x - w, y: o.y - h }, { x: o.x + w, y: o.y + h });
+    } else if (o.type === 'pen') {
+      if (o.points.length === 1) ekle(o.points[0]);
+      zincir(o.points);
+    } else if (o.type === 'segment') kenar(nokta(o.startPointId), nokta(o.endPointId));
+    else if (o.type === 'polygon') o.pointIds.forEach((id, i) => kenar(nokta(id), nokta(o.pointIds[(i + 1) % o.pointIds.length])));
+    else if (o.type === 'circle') {
+      const g = circleGeometryOf(o, objects);
+      // Yatay dilimler: dairenin içi de sayılır
+      if (g) {
+        for (let i = 0; i < EGRI_PARCASI; i++) {
+          const y0 = -1 + (2 * i) / EGRI_PARCASI, y1 = -1 + (2 * (i + 1)) / EGRI_PARCASI;
+          const yari = g.radius * Math.sqrt(Math.max(0, 1 - Math.min(Math.abs(y0), Math.abs(y1)) ** 2));
+          ekle({ x: g.center.x - yari, y: g.center.y + g.radius * y0 }, { x: g.center.x + yari, y: g.center.y + g.radius * y1 });
+        }
+      }
+    } else if (o.type === 'ellipse') {
+      const m = nokta(o.centerPointId);
+      const aci = ((o.rotation ?? 0) * Math.PI) / 180;
+      if (m) {
+        egri((t) => {
+          const x = o.radiusX * Math.cos(2 * Math.PI * t), y = o.radiusY * Math.sin(2 * Math.PI * t);
+          return { x: m.x + x * Math.cos(aci) - y * Math.sin(aci), y: m.y + x * Math.sin(aci) + y * Math.cos(aci) };
+        });
+      }
+    } else if (o.type === 'arc' || o.type === 'sector') {
+      const m = nokta(o.centerPointId);
+      const g = yayGeometrisi(o, nokta);
+      if (m && g) {
+        const yer = (t: number) => ({ x: m.x + g.radius * Math.cos(g.startAngle + g.sweep * t), y: m.y + g.radius * Math.sin(g.startAngle + g.sweep * t) });
+        egri(yer);
+        if (o.type === 'sector') for (const t of [0, 1]) kenar(m, yer(t));
+      }
+    }
   }
   return kutular;
 }
@@ -121,11 +190,19 @@ export function nesneKutulari(objects: readonly MathObject[]): DunyaKutusu[] {
  * EXCEL GİBİ SAYFA DÜZENİ (kullanıcı, 2026-12-01: "sayfa A4 ekranlarla doldurulsa, taşan bölüm diğer sayfaya aktarılsa;
  * docx indir dediğimde sayfalara bölüp indirebilsem"). Ana sayfadan başlayan kenar kenara A4 ızgarasında çizimin
  * değdiği her sayfa yazdırılır; boş ara sayfalar atlanır (Excel'deki gibi). Sıra satır satır: soldan sağa, yukarıdan
- * aşağı. Ana sayfa hep vardır. Çok uzaktaki nesneler için ızgara her yönde en çok `sinir` sayfa uzar.
+ * aşağı. Ana sayfa hep vardır (boşalırsa yerini dolu sayfaya bırakır: bosSayfaninYerine). Çok uzaktaki nesneler için ızgara her yönde en çok `sinir` sayfa uzar.
  */
-export function a4Sayfalari(s: A4Sayfa, kutular: readonly DunyaKutusu[], sinir = 12): A4Hucresi[] {
+export function a4Sayfalari(s: A4Sayfa, kutular: readonly DunyaKutusu[], sinir = SAYFA_SINIRI): A4Hucresi[] {
+  return hucrelereCevir(s, new Set([...doluHucreler(s, kutular, sinir), '0,0']));
+}
+
+/** Izgara her yönde en çok bu kadar sayfa uzar */
+const SAYFA_SINIRI = 12;
+
+/** Çizimin değdiği hücreler ("sutun,satir") */
+function doluHucreler(s: A4Sayfa, kutular: readonly DunyaKutusu[], sinir: number): Set<string> {
   const h = a4Yuksekligi(s);
-  const anahtarlar = new Set<string>(['0,0']);
+  const anahtarlar = new Set<string>();
   const kis = (n: number) => Math.max(-sinir, Math.min(sinir, n));
   const pay = 1e-9;
   for (const k of kutular) {
@@ -135,10 +212,72 @@ export function a4Sayfalari(s: A4Sayfa, kutular: readonly DunyaKutusu[], sinir =
     const r1 = kis(Math.floor((s.y - k.minY) / h - pay));
     for (let sutun = s0; sutun <= Math.max(s0, s1); sutun++) for (let satir = r0; satir <= Math.max(r0, r1); satir++) anahtarlar.add(`${sutun},${satir}`);
   }
+  return anahtarlar;
+}
+
+/** Hücreler yazdırma sırasıyla */
+function hucrelereCevir(s: A4Sayfa, anahtarlar: ReadonlySet<string>): A4Hucresi[] {
   const hucreler = [...anahtarlar]
     .map((a) => a.split(',').map(Number) as [number, number])
     .sort((a, b) => a[1] - b[1] || a[0] - b[0]);
   return hucreler.map(([sutun, satir], i) => ({ sayfa: komsuSayfa(s, sutun, satir), sutun, satir, no: i + 1, ana: sutun === 0 && satir === 0 }));
+}
+
+/** Uçsuz çizimler (fonksiyon, eğri, eşitsizlik): sayfaya ekranda görünen bölümleri alınır */
+const UCSUZ = new Set<string>(['function', 'curve', 'inequality']);
+
+/** Doğrunun (ya da ışının) sayfanın içinden geçtiği yer var mı */
+function dogruSayfadanGeciyorMu(s: A4Sayfa, a: Point2D, b: Point2D, isin: boolean): boolean {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  let t0 = isin ? 0 : -Infinity, t1 = Infinity;
+  for (const [p, d, alt, ust] of [[a.x, dx, s.x, s.x + s.genislik], [a.y, dy, s.y - a4Yuksekligi(s), s.y]]) {
+    if (Math.abs(d) < 1e-12) {
+      if (p <= alt || p >= ust) return false;
+      continue;
+    }
+    const u = (alt - p) / d, v = (ust - p) / d;
+    t0 = Math.max(t0, Math.min(u, v));
+    t1 = Math.min(t1, Math.max(u, v));
+  }
+  return t1 - t0 > 1e-9;
+}
+
+/** Ana sayfada, sayfa ızgarasını belirlemeyen bir şey var mı: uçsuz çizim, sürgü, düğme, işaret ya da girdi kutusu */
+function anaSayfadaBaskaCizim(s: A4Sayfa, objects: readonly MathObject[]): boolean {
+  const noktalar = new Map<string, PointObject>();
+  for (const o of objects) if (o.type === 'point') noktalar.set(o.id, o);
+  return objects.some((o) => {
+    if (o.visible === false) return false;
+    if (UCSUZ.has(o.type)) return true;
+    if (o.type === 'line' || o.type === 'ray') {
+      const a = noktalar.get(o.type === 'line' ? o.point1Id : o.startPointId);
+      const b = noktalar.get(o.type === 'line' ? o.point2Id : o.throughPointId);
+      return !!a && !!b && dogruSayfadanGeciyorMu(s, a, b, o.type === 'ray');
+    }
+    if (o.type !== 'slider' && o.type !== 'checkbox' && o.type !== 'button' && o.type !== 'input_box') return false;
+    if (o.x === undefined || o.y === undefined) return false;
+    return sayfayaDegerMi(s, [{ minX: o.x, maxX: o.x + (o.type === 'slider' ? o.length ?? 4 : 0.5), minY: o.y - 0.5, maxY: o.y + 0.5 }]);
+  });
+}
+
+/**
+ * BOŞALAN ANA SAYFA (kullanıcı, 8 Aralık 2026: "sayfa boşaldığında sayfa kaldırılmıyor, boş kalmaya devam ediyor"). Boş
+ * komşu sayfalar kendiliğinden kapanır; ana sayfa ise ızgaranın başıdır. Ana sayfada çizim kalmayıp komşularda varsa dolu
+ * sayfaların ilki ana sayfa olur (ızgara kaymaz, boş sayfa kalkar). Ana sayfa doluysa ya da çizim hiç yoksa null.
+ */
+export function bosSayfaninYerine(s: A4Sayfa, objects: readonly MathObject[]): A4Sayfa | null {
+  const dolu = doluHucreler(s, nesneKutulari(objects), SAYFA_SINIRI);
+  if (dolu.has('0,0') || anaSayfadaBaskaCizim(s, objects)) return null;
+  // Sınırdaki hücre, ızgaradan uzaktaki bir nesnenin kırpılmış yeri olabilir
+  const yeni = hucrelereCevir(s, dolu).find((c) => Math.max(Math.abs(c.sutun), Math.abs(c.satir)) < SAYFA_SINIRI);
+  return yeni?.sayfa ?? null;
+}
+
+/** Sayfanın ekranda görünen bölümü, ekranın ya da (küçükse) sayfanın alanına oranı */
+export function gorunenSayfaOrani(s: A4Sayfa, viewport: ViewportTransform): number {
+  const r = a4EkranDikdortgeni(s, viewport);
+  const w = Math.min(r.x + r.w, viewport.width) - Math.max(r.x, 0), h = Math.min(r.y + r.h, viewport.height) - Math.max(r.y, 0);
+  return w > 0 && h > 0 ? (w * h) / Math.min(r.w * r.h, viewport.width * viewport.height) : 0;
 }
 
 /* --------------------------------------------------------------------------------------------- belge (Word / PDF) */
@@ -161,8 +300,6 @@ export function belgeSayfasiGorunumu(s: A4Sayfa): Pick<ViewportTransform, 'width
 
 /** Uzun not bu genişlikte alt satıra geçer (NOT_VARSAYILAN_GENISLIGI + kart payı) */
 const NOT_EN_COK_PX = 460;
-/** Uçsuz çizimler (fonksiyon, eğri, eşitsizlik): sayfaya ekranda görünen bölümleri alınır */
-const UCSUZ = new Set<string>(['function', 'curve', 'inequality']);
 
 /**
  * Sayfaya alınacak çizimin dünya kutuları: nesneler, notların ve sürgülerin kâğıttaki boyu, uçsuz grafiklerde (ya da
@@ -194,8 +331,9 @@ const BELGE_PAYI_CM = 2;
  * (her şey tek sayfada); 3 cm'den küçük kalacak çizim 2, 5 ya da 10 kat büyür. `istenenYon` verilirse sayfa o yöndedir.
  */
 export function icerigeGoreSayfa(kutular: readonly DunyaKutusu[], istenenYon?: A4Yonu): A4Sayfa {
-  const minX = Math.min(...kutular.map((k) => k.minX)), maxX = Math.max(...kutular.map((k) => k.maxX));
-  const minY = Math.min(...kutular.map((k) => k.minY)), maxY = Math.max(...kutular.map((k) => k.maxY));
+  const { minX, maxX, minY, maxY } = kutular.reduce((t, k) => ({
+    minX: Math.min(t.minX, k.minX), maxX: Math.max(t.maxX, k.maxX), minY: Math.min(t.minY, k.minY), maxY: Math.max(t.maxY, k.maxY),
+  }));
   const w = maxX - minX, h = maxY - minY;
   /** Sayfaya sığan en büyük ölçek (bir birimin santimetresi) */
   const enCok = (yon: A4Yonu) => {

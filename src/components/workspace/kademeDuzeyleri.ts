@@ -22,8 +22,8 @@
  *    (TYMM 2024; 4. sınıf için 2018 programı da) ölçüt alınır.
  *    ALAN UZMANLARI GÜNCELLEMESİ (atölye inceleme, 2. tur; 2, 3 ve 4. sınıf uzmanları) raporun listesini şu
  *    noktalarda DEĞİŞTİRİR: Doğru Parçası, Doğru ve Işın ilkokulda yoktur (TYMM MAT.4.3.5: "ışın, doğru ve doğru
- *    parçası gibi temel geometrik kavramlara girilmeden"); şekil Çokgen ("Şekil Oluştur"), Kare, Dikdörtgen ve
- *    Düzgün Çokgenle kurulur, simetri doğrusunu Yansıt aracı kendisi çizer. Cebir ve Fonksiyon grubu (Sürgü)
+ *    parçası gibi temel geometrik kavramlara girilmeden"); şekil Çokgen ("Şekil Oluştur") ve Düzgün Çokgenle kurulur
+ *    (Kare ve Dikdörtgen hiçbir kademede panelde yoktur; kullanıcı, 8 Aralık 2026), simetri doğrusunu Yansıt aracı kendisi çizer. Cebir ve Fonksiyon grubu (Sürgü)
  *    ilkokulda yoktur. "Alanı Bul" hesap gösterdiği için yoktur: ilkokulda (4. sınıf) alan birim karelerle
  *    kaplanarak bulunur ("Alanı Modelle"). Araçların ilkokuldaki görünüm kuralları (zemin, tam sayı ölçü, harfsiz
  *    köşe, açıölçerin yalnız tanıtılması, en çok sekizgen) ilkokulKipi.ts'tedir.
@@ -98,8 +98,6 @@ export const KADEME_DUZEYLERI: Readonly<Record<KademeId, KademeTanimi>> = {
       'ruler', // Cetvel — Ölçme Araçları (rapor); MAT.2.1.11, MAT.3.3.3
       'setsquare', // Gönye — Ölçme Araçları (rapor); dik açı (MAT.4.3.7)
       'polygon', // Çokgen / "Şekil Oluştur" — Temel ve Çokgen Araçları (rapor); üçgen ve şekil modelleri (MAT.1.3.5, MAT.2.3.3)
-      'rectangle', // dikdörtgen çizme (raporun gereksinim listesi; MAT.1.3.5, MAT.4.3.2)
-      'square', // kare çizme (raporun gereksinim listesi; MAT.1.3.5, MAT.4.3.2)
       'regular_polygon', // "Düzgün Çokgen" — Çokgen Araçları (rapor); beşgen, altıgen, sekizgen (MAT.3.3.2)
       // Sürgü ("Cebir ve Fonksiyon" grubu): YOK (alan uzmanı, 3. sınıf: "Cebir ve Fonksiyon aracı ilkokul için uygun değildir")
       'rotate', // "Şekli Döndür" — Dönüşüm Araçları (rapor); yön değişince biçim korunur (MAT.2.3.4, MAT.4.3.5)
@@ -143,8 +141,6 @@ export const KADEME_DUZEYLERI: Readonly<Record<KademeId, KademeTanimi>> = {
       'arc', // merkez açının gördüğü yay (MAT.6.4.6, MAT.7.4.8)
       'sector', // daire dilimi, koninin yanal yüzü (MAT.7.4.8, MAT.8.4.1)
       'polygon', // (MAT.5.3.5, MAT.6.3.2, MAT.7.4.9)
-      'rectangle', // (MAT.5.4.x, MAT.7.4.2, MAT.8.4.1)
-      'square', // (MAT.5.4.x, MAT.8.3.5)
       'regular_polygon', // (MAT.5.3.6)
       'function', // doğrusal fonksiyon grafiği (MAT.8.2.2, M.8.2.2.4)
       'slider', // y = ax + b parametreleri (MAT.8.2.3)
@@ -196,8 +192,6 @@ export const KADEME_DUZEYLERI: Readonly<Record<KademeId, KademeTanimi>> = {
       'arc', // (MAT.11.1.1, MAT.12.3.1)
       'sector', // daire dilimi (MAT.12.3.3)
       'polygon', // (MAT.9.4.1, MAT.11.2.3, MAT.12.3.2)
-      'rectangle', // özel dörtgenler, Riemann dikdörtgenleri (MAT.11.2.2, 12.6.2.1)
-      'square', // Pisagor (MAT.9.5.4)
       'regular_polygon', // (MAT.11.2.4)
       'function', // (MAT.9.2, MAT.10.2, MAT.11.1, MAT.12.1-12.2)
       'slider', // parametreler (MAT.9.2.1, MAT.10.2.2, MAT.11.1.3, MAT.12.1.4)
@@ -324,8 +318,11 @@ export function gorunenAracSayisi(gruplar: readonly { tools: readonly { id: stri
  */
 export const ARAC_SECIMI_SUZULEN_KADEMELER: readonly KademeId[] = ['ilkokul', 'ortaokul'];
 
-/** Panelde değil tuval şeridinde duran araçlar: süzgeçten bağımsız her zaman seçilebilir (El / kaydırma). */
-const PANEL_DISI_ARACLAR: ReadonlySet<string> = new Set(['pan']);
+/**
+ * Panelde olmayan araçlar, süzgeçten bağımsız her zaman seçilebilir: tuval şeridindeki El (kaydırma); yalnız yazılı
+ * komutla seçilen Kare ve Dikdörtgen (kullanıcı, 8 Aralık 2026: panelden kalktı).
+ */
+const PANEL_DISI_ARACLAR: ReadonlySet<string> = new Set(['pan', 'square', 'rectangle']);
 
 /**
  * Araç kısayolla ya da komutla seçilebilir mi? Süzgeçli kademede (ARAC_SECIMI_SUZULEN_KADEMELER) yalnız panelde

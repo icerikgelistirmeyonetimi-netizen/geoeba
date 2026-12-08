@@ -117,9 +117,10 @@ export const ARAC_GRUPLARI: readonly AracGrubuKaydi[] = [
       { id: 'ray', name: 'Işın', description: 'Başlangıç noktası ve üzerinden geçen ikinci nokta ile ışın çizin.', icon: <GeometryToolIcon kind="ray" />, kategori: 'temel' },
       { id: 'segment_length', name: 'Ölçülü Doğru Parçası', description: 'Bir başlangıç noktasına tıklayın, uzunluğu sayı olarak girin.', icon: <Ruler className="w-4 h-4" />, kategori: 'temel' },
       { id: 'circle', name: 'Çember', description: 'Merkez ve yarıçap noktasıyla çember çizin.', icon: <CircleIcon className="w-4 h-4" />, kategori: 'cember' },
-      // Çokgen temel araçtır (her kademede sık kullanılır, 16 Ekim 2026). Düzgün Çokgen, Kare ve Dikdörtgen ile birlikte
-      // "Düzgün Çokgenler" grubundadır (TEGM geri bildirimi, Kasım 2026).
+      // Çokgen ve Düzgün Çokgen temel araçtır (kullanıcı, 8 Aralık 2026: "düzgün çokgeni temel çizime alalım"). Kare ve
+      // Dikdörtgen panelde yoktur (PANEL_DISI_ARAC_KAYITLARI); "Düzgün Çokgenler" grubu onlarla birlikte kalktı.
       { id: 'polygon', name: 'Çokgen', description: 'Köşeleri belirleyerek çokgen çizin.', icon: <GeometryToolIcon kind="polygon" />, kategori: 'cokgen' },
+      { id: 'regular_polygon', name: 'Düzgün Çokgen', description: 'Kenar sayısını girerek düzgün çokgen oluşturun.', icon: <Hexagon className="w-4 h-4" />, kategori: 'cokgen' },
       { id: 'pen', name: 'Kalem', description: 'Serbest çizim kalemi.', icon: <PenTool className="w-4 h-4" />, kategori: 'temel' },
     ],
   },
@@ -132,7 +133,8 @@ export const ARAC_GRUPLARI: readonly AracGrubuKaydi[] = [
     tools: [
       { id: 'select', name: 'Seç ve Taşı', description: 'Noktaları veya nesneleri seçip sürükleyin.', icon: <MousePointer className="w-4 h-4" />, kategori: 'temel' },
       { id: 'delete', name: 'Sil', description: 'Silmek istediğiniz nesneye dokunun.', icon: <Trash2 className="w-4 h-4" />, kategori: 'tehlike' },
-      // Sürgü burada durur (TEGM geri bildirimi, Kasım 2026: "Düzenleme Araçları sekmesi altına taşınmalı"); ilkokulda yoktur
+      // Sürgü burada durur (TEGM geri bildirimi, Kasım 2026: "Düzenleme Araçları sekmesi altına taşınmalı"), Etkileşim
+      // Araçları'nda ikinci satırı vardır; ilkokulda yoktur
       { id: 'slider', name: 'Sürgü', description: 'a, b gibi parametreler için sürgü ekleyin.', icon: <Sliders className="w-4 h-4" />, kategori: 'cebir' },
     ],
   },
@@ -173,21 +175,7 @@ export const ARAC_GRUPLARI: readonly AracGrubuKaydi[] = [
       { id: 'ellipse', name: 'Elips', description: 'Tuvalde sürükleyin; sürüklediğiniz kutuya içten teğet elips çizilir.', agacAciklamasi: 'Kutuya içten teğet elips çizilir.', icon: <GeometryToolIcon kind="ellipse" />, kategori: 'cember' },
     ],
   },
-  // 5. Düzgün Çokgenler (TEGM geri bildirimi, Kasım 2026: "Mevcut 'Çokgen Araçları' kaldırılmalı; dikdörtgen ve kare gibi
-  // geometrik şekillerin tamamı 'Düzgün Çokgenler' tek başlığı altında toplanmalıdır"). Başlık isteğe birebir uyar;
-  // dikdörtgen düzgün çokgen DEĞİLDİR, bu yüzden açıklaması onu düzgün diye anmaz.
-  {
-    agacKimligi: 'duzgun_cokgenler',
-    groupName: 'Düzgün Çokgenler',
-    tema: 'cokgen',
-    acik: false,
-    tools: [
-      { id: 'regular_polygon', name: 'Düzgün Çokgen', description: 'Kenar sayısını girerek düzgün çokgen oluşturun.', icon: <Hexagon className="w-4 h-4" />, kategori: 'cokgen' },
-      { id: 'square', name: 'Kare', description: 'Köşeye dokunup kenar uzunluğunu yazın ya da sürükleyerek çizin.', icon: <Square className="w-4 h-4" />, kategori: 'cokgen' },
-      { id: 'rectangle', name: 'Dikdörtgen', description: 'Köşeden karşı köşeye sürükleyerek dikdörtgen çizin.', icon: <GeometryToolIcon kind="rectangle" />, kategori: 'cokgen' },
-    ],
-  },
-  // 6. Cebir & Fonksiyon
+  // 5. Cebir & Fonksiyon
   {
     agacKimligi: 'cebir_fonksiyon',
     groupName: 'Cebir & Fonksiyon',
@@ -197,7 +185,7 @@ export const ARAC_GRUPLARI: readonly AracGrubuKaydi[] = [
       { id: 'function', name: 'Fonksiyon', description: 'f(x) ifadesi girerek grafik çizin.', icon: <GeometryToolIcon kind="function" />, kategori: 'cebir' },
     ],
   },
-  // 7. İnşa Araçları: pergel-cetvel geleneğindeki temel inşalar (orta nokta, orta dikme, açıortay,
+  // 6. İnşa Araçları: pergel-cetvel geleneğindeki temel inşalar (orta nokta, orta dikme, açıortay,
   // dik/paralel doğru, pergel ve kesişim). Hepsi tıklanan NOKTALARDAN üretilir.
   {
     agacKimligi: 'insa',
@@ -215,7 +203,7 @@ export const ARAC_GRUPLARI: readonly AracGrubuKaydi[] = [
       { id: 'intersect', name: 'Kesiştir', description: 'İki şekle tıklayın; ortak noktalarını oluşturur. Doğru, ışın, doğru parçası, çember, yay ve fonksiyon grafiği desteklenir; eksenler ilk şekilden sonra üstteki düğmeyle seçilir.', agacAciklamasi: 'İki şekle tıklayın; ortak noktalarını oluşturur.', icon: <XIcon className="w-4 h-4" />, kategori: 'insa' },
     ],
   },
-  // 8. Dönüşüm Araçları
+  // 7. Dönüşüm Araçları
   {
     agacKimligi: 'donusum',
     groupName: 'Dönüşüm Araçları',
@@ -230,19 +218,21 @@ export const ARAC_GRUPLARI: readonly AracGrubuKaydi[] = [
       { id: 'symmetry', name: 'Simetri Keşfet', description: 'Simetri eksenlerini keşfedin.', icon: <Sparkles className="w-4 h-4" />, kategori: 'donusum' },
     ],
   },
-  // 9. Etkileşim Araçları: düğme, işaret kutusu, girdi kutusu
+  // 8. Etkileşim Araçları: sürgü, işaret kutusu, düğme, girdi kutusu
   {
     agacKimligi: 'etkilesim',
     groupName: 'Etkileşim Araçları',
     tema: 'etkilesim',
     acik: false,
     tools: [
+      // Düzenleme'deki Sürgü'nün ikinci satırı (kullanıcı, 8 Aralık 2026: "sürgü etkileşim bölümünde de olmalı")
+      { id: 'slider', name: 'Sürgü', description: 'a, b gibi parametreler için sürgü ekleyin.', icon: <Sliders className="w-4 h-4" />, kategori: 'cebir', ikinciGorunum: true },
       { id: 'checkbox', name: 'İşaret Kutusu', description: 'Önce göster/gizle edilecek nesneleri seçin, sonra kutunun yerine tıklayın.', agacAciklamasi: 'Nesneleri göster/gizle etmek için kutu ekleyin.', icon: <CheckSquare className="w-4 h-4" />, kategori: 'etkilesim' },
       { id: 'button', name: 'Düğme', description: 'Seçili nesneleri gösterip gizleyen ya da sürgüyü oynatan düğme ekler.', agacAciklamasi: 'Seçili nesneleri çalıştıran düğme ekleyin.', icon: <MousePointerClick className="w-4 h-4" />, kategori: 'etkilesim' },
       { id: 'input_box', name: 'Girdi Kutusu', description: 'Önce bir sürgü veya fonksiyon seçin, sonra kutunun yerine tıklayın.', agacAciklamasi: 'Değer girmek için kutu ekleyin.', icon: <TextCursorInput className="w-4 h-4" />, kategori: 'etkilesim' },
     ],
   },
-  // 10. Kesir & Medya
+  // 9. Kesir & Medya
   {
     agacKimligi: 'kesir_medya',
     groupName: 'Kesir & Medya',
@@ -254,6 +244,15 @@ export const ARAC_GRUPLARI: readonly AracGrubuKaydi[] = [
       { id: 'text', name: 'Yazı Ekle', description: 'Tuvale metin kutusu ekleyin.', icon: <Type className="w-4 h-4" />, kategori: 'etkilesim' },
     ],
   },
+];
+
+/**
+ * Panelde, menülerde ve kısayollarda OLMAYAN araçlar (kullanıcı, 8 Aralık 2026: "düzgün çokgenlerden dikdörtgeni ve kareyi
+ * kaldıralım"). Yalnız yazılı komutla adıyla seçilir ("kare aracını seç"); imleç rozeti ve bildirimler adını buradan okur.
+ */
+const PANEL_DISI_ARAC_KAYITLARI: readonly AracKaydi[] = [
+  { id: 'square', name: 'Kare', description: 'Köşeye dokunup kenar uzunluğunu yazın ya da sürükleyerek çizin.', icon: <Square className="w-4 h-4" />, kategori: 'cokgen' },
+  { id: 'rectangle', name: 'Dikdörtgen', description: 'Köşeden karşı köşeye sürükleyerek dikdörtgen çizin.', icon: <GeometryToolIcon kind="rectangle" />, kategori: 'cokgen' },
 ];
 
 /** Panel listesindeki araç: simge zemini ve rengi kategoriden */
@@ -276,7 +275,10 @@ export const TOOL_GROUPS: ToolGroup[] = ARAC_GRUPLARI.map((grup) => ({
   tools: grup.tools.filter((arac) => !arac.ikinciGorunum).map(panelAraci),
 }));
 
-const ARAC_ADLARI: ReadonlyMap<string, string> = new Map(TOOL_GROUPS.flatMap((g) => g.tools.map((t) => [t.id, t.name] as const)));
+/** Bütün 2B araçlar: paneldekiler ve panel dışındakiler (imleç rozeti, araç adları) */
+export const TUM_ARACLAR: readonly ToolItem[] = [...TOOL_GROUPS.flatMap((g) => g.tools), ...PANEL_DISI_ARAC_KAYITLARI.map(panelAraci)];
+
+const ARAC_ADLARI: ReadonlyMap<string, string> = new Map(TUM_ARACLAR.map((t) => [t.id, t.name] as const));
 
 /** Aracın paneldeki adı ("ellipse" → "Elips"); listede olmayan araç (ör. El) için 'pan' → "Görünümü Kaydır". */
 export function aracAdi(arac: string): string {

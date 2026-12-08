@@ -113,17 +113,17 @@ export const TOOLBAR_OPERATIONS: OperationEntry[] = [
     params: ['merkez', 'yatay yarıçap', 'dikey yarıçap'],
     examples: ['yarıçapları 4 ve 2 olan elips çiz', 'elips çiz'] },
 
-  // Çokgen (Temel Çizim Araçları) ve Düzgün Çokgenler (TEGM geri bildirimi, Kasım 2026: "Çokgen Araçları" grubu kaldırıldı)
+  // Çokgenler. Kare ve Dikdörtgen panelde yoktur (kullanıcı, 8 Aralık 2026); yazarak çizilir
   { tool: 'polygon', name: 'Çokgen', group: 'Temel Çizim Araçları', family: 'polygons', verbs: ['çiz', 'oluştur'], nouns: ['çokgen', 'üçgen', 'dörtgen', 'paralelkenar', 'yamuk', 'eşkenar dörtgen', 'deltoid'],
     params: ['köşeler', 'kenar uzunlukları', 'açılar', 'yükseklik'],
     examples: ['kenarları 3, 4 ve 5 olan üçgen çiz', 'kenarı 6 olan eşkenar üçgen çiz', '(0,0), (4,0), (4,3) ve (0,3) köşeli çokgen çiz', 'tabanları 6 ve 4, yüksekliği 3 olan yamuk çiz'] },
-  { tool: 'rectangle', name: 'Dikdörtgen', group: 'Düzgün Çokgenler', family: 'polygons', verbs: ['çiz', 'oluştur'], nouns: ['dikdörtgen'],
+  { tool: 'rectangle', name: 'Dikdörtgen', group: 'Temel Çizim Araçları', family: 'polygons', verbs: ['çiz', 'oluştur'], nouns: ['dikdörtgen'],
     params: ['en', 'boy', 'alan'],
     examples: ['eni 3 boyu 5 olan dikdörtgen çiz', '3x4 dikdörtgen çiz'] },
-  { tool: 'square', name: 'Kare', group: 'Düzgün Çokgenler', family: 'polygons', verbs: ['çiz', 'oluştur'], nouns: ['kare'],
+  { tool: 'square', name: 'Kare', group: 'Temel Çizim Araçları', family: 'polygons', verbs: ['çiz', 'oluştur'], nouns: ['kare'],
     params: ['kenar', 'alan', 'köşegen'],
     examples: ['kenar uzunluğu 4 olan kare çiz', 'alanı 16 olan kare çiz'] },
-  { tool: 'regular_polygon', name: 'Düzgün Çokgen', group: 'Düzgün Çokgenler', family: 'polygons', verbs: ['çiz', 'oluştur'], nouns: ['düzgün çokgen', 'beşgen', 'altıgen', 'sekizgen'],
+  { tool: 'regular_polygon', name: 'Düzgün Çokgen', group: 'Temel Çizim Araçları', family: 'polygons', verbs: ['çiz', 'oluştur'], nouns: ['düzgün çokgen', 'beşgen', 'altıgen', 'sekizgen'],
     params: ['kenar sayısı', 'kenar uzunluğu', 'yarıçap'],
     examples: ['6 kenarlı düzgün çokgen çiz', 'düzgün beşgen çiz', 'kenar uzunluğu 2 olan düzgün sekizgen çiz'] },
 

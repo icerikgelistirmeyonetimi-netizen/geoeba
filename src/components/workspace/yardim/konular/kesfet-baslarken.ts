@@ -72,7 +72,7 @@ const baslarken: YardimKonusu = {
       baslik: 'Ekranı tanı',
       kademeler: ['ilkokul'],
       maddeler: [
-        'Soldaki panelde araçlar var: Nokta, Çember, Çokgen, Kare, Dikdörtgen, ölçme araçları, Şekli Döndür, Yansıt, Kesir Göster, Görsel Ekle, Yazı Ekle…',
+        'Soldaki panelde araçlar var: Nokta, Çember, Çokgen, Düzgün Çokgen, ölçme araçları, Şekli Döndür, Yansıt, Kesir Göster, Görsel Ekle, Yazı Ekle…',
         'Ortadaki geniş alan tuvaldir. Şekillerini oraya çizersin.',
         'Bir araç seçince tuvalin altındaki çubuk ne yapacağını söyler.',
         'Tuvalin sol üstündeki kıvrık oklu düğme geri alır: yanlış bir şey yaptıysan ona dokun.',

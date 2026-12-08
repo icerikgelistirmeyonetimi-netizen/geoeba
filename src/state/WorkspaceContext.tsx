@@ -113,7 +113,7 @@ import {
 import { kesirAyariniOku, kesirAyariniSinirla } from '@/components/workspace/kesirModeli';
 import { tamSayiOlcuSimdi, uzunlukOlcuBirimiSimdi } from '@/components/workspace/olcuYuvarlama';
 import { surguUzunlugu, yeniSurguYerleri } from '@/components/workspace/surguYerlesimi';
-import { a4Sayfalari, acilacakSayfa, nesneKutulari, sayfayaOdakla, yonuDegistir, type A4Yonu, type KapananSayfa } from '@/components/workspace/a4Sayfa';
+import { a4Sayfalari, acilacakSayfa, bosSayfaninYerine, gorunenSayfaOrani, nesneKutulari, sayfayaOdakla, yonuDegistir, type A4Yonu, type KapananSayfa } from '@/components/workspace/a4Sayfa';
 import { ayniKonumdakiNokta, goruntuNoktaAdlari, kareKoseleri } from '@/math/insaYardimcilari';
 import {
   DIKDORTGEN_GORUNUMU, KARE_GORUNUMU, NOKTA_URETEN_ARACLAR, cokgenNesnesi, dikdortgenKoseleri, ikiNoktaliSekil, ikiNoktaliTemelAracMi,
@@ -1975,6 +1975,18 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     const onceki = sayfasizGorunumRef.current;
     setViewport((prev) => ({ ...prev, ...onceki, a4Sayfa: undefined }));
   }, []);
+
+  // Boşalan ana sayfa kalkar, dolu sayfaların ilki ana sayfa olur (a4Sayfa.bosSayfaninYerine). Silmeyle boşaldıysa ve kalan
+  // sayfa ekranda değilse görünüm ona gider; sürükleme sırasında görünüm kaymaz.
+  const nesneSayisiRef = useRef(objects.length);
+  useEffect(() => {
+    const silindi = objects.length < nesneSayisiRef.current;
+    nesneSayisiRef.current = objects.length;
+    const bos = latest.current.viewport.a4Sayfa;
+    const yeni = bos && bosSayfaninYerine(bos, objects);
+    if (!yeni) return;
+    setViewport((prev) => ({ ...prev, a4Sayfa: yeni, ...(silindi && gorunenSayfaOrani(yeni, prev) < 0.2 ? sayfayaOdakla(prev, yeni) : {}) }));
+  }, [objects]);
 
   // Nokta sürükleme (geçmişe yazmaz; sürükleme bitince recordHistory çağrılmalı)
   const handlePointDrag = useCallback((pointId: string, newWorldPos: Point2D) => {

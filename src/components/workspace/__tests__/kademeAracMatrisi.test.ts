@@ -98,8 +98,7 @@ describe('Araçlar menüsü (menü çubuğu)', () => {
   const ALT_GRUPLAR = [...altGruplarMetni.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
 
   it.each(DUZEYLER)('%s: alt menüler (Ölçme, İnşa, Dönüşüm) ve sabit araç maddeleri', (duzey) => {
-    // TEGM geri bildirimi, Kasım 2026: Düzgün Çokgen, Kare ve Dikdörtgen "Düzgün Çokgenler" alt menüsünde (panelle aynı grup)
-    expect(ALT_GRUPLAR).toEqual(['olcme', 'duzgun_cokgenler', 'insa', 'donusum']);
+    expect(ALT_GRUPLAR).toEqual(['olcme', 'insa', 'donusum']);
     const altMenuler = gruplariSuz(TREE_TOOL_GROUPS, duzey)
       .filter((g) => ALT_GRUPLAR.includes(g.id))
       .map((g) => `${g.name}: ${g.tools.map((t) => t.name).join(', ')}`);

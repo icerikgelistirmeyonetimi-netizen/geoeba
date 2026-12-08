@@ -3,9 +3,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Hand } from 'lucide-react';
 import { ToolMode } from '@/types/workspace';
-import { TOOL_GROUPS } from './toolDefinitions';
-
-const tools = TOOL_GROUPS.flatMap(group => group.tools);
+import { TUM_ARACLAR } from './toolDefinitions';
 
 /** Rozetin ok imlecine göre kayması: okun sağ altında durur, ucunu ve seçilecek nesneyi örtmez. */
 const ROZET_KAYDIRMA_X = 14;
@@ -21,7 +19,7 @@ export function ToolCursor({ tool, surfaceRef }: {
   surfaceRef: React.RefObject<SVGSVGElement>;
 }) {
   const badgeRef = useRef<HTMLDivElement>(null);
-  const selected = tools.find(item => item.id === tool);
+  const selected = TUM_ARACLAR.find(item => item.id === tool);
   const rozetsiz = tool === 'select' || tool === 'pan';
 
   useEffect(() => {

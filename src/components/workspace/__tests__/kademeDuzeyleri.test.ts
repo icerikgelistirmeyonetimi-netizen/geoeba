@@ -35,7 +35,7 @@ const RAPOR_ILKOKUL = [
   'select', 'point', 'polygon', 'circle', 'pen', // Temel Araçlar (Geometri ve Ölçüm ekranı)
   'delete', // Düzenleme Araçları
   'measure_angle', 'measure_distance', 'ruler', 'setsquare', // Ölçme Araçları (+ açıölçer)
-  'regular_polygon', // Çokgen Araçları (raporun menü adı; panelde "Düzgün Çokgenler", TEGM geri bildirimi, Kasım 2026)
+  'regular_polygon', // Çokgen Araçları (raporun menü adı; panelde Temel Çizim Araçları)
   'rotate', 'reflect', // Dönüşüm Araçları
   'fraction', // Kesir Araçları
   'image', 'text', // Medya Araçları
@@ -81,9 +81,9 @@ describe('kademe → araç eşlemesi', () => {
     expect(gorunenKimlikler('tum')).toEqual(PANEL_ARACLARI);
     expect(gruplariSuz(TREE_TOOL_GROUPS, 'tum')).toEqual(TREE_TOOL_GROUPS);
     for (const arac of [...PANEL_ARACLARI, 'pan', 'bilinmeyen']) expect(aracGorunurMu('tum', arac)).toBe(true);
-    // İkinci görünüm satırı (Çember Araçları'ndaki "Merkez ve Nokta ile Çember") ayrı araç sayılmaz
+    // İkinci görünüm satırları (Çember Araçları'ndaki "Merkez ve Nokta ile Çember", Etkileşim'deki Sürgü) ayrı araç sayılmaz
     expect(gorunenAracSayisi(TREE_TOOL_GROUPS, 'tum')).toBe(new Set(PANEL_ARACLARI).size);
-    expect(PANEL_ARACLARI.filter((arac, i) => PANEL_ARACLARI.indexOf(arac) !== i)).toEqual(['circle']);
+    expect(PANEL_ARACLARI.filter((arac, i) => PANEL_ARACLARI.indexOf(arac) !== i)).toEqual(['circle', 'slider']);
   });
 
   it('ilkokul: raporun menülerindeki bütün araçlar var, oluşturma ve cebir araçları yok', () => {
@@ -94,9 +94,9 @@ describe('kademe → araç eşlemesi', () => {
     }
   });
 
-  it('ilkokul: raporun gereksinim listesi (kare, dikdörtgen, çevre, simetri, birim kare) 1-4. sınıf kazanımlarından tamamlanır', () => {
+  it('ilkokul: raporun gereksinim listesi (çevre, simetri, birim kare) 1-4. sınıf kazanımlarından tamamlanır', () => {
     const ilkokul = gorunenKimlikler('ilkokul');
-    for (const arac of ['square', 'rectangle', 'measure_perimeter', 'symmetry', 'area_model', 'unit_measure']) {
+    for (const arac of ['measure_perimeter', 'symmetry', 'area_model', 'unit_measure']) {
       expect(ilkokul, arac).toContain(arac);
     }
   });
@@ -179,12 +179,11 @@ describe('kademe → araç eşlemesi', () => {
 describe('gruplariSuz: araç paneli süzgeci', () => {
   it('ilkokulda boşalan gruplar (çember, inşa, etkileşim) düşer; grup sayacı süzülmüş araç sayısıdır', () => {
     const gruplar = gruplariSuz(TREE_TOOL_GROUPS, 'ilkokul');
-    // TEGM geri bildirimi, Kasım 2026: "Çokgen Araçları" kaldırıldı; Düzgün Çokgen, Kare ve Dikdörtgen "Düzgün Çokgenler"
-    // grubunda, Çokgen temel çizim araçlarında. İlkokul bütün araçlarını korur.
-    expect(gruplar.map((g) => g.id)).toEqual(['temel_cizim', 'duzenleme', 'olcme', 'duzgun_cokgenler', 'donusum', 'kesir_medya']);
+    // Kullanıcı, 8 Aralık 2026: Kare ve Dikdörtgen kalktı, Düzgün Çokgen temel çizim araçlarında
+    expect(gruplar.map((g) => g.id)).toEqual(['temel_cizim', 'duzenleme', 'olcme', 'donusum', 'kesir_medya']);
     const sayac = Object.fromEntries(gruplar.map((g) => [g.id, g.tools.length]));
-    expect(sayac).toEqual({ temel_cizim: 4, duzenleme: 2, olcme: 7, duzgun_cokgenler: 3, donusum: 3, kesir_medya: 3 });
-    expect(gruplar.find((g) => g.id === 'duzgun_cokgenler')?.tools.map((t) => t.id)).toEqual(['regular_polygon', 'square', 'rectangle']);
+    expect(sayac).toEqual({ temel_cizim: 5, duzenleme: 2, olcme: 7, donusum: 3, kesir_medya: 3 });
+    expect(gruplar.find((g) => g.id === 'temel_cizim')?.tools.map((t) => t.id)).toEqual(['point', 'circle', 'polygon', 'regular_polygon', 'pen']);
   });
 
   it('araçların panel sırası korunur', () => {

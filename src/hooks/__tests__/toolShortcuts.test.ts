@@ -6,7 +6,8 @@ const event = { code: 'KeyN', shiftKey: false, ctrlKey: false, metaKey: false, a
 
 describe('tool shortcuts', () => {
   it('covers every toolbar tool without duplicate bindings', () => {
-    const values = Object.values(TOOL_SHORTCUTS);
+    // Panelde olmayan araçların (Kare, Dikdörtgen) kısayolu yoktur
+    const values = Object.values(TOOL_SHORTCUTS).filter(Boolean);
     expect(new Set(values).size).toBe(values.length);
     for (const tool of TOOL_GROUPS.flatMap(group => group.tools)) {
       const binding = TOOL_SHORTCUTS[tool.id];
