@@ -6,7 +6,7 @@ import { VARSAYILAN_GORUNUM_AYARLARI, useWorkspace } from '@/state/WorkspaceCont
 import { useTheme } from '@/state/ThemeContext';
 import { DEFAULT_STYLE_SETTINGS, ToolMode } from '@/types/workspace';
 import { LayoutMode } from './PropertiesPanel';
-import { exportPng, exportSvg, printSvg, a4SayfasiniYakala, a4PngIndir, a4WordIndir, a4Yazdir, a4SvgIndir, gorunenAlaniYakala, vektorPdfIndir, type A4SayfaGoruntusu } from '@/utils/exportCanvas';
+import { printSvg, a4SayfasiniYakala, a4PngIndir, a4WordIndir, a4Yazdir, a4SvgIndir, gorunenAlaniYakala, vektorPdfIndir, type A4SayfaGoruntusu } from '@/utils/exportCanvas';
 import { sekilGruplari } from '@/math/sekilGruplari';
 import { tuvaliOrt } from './tuvalOrtusu';
 import { BelgeOnizlemeModali, type BelgeBicimi, type DuzlemSecenegi } from './BelgeOnizlemeModali';
@@ -405,15 +405,18 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
     }
     return sonuc;
   };
-  /** PNG, SVG ve yazdırma için: A4 düzeni açıksa sayfalar (tuvaldeki düzlemle), değilse null (eski tek görüntü yolu) */
+  /** Yazdırma için: A4 düzeni açıksa sayfalar (tuvaldeki düzlemle), değilse null (eski tek görüntü yolu) */
   const a4SayfalariniYakala = async (): Promise<A4SayfaGoruntusu[] | null> =>
     viewport.a4Sayfa && studioDimension === '2D' ? belgeSayfalariniYakala() : null;
 
-  // Word ve PDF önce önizleme penceresini açar (BelgeOnizlemeModali)
+  // Word, PDF, SVG ve PNG önce önizleme penceresini açar (BelgeOnizlemeModali)
   const [belgeOnizleme, setBelgeOnizleme] = useState<BelgeBicimi | null>(null);
   const belgeyiIndir = async (bicim: BelgeBicimi, sayfalar: A4SayfaGoruntusu[]) => {
-    if (bicim === 'pdf') await vektorPdfIndir(sayfalar, 'EBA Matematik Çizimi');
-    else await a4WordIndir(sayfalar, 'EBA Matematik Çizimi', sekilGruplari(objects));
+    const baslik = 'EBA Matematik Çizimi';
+    if (bicim === 'pdf') await vektorPdfIndir(sayfalar, baslik);
+    else if (bicim === 'svg') await a4SvgIndir(sayfalar, baslik, sekilGruplari(objects));
+    else if (bicim === 'png') await a4PngIndir(sayfalar, baslik);
+    else await a4WordIndir(sayfalar, baslik, sekilGruplari(objects));
   };
 
   // Dışa aktarma eylemi
@@ -424,7 +427,6 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
       alert('Dışa aktarılacak çizim alanı bulunamadı.');
       return;
     }
-    const title = 'EBA Matematik Çizimi';
     // Word ve PDF: önce önizleme (düzlem aç / kapa, sayfalar); indirme pencereden yapılır
     if (format === 'word' || format === 'pdf') {
       // Görünüm kendiliğinden A4 sayfaya geçer (kullanıcı, 7 Aralık 2026), A4 düğmesine basılmış gibi; sayfa zaten açıksa kalır
@@ -435,19 +437,9 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
       setBelgeOnizleme(format);
       return;
     }
-    try {
-      // A4 sayfa görünümü açıksa PNG ve SVG sayfa başına bir dosya
-      const sayfalar = await a4SayfalariniYakala();
-      if (sayfalar && sayfalar.length) {
-        if (format === 'png') await a4PngIndir(sayfalar, title);
-        else await a4SvgIndir(sayfalar, title);
-        return;
-      }
-      if (format === 'png') await exportPng(svg, title);
-      else exportSvg(svg, title);
-    } catch (err) {
-      alert('Çizim dışa aktarılamadı. Lütfen tekrar deneyin.');
-    }
+    // SVG ve PNG de önce önizleme (kullanıcı, 10 Aralık 2026): aynı seçenekler (ızgara ve eksenler kapalı, renksiz açık),
+    // sağ üstte SVG / PNG sekmeleri. Görünüm A4'e geçmez: A4 düzeni açıksa sayfa sayfa, değilse görünen alan iner.
+    setBelgeOnizleme(format);
   };
 
   // Farklı Kaydet: ad ve dosya türü sorulur (KaydetModali)
@@ -1677,7 +1669,7 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
       </div>
 
       {/* İLETİŞİM KUTULARI: Atölye penceresinin köküne taşınır (PencereKatmani), karartma pencere düğmelerini de örter */}
-        {/* Word / PDF önizlemesi: koordinat düzlemi aç / kapa, sayfalar, vektör indirme */}
+        {/* Word / PDF / SVG / PNG önizlemesi: koordinat düzlemi aç / kapa, sayfalar, vektör indirme */}
         {/* Pencere köküne taşınır (PencereKatmani): başlık şeridinin pencere düğmeleri karartmanın üstünde kalmasın */}
         <PencereKatmani kok={pencereKoku}>
         <BelgeOnizlemeModali

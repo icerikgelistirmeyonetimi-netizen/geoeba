@@ -2,6 +2,7 @@ import { griyeCevir, renkCoz, siyahaCevir, siyahCizimMi, SOLUK_DOLGU, svgdenVekt
 import type { SekilGrubu } from '@/math/sekilGruplari';
 import { standartCizimUygula } from './standartCizim';
 import { parcaXml, wordParcalari, wordSirasi, type WordYerlesimi, type XmlNesnesi } from './wordSekilleri';
+import { vektorSvg } from './vektorSvg';
 /**
  * Tuvali görsel, PDF ve Word olarak dışa aktarma.
  *
@@ -363,11 +364,24 @@ export async function a4SayfasiniYakala(svg: SVGSVGElement): Promise<A4SayfaGoru
   return { png: dataUrl, svg: xml, genislik, yukseklik, yatay: kirp.yatay, vektor, tamSayfa: true };
 }
 
-/** A4 düzeni kapalıyken tuvalin görünen alanı tek sayfa olarak (Word ve PDF önizlemesi) */
+/**
+ * A4 düzeni kapalıyken tuvalin görünen alanı tek sayfa olarak (SVG / PNG önizlemesi). Belge çiziminde (önizleme, svg
+ * data-belge) çizgiler A4 sayfasındaki gibi soru kâğıdı kalınlığına iner; PNG 300 dpi'dir (1 px = 1/96 inç).
+ */
 export async function gorunenAlaniYakala(svg: SVGSVGElement): Promise<A4SayfaGoruntusu> {
-  const { dataUrl, genislik, yukseklik } = await svgToPngDataUrl(svg, { olcek: 2 });
-  const { xml } = svgToStandaloneXml(svg);
-  const vektor = svgdenVektor(svg, { x: 0, y: 0, w: genislik, h: yukseklik }, canvasBackground(svg));
+  const geriAl = svg.hasAttribute('data-belge') ? standartCizimUygula(svg) : () => {};
+  let png: ReturnType<typeof svgToPngDataUrl>, xml: string, vektor: VektorSayfa;
+  try {
+    // svgToPngDataUrl ilk beklemesinden önce SVG'yi kopyalar: geri alma onu etkilemez
+    const zemin = canvasBackground(svg);
+    png = svgToPngDataUrl(svg, { olcek: 300 / 96, arkaPlan: zemin });
+    const bagimsiz = svgToStandaloneXml(svg);
+    xml = bagimsiz.xml;
+    vektor = svgdenVektor(svg, { x: 0, y: 0, w: bagimsiz.genislik, h: bagimsiz.yukseklik }, zemin);
+  } finally {
+    geriAl();
+  }
+  const { dataUrl, genislik, yukseklik } = await png;
   return { png: dataUrl, svg: xml, genislik, yukseklik, yatay: genislik >= yukseklik, vektor, tamSayfa: false };
 }
 
@@ -389,10 +403,20 @@ export async function a4PngIndir(sayfalar: readonly A4SayfaGoruntusu[], baslik =
   }
 }
 
+/**
+ * İndirilecek SVG dosyası: vektörü olan sayfa Word / PDF'in ilkellerinden yazılır (vektorSvg.ts: görünmez yakalayıcılar yok,
+ * renkler Illustrator'ın okuduğu biçimde, ölçü milimetre; A4 sayfası 210 × 297 mm). Vektörü olmayan sayfa eski kopyadır.
+ */
+export function sayfaSvgDosyasi(s: A4SayfaGoruntusu, gruplar?: ReadonlyMap<string, SekilGrubu>, baslik?: string): string {
+  if (!s.vektor) return s.svg;
+  const kagit = s.tamSayfa === false ? undefined : s.yatay ? { en: 297, boy: 210 } : { en: 210, boy: 297 };
+  return vektorSvg(s.vektor, { gruplar, kagit, baslik });
+}
+
 /** Her sayfa ayrı bağımsız SVG (vektör) */
-export async function a4SvgIndir(sayfalar: readonly A4SayfaGoruntusu[], baslik = 'geoeba-cizim') {
+export async function a4SvgIndir(sayfalar: readonly A4SayfaGoruntusu[], baslik = 'geoeba-cizim', gruplar?: ReadonlyMap<string, SekilGrubu>) {
   for (let i = 0; i < sayfalar.length; i++) {
-    indir(new Blob([sayfalar[i].svg], { type: 'image/svg+xml;charset=utf-8' }), `${sayfaAdi(baslik, i, sayfalar.length)}.svg`);
+    indir(new Blob([sayfaSvgDosyasi(sayfalar[i], gruplar, baslik)], { type: 'image/svg+xml;charset=utf-8' }), `${sayfaAdi(baslik, i, sayfalar.length)}.svg`);
     if (i < sayfalar.length - 1) await new Promise((r) => setTimeout(r, 350));
   }
 }
