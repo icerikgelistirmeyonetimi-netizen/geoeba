@@ -16,6 +16,8 @@ export interface TreeToolItem {
 export interface TreeToolGroup {
   id: string;
   name: string;
+  /** Kademe süzgeci bu aracı çıkarınca kullanılan ad (toolDefinitions.AracGrubuKaydi.aracYoksaAd) */
+  aracYoksaAd?: { arac: string; ad: string };
   defaultExpanded?: boolean;
   tools: TreeToolItem[];
 }
@@ -24,6 +26,7 @@ export interface TreeToolGroup {
 export const TREE_TOOL_GROUPS: TreeToolGroup[] = ARAC_GRUPLARI.map((grup) => ({
   id: grup.agacKimligi,
   name: grup.groupName,
+  ...(grup.aracYoksaAd ? { aracYoksaAd: grup.aracYoksaAd } : {}),
   defaultExpanded: grup.acik,
   tools: grup.tools.map(({ id, name, description, agacAciklamasi, icon, kategori, ikinciGorunum }): TreeToolItem => ({
     id,

@@ -301,7 +301,13 @@ const ikinciGorunumMu = (arac: { id: string }): boolean => (arac as { ikinciGoru
 export function gruplariSuz<G extends { tools: readonly { id: string }[] }>(gruplar: readonly G[], duzey: KademeDuzeyi): G[] {
   if (duzey === 'tum') return [...gruplar];
   return gruplar
-    .map((grup) => ({ ...grup, tools: araclariSuz(grup.tools, duzey) }))
+    .map((grup) => {
+      const tools = araclariSuz(grup.tools, duzey);
+      // Adındaki araç bu kademede yoksa grup kısa adıyla görünür (lisede "Kesir & Medya" → "Medya")
+      const yedek = (grup as { aracYoksaAd?: { arac: string; ad: string } }).aracYoksaAd;
+      const adDegisir = yedek && 'name' in grup && !tools.some((arac) => arac.id === yedek.arac);
+      return { ...grup, tools, ...(adDegisir ? { name: yedek.ad } : {}) };
+    })
     .filter((grup) => grup.tools.some((arac) => !ikinciGorunumMu(arac)));
 }
 

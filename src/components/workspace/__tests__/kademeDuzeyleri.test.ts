@@ -186,6 +186,19 @@ describe('gruplariSuz: araç paneli süzgeci', () => {
     expect(gruplar.find((g) => g.id === 'temel_cizim')?.tools.map((t) => t.id)).toEqual(['point', 'circle', 'polygon', 'regular_polygon', 'pen']);
   });
 
+  it('lisede Kesir Göster yok: grup "Kesir & Medya" değil "Medya" adıyla görünür', () => {
+    // Kullanıcı, 10 Aralık 2026: "kesir medya da kesir nerede"
+    const ad = (duzey: Parameters<typeof gruplariSuz>[1]) => gruplariSuz(TREE_TOOL_GROUPS, duzey).find((g) => g.id === 'kesir_medya');
+    expect(ad('lise')?.name).toBe('Medya');
+    expect(ad('lise')?.tools.map((t) => t.id)).not.toContain('fraction');
+    for (const duzey of ['ilkokul', 'ortaokul', 'tum'] as const) {
+      expect(ad(duzey)?.name, duzey).toBe('Kesir & Medya');
+      expect(ad(duzey)?.tools.map((t) => t.id), duzey).toContain('fraction');
+    }
+    // Asıl kayıt değişmez
+    expect(TREE_TOOL_GROUPS.find((g) => g.id === 'kesir_medya')?.name).toBe('Kesir & Medya');
+  });
+
   it('araçların panel sırası korunur', () => {
     for (const id of KADEME_KIMLIKLERI) {
       // Aynı araç iki grupta durabilir (ikinci görünüm): her satır paneldeki bir SONRAKİ yerinde aranır

@@ -28,7 +28,7 @@ describe('2B araç listeleri', () => {
 
   it('ağaç liste (TREE_TOOL_GROUPS)', () => {
     expect(
-      TREE_TOOL_GROUPS.map(({ tools, ...grup }) => ({ grup: Object.entries(grup).map(([k, v]) => `${k}=${v}`), araclar: tools.map((t) => satir({ ...t })) }))
+      TREE_TOOL_GROUPS.map(({ tools, ...grup }) => ({ grup: Object.entries(grup).map(([k, v]) => `${k}=${typeof v === "object" ? JSON.stringify(v) : v}`), araclar: tools.map((t) => satir({ ...t })) }))
     ).toMatchSnapshot();
   });
 

@@ -91,6 +91,11 @@ export interface AracGrubuKaydi {
   /** Ağaç listedeki grup kimliği (TREE_TOOL_GROUPS; kademe süzgeci ve Araçlar menüsünün alt grupları bunu kullanır) */
   agacKimligi: string;
   groupName: string;
+  /**
+   * Kademe süzgeci bu aracı gruptan çıkarınca grubun adı (ör. lisede Kesir Göster yok: "Kesir & Medya" yerine "Medya";
+   * kullanıcı, 10 Aralık 2026: "kesir medya da kesir nerede")
+   */
+  aracYoksaAd?: { arac: ToolMode; ad: string };
   /** Grup başlığı gradyanının kategorisi */
   tema: AracKategorisi;
   /** Ağaç listede başlangıçta açık mı (defaultExpanded) */
@@ -234,6 +239,7 @@ export const ARAC_GRUPLARI: readonly AracGrubuKaydi[] = [
   {
     agacKimligi: 'kesir_medya',
     groupName: 'Kesir & Medya',
+    aracYoksaAd: { arac: 'fraction', ad: 'Medya' },
     tema: 'etkilesim',
     acik: false,
     tools: [
