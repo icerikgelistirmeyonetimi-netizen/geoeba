@@ -1,7 +1,8 @@
 /**
  * Niyet dizini (intents.json) için paylaşılan yardımcılar: örnek sırası, parmak izi ve gömme kodlaması.
  *
- * Aynı dosyayı üç yer kullanır, böylece hesap bir kez yapılır ve her yerde aynı sonuç çıkar:
+ * Aynı dosyayı üç yer kullanır, böylece hesap bir kez yapılır ve her yerde aynı sonuç çıkar (uzantı .js: EBA CDN'i .mjs
+ * dosyalarını modül olarak yüklenemeyen türle gönderiyor; Node bu klasördeki package.json sayesinde ES modülü okur):
  *  - scripts/prepare-semantic.mjs: cümle gömmelerini derleme zamanında hesaplayıp intents-embeddings.json yazar,
  *  - public/semantic/worker.js: tarayıcıda hazır gömmeleri okur; parmak izi tutmuyorsa kendisi hesaplar,
  *  - src/math/__tests__/semanticEmbeddings.test.ts: hazır dosyanın güncel dizine ait olduğunu denetler.
