@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { GOMME_DOSYASI, gommeCoz, gommeKodla, niyetOrnekleri, niyetOzeti } from '../../../public/semantic/niyet-ozeti.mjs';
+import { GOMME_DOSYASI, gommeCoz, gommeKodla, niyetOrnekleri, niyetOzeti } from '../../../public/semantic/niyet-ozeti.js';
 
 /**
  * Önceden hesaplanmış niyet gömmeleri (public/semantic/intents-embeddings.json) güncel dizine ait olmalı.

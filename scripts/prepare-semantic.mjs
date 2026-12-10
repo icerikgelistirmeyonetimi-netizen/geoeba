@@ -4,7 +4,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { GOMME_DOSYASI, gommeKodla, niyetOrnekleri, niyetOzeti } from '../public/semantic/niyet-ozeti.mjs';
+import { GOMME_DOSYASI, gommeKodla, niyetOrnekleri, niyetOzeti } from '../public/semantic/niyet-ozeti.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const output = path.join(root, 'public/semantic');
@@ -24,8 +24,14 @@ try {
   // lisans dosyasi eksikse devam et
 }
 
-for (const file of ['transformers.web.min.js', 'ort-wasm-simd-threaded.jsep.mjs', 'ort-wasm-simd-threaded.jsep.wasm']) {
-  const source = file === 'transformers.web.min.js' ? 'transformers.min.js' : file;
+// Tarayıcının yüklediği her modül .js uzantılıdır: EBA CDN'i .mjs dosyalarını application/octet-stream türüyle gönderiyor
+// ve tarayıcı onları modül olarak yüklemiyor (bkz. worker.js wasmPaths).
+const CALISMA_ZAMANI = [
+  ['transformers.min.js', 'transformers.web.min.js'],
+  ['ort-wasm-simd-threaded.jsep.mjs', 'ort-wasm-simd-threaded.jsep.js'],
+  ['ort-wasm-simd-threaded.jsep.wasm', 'ort-wasm-simd-threaded.jsep.wasm'],
+];
+for (const [source, file] of CALISMA_ZAMANI) {
   try {
     await copyFile(path.join(root, 'node_modules/@huggingface/transformers/dist', source), path.join(output, file));
   } catch {

@@ -3,6 +3,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { canSearchMeaning, rankSemanticMatches, SemanticMatch } from '@/math/semanticCommands';
 
+/**
+ * Sürüm eki: EBA CDN'i .js dosyalarını 90 gün önbellekte tutturuyor (Cache-Control: max-age=7776000). Ek olmasa
+ * tarayıcı yeni yayından sonra da eski worker.js'i kullanır. worker.js eki kendi alt dosyalarına da taşır.
+ */
+const SURUM_EKI = process.env.NEXT_PUBLIC_YAYIN_SURUMU ? `?v=${encodeURIComponent(process.env.NEXT_PUBLIC_YAYIN_SURUMU)}` : '';
+
 export function useSemanticCommands(text: string, enabled: boolean) {
   const worker = useRef<Worker | null>(null);
   const sequence = useRef(0);
@@ -10,7 +16,7 @@ export function useSemanticCommands(text: string, enabled: boolean) {
   const [result, setResult] = useState<{ text: string; matches: SemanticMatch[] }>({ text: '', matches: [] });
   useEffect(() => {
     if (!enabled || worker.current || status === 'error') return;
-    const instance = new Worker(`${process.env.NEXT_PUBLIC_ASSET_PREFIX ?? ''}/semantic/worker.js`, { type: 'module' });
+    const instance = new Worker(`${process.env.NEXT_PUBLIC_ASSET_PREFIX ?? ''}/semantic/worker.js${SURUM_EKI}`, { type: 'module' });
     worker.current = instance;
     instance.onmessage = ({ data }) => {
       if (data.type === 'status') setStatus(data.status);

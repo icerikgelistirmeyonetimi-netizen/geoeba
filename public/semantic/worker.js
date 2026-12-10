@@ -1,11 +1,20 @@
 import { env, pipeline } from './transformers.web.min.js';
-import { GOMME_DOSYASI, gommeCoz, niyetOrnekleri, niyetOzeti } from './niyet-ozeti.mjs';
+import { GOMME_DOSYASI, gommeCoz, niyetOrnekleri, niyetOzeti } from './niyet-ozeti.js';
 
 const revision = '2c4055b12046f11709e9df2c122e59ffbdc2f900';
 env.allowRemoteModels = false;
 env.allowLocalModels = true;
 env.localModelPath = new URL('./models/', import.meta.url).href;
-env.backends.onnx.wasm.wasmPaths = new URL('./', import.meta.url).href;
+/**
+ * ONNX çalışma zamanının yapıştırıcı modülü .js adıyla yüklenir (prepare-semantic.mjs onu .mjs'den .js'e kopyalar).
+ * EBA CDN'i .mjs dosyalarını application/octet-stream türüyle gönderiyor; tarayıcı modül olarak yüklemeyi reddeder
+ * ve anlam modeli açılmaz. Klasör yolu (dize) verilseydi çalışma zamanı .mjs adını kendisi kurardı.
+ */
+const surumEki = new URL(import.meta.url).search; // useSemanticCommands'ın ?v= eki (CDN önbelleği)
+env.backends.onnx.wasm.wasmPaths = {
+  mjs: new URL('./ort-wasm-simd-threaded.jsep.js', import.meta.url).href + surumEki,
+  wasm: new URL('./ort-wasm-simd-threaded.jsep.wasm', import.meta.url).href + surumEki,
+};
 /**
  * İş parçacığı sayısı: WebAssembly'de çoklu iş parçacığı SharedArrayBuffer ister, o da sayfanın "cross-origin isolated"
  * olmasına (sunucunun COOP/COEP başlıkları göndermesine) bağlıdır. GitHub Pages bu başlıkları gönderemez; o zaman 1
