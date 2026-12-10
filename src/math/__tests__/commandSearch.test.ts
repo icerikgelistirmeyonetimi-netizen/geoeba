@@ -13,8 +13,14 @@ describe('Turkish command suggestions', () => {
     expect(found.text).toBe('3 4 5 üçgeni olsun');
     expect(executeTurkishCommand(found.text, []).ok).toBe(true);
   });
-  it('offers common phrasing as an executable command', () => {
-    expect(searchCommands('lütfen bir üçgen yap')[0].text).toBe('üçgen çiz');
+  it('offers no “did you mean” when only filler words or phrasing change; the typed command already runs', () => {
+    // Kullanıcı, 10 Aralık 2026: doğru yazınca aynı cümlenin kopyası önerilmesin
+    for (const raw of ['lütfen bir üçgen yap', 'bana bir kare çiz', 'lütfen kare yap', 'bir üçgen çiz', 'üçgen çizer misin', 'iki kenarı eşit olan bir üçgen']) {
+      expect(searchCommands(raw).filter(s => s.kind === 'correction'), raw).toEqual([]);
+      expect(executeTurkishCommand(raw, []).ok, raw).toBe(true);
+    }
+    // Yazım hatası olan takma ad ise düzeltilir
+    expect(searchCommands('teyet çiz')[0]).toEqual({ text: 'teğet çiz', kind: 'correction' });
   });
   it('does not replace entered measurements with example values', () => {
     expect(searchCommands('7 8 9 üçgen').every(s => !s.text.includes('3 4 5'))).toBe(true);
@@ -68,16 +74,16 @@ describe('Turkish command suggestions: protected words and stronger evidence', (
     expect(corrections('AB ışın çiz')).toEqual([]);
   });
 
-  it('rewrites “yap” as “çiz” only after a shape noun', () => {
-    expect(searchCommands('lütfen kare yap')[0]).toEqual({ text: 'kare çiz', kind: 'correction' });
-    expect(corrections('lütfen ABC kırmızı yap').map(s => s.text)).toEqual(['ABC kırmızı yap']);
+  it('rewrites “yap” as “çiz” only after a shape noun (seen when a real typo is corrected)', () => {
+    expect(searchCommands('lütfen dikdrotgen yap')[0]).toEqual({ text: 'dikdörtgen çiz', kind: 'correction' });
+    expect(corrections('lütfen ABC kırmzı yap').map(s => s.text)).toEqual(['ABC kırmızı yap']);
     expect(corrections("lütfen AB'nin uzunluğunu 5 yap").every(s => s.text.endsWith('5 yap'))).toBe(true);
   });
 
-  it('keeps “bir” when it is a number and drops it when it is an article', () => {
-    expect(corrections('lütfen yarıçapı bir olan çember çiz').map(s => s.text)).toEqual(['yarıçapı bir olan çember çiz']);
-    expect(corrections('lütfen bir birim sağa kaydır').map(s => s.text)).toEqual(['bir birim sağa kaydır']);
-    expect(corrections('bana bir kare çiz').map(s => s.text)).toEqual(['kare çiz']);
+  it('keeps “bir” when it is a number and drops it when it is an article (seen when a real typo is corrected)', () => {
+    expect(corrections('lütfen yarıçapı bir olan çembr çiz').map(s => s.text)).toEqual(['yarıçapı bir olan çember çiz']);
+    expect(corrections('lütfen bir birim sağa kaydr').map(s => s.text)).toEqual(['bir birim sağa kaydır']);
+    expect(corrections('bana bir dikdrotgen çiz').map(s => s.text)).toEqual(['dikdörtgen çiz']);
   });
 
   it('protects scene labels, uppercase labels and suffixes after an apostrophe', () => {

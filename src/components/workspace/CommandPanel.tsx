@@ -114,8 +114,21 @@ export function CommandPanel({ onSelectTool, variant = 'bar', visible = true, in
   }), [text, lastCommands, objects, toolExamples]);
   const interpretations = meaning.matches.filter(m => m.score >= 0.55 && m.score >= meaning.matches[0].score - 0.1)
     .map(match => interpretSemanticMatch(text, match, objects, selectedObjectIds));
-  const semanticSuggestions: CommandSuggestion[] = interpretations.flatMap(item => item.command ? [{ text: item.command, kind: 'semantic' as const }] : []);
-  const suggestions = [...semanticSuggestions, ...lexicalSuggestions].filter(item => !kapaliAraciOnerir(item.text, kapaliKaliplar)).filter((item, index, all) =>
+  // Yazılan komut (ya da yazım hatası düzeltilmiş hâli) motorca zaten çalışıyorsa anlam eşleşmesi önerilmez: çoğu kez
+  // daha kaba ya da ilgisiz bir komuttur ("üçgen çiz", hatalı yazımda "yay çiz") ve doğru yazana gereksiz kalabalık
+  // yapar (kullanıcı, 10 Aralık 2026). Deneme yalnız anlam eşleşmesi geldiğinde yapılır.
+  const anlamEslesmesiVar = meaning.matches.length > 0; // dizi her çizimde yeni: bağımlılık olarak yalnız var/yok
+  const duzeltme = lexicalSuggestions.find(s => s.kind === 'correction')?.text;
+  const yazilanCalisir = useMemo(() => {
+    if (!anlamEslesmesiVar || !text.trim()) return false;
+    const calisir = (komut: string) => executeTurkishCommand(komut, kaynakNesneler, selectedObjectIds, { viewport, styleSettings, pendingPointIds, showMeasurementsOnCreate: false }).ok;
+    return calisir(text.trim()) || (!!duzeltme && calisir(duzeltme));
+  }, [anlamEslesmesiVar, text, duzeltme, kaynakNesneler, selectedObjectIds, viewport, styleSettings, pendingPointIds]);
+  const semanticSuggestions: CommandSuggestion[] = yazilanCalisir ? [] : interpretations.flatMap(item => item.command ? [{ text: item.command, kind: 'semantic' as const }] : []);
+  // Yazım düzeltmesi ("Bunu mu demek istediniz?") her zaman en üstte
+  const suggestions = [...lexicalSuggestions.filter(s => s.kind === 'correction'), ...semanticSuggestions, ...lexicalSuggestions.filter(s => s.kind !== 'correction')].filter(item => !kapaliAraciOnerir(item.text, kapaliKaliplar))
+    // Yazılanın aynısı listede tekrar gösterilmez (arama motoru tam yazılan örneği de bulur; burada gereksiz)
+    .filter(item => normalizeCommand(item.text) !== normalizeCommand(text)).filter((item, index, all) =>
     all.findIndex(other => normalizeCommand(other.text) === normalizeCommand(item.text)) === index).slice(0, 6);
   const showSuggestions = focused && !dismissed && !help && suggestions.length > 0;
 

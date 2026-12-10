@@ -36,6 +36,8 @@ const aliases: Record<string, string> = {
   ciziver: 'çiz', cizer: 'çiz', cizebilir: 'çiz', cizin: 'çiz', cizelim: 'çiz',
   teyet: 'teğet',
 };
+/** Takma adlardan yalnız bunlar yazım hatasıdır; ötekiler ("çizer", "çizin") komut motorunca zaten anlaşılır. */
+const TYPO_ALIASES = new Set(['teyet']);
 /** "yap" yalnızca şekil adından hemen sonra "çiz" anlamındadır; "kırmızı yap", "5 yap" düzenleme komutudur. */
 const SHAPE_BEFORE_YAP = /^(?:ucgen|kare|dikdortgen|cember|daire|elips|cokgen|nokta|dogru|isin|aci|yay|dilim|besgen|altigen|sekizgen|paralelkenar|yamuk|deltoid|kesir|kaydirici|yazi|dugme|sekil)/;
 /** "yarıçapı bir", "1 birim" gibi durumlarda "bir" sayıdır, atılmaz. */
@@ -143,6 +145,12 @@ export function searchCommands(raw: string, options: { examples?: string[]; hist
   let index = -1;
   let previousKept = '';
   let changed = false;
+  /**
+   * "Bunu mu demek istediniz?" yalnız gerçek bir yazım hatası düzeltilince önerilir. Dolgu sözcüklerinin atılması
+   * ("bana bir kare çiz") ya da "yap"ın "çiz" olması komutu değiştirmez; motor ilk yazılanı da çalıştırır ve aynı
+   * cümlenin bir kopyasını önermek kalabalık yapar (kullanıcı, 10 Aralık 2026).
+   */
+  let typo = false;
   const corrected = raw.replace(/[\p{L}]+/gu, (token: string, offset: number) => {
     index++;
     const word = letterWords[index];
@@ -155,7 +163,7 @@ export function searchCommands(raw: string, options: { examples?: string[]; hist
       if (!isNumber) { changed = true; return ''; }
       return keep();
     }
-    if (aliases[word]) { changed = true; previousKept = normalizeCommand(aliases[word]); return aliases[word]; }
+    if (aliases[word]) { changed = true; if (TYPO_ALIASES.has(word)) typo = true; previousKept = normalizeCommand(aliases[word]); return aliases[word]; }
     if (word === 'yap' && SHAPE_BEFORE_YAP.test(previousKept)) { changed = true; previousKept = 'ciz'; return 'çiz'; }
     if (word.length < 4 || isKnownWord(word, vocabularies, extraKnown)) return keep();
     // Güçlü kanıt: 4–7 harfte tek, 8+ harfte en çok iki harf farkı; iki farkta ilk harf aynı olmalı; en yakın aday tek olmalı.
@@ -169,6 +177,7 @@ export function searchCommands(raw: string, options: { examples?: string[]; hist
     const sorted = [...near.entries()].sort((a, b) => a[1].d - b[1].d);
     if (sorted.length && (sorted.length === 1 || sorted[0][1].d < sorted[1][1].d)) {
       changed = true;
+      typo = true;
       previousKept = sorted[0][0];
       const display = sorted[0][1].display;
       return /^[A-ZÇĞİÖŞÜ]/.test(token) ? display.charAt(0).toLocaleUpperCase('tr') + display.slice(1) : display;
@@ -212,7 +221,7 @@ export function searchCommands(raw: string, options: { examples?: string[]; hist
       score: score / query.length - tokens.length * 0.03 + (startsWith ? 2 : 0) + bonus }];
   }).sort((a, b) => b.score - a.score || a.order - b.order);
 
-  const suggestions: CommandSuggestion[] = changed && correctedKey !== normalized ? [{ text: corrected, kind: 'correction' }] : [];
+  const suggestions: CommandSuggestion[] = changed && typo && correctedKey !== normalized ? [{ text: corrected, kind: 'correction' }] : [];
   const has = (text: string) => suggestions.some(s => normalizeCommand(s.text) === normalizeCommand(text));
   // Çeşitlilik: önce her eşleşen sözcük biçiminden ("kaydır", "kaydırıcı", "kaydırıcıya"…) en iyi öneri, sonra kalanlar.
   const groups = new Set<string>();
