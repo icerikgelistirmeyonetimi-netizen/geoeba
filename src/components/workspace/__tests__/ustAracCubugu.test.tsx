@@ -71,13 +71,13 @@ describe('çokgen araçları', () => {
   });
 });
 
-describe('Sürgü iki grupta', () => {
-  it('Düzenleme\'de ve Etkileşim\'de; tek araç sayılır', () => {
+describe('Sürgü yalnız Etkileşim\'de', () => {
+  it('Düzenleme\'de yok (kullanıcı, 10 Aralık 2026); tek araç sayılır', () => {
     const gruplari = (duzey: KademeDuzeyi) => gruplariSuz(TREE_TOOL_GROUPS, duzey).filter((g) => g.tools.some((t) => t.id === 'slider')).map((g) => g.id);
-    expect(gruplari('tum')).toEqual(['duzenleme', 'etkilesim']);
-    expect(gruplari('lise')).toEqual(['duzenleme', 'etkilesim']);
-    // Ortaokulda etkileşim araçları, ilkokulda sürgü yoktur
-    expect(gruplari('ortaokul')).toEqual(['duzenleme']);
+    expect(gruplari('tum')).toEqual(['etkilesim']);
+    expect(gruplari('lise')).toEqual(['etkilesim']);
+    // Ortaokulda Etkileşim grubunda yalnız Sürgü, ilkokulda sürgü yoktur
+    expect(gruplari('ortaokul')).toEqual(['etkilesim']);
     expect(gruplari('ilkokul')).toEqual([]);
     for (const id of KADEME_KIMLIKLERI) expect(gorunenAracSayisi(TREE_TOOL_GROUPS, id), id).toBe(KADEME_DUZEYLERI[id].araclar.length + HER_KADEMEDE_ACIK_ARACLAR.length);
   });

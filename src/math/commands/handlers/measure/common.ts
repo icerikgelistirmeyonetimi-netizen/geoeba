@@ -158,7 +158,7 @@ export const SLOPE_ANGLE = /\begim aci|\bx ekseni\w*\b.*\baci/;
 export function intent(c: Clause, text: string): Intent {
   const kinds: Kind[] = [];
   const add = (k: Kind, ok: boolean) => { if (ok && !kinds.includes(k)) kinds.push(k); };
-  add('trig', /\btrigonometri|\b(?:sin|cos|tan|cot)\b|\bsinus|\bkosinus|\btanjant|\bkotanjant/.test(text));
+  add('trig', /\btrigonometri|\b(?:sin|cos|tan|cot)\b|\bsinus|\b[kc]osinus|\btanjant|\b[kc]otanjant/.test(text));
   add('centralAngle', /\bmerkez aci/.test(text));
   add('arcLength', /\byay(?:i|in|inin)? uzunlu/.test(text));
   add('chord', /\bkiris/.test(text));

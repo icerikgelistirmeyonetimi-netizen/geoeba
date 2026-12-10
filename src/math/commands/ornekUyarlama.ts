@@ -258,7 +258,7 @@ const HAZIRLIK_ADAYLARI: readonly HazirlikAdayi[] = [
   { noktalar: { A: [0, 0], B: [4, 0] }, adimlar: ['A merkezli yarıçapı 3 olan çember çiz', 'B merkezli yarıçapı 3 olan çember çiz'], konular: ['cember', 'kesisim'] },
   { noktalar: { A: [-3, 2], B: [-1, -1], C: [1, -1.5], D: [3, 1.5] }, konular: ['polinom', 'uydur', 'regresyon', 'tum noktalar'] },
   { noktalar: TEMEL, adimlar: ['ABC üçgenini çiz'], konular: ['ucgen', 'orijin'] },
-  { noktalar: GENIS_UCGEN, adimlar: ['ABC üçgenini çiz'], konular: ['ucgen', 'teorem', 'euler', 'sinus', 'kosinus', 'tales', 'heron', 'stewart'] },
+  { noktalar: GENIS_UCGEN, adimlar: ['ABC üçgenini çiz'], konular: ['ucgen', 'teorem', 'euler', 'sinus', 'kosinus', 'cosinus', 'tales', 'heron', 'stewart'] },
   { noktalar: { M: [0, 0], P: [6, 0] }, adimlar: ['M merkezli yarıçapı 3 olan çember çiz'], konular: ['cember', 'teget', 'kuvvet', 'kiris', 'kesen'] },
   { noktalar: { M: [0, 0], N: [8, 0] }, adimlar: ['M merkezli yarıçapı 3 olan çember çiz', 'N merkezli yarıçapı 2 olan çember çiz'], konular: ['ortak teget', 'iki cember'] },
   { adimlar: ['Yarıçapı 3 olan çember çiz'], konular: ['cember', 'daire', 'yaricap'] },

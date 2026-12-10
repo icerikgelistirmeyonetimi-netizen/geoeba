@@ -5,7 +5,7 @@ import { COLORS, type CommandScene, fail } from '../../scene';
 import { AD, adlar, koseSirasi, ucgenGerekli, yabanciFiil } from './ortak';
 
 /*
- * CANLI İLİŞKİ YAZILARI (math/canliIliski.ts): "ABC üçgeninde Pisagor bağıntısını canlı göster", "kosinüs teoremini
+ * CANLI İLİŞKİ YAZILARI (math/canliIliski.ts): "ABC üçgeninde Pisagor bağıntısını canlı göster", "cosinüs teoremini
  * canlı göster", "üçgen eşitsizliğini canlı göster", "ABCD dörtgeninin türünü canlı göster". Tek seferlik bağıntı
  * iletilerinin (ucgenBagintilari.ts, oklid.ts) yanında, köşeler ya da kaydırıcılar değiştikçe kendini yeniden yazan bir
  * tuval notu ekler. Sürgülü üçgen ve dörtgen komutları (polygons/surgulu.ts) bu yazıyı kendiliğinden ekler.
@@ -33,13 +33,13 @@ const ACILAR_TOPLAMI = /\bacilar(?:in|i)? toplam/;
 
 type Tur = CanliIliski['tur'];
 const TUR_ADI: Record<Tur, string> = {
-  ucgenEsitsizligi: 'üçgen eşitsizliği', pisagor: 'Pisagor bağıntısı', kosinusTeoremi: 'kosinüs teoremi', sinusTeoremi: 'sinüs teoremi',
+  ucgenEsitsizligi: 'üçgen eşitsizliği', pisagor: 'Pisagor bağıntısı', kosinusTeoremi: 'cosinüs teoremi', sinusTeoremi: 'sinüs teoremi',
   acilarToplami: 'iç açılar toplamı', dortgenTuru: 'dörtgen türü',
 };
 
 function turOf(t: string): Tur | null {
   if (AD.pisagor.test(t)) return 'pisagor';
-  if (AD.kosinusTeoremi.test(t) || /\bkosinus\b/.test(t)) return 'kosinusTeoremi';
+  if (AD.kosinusTeoremi.test(t) || /\b[kc]osinus\b/.test(t)) return 'kosinusTeoremi';
   if (AD.sinusTeoremi.test(t) || /\bsinus\b/.test(t)) return 'sinusTeoremi';
   if (AD.ucgenEsitsizligi.test(t)) return 'ucgenEsitsizligi';
   if (ACILAR_TOPLAMI.test(t)) return 'acilarToplami';
@@ -51,8 +51,8 @@ export const canliIliskiGoster: CommandHandler = {
   id: 'teoremler.canliIliski',
   examples: [
     'ABC üçgeninde Pisagor bağıntısını canlı göster',
-    'kosinüs teoremini canlı göster',
-    'B köşesi için kosinüs teoremini sürekli göster',
+    'cosinüs teoremini canlı göster',
+    'B köşesi için cosinüs teoremini sürekli göster',
     'sinüs teoremini canlı göster',
     'üçgen eşitsizliğini canlı göster',
     'iç açılar toplamını canlı göster',
@@ -66,7 +66,7 @@ export const canliIliskiGoster: CommandHandler = {
     return 90;
   },
   run(c, scene) {
-    const tur = turOf(c.text) ?? fail('Hangi bağıntının canlı gösterileceğini yazın: Pisagor, kosinüs teoremi, sinüs teoremi, üçgen eşitsizliği ya da dörtgenin türü.');
+    const tur = turOf(c.text) ?? fail('Hangi bağıntının canlı gösterileceğini yazın: Pisagor, cosinüs teoremi, sinüs teoremi, üçgen eşitsizliği ya da dörtgenin türü.');
     if (tur === 'dortgenTuru') {
       const dortgen = scene.target(c, { types: ['polygon'], noun: 'dörtgen', filter: o => (o as PolygonObject).pointIds.length === 4 }) as PolygonObject;
       const yazi = canliIliskiYazisi(scene, { tur, pointIds: [...dortgen.pointIds] }, sekilAlti(scene, dortgen.pointIds), `${dortgen.label} canlı tür`);

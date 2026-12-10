@@ -183,7 +183,7 @@ describe('sürgülü öteleme', () => {
 // ------------------------------------------------------------------------------------------------ sürgülü üçgenler
 
 describe('sürgülü üçgenler', () => {
-  it('K-A-K: b, c ve α sürgüleri; açının köşesi ve kenarlar canlı; kosinüs yazısı', () => {
+  it('K-A-K: b, c ve α sürgüleri; açının köşesi ve kenarlar canlı; cosinüs yazısı', () => {
     const r = ok('kenarları b ve c, aradaki açısı α olan sürgülü üçgen çiz');
     const [A, B, C] = ['A', 'B', 'C'].map(l => point(r.objects, l));
     expect(dist(A, B)).toBeCloseTo(5, 9);
@@ -191,12 +191,12 @@ describe('sürgülü üçgenler', () => {
     expect(angleAt(A, B, C)).toBeCloseTo(60, 9);
     expect(byType(r.objects, 'angle')).toHaveLength(3);
     expect(byType(r.objects, 'polygon')[0].edgeLabels).toEqual([0, 1, 2]);
-    expect(liveText(r.objects)).toEqual(['Kosinüs teoremi: |BC|² = 21 = 5² + 4² − 2 · 5 · 4 · cos 60°']);
+    expect(liveText(r.objects)).toEqual(['Cosinüs teoremi: |BC|² = 21 = 5² + 4² − 2 · 5 · 4 · cos 60°']);
     const yeni = set(set(r.objects, 'α', 90), 'b', 3);
     const [A2, B2, C2] = ['A', 'B', 'C'].map(l => point(yeni, l));
     expect(angleAt(A2, B2, C2)).toBeCloseTo(90, 9);
     expect(dist(A2, C2)).toBeCloseTo(3, 9);
-    expect(liveText(yeni)[0]).toBe('Kosinüs teoremi: |BC|² = 34 = 5² + 3² − 2 · 5 · 3 · cos 90°');
+    expect(liveText(yeni)[0]).toBe('Cosinüs teoremi: |BC|² = 34 = 5² + 3² − 2 · 5 · 3 · cos 90°');
     expect(r.selectedIds).toContain(byType(r.objects, 'polygon')[0].id);
   });
 
@@ -314,17 +314,17 @@ describe('canlı bağıntı yazıları', () => {
     expect(byType(ok('Pisagor bağıntısını canlı göster', r.objects).objects, 'text')).toHaveLength(1);
   });
 
-  it('kosinüs teoreminde istenen köşe başa alınır; dörtgen türü yazısı', () => {
-    const r = ok('B köşesi için kosinüs teoremini sürekli göster', triangle());
+  it('cosinüs teoreminde istenen köşe başa alınır; dörtgen türü yazısı', () => {
+    const r = ok('B köşesi için cosinüs teoremini sürekli göster', triangle());
     const yazi = byType(r.objects, 'text')[0] as TextObject;
     expect(yazi.canliIliski?.pointIds).toEqual(['B', 'C', 'A'].map(l => point(r.objects, l).id));
-    expect(yazi.text).toMatch(/^Kosinüs teoremi: \|CA\|² = 9 = /);
+    expect(yazi.text).toMatch(/^Cosinüs teoremi: \|CA\|² = 9 = /);
     expect(liveText(ok('ABCD dörtgeninin türünü canlı göster', quad()).objects)).toEqual(['ABCD şu an bir paralelkenar: |AB| = 5, |AD| = 2,24, m(∠DAB) = 63,4°.']);
   });
 
   it('"canlı" sözcüğü olmadan tek seferlik bağıntı işleyicisi çalışır', () => {
     const s = new CommandScene(triangle());
-    expect(rankHandlers(parseClause('kosinüs teoremini göster', s.known()), s)[0].handler.id).toBe('teoremler.kosinusTeoremi');
+    expect(rankHandlers(parseClause('cosinüs teoremini göster', s.known()), s)[0].handler.id).toBe('teoremler.kosinusTeoremi');
   });
 
   it('"üçgenin kenarlarını sürgüye bağla" canlı eşitsizlik yazısı ekler; bağ kaldırılınca yazı köşelerden ölçer', () => {

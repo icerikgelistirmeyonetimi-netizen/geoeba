@@ -428,7 +428,7 @@ export function translateMathWords(text: string): string {
   const POSTFIX: Record<string, string> = { karesi: '^2', kupu: '^3', kare: '^2', kup: '^3', karenin: '^2', karesinin: '^2', karesini: '^2', kupun: '^3', kupunun: '^3', kupunu: '^3' };
   const PREFIX: Record<string, string> = { karekok: 'sqrt', kok: 'sqrt', kupkok: 'cbrt', sinus: 'sin', sin: 'sin', kosinus: 'cos', cosinus: 'cos', cos: 'cos',
     tanjant: 'tan', tan: 'tan', mutlak: 'abs', abs: 'abs', logaritma: 'log', log: 'log', ln: 'ln', sqrt: 'sqrt', exp: 'exp' };
-  const WRAP_PREVIOUS: Record<string, string> = { karekoku: 'sqrt', koku: 'sqrt', kupkoku: 'cbrt', sinusu: 'sin', kosinusu: 'cos', tanjanti: 'tan', logaritmasi: 'log' };
+  const WRAP_PREVIOUS: Record<string, string> = { karekoku: 'sqrt', koku: 'sqrt', kupkoku: 'cbrt', sinusu: 'sin', kosinusu: 'cos', cosinusu: 'cos', tanjanti: 'tan', logaritmasi: 'log' };
   const OPERATORS: Record<string, string> = { arti: '+', eksi: '-', carpi: '*', bolu: '/', uzeri: '^', ussu: '^', us: '^' };
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];

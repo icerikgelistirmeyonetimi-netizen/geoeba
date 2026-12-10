@@ -9,7 +9,7 @@ import { parseClause } from '../text';
 import { build, byType, dist, expectFail, expectOk, point } from './helpers';
 
 /**
- * Üçgen bağıntıları ailesi: açıortay, kenarortay, Stewart, Ceva, Menelaus, sinüs / kosinüs, Heron, üçgen eşitsizliği,
+ * Üçgen bağıntıları ailesi: açıortay, kenarortay, Stewart, Ceva, Menelaus, sinüs / cosinüs, Heron, üçgen eşitsizliği,
  * açı–kenar ilişkisi. Her örnek hem yalnız aile işleyicileriyle hem tüm motorla çalışır; bağıntılar sayılarla doğrulanır;
  * yardımcı noktalar canlıdır (köşe taşınınca kural korunur); mesajlar sembolsüz seslendirilir.
  */
@@ -99,12 +99,12 @@ const EXAMPLE_SCENES: Record<string, () => MathObject[]> = {
   'ABC üçgeninde sinüs teoremi': S.dik,
   'sinüs kuralını doğrula': S.dik,
   'çevrel çemberle birlikte sinüs teoremini göster': S.dik,
-  'kosinüs teoremini göster': S.dik,
-  'A açısı için kosinüs teoremini uygula': S.genel,
-  "kosinüs teoremiyle BC'yi hesapla": S.dik,
-  'ABC üçgeninde kosinüs teoremini yaz': S.dik,
-  'B köşesi için kosinüs teoremini doğrula': S.dik,
-  'kosinüs kuralını göster': S.genel,
+  'cosinüs teoremini göster': S.dik,
+  'A açısı için cosinüs teoremini uygula': S.genel,
+  "cosinüs teoremiyle BC'yi hesapla": S.dik,
+  'ABC üçgeninde cosinüs teoremini yaz': S.dik,
+  'B köşesi için cosinüs teoremini doğrula': S.dik,
+  'cosinüs kuralını göster': S.genel,
   'Heron formülüyle alanı hesapla': S.dik,
   'Heron formülünü göster': S.genel,
   'Heron formülünü uygula': S.dik,
@@ -350,9 +350,9 @@ describe('Menelaus teoremi', () => {
   });
 });
 
-// ------------------------------------------------------------------------------------------------ sinüs / kosinüs
+// ------------------------------------------------------------------------------------------------ sinüs / cosinüs
 
-describe('sinüs ve kosinüs teoremi', () => {
+describe('sinüs ve cosinüs teoremi', () => {
   it('sinüs: oranlar 2r ile eşittir; çember istenince çevrel çember çizilir', () => {
     const r = ok('sinüs teoremini göster', S.dik());
     expect(r.message).toBe('Sinüs teoremi (ABC): |BC| / sin A = |CA| / sin B = |AB| / sin C = 2r: 5 / sin 90° = 3 / sin 36,87° = 4 / sin 53,13° = 5 (r = 2,5 br, çevrel çemberin yarıçapı).');
@@ -369,15 +369,15 @@ describe('sinüs ve kosinüs teoremi', () => {
     expect(a / Math.sin(A)).toBeCloseTo(b / Math.sin(B), 9);
     expect(b / Math.sin(B)).toBeCloseTo(c / Math.sin(C), 9);
   });
-  it('kosinüs: seçilen açı ve karşı kenar', () => {
-    const r = ok('kosinüs teoremini göster', S.dik());
-    expect(r.message).toBe('Kosinüs teoremi (A açısı, m(∠BAC) = 90°): |BC|² = |AB|² + |AC|² − 2 × |AB| × |AC| × cos A; cos A = 0 olduğundan 25 = 16 + 9 − 2 × 4 × 3 × 0 = 25; |BC| = 5 br.');
+  it('cosinüs: seçilen açı ve karşı kenar', () => {
+    const r = ok('cosinüs teoremini göster', S.dik());
+    expect(r.message).toBe('Cosinüs teoremi (A açısı, m(∠BAC) = 90°): |BC|² = |AB|² + |AC|² − 2 × |AB| × |AC| × cos A; cos A = 0 olduğundan 25 = 16 + 9 − 2 × 4 × 3 × 0 = 25; |BC| = 5 br.');
     expect(byType(r.objects, 'angle')).toHaveLength(1);
-    const b = ok('B köşesi için kosinüs teoremini doğrula', S.dik());
-    expect(b.message).toContain('Kosinüs teoremi (B açısı, m(∠CBA) = 36,87°): |CA|² = |BC|² + |BA|²');
+    const b = ok('B köşesi için cosinüs teoremini doğrula', S.dik());
+    expect(b.message).toContain('Cosinüs teoremi (B açısı, m(∠CBA) = 36,87°): |CA|² = |BC|² + |BA|²');
     expect(b.message).toContain('|CA| = 3 br.');
-    expect(ok("kosinüs teoremiyle BC'yi hesapla", S.dik()).message).toContain('(A açısı');
-    const genel = ok('A açısı için kosinüs teoremini uygula', S.genel());
+    expect(ok("cosinüs teoremiyle BC'yi hesapla", S.dik()).message).toContain('(A açısı');
+    const genel = ok('A açısı için cosinüs teoremini uygula', S.genel());
     expect(genel.message).toContain('cos A ≈ 0,45');
   });
 });
@@ -457,8 +457,8 @@ describe('doğrulayıcı bulguları', () => {
     expect(bad('P noktası için Ceva teoremini uygula', S.dik())).toContain('P adlı nokta yok');
   });
 
-  it('kosinüs: geniş açıda eksi kosinüs ayraç içinde ve eksi işaretiyle yazılır', () => {
-    const r = ok('kosinüs teoremini göster', genis());
+  it('cosinüs: geniş açıda eksi cosinüs ayraç içinde ve eksi işaretiyle yazılır', () => {
+    const r = ok('cosinüs teoremini göster', genis());
     expect(r.message).toContain('cos A ≈ −0,71 olduğundan');
     expect(r.message).toContain('× (−0,71) = 40');
     expect(r.message).not.toContain('× -');

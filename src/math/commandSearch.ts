@@ -27,7 +27,7 @@ const COMMON_WORDS = [
   'hareket', 'saat', 'yon', 'ters', 'etraf', 'olcu', 'toplam', 'kaplad', 'ayri', 'son', 'ilk', 'once', 'sonra', 've', 'veya', 'ya', 'da',
   // Teoremler ve klasik şekiller: adlar yazım yanlışı sanılıp başka sözcüğe çevrilmesin.
   'oklid', 'oklit', 'pisagor', 'pitagor', 'tales', 'thales', 'teorem', 'baginti', 'euler', 'oyler', 'feuerbach', 'kiris', 'kesen', 'kuvvet',
-  'heron', 'stewart', 'ceva', 'menelaus', 'hipotenus', 'kelebek', 'dokuz', 'ortak', 'sinus', 'kosinus', 'formul', 'esitsizli', 'kural',
+  'heron', 'stewart', 'ceva', 'menelaus', 'hipotenus', 'kelebek', 'dokuz', 'ortak', 'sinus', 'kosinus', 'cosinus', 'formul', 'esitsizli', 'kural',
   'dogrula', 'uygula', 'acikla', 'kur', 'sekil', 'sekli', 'orant', 'temel', 'cap', 'capli', 'yarisi', 'goren',
 ];
 const COMMON = new Set(COMMON_WORDS);

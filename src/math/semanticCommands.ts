@@ -24,7 +24,7 @@ export const SEMANTIC_ANCHORS: [RegExp, string][] = [
   [/kuvvet/, 'kuvvet'],
   [/cevre aci/, 'cevre_aci'],
   [/kiris|cember\w* cap(?:i|ini)\b(?! olan)|\bcap(?:i|ini) ciz/, 'kiris'],
-  [/aciortay (?:teorem|baginti|uzunlug)|kenarortay (?:teorem|baginti|uzunlug)|stewart|stuart|\bceva|menela|sinus (?:teorem|baginti|kural)|kosinus (?:teorem|baginti|kural)|heron|ucgen esitsizli|cizilebilir mi|ucgen (?:olur|olusturur) mu|ucgen var mi|aci[- ]kenar (?:iliski|baginti)|buyuk aci\w* karsisinda/, 'ucgen_teoremi'],
+  [/aciortay (?:teorem|baginti|uzunlug)|kenarortay (?:teorem|baginti|uzunlug)|stewart|stuart|\bceva|menela|sinus (?:teorem|baginti|kural)|[kc]osinus (?:teorem|baginti|kural)|heron|ucgen esitsizli|cizilebilir mi|ucgen (?:olur|olusturur) mu|ucgen var mi|aci[- ]kenar (?:iliski|baginti)|buyuk aci\w* karsisinda/, 'ucgen_teoremi'],
   [/^(?!.*(?:kenar|uzunluk|bagla)).*(?:kaydirici|surgu|parametre).*(?:olustur|ekle|koy|tanimla|yap|iste|lazim)/, 'slider'],
   [/kaydirici|surgu|surguler|kaydirarak|surukle.*(?:kenar|uzunluk)|(?:kenar|uzunluk).*surukle/, 'bind'],
   [/geri al|geri don|onceki adima|son yaptigim|yinele|ileri al|vazgec/, 'undo'],
@@ -49,7 +49,7 @@ export const SEMANTIC_ANCHORS: [RegExp, string][] = [
   [/gizle|sakla|gorunmez|gorunmesin/, 'hide'],
   [/boya|renk|rengi/, 'color'],
   [/adlandir|isimlendir|adini|ismini|\badi\b|\bismi\b/, 'rename'],
-  [/fonksiyon|grafi[gk]|parabol|sinus|kosinus/, 'function'],
+  [/fonksiyon|grafi[gk]|parabol|sinus|[kc]osinus/, 'function'],
   [/kesir|bolu|payda/, 'fraction'],
   [/\byazi|\bmetin|\bnot\b|baslik/, 'text'],
   [/duzgun|besgen|altigen|yedigen|sekizgen|dokuzgen|\bongen|onikigen/, 'regular_polygon'],
@@ -576,7 +576,7 @@ const NEED_CIRCLE = { clarification: 'Önce bir çember çizin (ör. “yarıça
 /** Üçgen teoremlerinin kanonik adları: cümledeki anahtar sözcükten işleyicinin beklediği ada. */
 const TRIANGLE_THEOREMS: [RegExp, string][] = [
   [/aciortay/, 'açıortay teoremini'], [/kenarortay/, 'kenarortay teoremini'], [/stewart|stuart/, 'Stewart teoremini'], [/\bceva/, 'Ceva teoremini'],
-  [/menela/, 'Menelaus teoremini'], [/sinus/, 'sinüs teoremini'], [/kosinus/, 'kosinüs teoremini'], [/heron/, 'Heron formülünü'],
+  [/menela/, 'Menelaus teoremini'], [/sinus/, 'sinüs teoremini'], [/[kc]osinus/, 'cosinüs teoremini'], [/heron/, 'Heron formülünü'],
   [/esitsizli|cizilebilir|olur mu|olusturur mu|var mi/, 'üçgen eşitsizliğini'], [/aci[- ]kenar|buyuk aci|kucuk aci/, 'açı kenar ilişkisini'],
 ];
 
@@ -690,7 +690,7 @@ function interpretTheoremIntent(raw: string, intent: string, scene: SceneReader,
       if (!triangle) return NEED_TRIANGLE;
       const vertex = scene.point();
       if (vertex && /aciortay|kenarortay/.test(folded) && triangle.includes(vertex)) return { command: `${vertex} köşesi için ${name} uygula` };
-      if (vertex && /kosinus/.test(folded) && triangle.includes(vertex)) return { command: `${vertex} açısı için kosinüs teoremini uygula` };
+      if (vertex && /[kc]osinus/.test(folded) && triangle.includes(vertex)) return { command: `${vertex} açısı için cosinüs teoremini uygula` };
       if (vertex && /\bceva/.test(folded) && !triangle.includes(vertex)) return { command: `${vertex} noktası için Ceva teoremini uygula` };
       return { command: `${triangle} üçgeninde ${name} uygula` };
     }

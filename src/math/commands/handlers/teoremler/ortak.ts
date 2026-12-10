@@ -9,7 +9,7 @@ import { type Triangle, foreignVerb, triangleOf } from '../constructions/common'
  *
  * Bu aile, geometri literatüründeki ADLI şekilleri ve bağıntıları yazıyla kurar: Öklid üçgeni ve bağıntıları,
  * Pisagor şekli, Tales teoremi ve Tales çemberi, orta taban, açıortay / kenarortay / Stewart / Ceva / Menelaus
- * bağıntıları, sinüs ve kosinüs teoremi, Heron, dış teğet çember, Euler doğrusu, dokuz nokta çemberi,
+ * bağıntıları, sinüs ve cosinüs teoremi, Heron, dış teğet çember, Euler doğrusu, dokuz nokta çemberi,
  * çemberde kiriş / kesen / çevre açı / teğet-kiriş açısı / kuvvet…
  *
  * PUANLAR: types.ts'teki bant tablosunda inşalar 65–74, dönüşümler 75–84'tür. Bu ailenin cümleleri teorem ya da
@@ -39,7 +39,7 @@ export const AD = {
   menelaus: /\bmenela[uü]s|\bmenelaos/,
   heron: /\bheron\w*/,
   sinusTeoremi: /\bsinus (?:teorem|baginti|kural)/,
-  kosinusTeoremi: /\bkosinus (?:teorem|baginti|kural)/,
+  kosinusTeoremi: /\b[kc]osinus (?:teorem|baginti|kural)/,
   ucgenEsitsizligi: /\bucgen esitsizli/,
   kuvvet: /\bkuvvet/,
   kiris: /\bkiris/,

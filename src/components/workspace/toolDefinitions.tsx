@@ -133,9 +133,6 @@ export const ARAC_GRUPLARI: readonly AracGrubuKaydi[] = [
     tools: [
       { id: 'select', name: 'Seç ve Taşı', description: 'Noktaları veya nesneleri seçip sürükleyin.', icon: <MousePointer className="w-4 h-4" />, kategori: 'temel' },
       { id: 'delete', name: 'Sil', description: 'Silmek istediğiniz nesneye dokunun.', icon: <Trash2 className="w-4 h-4" />, kategori: 'tehlike' },
-      // Sürgü burada durur (TEGM geri bildirimi, Kasım 2026: "Düzenleme Araçları sekmesi altına taşınmalı"), Etkileşim
-      // Araçları'nda ikinci satırı vardır; ilkokulda yoktur
-      { id: 'slider', name: 'Sürgü', description: 'a, b gibi parametreler için sürgü ekleyin.', icon: <Sliders className="w-4 h-4" />, kategori: 'cebir' },
     ],
   },
   // 3. Ölçme Araçları
@@ -225,8 +222,9 @@ export const ARAC_GRUPLARI: readonly AracGrubuKaydi[] = [
     tema: 'etkilesim',
     acik: false,
     tools: [
-      // Düzenleme'deki Sürgü'nün ikinci satırı (kullanıcı, 8 Aralık 2026: "sürgü etkileşim bölümünde de olmalı")
-      { id: 'slider', name: 'Sürgü', description: 'a, b gibi parametreler için sürgü ekleyin.', icon: <Sliders className="w-4 h-4" />, kategori: 'cebir', ikinciGorunum: true },
+      // Sürgü yalnız burada durur (kullanıcı, 10 Aralık 2026: "sürgü de sadece etkileşimde olsun"; önceden Düzenleme
+      // Araçları'ndaydı); ilkokulda yoktur
+      { id: 'slider', name: 'Sürgü', description: 'a, b gibi parametreler için sürgü ekleyin.', icon: <Sliders className="w-4 h-4" />, kategori: 'cebir' },
       { id: 'checkbox', name: 'İşaret Kutusu', description: 'Önce göster/gizle edilecek nesneleri seçin, sonra kutunun yerine tıklayın.', agacAciklamasi: 'Nesneleri göster/gizle etmek için kutu ekleyin.', icon: <CheckSquare className="w-4 h-4" />, kategori: 'etkilesim' },
       { id: 'button', name: 'Düğme', description: 'Seçili nesneleri gösterip gizleyen ya da sürgüyü oynatan düğme ekler.', agacAciklamasi: 'Seçili nesneleri çalıştıran düğme ekleyin.', icon: <MousePointerClick className="w-4 h-4" />, kategori: 'etkilesim' },
       { id: 'input_box', name: 'Girdi Kutusu', description: 'Önce bir sürgü veya fonksiyon seçin, sonra kutunun yerine tıklayın.', agacAciklamasi: 'Değer girmek için kutu ekleyin.', icon: <TextCursorInput className="w-4 h-4" />, kategori: 'etkilesim' },

@@ -12,7 +12,7 @@ import { canliIliskiYazisi } from '../teoremler/canliIliskiler';
 /*
  * SÜRGÜLÜ ÜÇGEN VE ÖZEL DÖRTGENLER (TEGM, Aralık 2026).
  *  - "Açı ve Uzunluk İlişkileri": kenarları ya da açıları kaydırıcıya bağlı üçgen (K-K-K, K-A-K, A-K-A, dik, eşkenar,
- *    ikizkenar); altındaki canlı yazı üçgen eşitsizliğini, Pisagor bağıntısını, kosinüs teoremini ya da açılar toplamını
+ *    ikizkenar); altındaki canlı yazı üçgen eşitsizliğini, Pisagor bağıntısını, cosinüs teoremini ya da açılar toplamını
  *    sınar (math/canliIliski.ts). Üçgen oluşmayınca kaydırıcı yine hareket eder, şekil son geçerli hâlinde bekler.
  *  - "Özel Dörtgenlerin İnşası": kenarları ve açısı kaydırıcıya bağlı paralelkenar / eşkenar dörtgen / dikdörtgen / kare;
  *    α = 90° paralelkenarı dikdörtgene, a = b kareye çevirir; canlı yazı o anki özel adı söyler.
@@ -266,7 +266,7 @@ export const surguluSekil: CommandHandler = {
         case 'kkk': return 'Bir kenarı öteki ikisinin toplamına eşit ya da büyük yapınca üçgen oluşmaz; şekil son geçerli hâlinde bekler, alttaki yazı nedenini söyler.';
         case 'eskenar': return 'Kenar sürgüsü üç kenarı birlikte değiştirir; açılar hep 60° kalır.';
         case 'ikizkenar': return 'Taban, eş kenarların toplamına ulaşınca üçgen oluşmaz; alttaki yazı üçgen eşitsizliğini gösterir.';
-        case 'kak': return 'Alttaki yazı kosinüs teoremini sınar.';
+        case 'kak': return 'Alttaki yazı cosinüs teoremini sınar.';
         case 'aka': return 'İki açının toplamı 180°\'ye ulaşınca üçgen oluşmaz; alttaki yazı açılar toplamını gösterir.';
         case 'dik': return 'Alttaki yazı Pisagor bağıntısını sınar.';
         case 'paralelkenar': return `${n(2)} = 90° olunca dikdörtgene, ${n(0)} = ${n(1)} olunca eşkenar dörtgene, ikisi birlikte kareye dönüşür; alttaki yazı o anki özel adı söyler.`;

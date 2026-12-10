@@ -115,7 +115,7 @@ const METINDEKI_KOMUTLAR = [
   'f(x) = x^3 - 2x + 1', 'ABC’yi A merkezli 2 kat büyüt', 'ABC’yi O merkezli 1/2 oranında küçült',
   'ABC üçgenine k = 3 homotetisi uygula', 'a’yı oynat', 'k’nın animasyon yönünü azalan yap', 'sürgülü dik üçgen çiz',
   'sürgülü kare çiz', 'ABC’yi (a; b) vektörüyle ötele', 'ABC üçgenini a birim sağa b birim yukarı ötele',
-  'kosinüs teoremini canlı göster', 'sürgülü sinüs fonksiyonu çiz',
+  'cosinüs teoremini canlı göster', 'sürgülü sinüs fonksiyonu çiz',
   'kenar uzunluğu 4 olan kare çiz', 'yarıçapı 3 olan çember çiz', 'üçgenin alanını göster', 'ABC’nin alanı kaç?',
   'A ile B arasındaki mesafe nedir', 'üçgen çizip alanını göster',
   'A(0; 0), B(4; 0) ve C(1; 3) noktalarını oluştur, ABC üçgenini çiz',
@@ -283,7 +283,7 @@ describe('Keşfet konuları: kademeler', () => {
   });
 
   it('ortaokulda görünen metin lise konularını (polinom, trigonometri, tanım aralığı, limit …) anmaz', () => {
-    const YASAK = /polinom|trigonometri|sinüs|kosinüs|tanım aralığı|parametrik|limit|türev|logaritma|homoteti/i;
+    const YASAK = /polinom|trigonometri|sinüs|cosinüs|tanım aralığı|parametrik|limit|türev|logaritma|homoteti/i;
     // Ortaokulda olmayan araçların adları (büyük harfle: «Girdi» kutusu Cebir panelinindir, Girdi Kutusu aracı değil)
     const ARACLAR = /Dönel Cisim|Trig\. Oranlar|Girdi Kutusu|Simetri Keşfet|Döndürme aracı|Kalem/;
     for (const konu of KESFET_KONULARI) {

@@ -3,7 +3,7 @@ import { formatTurkishNumber } from './coordinates';
 
 /*
  * CANLI İLİŞKİ YAZILARI (TEGM, Aralık 2026: "üçgenin kenar uzunlukları veya iç açıları sürgüyle değiştirilerek üçgen
- * eşitsizliği, Pisagor bağıntısı veya sinüs-kosinüs teoremlerinin geçerliliği test edilebilir olmalı"; "hangi özel
+ * eşitsizliği, Pisagor bağıntısı veya sinüs-cosinüs teoremlerinin geçerliliği test edilebilir olmalı"; "hangi özel
  * koşullarda paralelkenarın dikdörtgene, eşkenar dörtgenin kareye dönüştüğü").
  *
  * Bir metin notu (TextObject) `canliIliski` taşıyorsa yazısı her çözümde (commandBindings.resolveCommandBindings) bu
@@ -101,7 +101,7 @@ export function acilarToplamiMetni(adA: string, adB: string, adC: string, alfa: 
   return `${sol} < 180°; m(∠${adA}${adC}${adB}) = ${derece(180 - toplam)}, üçgen oluşur.`;
 }
 
-// ---------------------------------------------------------------------------------------------- Pisagor, sinüs, kosinüs
+// ---------------------------------------------------------------------------------------------- Pisagor, sinüs, cosinüs
 
 /**
  * Pisagor yazısı: en uzun kenarın karesi öteki iki kenarın kareleri toplamıyla karşılaştırılır (eşitse dik üçgen,
@@ -125,14 +125,14 @@ export function pisagorMetni(A: PointObject, B: PointObject, C: PointObject): st
   return `Pisagor: ${sol} < ${sayi(kare)} = ${ad[enUzun]}²; geniş açılı, ${aciAdi}.`;
 }
 
-/** Kosinüs teoremi yazısı (V köşesindeki açı için): ölçülen |PQ|² ile b² + c² − 2bc·cos V karşılaştırılır. */
+/** Cosinüs teoremi yazısı (V köşesindeki açı için): ölçülen |PQ|² ile b² + c² − 2bc·cos V karşılaştırılır. */
 export function kosinusMetni(V: PointObject, P: PointObject, Q: PointObject): string {
   const a = uzaklik(P, Q), b = uzaklik(V, P), c = uzaklik(V, Q);
   const aci = aciOlcusu(P, V, Q);
-  if (!Number.isFinite(aci)) return `Kosinüs teoremi: ${V.label} köşesinde açı yok (kenarlardan biri sıfır).`;
+  if (!Number.isFinite(aci)) return `Cosinüs teoremi: ${V.label} köşesinde açı yok (kenarlardan biri sıfır).`;
   const formul = b * b + c * c - 2 * b * c * Math.cos(aci * Math.PI / 180);
   const esit = sayi(a * a) === sayi(formul) ? '=' : '≠';
-  return `Kosinüs teoremi: |${P.label}${Q.label}|² = ${sayi(a * a)} ${esit} ${sayi(b)}² + ${sayi(c)}² − 2 · ${sayi(b)} · ${sayi(c)} · cos ${derece(aci)}`;
+  return `Cosinüs teoremi: |${P.label}${Q.label}|² = ${sayi(a * a)} ${esit} ${sayi(b)}² + ${sayi(c)}² − 2 · ${sayi(b)} · ${sayi(c)} · cos ${derece(aci)}`;
 }
 
 /** Sinüs teoremi yazısı: her kenarın karşı açısının sinüsüne oranı ayrı ayrı hesaplanır (eşitlik canlı görülsün). */

@@ -374,7 +374,7 @@ const HIDDEN_ALL = new RegExp(HIDDEN_WORDS.source, 'g');
 const hides = (t: string) => HIDE.test(t.replace(HIDDEN_ALL, ' '));
 /** Önceki cümlenin nesnesine ya da seçime yönelik yalın komut: "tekrar göster", "gizle". */
 const BARE_VISIBILITY = /^(?:(?:tekrar|yeniden|geri|simdi|lutfen|hemen|hadi) )*(?:goster|gizle|sakla|gorunur yap|gorunmez yap)\w*(?: (?:lutfen|tamam))?$/;
-const MEASURE_WORDS = /\b(?:alan\w*|cevre\w*|uzunlu[gk]\w*|olcu\w*|olcum\w*|deger\w*|egim\w*|yaricap\w*|cap(?:i|ini|lari|larini)|koordinat\w*|denklem\w*|kenar\w*|aci\w*|kiris\w*|oran\w*|sinus\w*|kosinus\w*|tanjant\w*|mesafe\w*|uzaklig\w*|sonuc\w*|hesap\w*)\b/;
+const MEASURE_WORDS = /\b(?:alan\w*|cevre\w*|uzunlu[gk]\w*|olcu\w*|olcum\w*|deger\w*|egim\w*|yaricap\w*|cap(?:i|ini|lari|larini)|koordinat\w*|denklem\w*|kenar\w*|aci\w*|kiris\w*|oran\w*|sinus\w*|[kc]osinus\w*|tanjant\w*|mesafe\w*|uzaklig\w*|sonuc\w*|hesap\w*)\b/;
 const VIEW_WORDS = /\b(?:izgara\w*|eksen\w*|ceyrek\w*|etiket kutu\w*|arac\w*|panel\w*|menu\w*|dolgu\w*|stil\w*|yardim\w*|klavye\w*|kilid\w*|kilit\w*)\b/;
 const NAME_WORDS = /\b(?:ad(?:i|ini|lari|larini)|isim\w*|ismi\w*|etiket\w*|harf(?:i|ini|leri|lerini))\b/;
 /** "köşelerini gizle": önceki komutun şeklinin köşeleri */

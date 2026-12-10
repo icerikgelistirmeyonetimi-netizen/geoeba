@@ -278,7 +278,7 @@ export function findTrig(scene: CommandScene, ids: [string, string, string]): Me
 
 type TrigFn = 'sin' | 'cos' | 'tan' | 'cot';
 const TRIG_WORDS: Record<TrigFn, RegExp> = {
-  sin: /\bsin\b|\bsinus/, cos: /\bcos\b|\bkosinus|\bcosinus/, tan: /\btan\b|\btanjant/, cot: /\bcot\b|\bkotanjant/,
+  sin: /\bsin\b|\bsinus/, cos: /\bcos\b|\bkosinus|\bcosinus/, tan: /\btan\b|\btanjant/, cot: /\bcot\b|\b[kc]otanjant/,
 };
 
 /** "sin 30 kaç", "cos 60 derece", "tan 45 nedir": sahnedeki açı olmadan sayının oranları (derece; "radyan" yazılırsa radyan). */

@@ -362,7 +362,7 @@ export function resolveCommandBindings(objects: MathObject[]): MathObject[] {
     visiting.delete(id);
     return result;
   };
-  // Son adım: canlı ilişki yazıları (üçgen eşitsizliği, Pisagor, kosinüs …) çözülmüş noktalardan yeniden yazılır
+  // Son adım: canlı ilişki yazıları (üçgen eşitsizliği, Pisagor, cosinüs …) çözülmüş noktalardan yeniden yazılır
   return canliIliskileriGuncelle(objects.map(o => {
     if (o.type === 'point') return point(o.id);
     if (o.type === 'ellipse') return byId.get(o.id)!;

@@ -71,7 +71,7 @@ const fonksiyon: YardimKonusu = {
       baslik: 'Lisede pencere',
       kademeler: LISE,
       maddeler: [
-        'Hızlı Şablonlar: doğrusal, karesel, mutlak değer, karekök, rasyonel, polinom, üstel, logaritmik; sinüs, kosinüs, tanjant, kotanjant ve bunların tersleri. Hepsi parametrelidir: a, b, c gibi her harf için bir sürgü açılır ve grafiğin yanındaki denklem sürgülerin değerleriyle yazılır.',
+        'Hızlı Şablonlar: doğrusal, karesel, mutlak değer, karekök, rasyonel, polinom, üstel, logaritmik; sinüs, cosinüs, tanjant, cotanjant ve bunların tersleri. Hepsi parametrelidir: a, b, c gibi her harf için bir sürgü açılır ve grafiğin yanındaki denklem sürgülerin değerleriyle yazılır.',
         'Trigonometri: sin(x) radyan, sind(x) derece ile hesaplanır; editörde sin, cos, tan, cot (radyan), sin°, cos°, tan°, cot° (derece) ve ters trigonometrik düğmeler vardır.',
         'Başka bir fonksiyonu çağırabilirsiniz: g(x) = f(x) + 1. Ad zaten kullanılıyorsa, tanımsız bir fonksiyon çağrılıyorsa ya da fonksiyon kendine bağlanıyorsa pencere uyarır.',
       ],

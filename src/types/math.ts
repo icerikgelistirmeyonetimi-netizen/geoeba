@@ -531,7 +531,7 @@ export interface TextObject extends BaseMathObject {
   hiza?: YaziHizasi;
   /**
    * Canlı ilişki yazısı (math/canliIliski.ts): `text` her çözümde noktaların (ve varsa kaydırıcıların) o anki değerinden
-   * yeniden yazılır: üçgen eşitsizliği, Pisagor, kosinüs / sinüs teoremi, açılar toplamı, dörtgenin türü. Başvurulan
+   * yeniden yazılır: üçgen eşitsizliği, Pisagor, cosinüs / sinüs teoremi, açılar toplamı, dörtgenin türü. Başvurulan
    * nesne silinince alan düşer; yazı son hâliyle sıradan not olarak kalır.
    */
   canliIliski?: { tur: 'ucgenEsitsizligi' | 'pisagor' | 'kosinusTeoremi' | 'sinusTeoremi' | 'acilarToplami' | 'dortgenTuru'; pointIds: string[]; sliderIds?: string[] };

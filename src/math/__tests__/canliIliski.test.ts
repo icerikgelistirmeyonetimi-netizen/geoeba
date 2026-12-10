@@ -6,7 +6,7 @@ import {
 } from '../canliIliski';
 
 /*
- * Canlı ilişki yazılarının saf hesapları (TEGM, Aralık 2026): üçgen eşitsizliği, A-K-A köşesi, Pisagor, sinüs / kosinüs
+ * Canlı ilişki yazılarının saf hesapları (TEGM, Aralık 2026): üçgen eşitsizliği, A-K-A köşesi, Pisagor, sinüs / cosinüs
  * teoremi, özel dörtgen adı, sahne güncellemesi ve kaydırıcılı üçgen uyarıları.
  */
 
@@ -74,7 +74,7 @@ describe('A-K-A köşesi ve açılar toplamı', () => {
   });
 });
 
-describe('Pisagor, kosinüs ve sinüs teoremi yazıları', () => {
+describe('Pisagor, cosinüs ve sinüs teoremi yazıları', () => {
   it('dik üçgende Pisagor bağıntısı sağlanır, dar ve geniş açılıda karşılaştırma yönü doğrudur', () => {
     expect(pisagorMetni(p('A', 0, 4), p('B', 3, 0), p('C', 0, 0))).toBe('Pisagor: |BC|² + |CA|² = 9 + 16 = 25 = |AB|²; bağıntı sağlanıyor, m(∠ACB) = 90°.');
     const dar = pisagorMetni(p('A', 0, 0), p('B', 4, 0), p('C', 2, 3));
@@ -83,10 +83,10 @@ describe('Pisagor, kosinüs ve sinüs teoremi yazıları', () => {
     expect(genis).toBe('Pisagor: |BC|² + |CA|² = 26 + 2 = 28 < 36 = |AB|²; geniş açılı, m(∠ACB) = 123,7°.');
   });
 
-  it('kosinüs teoremi ölçülen kenarın karesini formülle eşitler', () => {
+  it('cosinüs teoremi ölçülen kenarın karesini formülle eşitler', () => {
     const r = Math.PI / 3;
     const metin = kosinusMetni(p('A', 0, 0), p('B', 5, 0), p('C', 4 * Math.cos(r), 4 * Math.sin(r)));
-    expect(metin).toBe('Kosinüs teoremi: |BC|² = 21 = 5² + 4² − 2 · 5 · 4 · cos 60°');
+    expect(metin).toBe('Cosinüs teoremi: |BC|² = 21 = 5² + 4² − 2 · 5 · 4 · cos 60°');
     expect(kosinusMetni(p('A', 0, 0), p('B', 0, 0), p('C', 1, 1))).toContain('açı yok');
   });
 

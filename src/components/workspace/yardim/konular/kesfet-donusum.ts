@@ -271,7 +271,7 @@ const surguAnimasyon: YardimKonusu = {
         'Döndürme: “ABC üçgenini A etrafında α kadar döndür”. Büyütme: “ABC üçgenini O merkezli k oranında büyüt”.',
         'Sürgülü fonksiyon şablonları: “sürgülü karesel fonksiyon oluştur”, “sürgülü sinüs fonksiyonu çiz”, “sürgülü kübik polinom çiz”; Fonksiyon penceresinin Hızlı Şablonları da (ax² + bx + c, a·sin(bx + c) + d) sürgü açar.',
         'Tanım aralığının ya da parametrik eğrinin sınırına sürgü adı yazmak grafiği adım adım çizer.',
-        'Kosinüs ve sinüs teoremini canlı gösterme: “kosinüs teoremini canlı göster”.',
+        'Cosinüs ve sinüs teoremini canlı gösterme: “cosinüs teoremini canlı göster”.',
       ],
     },
     {

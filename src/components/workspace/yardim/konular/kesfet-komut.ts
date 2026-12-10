@@ -173,7 +173,7 @@ const komutOrnekleri: YardimKonusu = {
     {
       baslik: 'Teoremler ve klasik şekiller',
       kademeler: ['lise'],
-      maddeler: ['Öklid üçgeni, Pisagor şekli, Tales şekli ve çemberi, orta taban, açıortay ve kenarortay teoremleri, Stewart, Ceva, Menelaus, sinüs ve kosinüs teoremleri, Heron formülü, üçgen eşitsizliği, dış teğet çember, Euler doğrusu, dokuz nokta çemberi, kiriş, kesen, kuvvet, çevre açı, teğet-kiriş açısı, ortak teğetler.'],
+      maddeler: ['Öklid üçgeni, Pisagor şekli, Tales şekli ve çemberi, orta taban, açıortay ve kenarortay teoremleri, Stewart, Ceva, Menelaus, sinüs ve cosinüs teoremleri, Heron formülü, üçgen eşitsizliği, dış teğet çember, Euler doğrusu, dokuz nokta çemberi, kiriş, kesen, kuvvet, çevre açı, teğet-kiriş açısı, ortak teğetler.'],
     },
     {
       baslik: 'Düzenleme',

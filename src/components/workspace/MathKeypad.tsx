@@ -76,9 +76,9 @@ const SAYI_TUSLARI: Tus[] = [
 
 const ISLEV_TUSLARI: Tus[] = [
   t('sin', 'sin()', 1, 'Sinüs (radyan)', 'islev'),
-  t('cos', 'cos()', 1, 'Kosinüs (radyan)', 'islev'),
+  t('cos', 'cos()', 1, 'Cosinüs (radyan)', 'islev'),
   t('tan', 'tan()', 1, 'Tanjant (radyan)', 'islev'),
-  t('cot', 'cot()', 1, 'Kotanjant (radyan)', 'islev'),
+  t('cot', 'cot()', 1, 'Cotanjant (radyan)', 'islev'),
   t('ln', 'ln()', 1, 'Doğal logaritma', 'islev'),
 
   t('arcsin', 'arcsin()', 1, 'Arcsinüs (sonuç radyan)', 'islev'),
@@ -88,13 +88,13 @@ const ISLEV_TUSLARI: Tus[] = [
   t(<>log<sub className="text-[8px]">10</sub></>, 'log()', 1, '10 tabanında logaritma', 'islev'),
 
   t('sin°', 'sind()', 1, 'Sinüs (derece)', 'islev'),
-  t('cos°', 'cosd()', 1, 'Kosinüs (derece)', 'islev'),
+  t('cos°', 'cosd()', 1, 'Cosinüs (derece)', 'islev'),
   t('tan°', 'tand()', 1, 'Tanjant (derece)', 'islev'),
-  t('cot°', 'cotd()', 1, 'Kotanjant (derece)', 'islev'),
+  t('cot°', 'cotd()', 1, 'Cotanjant (derece)', 'islev'),
   t(<>log<sub className="text-[8px]">2</sub></>, 'log_2()', 1, '2 tabanında logaritma', 'islev'),
 
   t('sec', 'sec()', 1, 'Sekant (radyan)', 'islev'),
-  t('csc', 'csc()', 1, 'Kosekant (radyan)', 'islev'),
+  t('csc', 'csc()', 1, 'Cosekant (radyan)', 'islev'),
   t(<Us taban="e" us="□" />, 'exp()', 1, 'e üzeri', 'islev'),
   t(<Us taban="10" us="□" />, '10^', 0, '10 üzeri', 'islev'),
   t('|□|', '||', 1, 'Mutlak değer', 'islev'),

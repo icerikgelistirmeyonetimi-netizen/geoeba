@@ -82,7 +82,7 @@ export const TOOLBAR_OPERATIONS: OperationEntry[] = [
   { tool: 'measure_slope', name: 'Eğim Ölç', group: 'Ölçme Araçları', family: 'measure', verbs: ['ölç', 'hesapla', 'göster'], nouns: ['eğim'],
     params: ['iki nokta'], setup: 'A(0; 0) ve B(2; 4) noktalarını oluştur',
     examples: ['AB eğimini ölç', 'A ile B arasındaki doğrunun eğimi kaç?'] },
-  { tool: 'trig_ratios', name: 'Trig. Oranlar', group: 'Ölçme Araçları', family: 'measure', verbs: ['göster', 'hesapla', 'bul'], nouns: ['sinüs', 'kosinüs', 'tanjant', 'trigonometrik oran'],
+  { tool: 'trig_ratios', name: 'Trig. Oranlar', group: 'Ölçme Araçları', family: 'measure', verbs: ['göster', 'hesapla', 'bul'], nouns: ['sinüs', 'cosinüs', 'tanjant', 'trigonometrik oran'],
     params: ['üç nokta (kol, köşe, kol)'], setup: 'A(4; 0), B(0; 0) ve C(0; 3) noktalarını oluştur',
     examples: ['ABC açısının trigonometrik oranlarını göster', 'B açısının sin cos tan değerlerini hesapla'] },
   { tool: 'measure_arc', name: 'Yay Ölç', group: 'Ölçme Araçları', family: 'measure', verbs: ['ölç', 'hesapla', 'bul'], nouns: ['yay', 'yay uzunluğu', 'yayın ölçüsü', 'büyük yay'],
@@ -131,9 +131,6 @@ export const TOOLBAR_OPERATIONS: OperationEntry[] = [
   { tool: 'function', name: 'Fonksiyon', group: 'Cebir & Fonksiyon', family: 'algebra', verbs: ['çiz', 'oluştur', 'göster'], nouns: ['fonksiyon', 'grafik', 'parabol'],
     params: ['ifade', 'sözle ifade (x kare, karekök x…)'],
     examples: ['f(x) = x^2', 'x kare fonksiyonu çiz', 'g(x) = sin(x) grafiğini çiz', 'y = 2x + 1 doğrusunu çiz'] },
-  { tool: 'slider', name: 'Sürgü', group: 'Düzenleme Araçları', family: 'algebra', verbs: ['oluştur', 'ekle', 'yap', 'ayarla', 'oynat'], nouns: ['kaydırıcı', 'sürgü', 'parametre'],
-    params: ['ad', 'en küçük', 'en büyük', 'adım', 'değer'],
-    examples: ['a sürgüsü oluştur', '0 ile 10 arasında adımı 0,5 olan b sürgüsü ekle', 'k = 3'] },
 
   // İnşa Araçları
   { tool: 'midpoint', name: 'Orta Nokta', group: 'İnşa Araçları', family: 'constructions', verbs: ['bul', 'oluştur', 'işaretle'], nouns: ['orta nokta', 'orta'],
@@ -176,6 +173,9 @@ export const TOOLBAR_OPERATIONS: OperationEntry[] = [
     examples: ['ABC üçgeninin y eksenine göre simetriğini çiz'] },
 
   // Etkileşim Araçları
+  { tool: 'slider', name: 'Sürgü', group: 'Etkileşim Araçları', family: 'algebra', verbs: ['oluştur', 'ekle', 'yap', 'ayarla', 'oynat'], nouns: ['kaydırıcı', 'sürgü', 'parametre'],
+    params: ['ad', 'en küçük', 'en büyük', 'adım', 'değer'],
+    examples: ['a sürgüsü oluştur', '0 ile 10 arasında adımı 0,5 olan b sürgüsü ekle', 'k = 3'] },
   { tool: 'checkbox', name: 'İşaret Kutusu', group: 'Etkileşim Araçları', family: 'algebra', verbs: ['ekle', 'oluştur'], nouns: ['onay kutusu', 'işaret kutusu'],
     params: ['gösterilecek nesneler'], setup: 'A(0; 0), B(4; 0) ve C(0; 3) noktalarını oluştur, ABC üçgenini çiz',
     examples: ['ABC üçgenini gösterip gizleyen onay kutusu ekle'] },
@@ -231,7 +231,7 @@ export const EXTRA_OPERATIONS: OperationEntry[] = [
   { tool: null, name: 'Tales teoremi ve orta taban', group: 'Teoremler ve klasik şekiller', family: 'teoremler', verbs: ['çiz', 'kur', 'göster', 'uygula', 'doğrula'], nouns: ['Tales şekli', 'kelebek Tales', 'Tales çemberi', 'Tales oranları', 'orta taban'],
     params: ['oran (m:n)', 'çap (AB)', 'üçgen ya da yamuk adı', 'kenar'], setup: 'A(0; 0), B(6; 0) ve C(2; 4) noktalarını oluştur, ABC üçgenini çiz',
     examples: ['Tales teoremi şekli çiz', 'Tales çemberi çiz', 'ABC üçgeninde 2:1 oranında Tales şekli kur', 'ABC üçgeninin orta tabanını çiz'] },
-  { tool: null, name: 'Üçgen teoremleri', group: 'Teoremler ve klasik şekiller', family: 'teoremler', verbs: ['göster', 'uygula', 'doğrula', 'yaz', 'hesapla'], nouns: ['açıortay teoremi', 'kenarortay teoremi', 'Stewart', 'Ceva', 'Menelaus', 'sinüs teoremi', 'kosinüs teoremi', 'Heron formülü', 'üçgen eşitsizliği', 'açı-kenar ilişkisi'],
+  { tool: null, name: 'Üçgen teoremleri', group: 'Teoremler ve klasik şekiller', family: 'teoremler', verbs: ['göster', 'uygula', 'doğrula', 'yaz', 'hesapla'], nouns: ['açıortay teoremi', 'kenarortay teoremi', 'Stewart', 'Ceva', 'Menelaus', 'sinüs teoremi', 'cosinüs teoremi', 'Heron formülü', 'üçgen eşitsizliği', 'açı-kenar ilişkisi'],
     params: ['üçgen adı', 'köşe', 'nokta (Ceva)', 'doğru (Menelaus)', 'kenar uzunlukları'], setup: 'A(0; 0), B(6; 0) ve C(2; 4) noktalarını oluştur, ABC üçgenini çiz',
     examples: ['açıortay teoremini göster', 'Stewart teoremini göster', 'sinüs teoremini göster', 'Heron formülüyle alanı hesapla', 'kenarları 2, 3 ve 7 olan üçgen çizilebilir mi'] },
   { tool: null, name: 'Üçgenin çemberleri ve Euler doğrusu', group: 'Teoremler ve klasik şekiller', family: 'teoremler', verbs: ['çiz', 'oluştur', 'bul'], nouns: ['dış teğet çember', 'Euler doğrusu', 'dokuz nokta çemberi', 'Feuerbach çemberi'],
@@ -253,9 +253,9 @@ export const EXTRA_OPERATIONS: OperationEntry[] = [
   { tool: null, name: 'Sürgülü özel dörtgenler', group: 'Sürgülü geometri', family: 'polygons', verbs: ['çiz', 'oluştur'], nouns: ['paralelkenar', 'eşkenar dörtgen', 'dikdörtgen', 'kare'],
     params: ['kenar sürgüleri (a, b)', 'açı sürgüsü (α)'],
     examples: ['sürgülü paralelkenar çiz', 'sürgülü eşkenar dörtgen çiz', 'sürgülü dikdörtgen çiz', 'sürgülü kare çiz'] },
-  { tool: null, name: 'Canlı bağıntı yazıları', group: 'Sürgülü geometri', family: 'teoremler', verbs: ['göster', 'izle'], nouns: ['Pisagor bağıntısı', 'kosinüs teoremi', 'sinüs teoremi', 'üçgen eşitsizliği', 'dörtgenin türü'],
-    params: ['üçgen ya da dörtgen adı', 'köşe (kosinüs teoremi)'], setup: 'A(0; 0), B(4; 0) ve C(0; 3) noktalarını oluştur, ABC üçgenini çiz',
-    examples: ['ABC üçgeninde Pisagor bağıntısını canlı göster', 'kosinüs teoremini canlı göster', 'üçgen eşitsizliğini canlı göster'] },
+  { tool: null, name: 'Canlı bağıntı yazıları', group: 'Sürgülü geometri', family: 'teoremler', verbs: ['göster', 'izle'], nouns: ['Pisagor bağıntısı', 'cosinüs teoremi', 'sinüs teoremi', 'üçgen eşitsizliği', 'dörtgenin türü'],
+    params: ['üçgen ya da dörtgen adı', 'köşe (cosinüs teoremi)'], setup: 'A(0; 0), B(4; 0) ve C(0; 3) noktalarını oluştur, ABC üçgenini çiz',
+    examples: ['ABC üçgeninde Pisagor bağıntısını canlı göster', 'cosinüs teoremini canlı göster', 'üçgen eşitsizliğini canlı göster'] },
 
   { tool: null, name: 'Geri al / yinele / temizle', group: 'Uygulama', family: 'app', verbs: ['geri al', 'yinele', 'temizle'], nouns: ['işlem', 'tuval'], params: ['adım sayısı'],
     examples: ['geri al', 'yinele', 'tuvali temizle'] },

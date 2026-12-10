@@ -20,7 +20,7 @@ const ALGEBRA_WORDS = ['fonksiyon', 'grafi', 'parabol', 'kaydirici', 'surgu', 'p
 const APP_WORDS = ['arac', 'kalem', 'cetvel', 'gonye', 'aciolcer', 'izgara', 'eksen', 'geri al', 'yinele', 'temizle', 'resim', 'gorsel', 'kalinlas',
   'incelt', 'yakinlas', 'uzaklas', 'gorunum'];
 const MEASURE_WORDS = ['alan', 'cevre', 'denklem', 'egimini', 'egiminin', 'koordinatlarini', 'koordinatlarinin', 'uzunlugunu', 'uzunlugunun',
-  'mesafe', 'uzaklig', 'sinus', 'kosinus', 'tanjant', 'trigonometri'];
+  'mesafe', 'uzaklig', 'sinus', 'kosinus', 'cosinus', 'tanjant', 'trigonometri'];
 
 const alternation = (words: string[]) => new RegExp(`\\b(?:${words.join('|')})`);
 /** Başka bir aileye ait olduğunu gösteren sözcükler (tümü). */

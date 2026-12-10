@@ -356,7 +356,7 @@ const KALIPLAR: { re: RegExp; ifade: string; ad: string }[] = [
   { re: /\b(?:ikinci derece|2 ?\. ?derece|karesel|kuadratik|parabol)/, ifade: 'a*x^2 + b*x + c', ad: 'ikinci dereceden fonksiyon' },
   { re: /\b(?:ucuncu derece|3 ?\. ?derece|kubik)/, ifade: 'a*x^3 + b*x^2 + c*x + d', ad: 'üçüncü dereceden polinom' },
   { re: /\b(?:sinus|sin\b)/, ifade: 'a*sin(b*x + c) + d', ad: 'sinüs fonksiyonu' },
-  { re: /\b(?:kosinus|cosinus|cos\b)/, ifade: 'a*cos(b*x + c) + d', ad: 'kosinüs fonksiyonu' },
+  { re: /\b(?:kosinus|cosinus|cos\b)/, ifade: 'a*cos(b*x + c) + d', ad: 'cosinüs fonksiyonu' },
   { re: /\bmutlak/, ifade: 'a*abs(x - b) + c', ad: 'mutlak değer fonksiyonu' },
 ];
 

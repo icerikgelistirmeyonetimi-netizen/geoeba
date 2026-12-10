@@ -164,7 +164,7 @@ describe('kayıt, birleştirme, 3B, silme, pano, ad', () => {
     expect(okunan).toEqual(JSON.parse(JSON.stringify(s)));
     const cozulen = resolveCommandBindings(okunan);
     for (const id of ['B', 'C', 'E', 'K', 'T', 'L', 'R']) close(get(cozulen, id), get(s, id).x, get(s, id).y);
-    expect((cozulen.find(o => o.id === 'yazi') as TextObject).text).toContain('Kosinüs teoremi');
+    expect((cozulen.find(o => o.id === 'yazi') as TextObject).text).toContain('Cosinüs teoremi');
   });
 
   it.each([

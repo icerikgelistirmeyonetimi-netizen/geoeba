@@ -72,8 +72,8 @@ describe('kademe → araç eşlemesi', () => {
       expect(aracGorunurMu(id, 'select'), id).toBe(true);
       expect(aracGorunurMu(id, 'delete'), id).toBe(true);
       const duzenleme = gruplariSuz(TREE_TOOL_GROUPS, id).find((g) => g.id === 'duzenleme');
-      // Sürgü Düzenleme Araçları'ndadır (TEGM, Kasım 2026); ilkokulda sürgü yoktur
-      expect(duzenleme?.tools.map((t) => t.id), id).toEqual(id === 'ilkokul' ? ['select', 'delete'] : ['select', 'delete', 'slider']);
+      // Sürgü yalnız Etkileşim Araçları'ndadır (kullanıcı, 10 Aralık 2026)
+      expect(duzenleme?.tools.map((t) => t.id), id).toEqual(['select', 'delete']);
     }
   });
 
@@ -81,9 +81,9 @@ describe('kademe → araç eşlemesi', () => {
     expect(gorunenKimlikler('tum')).toEqual(PANEL_ARACLARI);
     expect(gruplariSuz(TREE_TOOL_GROUPS, 'tum')).toEqual(TREE_TOOL_GROUPS);
     for (const arac of [...PANEL_ARACLARI, 'pan', 'bilinmeyen']) expect(aracGorunurMu('tum', arac)).toBe(true);
-    // İkinci görünüm satırları (Çember Araçları'ndaki "Merkez ve Nokta ile Çember", Etkileşim'deki Sürgü) ayrı araç sayılmaz
+    // İkinci görünüm satırı (Çember Araçları'ndaki "Merkez ve Nokta ile Çember") ayrı araç sayılmaz
     expect(gorunenAracSayisi(TREE_TOOL_GROUPS, 'tum')).toBe(new Set(PANEL_ARACLARI).size);
-    expect(PANEL_ARACLARI.filter((arac, i) => PANEL_ARACLARI.indexOf(arac) !== i)).toEqual(['circle', 'slider']);
+    expect(PANEL_ARACLARI.filter((arac, i) => PANEL_ARACLARI.indexOf(arac) !== i)).toEqual(['circle']);
   });
 
   it('ilkokul: raporun menülerindeki bütün araçlar var, oluşturma ve cebir araçları yok', () => {

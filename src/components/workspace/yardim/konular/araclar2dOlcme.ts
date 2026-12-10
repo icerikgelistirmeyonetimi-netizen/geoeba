@@ -601,9 +601,9 @@ const trigOranlar: YardimKonusu = {
   arac: 'trig_ratios',
   kategori: GRUP.olcme,
   baslik: 'Trig. Oranlar',
-  ozet: 'Bir kola, açının köşesine ve diğer kola tıklayınca açının sinüs, kosinüs ve tanjant değerlerini yazar; üçgen dikse kenar oranlarını da gösterir.',
+  ozet: 'Bir kola, açının köşesine ve diğer kola tıklayınca açının sinüs, cosinüs ve tanjant değerlerini yazar; üçgen dikse kenar oranlarını da gösterir.',
   kademeler: panelKademeleri('trig_ratios'),
-  anahtarSozcukler: ['trigonometrik oranlar', 'sin cos tan', 'sinüs', 'kosinüs', 'tanjant', 'dik üçgende oranlar', 'karşı kenar bölü hipotenüs'],
+  anahtarSozcukler: ['trigonometrik oranlar', 'sin cos tan', 'sinüs', 'cosinüs', 'kosinüs', 'tanjant', 'dik üçgende oranlar', 'karşı kenar bölü hipotenüs'],
   kisayol: kisayolu('trig_ratios'),
   bolumler: [
     {

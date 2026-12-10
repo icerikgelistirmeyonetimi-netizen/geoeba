@@ -1,5 +1,5 @@
 /**
- * 2B araç yardımı: Düzenleme Araçları (Seç ve Taşı, Sil, Sürgü) ve tuval şeridindeki Görünümü Kaydır (El). Seçim ve
+ * 2B araç yardımı: Düzenleme Araçları (Seç ve Taşı, Sil), Etkileşim Araçları'ndaki Sürgü ve tuval şeridindeki Görünümü Kaydır (El). Seçim ve
  * sürükleme kuralları Canvas.tsx (handleObjectMouseDown, kutuSecimineBasla, klavye işleyicisi), contextMenuSelection.ts
  * ve WorkspaceMenuBar.tsx (Ctrl kısayolları); sürgü SliderDialog.tsx, SliderSettingsDialog.tsx ve sürgü sağ tık menüsü.
  */
@@ -298,7 +298,7 @@ const surgu: YardimKonusu = {
   id: 'arac-slider',
   tur: 'arac',
   arac: 'slider',
-  kategori: GRUP.duzenleme,
+  kategori: GRUP.etkilesim,
   baslik: 'Sürgü',
   ozet: 'a, b, m, α gibi değişkenler için sürgü (sürgü) ekler. Sürgü fonksiyonlarda ve ölçülerde kullanılır; kaydırınca ya da canlandırınca çizim adım adım değişir.',
   kademeler: panelKademeleri('slider'),

@@ -48,7 +48,11 @@ const GRUP_ORNEKLERI: Record<string, readonly (readonly [string, string])[]> = {
     ['translate', 'Öteleme ile şekli seçin, sonra vektörün başına ve sonuna dokunun.'],
     ['rotate', 'Döndürme ile şekli seçin; tutamacı sürükleyin ya da «Açı yaz» ile açıyı girin.'],
   ],
-  etkilesim: [['input_box', 'Girdi Kutusu ile tuvale bir değer kutusu ekleyin; yazılan sayı çizime bağlanır.']],
+  etkilesim: [
+    ['input_box', 'Girdi Kutusu ile tuvale bir değer kutusu ekleyin; yazılan sayı çizime bağlanır.'],
+    // Ortaokulda bu grupta yalnız Sürgü vardır
+    ['slider', 'Sürgü ile tuvale a sürgüsü ekleyin; fonksiyonda a yazınca grafik sürgüyle değişir.'],
+  ],
   kesir_medya: [
     ['fraction', 'Kesir Göster ile payı 3, paydayı 4 yapın; kesir modeli çizilir.'],
     ['text', 'Yazı Ekle ile tuvale dokunup soruyu yazın.'],

@@ -161,7 +161,7 @@ export const KADEME_DUZEYLERI: Readonly<Record<KademeId, KademeTanimi>> = {
   // LİSE (9-12. sınıf) — Nicelikler ve Değişimler, Geometrik Şekiller, Eşlik ve Benzerlik, Analitik İnceleme.
   // MAT.9.2 doğrusal ve mutlak değer fonksiyonları · MAT.9.4-9.5 üçgen, dönüşümler, eşlik ve benzerlik, Tales,
   // Öklid, Pisagor · MAT.10.2 fonksiyonlar ve ters fonksiyon · MAT.10.4 trigonometri, yardımcı elemanlar, sinüs ve
-  // kosinüs teoremi · MAT.10.5 analitik doğru · MAT.11.1 trigonometrik, üstel ve logaritmik fonksiyonlar, birim
+  // cosinüs teoremi · MAT.10.5 analitik doğru · MAT.11.1 trigonometrik, üstel ve logaritmik fonksiyonlar, birim
   // çember · MAT.11.2 dörtgenler ve çokgenler · MAT.12.1-12.3 diziler, limit ve türev, çemberde kiriş, teğet, yay ·
   // 2018 programı 12. sınıf: 12.4.1 analitik düzlemde dönüşümler, 12.6.2 Riemann toplamı, 12.7.1 çemberin
   // analitik incelenmesi.

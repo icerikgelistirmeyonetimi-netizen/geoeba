@@ -13,7 +13,7 @@ import {
 
 /**
  * Üçgen bağıntıları: var olan bir üçgen üzerinde açıortay / kenarortay / Stewart / Ceva / Menelaus bağıntıları,
- * sinüs ve kosinüs teoremi, Heron formülü, üçgen eşitsizliği ve açı–kenar ilişkisi.
+ * sinüs ve cosinüs teoremi, Heron formülü, üçgen eşitsizliği ve açı–kenar ilişkisi.
  *
  * Hepsi PUAN.baginti ile puanlanır; üçgen ucgenGerekli ile bulunur. Köşe seçimi ("A köşesi için", "A açıortayı",
  * "BC kenarı") koseSirasi ile yapılır; seçim yoksa ilk köşe (A) ve ona ait eleman alınır. Gerekli yardımcı
@@ -487,17 +487,17 @@ export const sinusTeoremi: CommandHandler = {
   },
 };
 
-// ---------------------------------------------------------------------------------------------- kosinüs teoremi
+// ---------------------------------------------------------------------------------------------- cosinüs teoremi
 
 export const kosinusTeoremi: CommandHandler = {
   id: 'teoremler.kosinusTeoremi',
   examples: [
-    'kosinüs teoremini göster',
-    'A açısı için kosinüs teoremini uygula',
-    "kosinüs teoremiyle BC'yi hesapla",
-    'ABC üçgeninde kosinüs teoremini yaz',
-    'B köşesi için kosinüs teoremini doğrula',
-    'kosinüs kuralını göster',
+    'cosinüs teoremini göster',
+    'A açısı için cosinüs teoremini uygula',
+    "cosinüs teoremiyle BC'yi hesapla",
+    'ABC üçgeninde cosinüs teoremini yaz',
+    'B köşesi için cosinüs teoremini doğrula',
+    'cosinüs kuralını göster',
   ],
   match(c) {
     if (yabanciFiil(c) || !c.has(AD.kosinusTeoremi)) return 0;
@@ -509,7 +509,7 @@ export const kosinusTeoremi: CommandHandler = {
     const alfa = aciDerece(B, A, C), k = cos(alfa);
     const sag = cc * cc + b * b - 2 * cc * b * k;
     const focus = acilariGoster(scene, pts, [i]);
-    scene.say(`Kosinüs teoremi (${A.label} açısı, m(∠${B.label}${A.label}${C.label}) = ${sayi(alfa)}°): ${uz(B, C)}² = ${uz(A, B)}² + ${uz(A, C)}² − 2 × ${uz(A, B)} × ${uz(A, C)} × cos ${A.label}; `
+    scene.say(`Cosinüs teoremi (${A.label} açısı, m(∠${B.label}${A.label}${C.label}) = ${sayi(alfa)}°): ${uz(B, C)}² = ${uz(A, B)}² + ${uz(A, C)}² − 2 × ${uz(A, B)} × ${uz(A, C)} × cos ${A.label}; `
       + `cos ${A.label} ${esitIsareti(k)} ${isaretli(k)} olduğundan ${kare(a)} = ${kare(cc)} + ${kare(b)} − 2 × ${sayi(cc)} × ${sayi(b)} × ${carpan(k)} = ${sayi(sag)}; ${uz(B, C)} ${esitIsareti(a)} ${sayi(a)} br.`);
     if (tri.polygon) focus.push(tri.polygon.id);
     cumleRengiUygula(c, scene);
