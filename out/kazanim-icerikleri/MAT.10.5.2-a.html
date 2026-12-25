@@ -949,6 +949,7 @@ body #ekran-kapak .sk-harf { font-size: .95em; }
 #cerceve #sayfalar .sayfa-icerik .soru-metni *:not(mjx-container *) { font-size: var(--yz-soru) !important; }
 }
 </style>
+<link rel="stylesheet" href="ortak/lise-duzen.css">
 </head>
 <body>
 <section id="ekran-kapak" class="sk-sinif-10" aria-label="Giriş kapağı">
@@ -1522,7 +1523,7 @@ body #ekran-kapak .sk-harf { font-size: .95em; }
   font-weight: 600;
 }
 #sayfa-1 .s1-hedef-vurgu {
-  color: var(--vurgu);
+  color: var(--vurgu-metin, #7a5a00);
   font-weight: 700;
 }
 #sayfa-1 .s1-mevcut-vurgu {
@@ -3535,7 +3536,7 @@ window.SAYFA_INIT[3] = function (kok) {
   }
   #sayfa-4 .s4-deger-etiket {
     font-weight: 700;
-    color: var(--vurgu);
+    color: var(--vurgu-metin, #7a5a00);
   }
   #sayfa-4 .s4-slider-sarma {
     width: 100%;
@@ -3751,7 +3752,7 @@ window.SAYFA_INIT[4] = function (kok) {
 </div>
 </div>
 </section>
-<section class="sayfa" id="sayfa-5" tabindex="-1" data-baslik="Teleferik Eğim Temsili">
+<section class="sayfa sik-panel" id="sayfa-5" tabindex="-1" data-baslik="Teleferik Eğim Temsili">
 <div class="sayfa-icerik">
 <div class="sayfa-duzen">
 <!-- URETIM: motor=agy | model=Gemini 3.8 Flash (High) | islem=gorsel | zaman=2026-09-18 08:25 -->
@@ -5192,7 +5193,7 @@ window.SAYFA_INIT[5] = function (kok) {
 
   #sayfa-6 .s6-egim-sonuc {
     font-weight: 600;
-    color: var(--vurgu);
+    color: var(--vurgu-metin, #7a5a00);
   }
 
   #sayfa-6 .s6-etiket-baslik {
@@ -5419,7 +5420,7 @@ window.SAYFA_INIT[6] = function (kok) {
 </div>
 </div>
 </section>
-<section class="sayfa" id="sayfa-7" tabindex="-1" data-baslik="Rampa Modellemesi">
+<section class="sayfa sik-panel" id="sayfa-7" tabindex="-1" data-baslik="Rampa Modellemesi">
 <div class="sayfa-icerik">
 <div class="sayfa-duzen" style="--sutun-sol:8fr;--sutun-sag:4fr">
 <!-- URETIM: motor=agy | model=Gemini 3.8 Flash (High) | islem=gorsel | zaman=2026-09-18 08:24 -->
@@ -5442,7 +5443,7 @@ window.SAYFA_INIT[6] = function (kok) {
     <div class="panel s7-kart">
       <div class="s7-baslik-serit">
         <span class="s7-rozet">Rampa Modellemesi</span>
-        <span class="s7-yasal-rozet">Yasal Sınır: %10</span>
+        <span class="s7-yasal-rozet">En Büyük Eğim: 1/14 (≈ %7,1)</span>
       </div>
       <div class="s7-param-satir">
         <span class="s7-etiket">Düşey Yükseklik:</span>
@@ -5453,7 +5454,7 @@ window.SAYFA_INIT[6] = function (kok) {
           <label for="s7-dx-input" class="s7-etiket">Yatay Uzunluk (\( \Delta x \)):</label>
           <span id="s7-dx-metin" class="s7-vurgu-sayi">3,0 m</span>
         </div>
-        <input type="range" id="s7-dx-input" min="2.0" max="6.5" step="0.1" value="3.0" aria-label="Yatay Uzunluk Kaydırıcısı">
+        <input type="range" id="s7-dx-input" min="2.0" max="9.0" step="0.1" value="3.0" aria-label="Yatay Uzunluk Kaydırıcısı">
       </div>
     </div>
     <div class="panel s7-kart">
@@ -5542,6 +5543,9 @@ window.SAYFA_INIT[6] = function (kok) {
     color: #a7672f;
     font-weight: 700;
   }
+  #sayfa-7 .s7-param-satir { flex-wrap: wrap; gap: 0 8px; }
+  #sayfa-7 .s7-param-satir > * { white-space: nowrap; }
+  #sayfa-7 .s7-param-satir > :last-child { margin-left: auto; }
   #sayfa-7 .s7-durum-kutu {
     display: flex;
     align-items: center;
@@ -6095,7 +6099,7 @@ window.SAYFA_INIT[7] = function (kok) {
     var hyp = Math.sqrt(dx * dx + dy * dy);
     var aci = Math.atan2(dy, dx);
     var m = dy / dx;
-    var guvenli = (m <= 0.10001);
+    var guvenli = (m <= 1 / 14 + 0.00001);
 
     rampaTabla.scale.x = hyp;
     rampaTabla.position.set(dx / 2, dy / 2, -1.0);
@@ -6146,11 +6150,11 @@ window.SAYFA_INIT[7] = function (kok) {
   onayBtn.addEventListener('click', function () {
     var dx = parseFloat(dxInput.value);
     var m = 0.5 / dx;
-    if (m <= 0.10001) {
+    if (m <= 1 / 14 + 0.00001) {
       EGITSEL.dontVer(kok, 'dogru', 'Rampa eğimi güvenli aralıkta.');
       EGITSEL.kilitle(kok, '#s7-dx-input, #s7-onay-btn', true);
     } else {
-      EGITSEL.dontVer(kok, 'yanlis', 'Eğim onda biri aşıyor.');
+      EGITSEL.dontVer(kok, 'yanlis', 'Eğim 1/14’ü aşıyor; yatay uzunluğu artıralım.');
     }
   });
 
@@ -6577,7 +6581,7 @@ window.SAYFA_INIT[7] = function (kok) {
     font-weight: 600;
   }
   #sayfa-8 .s8-deger-kutu {
-    color: var(--vurgu);
+    color: var(--vurgu-metin, #7a5a00);
     font-weight: 700;
   }
   #sayfa-8 .s8-carpim-satir {
@@ -6866,7 +6870,137 @@ window.SAYFA_INIT[8] = function (kok) {
 </div>
 </div>
 </section>
-<section class="sayfa" id="sayfa-9" tabindex="-1" data-baslik="Doğrunun Analitiği">
+<section class="sayfa" id="sayfa-9" tabindex="-1" data-baslik="Eğimden Denkleme">
+<div class="sayfa-icerik">
+<div class="sayfa-duzen" style="--sutun-sol:7fr;--sutun-sag:5fr">
+<!-- SAYFA_BASLIK: Eğimden Denkleme -->
+<!-- YONERGE: x değerini kaydırıp tabloyu dolduralım; doğrunun bağıntısını seçelim. -->
+<!-- ETIKET: GENELLEME -->
+<section class="bolum sahne s9-sahne">
+  <div class="sahne-kap">
+    <svg viewBox="0 0 740 600" preserveAspectRatio="xMidYMid meet" role="img"><title>Eğimi 2 olan ve (0, 1) noktasından geçen doğru</title>
+      <rect x="14" y="14" width="712" height="572" rx="20" fill="#ffffff" stroke="#2a5d9e" stroke-width="2.5"/>
+      <line x1="82" y1="558" x2="82" y2="54" stroke="#d5dce6" stroke-width="1.4"/><line x1="124" y1="558" x2="124" y2="54" stroke="#d5dce6" stroke-width="1.4"/><line x1="166" y1="558" x2="166" y2="54" stroke="#d5dce6" stroke-width="1.4"/><line x1="208" y1="558" x2="208" y2="54" stroke="#d5dce6" stroke-width="1.4"/><line x1="250" y1="558" x2="250" y2="54" stroke="#16253d" stroke-width="2.6"/><line x1="292" y1="558" x2="292" y2="54" stroke="#d5dce6" stroke-width="1.4"/><line x1="334" y1="558" x2="334" y2="54" stroke="#d5dce6" stroke-width="1.4"/><line x1="376" y1="558" x2="376" y2="54" stroke="#d5dce6" stroke-width="1.4"/><line x1="418" y1="558" x2="418" y2="54" stroke="#d5dce6" stroke-width="1.4"/><line x1="460" y1="558" x2="460" y2="54" stroke="#d5dce6" stroke-width="1.4"/><line x1="502" y1="558" x2="502" y2="54" stroke="#d5dce6" stroke-width="1.4"/><line x1="544" y1="558" x2="544" y2="54" stroke="#d5dce6" stroke-width="1.4"/><line x1="586" y1="558" x2="586" y2="54" stroke="#d5dce6" stroke-width="1.4"/><line x1="628" y1="558" x2="628" y2="54" stroke="#d5dce6" stroke-width="1.4"/><line x1="82" y1="558" x2="628" y2="558" stroke="#d5dce6" stroke-width="1.4"/><line x1="82" y1="516" x2="628" y2="516" stroke="#d5dce6" stroke-width="1.4"/><line x1="82" y1="474" x2="628" y2="474" stroke="#d5dce6" stroke-width="1.4"/><line x1="82" y1="432" x2="628" y2="432" stroke="#d5dce6" stroke-width="1.4"/><line x1="82" y1="390" x2="628" y2="390" stroke="#d5dce6" stroke-width="1.4"/><line x1="82" y1="348" x2="628" y2="348" stroke="#16253d" stroke-width="2.6"/><line x1="82" y1="306" x2="628" y2="306" stroke="#d5dce6" stroke-width="1.4"/><line x1="82" y1="264" x2="628" y2="264" stroke="#d5dce6" stroke-width="1.4"/><line x1="82" y1="222" x2="628" y2="222" stroke="#d5dce6" stroke-width="1.4"/><line x1="82" y1="180" x2="628" y2="180" stroke="#d5dce6" stroke-width="1.4"/><line x1="82" y1="138" x2="628" y2="138" stroke="#d5dce6" stroke-width="1.4"/><line x1="82" y1="96" x2="628" y2="96" stroke="#d5dce6" stroke-width="1.4"/><line x1="82" y1="54" x2="628" y2="54" stroke="#d5dce6" stroke-width="1.4"/><text x="82" y="372" class="svg-metin" font-size="18" text-anchor="middle" fill="#3a4759" font-weight="600">−4</text><text x="124" y="372" class="svg-metin" font-size="18" text-anchor="middle" fill="#3a4759" font-weight="600">−3</text><text x="166" y="372" class="svg-metin" font-size="18" text-anchor="middle" fill="#3a4759" font-weight="600">−2</text><text x="208" y="372" class="svg-metin" font-size="18" text-anchor="middle" fill="#3a4759" font-weight="600">−1</text><text x="292" y="372" class="svg-metin" font-size="18" text-anchor="middle" fill="#3a4759" font-weight="600">1</text><text x="334" y="372" class="svg-metin" font-size="18" text-anchor="middle" fill="#3a4759" font-weight="600">2</text><text x="376" y="372" class="svg-metin" font-size="18" text-anchor="middle" fill="#3a4759" font-weight="600">3</text><text x="418" y="372" class="svg-metin" font-size="18" text-anchor="middle" fill="#3a4759" font-weight="600">4</text><text x="460" y="372" class="svg-metin" font-size="18" text-anchor="middle" fill="#3a4759" font-weight="600">5</text><text x="502" y="372" class="svg-metin" font-size="18" text-anchor="middle" fill="#3a4759" font-weight="600">6</text><text x="544" y="372" class="svg-metin" font-size="18" text-anchor="middle" fill="#3a4759" font-weight="600">7</text><text x="586" y="372" class="svg-metin" font-size="18" text-anchor="middle" fill="#3a4759" font-weight="600">8</text><text x="628" y="372" class="svg-metin" font-size="18" text-anchor="middle" fill="#3a4759" font-weight="600">9</text><text x="236" y="564" class="svg-metin" font-size="18" text-anchor="end" fill="#3a4759" font-weight="600">−5</text><text x="236" y="522" class="svg-metin" font-size="18" text-anchor="end" fill="#3a4759" font-weight="600">−4</text><text x="236" y="480" class="svg-metin" font-size="18" text-anchor="end" fill="#3a4759" font-weight="600">−3</text><text x="236" y="438" class="svg-metin" font-size="18" text-anchor="end" fill="#3a4759" font-weight="600">−2</text><text x="236" y="396" class="svg-metin" font-size="18" text-anchor="end" fill="#3a4759" font-weight="600">−1</text><text x="236" y="312" class="svg-metin" font-size="18" text-anchor="end" fill="#3a4759" font-weight="600">1</text><text x="236" y="270" class="svg-metin" font-size="18" text-anchor="end" fill="#3a4759" font-weight="600">2</text><text x="236" y="228" class="svg-metin" font-size="18" text-anchor="end" fill="#3a4759" font-weight="600">3</text><text x="236" y="186" class="svg-metin" font-size="18" text-anchor="end" fill="#3a4759" font-weight="600">4</text><text x="236" y="144" class="svg-metin" font-size="18" text-anchor="end" fill="#3a4759" font-weight="600">5</text><text x="236" y="102" class="svg-metin" font-size="18" text-anchor="end" fill="#3a4759" font-weight="600">6</text><text x="236" y="60" class="svg-metin" font-size="18" text-anchor="end" fill="#3a4759" font-weight="600">7</text><text x="259" y="372" class="svg-metin" font-size="18" text-anchor="start" fill="#3a4759" font-weight="600">0</text><text x="650" y="354" class="svg-metin" font-size="20" text-anchor="middle" fill="#16253d" font-weight="700">x</text><text x="250" y="42" class="svg-metin" font-size="20" text-anchor="middle" fill="#16253d" font-weight="700">y</text>
+      <line x1="124" y1="558" x2="376" y2="54" stroke="#1e4275" stroke-width="5" stroke-linecap="round"/>
+      <line x1="250" y1="306" x2="292" y2="306" stroke="#228052" stroke-width="4"/><line x1="292" y1="306" x2="292" y2="222" stroke="#d9822b" stroke-width="4"/><text x="304" y="326" class="svg-metin" font-size="18" text-anchor="start" fill="#1f6d43" font-weight="700">1 birim sağa</text><text x="304" y="276" class="svg-metin" font-size="18" text-anchor="start" fill="#8a4a10" font-weight="700">2 birim yukarı</text>
+      <circle cx="250" cy="306" r="8" fill="#228052" stroke="#fff" stroke-width="2.5"/><text x="214" y="302" class="svg-metin" font-size="19" text-anchor="end" fill="#1f6d43" font-weight="700">(0, 1)</text>
+      <line id="s9-iz" stroke="#d9822b" stroke-width="2.5" stroke-dasharray="7 6"/>
+      <circle id="s9-p" r="11" fill="#d9822b" stroke="#fff" stroke-width="3"/>
+      <text id="s9-p-ad" class="svg-metin" font-size="20" text-anchor="start" fill="#8a4a10" font-weight="800"></text>
+      <text x="460" y="102" class="svg-metin" font-size="22" text-anchor="start" fill="#1e4275" font-weight="800">Eğim: 2</text>
+    </svg>
+  </div>
+</section>
+<section class="bolum etkilesim">
+<div class="panel-basi">
+<div class="baslik-satiri"><h2>Eğimden Denkleme</h2><span class="etiket">GENELLEME</span></div>
+<p class="yonerge">x değerini kaydırıp tabloyu dolduralım; doğrunun bağıntısını seçelim.</p>
+</div>
+  <div class="kontrol-govde">
+    <div class="s9-cozum" role="status" hidden></div>
+    <div class="s9-grup">
+      <div class="s9-satir"><label for="s9-x">x değeri</label><span class="s9-deger" id="s9-x-deger">x = 0</span></div>
+      <input type="range" id="s9-x" min="-3" max="3" step="1" value="0">
+      <table class="s9-tablo" aria-label="x ve y değerleri"><tbody>
+        <tr><th scope="row">x</th><td>−3</td><td>−2</td><td>−1</td><td>0</td><td>1</td><td>2</td><td>3</td></tr>
+        <tr id="s9-y"><th scope="row">y</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      </tbody></table>
+    </div>
+    <div class="s9-grup">
+      <h4>x ile y arasındaki bağıntıyı seçelim</h4>
+      <div class="s9-secenekler">
+        <button type="button" class="s9-secenek" data-s="a" aria-pressed="false">y = x + 2</button>
+        <button type="button" class="s9-secenek" data-s="b" aria-pressed="false">y = 2x − 1</button>
+        <button type="button" class="s9-secenek" data-s="d" aria-pressed="false">y = 2x + 1</button>
+        <button type="button" class="s9-secenek" data-s="c" aria-pressed="false">y = −2x + 1</button>
+      </div>
+    </div>
+  </div>
+  <div class="kontrol-eylem">
+    <button type="button" class="buton birincil" id="s9-kontrol">Kontrol Edelim</button>
+  </div>
+</section>
+<style>
+@layer sayfa {
+
+#sayfa-9 .s9-sahne { background: linear-gradient(180deg, #fbf8f1 0%, #f4eee1 100%); }
+#sayfa-9 .s9-grup { background: var(--panel); border: 1px solid var(--cizgi); border-radius: var(--r-kart); padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+#sayfa-9 .s9-satir { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#sayfa-9 .s9-deger { font-weight: 700; color: var(--metin); }
+#sayfa-9 .s9-secenekler { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#sayfa-9 .s9-secenek { min-height: 46px; padding: 6px 10px; border: 1.5px solid var(--cizgi); border-radius: var(--r-secenek); background: var(--panel-acik); color: var(--metin); font: inherit; font-weight: 700; cursor: pointer; }
+#sayfa-9 .s9-secenek:hover { border-color: var(--vurgu); }
+#sayfa-9 .s9-secenek[aria-pressed="true"] { background: var(--vurgu-acik); border-color: var(--vurgu); }
+#sayfa-9 .s9-secenek.s9-dogru { background: var(--dogru-acik); border-color: var(--dogru); }
+#sayfa-9 .s9-cozum { padding: 10px 14px; border: 2px solid #4a7554; border-radius: var(--r-secenek); background: #eff8f0; }
+#sayfa-9 .s9-cozum[hidden] { display: none; }
+#sayfa-9 svg [tabindex] { cursor: pointer; }
+#sayfa-9 #s9-x { width: 100%; }
+#sayfa-9 .s9-tablo { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; }
+#sayfa-9 .s9-tablo th, #sayfa-9 .s9-tablo td { border: 1px solid var(--cizgi); height: 36px; padding: 2px; }
+#sayfa-9 .s9-tablo th { background: var(--panel-acik); }
+#sayfa-9 .s9-tablo td.s9-secili { background: var(--vurgu-acik); font-weight: 800; }
+}
+</style>
+<script>
+window.SAYFA_INIT[9] = function (kok) {
+
+  // İki yanlıştan sonra çözüm panelde kalıcı görünür
+  var yanlisSayisi = 0, cozumKutusu = kok.querySelector(".s9-cozum");
+  function yanlis(ipucu, cozum) {
+    yanlisSayisi++;
+    if (yanlisSayisi < 2) { EGITSEL.dontVer(kok, "yanlis", ipucu); return; }
+    cozumKutusu.textContent = "Çözüm: " + cozum; cozumKutusu.hidden = false;
+    EGITSEL.dontVer(kok, "bilgi", "Doğru yanıt çözüm kutusunda gösterildi.");
+  }
+  function cozumuTemizle() { yanlisSayisi = 0; cozumKutusu.hidden = true; cozumKutusu.textContent = ""; }
+  function bas(el, is) {
+    el.addEventListener("click", is);
+    if (el.tagName.toLowerCase() !== "button") el.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); is(); } });
+  }
+
+  var X1 = 250, Y1 = 348, V = 42;
+  var surgu = kok.querySelector("#s9-x"), p = kok.querySelector("#s9-p"), pAd = kok.querySelector("#s9-p-ad"), iz = kok.querySelector("#s9-iz");
+  var hucreler = kok.querySelectorAll("#s9-y td"), ustHucreler = kok.querySelectorAll(".s9-tablo tr:first-child td"), secenekler = kok.querySelectorAll(".s9-secenek");
+  var gezilen = {}, secim = null;
+  function sayi(n) { return String(n).replace("-", "−"); }
+  function ciz() {
+    var x = +surgu.value, y = 2 * x + 1, px = X1 + x * V, py = Y1 - y * V;
+    p.setAttribute("cx", px); p.setAttribute("cy", py);
+    iz.setAttribute("x1", px); iz.setAttribute("x2", px); iz.setAttribute("y1", Y1); iz.setAttribute("y2", py);
+    // (0, 1) zaten yazılı; öteki noktaların adı doğrunun boş yanında durur
+    pAd.textContent = x === 0 ? "" : "(" + sayi(x) + ", " + sayi(y) + ")";
+    pAd.setAttribute("x", px + (x < 0 ? -18 : 18)); pAd.setAttribute("y", py + 7); pAd.setAttribute("text-anchor", x < 0 ? "end" : "start");
+    kok.querySelector("#s9-x-deger").textContent = "x = " + sayi(x); surgu.setAttribute("aria-valuetext", "x = " + sayi(x) + ", y = " + sayi(y));
+    gezilen[x] = true;
+    hucreler.forEach(function (h, i) { if (i - 3 === x) h.textContent = sayi(y); h.classList.toggle("s9-secili", i - 3 === x); ustHucreler[i].classList.toggle("s9-secili", i - 3 === x); });
+  }
+  surgu.addEventListener("input", ciz);
+  secenekler.forEach(function (b) {
+    bas(b, function () { secim = b.dataset.s; secenekler.forEach(function (t) { t.setAttribute("aria-pressed", String(t === b)); t.classList.remove("s9-dogru"); }); });
+  });
+  var IPUCU = {
+    a: "x = 0 için y = 2 verir; doğru ise (0, 1) noktasından geçiyor.",
+    b: "x = 0 için y = −1 verir; doğru ise (0, 1) noktasından geçiyor.",
+    c: "Bu bağıntıda x artınca y azalır; tabloda y artıyor."
+  };
+  bas(kok.querySelector("#s9-kontrol"), function () {
+    if (Object.keys(gezilen).length < 3) { EGITSEL.dontVer(kok, "bilgi", "Sürgüyle en az üç x değeri deneyip tabloyu dolduralım."); return; }
+    if (!secim) { EGITSEL.dontVer(kok, "bilgi", "Tabloya uyan bağıntıyı seçelim."); return; }
+    if (secim === "d") {
+      kok.querySelector('.s9-secenek[data-s="d"]').classList.add("s9-dogru"); cozumKutusu.hidden = true;
+      EGITSEL.dontVer(kok, "dogru", "Katsayı 2 eğimi, sabit terim 1 y ekseni üzerindeki (0, 1) noktasını verir.");
+      return;
+    }
+    yanlis(IPUCU[secim], "x 1 artınca y 2 artıyor, x = 0 için y = 1; bağıntı y = 2x + 1. Sabit terim 1, y ekseni üzerindeki (0, 1) noktasını verir.");
+  });
+  ciz();
+};
+</script>
+</div>
+</div>
+</section>
+<section class="sayfa" id="sayfa-10" tabindex="-1" data-baslik="Doğrunun Analitiği">
 <div class="sayfa-icerik">
 <div class="sayfa-duzen" style="--sutun-sol:7fr;--sutun-sag:5fr">
 <!-- URETIM: motor=agy | model=Gemini 3.8 Flash (High) | islem=gorsel | zaman=2026-09-18 08:25 -->
@@ -7217,11 +7351,11 @@ window.SAYFA_INIT[8] = function (kok) {
             <path d="M 10 18 A 8 8 0 1 0 20 25" />
           </g>
 
-          <!-- Yatay Ölçü (30 m) -->
+          <!-- Yatay Ölçü (50 m) -->
           <line x1="120" y1="410" x2="460" y2="410" stroke="#cb8b52" stroke-width="2" marker-start="url(#s9-ok-baskin)" marker-end="url(#s9-ok-baskin)" />
           <line x1="120" y1="380" x2="120" y2="425" stroke="#b9ada2" stroke-width="1" stroke-dasharray="2,2" />
           <line x1="460" y1="380" x2="460" y2="425" stroke="#b9ada2" stroke-width="1" stroke-dasharray="2,2" />
-          <text class="svg-metin" x="240" y="435" fill="#a7672f">Yatay Uzunluk = 30 m</text>
+          <text class="svg-metin" x="240" y="435" fill="#a7672f">Yatay Uzunluk = 50 m</text>
 
           <!-- Düşey Ölçü (2 m) -->
           <line x1="475" y1="380" x2="475" y2="260" stroke="#cb8b52" stroke-width="2" marker-start="url(#s9-ok-baskin)" marker-end="url(#s9-ok-baskin)" />
@@ -7231,7 +7365,7 @@ window.SAYFA_INIT[8] = function (kok) {
           <rect x="140" y="140" width="240" height="70" rx="10" fill="url(#s9-grad-baskin-1)" stroke="#cb8b52" stroke-width="2" />
           <ellipse cx="170" cy="150" rx="20" ry="4" fill="#ffffff" opacity="0.4" />
           <text class="svg-not" id="s9-rampa-egim" x="155" y="168" fill="#1b1c3a">Eğim = ?</text>
-          <text class="svg-not" x="155" y="192" fill="#386661">Azami Yasal Eğim: 1/10</text>
+          <text class="svg-not" x="155" y="192" fill="#386661">En Büyük Eğim: 1/20</text>
         </g>
       </g>
 
@@ -7256,14 +7390,14 @@ window.SAYFA_INIT[8] = function (kok) {
 <style>
 @layer sayfa {
 
-  #sayfa-9 .s9-sahne-zemini {
+  #sayfa-10 .s9-sahne-zemini {
     background: linear-gradient(180deg, #fbf8f1 0%, #f4eee1 100%);
   }
 
 }
 </style>
 <script>
-window.SAYFA_INIT[9] = function (kok) {
+window.SAYFA_INIT[10] = function (kok) {
   var SORULAR = [
     {
       metin: "Dik koordinat sisteminde bir doğrunun x ekseniyle pozitif yönde (saat yönünün tersine) yaptığı açı 135° olduğuna göre bu açının türü ve doğrunun eğiminin işareti aşağıdakilerden hangisidir?",
@@ -7310,15 +7444,15 @@ window.SAYFA_INIT[9] = function (kok) {
       donut: "Orijin alt istasyona, yatay eksen yer seviyesine konunca hattın yükselişi ve eğimi doğrudan okunur."
     },
     {
-      metin: "Bir bina girişine yapılacak engelli rampası dik koordinat sisteminde temsil edilmiştir. Rampanın yatay eksendeki uzunluğu 30 metre, düşey eksendeki yüksekliği 2 metredir. Azami yasal eğim sınırı \\( \\frac{1}{10} \\) olduğuna göre bu rampanın eğimi ve yasal sınıra uygunluğu aşağıdakilerden hangisidir?",
+      metin: "Bir bina girişine yapılacak engelli rampası dik koordinat sisteminde temsil edilmiştir. Rampanın yatay eksendeki uzunluğu 50 metre, düşey eksendeki yüksekliği 2 metredir. Bu yükseklikte izin verilen en büyük eğim \\( \\frac{1}{20} \\) olduğuna göre rampanın eğimi ve sınıra uygunluğu aşağıdakilerden hangisidir?",
       siklar: [
-        { metin: "Eğim \\( \\frac{1}{15} \\)'tir, sınırı aşmaktadır.", dogru: false },
-        { metin: "Eğim \\( \\frac{1}{15} \\)'tir, sınıra uygundur.", dogru: true },
-        { metin: "Eğim 15'tir, sınıra uygundur.", dogru: false },
-        { metin: "Eğim \\( \\frac{1}{10} \\)'dur, sınırı aşmaktadır.", dogru: false },
-        { metin: "Eğim \\( \\frac{2}{15} \\)'tir, sınırı aşmaktadır.", dogru: false }
+        { metin: "Eğim \\( \\frac{1}{25} \\)'tir, sınırı aşmaktadır.", dogru: false },
+        { metin: "Eğim \\( \\frac{1}{25} \\)'tir, sınıra uygundur.", dogru: true },
+        { metin: "Eğim 25'tir, sınıra uygundur.", dogru: false },
+        { metin: "Eğim \\( \\frac{1}{20} \\)'dir, sınırı aşmaktadır.", dogru: false },
+        { metin: "Eğim \\( \\frac{2}{25} \\)'tir, sınırı aşmaktadır.", dogru: false }
       ],
-      donut: "Eğim \\( \\frac{2}{30} = \\frac{1}{15} \\); \\( \\frac{1}{15} < \\frac{1}{10} \\) olduğundan rampa sınıra uygundur."
+      donut: "Eğim \\( \\frac{2}{50} = \\frac{1}{25} \\); \\( \\frac{1}{25} < \\frac{1}{20} \\) olduğundan rampa sınıra uygundur."
     }
   ];
 
@@ -7341,7 +7475,7 @@ window.SAYFA_INIT[9] = function (kok) {
     yaz("#s9-egim-isareti", a0 ? "Eğim İşareti: Negatif (-)" : "Eğim İşareti: ?");
     yaz("#s9-dx-etiket", a1 ? "Δx = 6 - 2 = 4" : "Δx");
     yaz("#s9-dy-etiket", a1 ? "Δy = 11 - 3 = 8" : "Δy");
-    yaz("#s9-rampa-egim", a4 ? "Eğim = 2 / 30 = 1/15" : "Eğim = ?");
+    yaz("#s9-rampa-egim", a4 ? "Eğim = 2 / 50 = 1/25" : "Eğim = ?");
     var a3 = cevaplandiMi(3);
     var c4 = kok.querySelector("#s9-s4-cozum"), s4 = kok.querySelector("#s9-s4-soru");
     if (c4) c4.style.display = a3 ? "inline" : "none";
@@ -7371,7 +7505,7 @@ window.SAYFA_INIT[9] = function (kok) {
            stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
       Önceki
     </button>
-    <span id="sayfa-durum" aria-live="polite" aria-atomic="true">1 / 9</span>
+    <span id="sayfa-durum" aria-live="polite" aria-atomic="true">1 / 10</span>
     <button class="gezinme-buton birincil" id="sonraki-buton">
       Sonraki
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
@@ -7383,7 +7517,7 @@ window.SAYFA_INIT[9] = function (kok) {
 
 </div>
 
-<script src="ortak/9231c0c6b7ed74f9.js"></script>
+<script src="ortak/56b7c65bf6e8f296.js"></script>
 
 <script src="ortak/4e7c647fbd0dfb0c.js"></script>
 <script>
@@ -8046,5 +8180,6 @@ window.SAYFA_INIT[9] = function (kok) {
   else baslat();
 })();
 </script>
+<script src="ortak/lise-duzen.js"></script>
 </body>
 </html>
