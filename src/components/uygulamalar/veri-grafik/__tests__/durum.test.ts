@@ -794,7 +794,7 @@ describe('rehber eylemleri durum üzerinde (rehberEylemiUygula)', () => {
     expect(yama.tost).toMatch(/Feyza/);
     const feyza = durum.tablo.satirlar.findIndex((r) => r.hucreler[0] === 'Feyza');
     expect(yama.vurguSatir).toBe(feyza);
-    expect(durum.tablo.satirlar[feyza].hucreler[sutunIndeksi(durum.tablo, sutunKimligi(durum.tablo, 'Süre (dakika)'))]).toBe('20');
+    expect(durum.tablo.satirlar[feyza].hucreler[sutunIndeksi(durum.tablo, sutunKimligi(durum.tablo, 'Durak sayısı'))]).toBe('20');
   });
 
   it('satirEkle: kardes yeni öğrenci sona eklenir; bağ korunur', () => {

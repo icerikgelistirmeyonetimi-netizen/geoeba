@@ -17,7 +17,7 @@ const ucBoyut: YardimKonusu = {
   tur: 'kesfet',
   kategori: '3B',
   baslik: '3B uzay: katı cisimler, açınım ve dönüşümler',
-  ozet: '3D uzaya geçmek, katı cisim eklemek, cismi incelemek, ölçmek, açınımını görmek ve dönüştürmek.',
+  ozet: '3B uzaya geçmek, katı cisim eklemek, cismi incelemek, ölçmek, açınımını görmek ve dönüştürmek.',
   kademeler: ['ilkokul', 'ortaokul', 'lise'],
   anahtarSozcukler: [
     '3b', '3d', 'üç boyut', 'uzay', 'katı cisim', 'cisim', 'küp', 'küre', 'silindir', 'prizma', 'kare prizma',
@@ -27,27 +27,27 @@ const ucBoyut: YardimKonusu = {
   ],
   bolumler: [
     {
-      baslik: '3D uzaya geç',
+      baslik: '3B uzaya geç',
       kademeler: ['ilkokul'],
-      metin: 'Tuvalin sağ üstündeki «3D» düğmesine dokun. Çizime dönmek için aynı yerdeki «2D» düğmesine dokun. Görünüm menüsündeki «2D + 3D» ikisini yan yana açar.',
+      metin: 'Tuvalin sağ üstündeki «3B» düğmesine dokun. Çizime dönmek için aynı yerdeki «2B» düğmesine dokun. Görünüm menüsündeki «2B + 3B» ikisini yan yana açar.',
     },
     {
-      baslik: '3D uzaya geçiş',
+      baslik: '3B uzaya geçiş',
       kademeler: ['ortaokul', 'lise'],
       metin:
-        'Tuvalin sağ üstündeki «3D» düğmesine basın ya da Görünüm menüsünden «3D Uzay», «2D + 3D» veya «3D + Cebir» düzenini seçin. 3D araç paneli her zaman soldadır. 2D’ye aynı köşedeki «2D» düğmesiyle dönülür. Yazarak komut kutusu 2D tuvaldedir.',
+        'Tuvalin sağ üstündeki «3B» düğmesine basın ya da Görünüm menüsünden «3B Uzay», «2B + 3B» veya «3B + Cebir» düzenini seçin. 3B araç paneli her zaman soldadır. 2B’ye aynı köşedeki «2B» düğmesiyle dönülür. Yazarak komut kutusu 2B tuvaldedir.',
     },
     {
-      baslik: '2D çizim ve 3D cisimler',
+      baslik: '2B çizim ve 3B cisimler',
       kademeler: ['ortaokul'],
       metin:
-        'Ortaokulda 2D çizim ve 3D cisimler ayrı tutulur: 2D’de çizilen noktalar ve şekiller 3D uzayda görünmez. 2D tuvalde sahnede cisim varsa «3B cisimler» düğmesi cisimlerin üstten görünümünü açıp kapatır.',
+        'Ortaokulda 2B çizim ve 3B cisimler ayrı tutulur: 2B’de çizilen noktalar ve şekiller 3B uzayda görünmez. 2B tuvalde sahnede cisim varsa «3B cisimler» düğmesi cisimlerin üstten görünümünü açıp kapatır.',
     },
     {
-      baslik: '2D çizim ve 3D cisimler',
+      baslik: '2B çizim ve 3B cisimler',
       kademeler: ['lise'],
       metin:
-        'Lisede 2D çizimdeki noktalar, şekiller ve grafikler 3D uzayda da görünür. 2D tuvalde «3B cisimler» düğmesi cisimlerin üstten görünümünü açıp kapatır.',
+        'Lisede 2B çizimdeki noktalar, şekiller ve grafikler 3B uzayda da görünür. 2B tuvalde «3B cisimler» düğmesi cisimlerin üstten görünümünü açıp kapatır.',
     },
     {
       baslik: 'Cisim ekle',
@@ -60,7 +60,7 @@ const ucBoyut: YardimKonusu = {
       gorsel: {
         dosya: 'kesfet-ilkokul-3b.webp',
         aciklama: 'İlkokulda küplerle yapı',
-        cekim: 'İlkokul oturumu; 3D Uzay; Mıknatıs açık; dört küpü L biçiminde yan yana ve birini üste koy; İzometrik Görünüm; tuvali çek.',
+        cekim: 'İlkokul oturumu; 3B Uzay; Mıknatıs açık; dört küpü L biçiminde yan yana ve birini üste koy; İzometrik Görünüm; tuvali çek.',
         kademeler: ['ilkokul'],
       },
     },
@@ -74,8 +74,8 @@ const ucBoyut: YardimKonusu = {
       ],
       gorsel: {
         dosya: 'kesfet-3b-cisimler.webp',
-        aciklama: '3D uzayda katı cisimler ve araç paneli',
-        cekim: 'Lise oturumu; 3D Uzay; bir küp, bir silindir ve bir kare piramit ekle; İzometrik Görünüm; araç paneli ve tuval birlikte görünürken pencereyi çek.',
+        aciklama: '3B uzayda katı cisimler ve araç paneli',
+        cekim: 'Lise oturumu; 3B Uzay; bir küp, bir silindir ve bir kare piramit ekle; İzometrik Görünüm; araç paneli ve tuval birlikte görünürken pencereyi çek.',
         kademeler: ['ortaokul', 'lise'],
       },
     },
@@ -105,14 +105,14 @@ const ucBoyut: YardimKonusu = {
         'Döndür ve İncele aracıyla boşlukta sürükleyin; farenin orta tuşuyla sürüklemek de sahneyi döndürür.',
         'Sağ tuşla sürüklemek ya da Görünümü Kaydır aracı sahneyi kaydırır; tekerlek ve sağ alttaki + / − düğmeleri yakınlaştırır.',
         'Görünüm grubunda Önden, Üstten, Sağdan ve İzometrik Görünüm hazır bakış açılarıdır; Zemin Izgarası ve Eksenler açılıp kapatılır.',
-        'Görünüm > «Görünümü Sıfırla (Yakınlaştır)» 3D kamerayı varsayılan açıya ve %100 ölçeğe döndürür. Ölçek ve cisim sayısı sol alt köşede yazar.',
+        'Görünüm > «Görünümü Sıfırla (Yakınlaştır)» 3B kamerayı varsayılan açıya ve %100 ölçeğe döndürür. Ölçek ve cisim sayısı sol alt köşede yazar.',
       ],
     },
     {
       baslik: '2B görünüm penceresi: üstten, önden, yandan',
       kademeler: ['ortaokul', 'lise'],
       maddeler: [
-        'Sağ alttaki «2B» düğmesi sağda kare bir pencere açar; büyük 3D görünüm perspektif olarak kalır.',
+        'Sağ alttaki «2B» düğmesi sağda kare bir pencere açar; büyük 3B görünüm perspektif olarak kalır.',
         'Penceredeki «Üstten», «Önden» ve «Yandan» sekmeleri cisimlerin o yönden dik izdüşümünü (uzaklık küçültmesi olmadan) kareli kâğıt üzerinde gösterir: her kare 1 birimdir, koyu çizgiler eksenlerdir. Önden bakış y ekseni yönünde, yandan bakış sağdan (x ekseninin artı yanından) yapılır.',
         'Pencere bütün cisimleri sığdıracak biçimde kendiliğinden ortalanır; cisim taşındıkça, eklendikçe ya da döndürüldükçe görünüm de değişir. Birim küplerle kurulan yapıların görünümlerini kareleri sayarak çizmek için kullanılır.',
         'Pencerenin çarpısı ya da «2B» düğmesine yeniden basmak pencereyi kapatır.',
@@ -156,7 +156,7 @@ const ucBoyut: YardimKonusu = {
       gorsel: {
         dosya: 'kesfet-acinim.webp',
         aciklama: 'Küpün açınımı ve açınım çubuğu',
-        cekim: 'Ortaokul oturumu; 3D Uzay; bir küp ekle, seç ve Açınım’a bas; çubuktan oranı %60’a getir; çubuk ve yarı açık küp görünürken tuvali çek.',
+        cekim: 'Ortaokul oturumu; 3B Uzay; bir küp ekle, seç ve Açınım’a bas; çubuktan oranı %60’a getir; çubuk ve yarı açık küp görünürken tuvali çek.',
         kademeler: ['ortaokul', 'lise'],
       },
     },
@@ -170,18 +170,18 @@ const ucBoyut: YardimKonusu = {
       baslik: 'Dönel cisim',
       kademeler: ['lise'],
       adimlar: [
-        'Önce 2D’de bir çokgen çizin ya da bir fonksiyon yazın.',
-        '3D’de Katı Cisimler grubundan «Dönel Cisim»i seçin. Alttaki çubukta döndürülecek bölgeye tıklayın ya da «Bölge» listesinden seçin.',
+        'Önce 2B’de bir çokgen çizin ya da bir fonksiyon yazın.',
+        '3B’de Katı Cisimler grubundan «Dönel Cisim»i seçin. Alttaki çubukta döndürülecek bölgeye tıklayın ya da «Bölge» listesinden seçin.',
         'Fonksiyonda grafik ile x ekseni arasındaki bölge için a ve b sınırlarını yazın (a ≤ x ≤ b).',
         '«x ekseni» ya da «y ekseni»ni seçip «Döndür»e basın.',
         'Üstteki çubukta döndürme açısı 0° ile 360° arasında değişir: 0° yalnız bölgedir, 360° tam cisimdir. Sürgüyle, «0°», «180°», «360°» düğmeleriyle ya da oynat düğmesiyle hacmin oluşumunu izleyin.',
       ],
       metin:
-        'Bir çokgene ya da fonksiyon grafiğine 3D uzayda sağ tıklayıp «Dönel cisim oluştur» > «x ekseni etrafında döndür» ya da «y ekseni etrafında döndür»ü seçmek de aynı işi yapar. Döndürme açısı sürgüye bağlanabilir (0° … 360°).',
+        'Bir çokgene ya da fonksiyon grafiğine 3B uzayda sağ tıklayıp «Dönel cisim oluştur» > «x ekseni etrafında döndür» ya da «y ekseni etrafında döndür»ü seçmek de aynı işi yapar. Döndürme açısı sürgüye bağlanabilir (0° … 360°).',
       gorsel: {
         dosya: 'kesfet-donel-cisim.webp',
         aciklama: 'f(x) = √x grafiğinin x ekseni etrafında döndürülmesi',
-        cekim: 'Lise oturumu; 2D + 3D düzeni; “p(x) = sqrt(x), x >= 0” yaz; 3D’de Dönel Cisim ile bölge p, a = 0, b = 4, x ekseni, «Döndür»; açı çubuğu 270° iken 3D tuvali çek.',
+        cekim: 'Lise oturumu; 2B + 3B düzeni; “p(x) = sqrt(x), x >= 0” yaz; 3B’de Dönel Cisim ile bölge p, a = 0, b = 4, x ekseni, «Döndür»; açı çubuğu 270° iken 3B tuvali çek.',
         kademeler: ['lise'],
       },
     },
@@ -211,7 +211,7 @@ const ucBoyut: YardimKonusu = {
     {
       baslik: 'Silme ve geri alma',
       kademeler: ['ortaokul', 'lise'],
-      metin: 'Sil aracıyla cisme dokunun ya da cisme sağ tıklayıp «Cismi Sil»i seçin; seçili cisim Del tuşuyla da silinir. 3D tuvalin sol üstündeki Geri Al ve Yinele düğmeleri son işlemi geri alır ve yineler.',
+      metin: 'Sil aracıyla cisme dokunun ya da cisme sağ tıklayıp «Cismi Sil»i seçin; seçili cisim Del tuşuyla da silinir. 3B tuvalin sol üstündeki Geri Al ve Yinele düğmeleri son işlemi geri alır ve yineler.',
     },
   ],
   sagTik: [
@@ -232,7 +232,7 @@ const ucBoyut: YardimKonusu = {
       ],
     },
     {
-      nesne: 'Boş alan (3D)',
+      nesne: 'Boş alan (3B)',
       kademeler: ['ortaokul', 'lise'],
       maddeler: [
         'Zemini Göster (Izgara), Eksenleri Göster, Mıknatıs (Yakalama), Düzlem Çizgilerine Yakala (Izgara Snap), Nesneye Yakala (Nesne Snap).',
@@ -241,7 +241,7 @@ const ucBoyut: YardimKonusu = {
       ],
     },
     {
-      nesne: 'Çokgen ya da fonksiyon grafiği (3D uzayda)',
+      nesne: 'Çokgen ya da fonksiyon grafiği (3B uzayda)',
       kademeler: ['lise'],
       maddeler: ['Dönel cisim oluştur: Bölgeyi x ya da y ekseni etrafında döndürerek dönel cisim oluşturur.'],
     },

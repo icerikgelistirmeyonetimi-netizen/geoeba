@@ -1,4 +1,4 @@
-import { NESNE_RENGI } from '@/utils/nesneRenkleri';
+import { DOLGU_YOK, NESNE_RENGI } from '@/utils/nesneRenkleri';
 import { describe, expect, it } from 'vitest';
 import type { ArcObject, CircleObject, EllipseObject, MathObject, Point2D, PointObject, SectorObject } from '@/types/math';
 import { collectDependentIds } from '@/state/WorkspaceContext';
@@ -63,7 +63,7 @@ describe('circles: legacy behaviour', () => {
     const a = point(r.objects, 'A');
     expect([a.x, a.y]).toEqual([0, 0]);
     const c = onlyOne(r.objects, 'circle');
-    expect(c).toMatchObject({ centerPointId: a.id, fixedRadius: 2, fillOpacity: 0, color: NESNE_RENGI.mor, label: 'A Çemberi (r = 2)' });
+    expect(c).toMatchObject({ centerPointId: a.id, fixedRadius: 2, fillOpacity: DOLGU_YOK, color: NESNE_RENGI.mor, label: 'A Çemberi (r = 2)' });
     expect(c.radiusPointId).toBeUndefined();
     expect(c.throughPointIds).toBeUndefined();
     expect(r.selectedIds).toEqual([c.id]);
@@ -223,7 +223,7 @@ describe('circles: through points', () => {
     const scene = S3();
     const r = ok(text, scene);
     const c = onlyOne(r.objects, 'circle');
-    expect(c).toMatchObject({ centerPointId: point(scene, 'A').id, radiusPointId: point(scene, 'B').id, fillOpacity: 0.1, label: 'A Merkezli Çember' });
+    expect(c).toMatchObject({ centerPointId: point(scene, 'A').id, radiusPointId: point(scene, 'B').id, fillOpacity: DOLGU_YOK, label: 'A Merkezli Çember' });
     // Ölçüler hazır gelmez: alan/çevre etiketleri ayrıca istenir (8 Ekim 2026)
     expect(c.showArea).toBeFalsy();
     expect(c.showPerimeter).toBeFalsy();
@@ -247,7 +247,7 @@ describe('circles: through points', () => {
     const scene = S3();
     const r = ok(text, scene);
     const c = onlyOne(r.objects, 'circle');
-    expect(c).toMatchObject({ centerPointId: '', throughPointIds: ['A', 'B', 'C'].map(l => point(scene, l).id), fillOpacity: 0, label: 'ABC Çemberi' });
+    expect(c).toMatchObject({ centerPointId: '', throughPointIds: ['A', 'B', 'C'].map(l => point(scene, l).id), fillOpacity: DOLGU_YOK, label: 'ABC Çemberi' });
     const g = geometry(r.objects, c);
     near(g.center, { x: 1.5, y: 1.5 });
     expect(g.radius).toBeCloseTo(1.5 * Math.SQRT2, 9);
@@ -360,7 +360,7 @@ describe('circles: styles and several circles', () => {
   it('disk (daire) matches the Add Object dialog', () => {
     const r = ok('Yarıçapı 5 olan daire çiz');
     expect(onlyOne(r.objects, 'circle')).toMatchObject({ fixedRadius: 5, fillOpacity: 0.12, showArea: true, label: 'A Dairesi (r = 5)' });
-    expect(r.message).toBe('Merkezi A (0; 0), yarıçapı 5 olan daire çizildi.');
+    expect(r.message).toBe('Merkezi A (0, 0), yarıçapı 5 olan daire çizildi.');
     expect(onlyOne(ok("A merkezli ve B'den geçen daire", S3()).objects, 'circle')).toMatchObject({ fillOpacity: 0.12, label: 'A Merkezli Daire' });
   });
   it('colors from the sentence', () => {
@@ -371,7 +371,7 @@ describe('circles: styles and several circles', () => {
   it('compass phrasing matches the compass tool', () => {
     const r = ok('Pergelle A merkezli 3 birim açıklıkla çember çiz', S3());
     const c = onlyOne(r.objects, 'circle');
-    expect(c).toMatchObject({ color: PERGEL, fillOpacity: 0, label: 'A Merkezli Çember', fixedRadius: 3 });
+    expect(c).toMatchObject({ color: PERGEL, fillOpacity: DOLGU_YOK, label: 'A Merkezli Çember', fixedRadius: 3 });
     expect(c.showArea).toBeUndefined();
     expect(r.message).toBe('Pergelle A merkezli çember çizildi (r = 3 br).');
   });
@@ -404,7 +404,7 @@ describe('circles: styles and several circles', () => {
   });
   it('several clauses in one command', () => {
     const r = ok('yarıçapı 2 olan çember çiz ve yarıçapı 3 olan daire çiz');
-    expect(byType(r.objects, 'circle').map(c => [c.fixedRadius, c.fillOpacity])).toEqual([[2, 0], [3, 0.12]]);
+    expect(byType(r.objects, 'circle').map(c => [c.fixedRadius, c.fillOpacity])).toEqual([[2, DOLGU_YOK], [3, 0.12]]);
   });
 });
 
@@ -431,7 +431,7 @@ describe('circles: equations', () => {
     expect(c.showEquation).toBe(true);
   });
   it('pretty prints the equation in the message', () => {
-    expect(ok('(x-1)^2 + (y-2)^2 = 9').message).toBe('(x − 1)² + (y − 2)² = 9 denklemli çember çizildi: merkezi A (1; 2), yarıçapı 3.');
+    expect(ok('(x-1)^2 + (y-2)^2 = 9').message).toBe('(x − 1)² + (y − 2)² = 9 denklemli çember çizildi: merkezi A (1, 2), yarıçapı 3.');
     expect(ok('x^2+y^2-4x+6y-12=0').message).toContain('x² + y² − 4x + 6y − 12 = 0');
   });
   it('reuses a point already at the center and applies a color', () => {

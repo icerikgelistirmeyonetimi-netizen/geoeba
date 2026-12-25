@@ -145,8 +145,9 @@ export function KategorikSutunGrafigi({ tablo, sutun, sira, genislik, yukseklik,
     : siklikEkseni(enCok > 0 ? Math.ceil(enCok * 1.15) : 0, Math.max(3, Math.floor((taban - UST) / 44)), yEnAz ?? 0);
   const olcek = dogrusalOlcek(0, kosullu ? 112 : eksen.max, taban, UST);
   const { yuzdeler } = yuzdeVeAcilar(f.map((x) => x.sayi));
-  // Eksen adının yanında veri sayısı yazılmaz (uzman incelemesi, 4. tur: eskiden "Aday · sıklık (20 veri)")
-  const baslik = kosullu ? `Grup içinde yüzde` : `Sıklık`;
+  // Üst başlık yalnız koşullu yüzdede: "Sıklık" dikey eksenin adında yazar, ikinci kez yazılmaz. Veri sayısı da yazılmaz
+  // (uzman incelemesi, 4. tur: eskiden "Aday · sıklık (20 veri)")
+  const baslik = kosullu ? 'Grup içinde yüzde' : '';
   const yuzdeSigar = hucreG >= 44;
   const yuzdeli = yuzdeGoster && !anahtar;
 
@@ -186,14 +187,16 @@ export function KategorikSutunGrafigi({ tablo, sutun, sira, genislik, yukseklik,
       >
         {kosullu ? 'Yüzde' : 'Sıklık'}
       </text>
-      <text x={SOL} y={16} fontSize={13} fontWeight={700} fill={RENK.metin}>
-        {baslik}
-      </text>
+      {baslik && (
+        <text x={SOL} y={16} fontSize={13} fontWeight={700} fill={RENK.metin}>
+          {baslik}
+        </text>
+      )}
       <text x={W - SAG} y={H - 6} textAnchor="end" fontSize={13} fontWeight={700} fill={RENK.metin} data-eksen-adi="yatay">{sutunAdi}</text>
       {anahtar && (
         <RenkLejanti
           eslem={anahtar}
-          x={SOL + baslik.length * 7.4 + 24}
+          x={baslik ? SOL + baslik.length * 7.4 + 24 : SOL}
           y={16}
           sagSinir={W - SAG}
         />

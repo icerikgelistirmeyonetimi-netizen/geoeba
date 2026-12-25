@@ -30,7 +30,7 @@ const olcme: YardimKonusu = {
         'Uzunluk Ölç aracını seç, sonra iki köşeye ya da iki noktaya dokun. Uzunluk birim (br) olarak yazılır.',
         'Uzunluk tam sayı değilse en yakın tam sayı yazılır ve önüne «yaklaşık» eklenir.',
         'Birimle Ölç (br) aracıyla kareli zeminde iki köşeye dokun: aradaki uzunluğun kaç kare kenarı olduğunu görürsün.',
-        'Bir şeklin kenarına sağ tıklayıp (tahtada basılı tutup) «kenarını ölç»ü ya da «Tüm kenarları ölç»ü seçebilirsin.',
+        'Bir şeklin kenarına sağ tıklayıp (tahtada basılı tutup) «Bu kenarı ölç»ü ya da «Tüm kenarları ölç»ü seçebilirsin.',
       ],
       gorsel: {
         dosya: 'kesfet-ilkokul-uzunluk.webp',
@@ -89,7 +89,7 @@ const olcme: YardimKonusu = {
       gorsel: {
         dosya: 'kesfet-trig-oranlar.webp',
         aciklama: 'Trig. Oranlar aracıyla dik üçgende oranlar',
-        cekim: 'Lise oturumu; A(4; 0), B(0; 0), C(0; 3) noktaları ve ABC üçgeni; Trig. Oranlar aracıyla sırayla A, B, C’ye tıkla; oranlar görünürken üçgeni ve yazıları çek.',
+        cekim: 'Lise oturumu; A(4, 0), B(0, 0), C(0, 3) noktaları ve ABC üçgeni; Trig. Oranlar aracıyla sırayla A, B, C’ye tıkla; oranlar görünürken üçgeni ve yazıları çek.',
         kademeler: ['lise'],
       },
     },
@@ -101,7 +101,7 @@ const olcme: YardimKonusu = {
       gorsel: {
         dosya: 'kesfet-sag-tik-olcme.webp',
         aciklama: 'Çokgen kenarına sağ tıklayınca ölçme maddeleri',
-        cekim: 'Ortaokul oturumu; A(0; 0), B(5; 0), C(5; 3), D(0; 3) dikdörtgeni; [AB] kenarına sağ tıkla; menü açıkken menüyü ve dikdörtgeni çek.',
+        cekim: 'Ortaokul oturumu; A(0, 0), B(5, 0), C(5, 3), D(0, 3) dikdörtgeni; [AB] kenarına sağ tıkla; menü açıkken menüyü ve dikdörtgeni çek.',
         kademeler: ['ortaokul', 'lise'],
       },
     },
@@ -120,13 +120,13 @@ const olcme: YardimKonusu = {
       baslik: 'Birimler ve ondalıklar',
       kademeler: ['ortaokul'],
       metin:
-        'Ortaokulda bütün uzunluklar birim (br), alanlar birimkare (br²) ile yazılır; açılar derecedir. Ölçüler virgülden sonra 2 basamakla yazılır. Çalışma Alanı Ayarları > Stil & Arkaplan > Ölçü Yazımı’ndaki «Ölçüleri tam sayı yaz» işaretlenirse ölçüler tam sayıya yuvarlanır ve önlerinde ≈ durur.',
+        'Ortaokulda bütün uzunluklar birim (br), alanlar birim kare (br²) ile yazılır; açılar derecedir. Ölçüler virgülden sonra 2 basamakla yazılır. Çalışma Alanı Ayarları > Stil & Arkaplan > Ölçü Yazımı’ndaki «Ölçüleri tam sayı yaz» işaretlenirse ölçüler tam sayıya yuvarlanır ve önlerinde ≈ durur.',
     },
     {
       baslik: 'Birimler ve ondalıklar',
       kademeler: ['lise'],
       metin:
-        'Lisede Uzunluk Ölç santimetre (cm), Birimle Ölç ve diğer ölçüler birim (br) yazar; alanlar birimkare (br²), açılar derecedir. Ölçüler virgülden sonra 2 basamakla yazılır. Çalışma Alanı Ayarları > Stil & Arkaplan > Ölçü Yazımı’ndaki «Ölçüleri tam sayı yaz» işaretlenirse ölçüler tam sayıya yuvarlanır ve önlerinde ≈ durur.',
+        'Lisede Uzunluk Ölç santimetre (cm), Birimle Ölç ve diğer ölçüler birim (br) yazar; alanlar birim kare (br²), açılar derecedir. Ölçüler virgülden sonra 2 basamakla yazılır. Çalışma Alanı Ayarları > Stil & Arkaplan > Ölçü Yazımı’ndaki «Ölçüleri tam sayı yaz» işaretlenirse ölçüler tam sayıya yuvarlanır ve önlerinde ≈ durur.',
     },
     {
       baslik: 'Ölçü yazımı (MEB)',

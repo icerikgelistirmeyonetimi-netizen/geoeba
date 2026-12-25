@@ -16,7 +16,7 @@ import {
   yazimAyari,
 } from '@/math/matematikYazimi';
 import {
-  type NoktaBul, aciOlcusu, cemberMerkezi, nesnedenNokta, segmentUzunlugu, trigSatirlari,
+  type NoktaBul, aciOlcusu, cemberMerkezi, cokgenKartSatirlari, nesnedenNokta, segmentUzunlugu, trigSatirlari,
   yayGeometrisi, yayMerkezAcisi, yayOlcumuYazimi, yayUclari,
 } from '@/math/olcuYazimlari';
 
@@ -36,9 +36,10 @@ import {
  * PANELLER HER ZAMAN TAM YAZIMDADIR. "Yalnızca değer" (Kısa) ayarı yalnızca TUVAL etiketlerini
  * seyrekleştirmek içindir; adın okunabildiği yer paneldir (Ayarlar'daki yardım metninin sözü:
  * "tam yazım ipucunda ve panelde görünür"). Açı yazımı seçimi (şapka / ∠) ise panelde de geçerlidir.
+ * `ilkokul`: tuvaldeki gibi en yakın tam sayı ve "yaklaşık" sözcüğü ("Çevre yaklaşık 17 br"; TEGM, Aralık 2026).
  */
-export const panelYazimi = (s?: { olcuYazimi?: unknown; aciYazimi?: unknown } | null): YazimAyari =>
-  ({ olcuYazimi: 'tam', aciYazimi: yazimAyari(s).aciYazimi });
+export const panelYazimi = (s?: { olcuYazimi?: unknown; aciYazimi?: unknown } | null, ilkokul = false): YazimAyari =>
+  ({ olcuYazimi: 'tam', aciYazimi: yazimAyari(s).aciYazimi, ...(ilkokul ? { tamSayi: true, yaklasikSozcukle: true } : {}) });
 
 /** Bir panel satırı: ya anlamsal ölçü ya da yazımı olmayan düz metin (denklem, ışın, fonksiyon…). */
 export type PanelSatiri = { tur: 'olcu'; olcu: Olcu } | { tur: 'metin'; metin: string };
@@ -47,11 +48,11 @@ export const olcuSatiri = (olcu: Olcu): PanelSatiri => ({ tur: 'olcu', olcu });
 export const metinSatiri = (metin: string): PanelSatiri => ({ tur: 'metin', metin });
 
 /** Satırın düz metni (arama süzgeci, title ve eski davranışı koruyan yerler için). */
-export const satirMetni = (s: PanelSatiri): string => (s.tur === 'olcu' ? olcuMetni(s.olcu) : s.metin);
+export const satirMetni = (s: PanelSatiri, ayar?: YazimAyari): string => (s.tur === 'olcu' ? olcuMetni(s.olcu, ayar) : s.metin);
 
 /** Nesnenin panelde gösterilecek bütün satırları, düz metin olarak birleştirilmiş hali. */
 export const nesneMetni = (obj: MathObject, objects: readonly MathObject[]): string =>
-  nesneSatirlari(obj, objects).map(satirMetni).join(', ');
+  nesneSatirlari(obj, objects).map((s) => satirMetni(s)).join(', ');
 
 const sayi2 = (v: number) => formatTurkishNumber(v, 2);
 
@@ -104,6 +105,24 @@ function olcumSatirlari(m: MeasurementObject, objects: readonly MathObject[], no
   const o = angleTrigRatios(kol1, kose, kol2);
   return o ? trigSatirlari(kol1, kose, kol2, o).map(olcuSatiri) : [metinSatiri('Dik üçgen değil')];
 }
+
+/**
+ * İlkokulda panel satırları: yalnız uzunluk ve çokgenin çevresi (tuvalle aynı yuvarlama). Koordinat, alan, yarıçap, π'li
+ * ölçü, açı ve denklem ilkokul konusu değildir; bu nesneler türüyle anılır. Ölçüsü olmayan nesnede satır değişmez.
+ */
+export function ilkokulPanelSatirlari(obj: MathObject, objects: readonly MathObject[], noktaBul?: NoktaBul): PanelSatiri[] {
+  const nokta = noktaBul ?? nesnedenNokta(objects);
+  if (obj.type === 'polygon') {
+    const koseler = cokgenKoseleri(obj, nokta);
+    if (koseler.length >= 3) return cokgenKartSatirlari(koseler, false, true, true, true).olculer.map(olcuSatiri);
+  }
+  const ad = ILKOKUL_TUR_ADI[obj.type];
+  return ad && !(obj.type === 'measurement' && obj.kind === 'distance') ? [metinSatiri(ad)] : nesneSatirlari(obj, objects, nokta);
+}
+
+const ILKOKUL_TUR_ADI: Partial<Record<MathObject['type'], string>> = {
+  point: 'Nokta', line: 'Doğru', circle: 'Çember', ellipse: 'Elips', arc: 'Yay', sector: 'Daire dilimi', angle: 'Açı', measurement: 'Ölçüm',
+};
 
 /**
  * Nesnenin panel satırları. İlk satır listede tek satırlık özet olarak kullanılır

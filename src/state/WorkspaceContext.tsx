@@ -72,7 +72,7 @@ import {
   projectOntoHost,
   getArcGeometry,
 } from '@/math/geometry';
-import { snapToVisibleGrid, formatTurkishNumber } from '@/math/coordinates';
+import { snapToVisibleGrid, formatCoordinate, formatTurkishNumber } from '@/math/coordinates';
 import { functionLabel, nextFunctionColor, nextFunctionName, relabelFunction } from '@/math/functionNames';
 import { extractVariableNames, compileMathExpression,
   validateMathExpression,
@@ -124,6 +124,7 @@ import {
   kesirModeliNesnesi, ayniAciMi, DONDURULEBILIR_TURLER, adlariBirlestir, elipsNesneleri, DOGRUDAS_KOSELER_IPUCU, bekleyenKoseIpucu,
 } from '@/components/workspace/cizimNesneleri';
 import { olcmeAraciMi } from '@/components/workspace/olcmeAraclari';
+import { darEkranMi, yeniSekliSigdir } from '@/components/workspace/darEkran';
 
 /** Proje dosyası (ya da paylaşım bağlantısı) yüklenince yayınlanır: 3B tuval ve çalışma alanı geçici görünüm ayarlarını sıfırlar */
 export const PROJE_YUKLENDI_OLAYI = 'geoeba:proje-yuklendi';
@@ -1851,11 +1852,19 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   // Temel nesne eylemleri (hepsi tek "commit" yolundan geçer)
   // -------------------------------------------------------------------------
 
+  /** Dar ekranda kaydedilen adımdan önceki nesneler: yeni şekil görünmüyorsa görünüm ona sığdırılır (darEkran.ts) */
+  const darEkranOncesiRef = useRef<MathObject[] | null>(null);
   const commit = useCallback((next: ObjectsUpdater, description: string) => {
     // İlkokul kuralları (ad, ölçü, derece gizleme) artık nesneye YAZILMAZ; görünüm katmanında uygulanır
     // (gorunenNesneler / ilkokulGorunumu): kademe değişince adlar ve ölçüler geri gelir (kullanıcı, 9 Ekim 2026).
+    if (darEkranMi()) darEkranOncesiRef.current ??= latest.current.objects;
     dispatch({ type: 'commit', next, description, now: Date.now() });
   }, []);
+  useEffect(() => {
+    const onceki = darEkranOncesiRef.current;
+    darEkranOncesiRef.current = null;
+    if (onceki) setViewport((prev) => yeniSekliSigdir(prev, onceki, objects));
+  }, [objects]);
 
   // Geçmişe kaydetmeden nesneleri değiştirme (sürükleme, kaydırıcı gibi geçici işlemler)
   const setObjects = useCallback<React.Dispatch<React.SetStateAction<MathObject[]>>>((next) => {
@@ -3931,10 +3940,10 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         }
         commitWith(
           kopya,
-          `${describeObject(hedef)} ötelendi (${formatTurkishNumber(vektor.x)}; ${formatTurkishNumber(vektor.y)})`
+          `${describeObject(hedef)} ötelendi ${formatCoordinate(vektor)}`
         );
         setHintMessage(
-          `Öteleme tamamlandı: görüntü mor renkle çizildi. Vektör = (${formatTurkishNumber(vektor.x)}; ${formatTurkishNumber(vektor.y)})`
+          `Öteleme tamamlandı: görüntü mor renkle çizildi. Vektör = ${formatCoordinate(vektor)}`
         );
         return;
       }

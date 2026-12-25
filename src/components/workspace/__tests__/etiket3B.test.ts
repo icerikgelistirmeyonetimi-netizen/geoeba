@@ -72,8 +72,8 @@ describe('3B etiket: yazım (alt indis, kesme işareti, sayı, birim)', () => {
   });
 
   it('eksen adı rozeti eksen renginde, beyaz en kalın yazı; orijin rozeti beyaz, gri çerçeve, eş aralıklı', () => {
-    expect(eksenAdiCizimi('+x', '#ef4444', S)).toMatchObject({ px: 12, agirlik: 900, renk: '#ffffff', rozet: { genislik: 36, yukseklik: 20, rx: 6, dolgu: '#ef4444' } });
-    expect(orijinCizimi('(0; 0; 0)', S)).toMatchObject({ px: 11, agirlik: 900, aile: 'mono', renk: '#737373', rozet: { dolgu: '#ffffff', cizgi: '#737373', cizgiKalinligi: 1.5 } });
+    expect(eksenAdiCizimi('x', '#ef4444', S)).toMatchObject({ px: 12, agirlik: 900, renk: '#ffffff', rozet: { genislik: 36, yukseklik: 20, rx: 6, dolgu: '#ef4444' } });
+    expect(orijinCizimi('(0, 0, 0)', S)).toMatchObject({ px: 11, agirlik: 900, aile: 'mono', renk: '#737373', rozet: { dolgu: '#ffffff', cizgi: '#737373', cizgiKalinligi: 1.5 } });
   });
 
   it('ayrıt uzunluğu 2B adsız uzunluk yazımıyla: ortaokul ve lise ondalık virgül ve ≈, ilkokul "yaklaşık"', () => {
@@ -93,12 +93,12 @@ describe('3B etiket: yazım (alt indis, kesme işareti, sayı, birim)', () => {
     expect(ayritOlcusuYazisi(Math.sqrt(12), ayar('ortaokul'), false).sesli).toBe('uzunluk yaklaşık üç virgül kırk altı birim');
   });
 
-  it('yüz alanı 2B adsız alan yazımıyla: "Alan = 12 birimkare", yuvarlanınca "Alan ≈ … birimkare"', () => {
-    expect(yuzAlaniYazisi(12, ayar('ortaokul')).metin).toBe('Alan = 12 birimkare');
-    expect(yuzAlaniYazisi(Math.PI * 1.5 * 1.5, ayar('ortaokul')).metin).toBe('Alan ≈ 7,07 birimkare');
-    expect(yuzAlaniYazisi(Math.PI * 1.5 * 1.5, ayar('lise')).metin).toBe('Alan ≈ 7,07 birimkare');
-    expect(yuzAlaniYazisi(Math.PI * 1.5 * 1.5, ayar('lise', { ...S, tamSayiOlcuLise: true })).metin).toBe('Alan ≈ 7 birimkare');
-    expect(yuzAlaniYazisi(12, ayar('lise', { ...S, tamSayiOlcuLise: true })).metin).toBe('Alan = 12 birimkare');
+  it('yüz alanı 2B adsız alan yazımıyla: "Alan = 12 birim kare", yuvarlanınca "Alan ≈ … birim kare"', () => {
+    expect(yuzAlaniYazisi(12, ayar('ortaokul')).metin).toBe('Alan = 12 birim kare');
+    expect(yuzAlaniYazisi(Math.PI * 1.5 * 1.5, ayar('ortaokul')).metin).toBe('Alan ≈ 7,07 birim kare');
+    expect(yuzAlaniYazisi(Math.PI * 1.5 * 1.5, ayar('lise')).metin).toBe('Alan ≈ 7,07 birim kare');
+    expect(yuzAlaniYazisi(Math.PI * 1.5 * 1.5, ayar('lise', { ...S, tamSayiOlcuLise: true })).metin).toBe('Alan ≈ 7 birim kare');
+    expect(yuzAlaniYazisi(12, ayar('lise', { ...S, tamSayiOlcuLise: true })).metin).toBe('Alan = 12 birim kare');
   });
 });
 
@@ -112,8 +112,8 @@ describe('3B etiket: doku ölçüsü (uzun metin kırpılmaz, cihaz piksel oran�
     expect(o.genislik).toBeGreaterThan(128);
   });
 
-  it('rozet yazıdan dar olmaz: "(0; 0; 0)" 48 px rozete sığmaz, büyür; eksen çarpanı 2\'de "+x" rozeti büyür', () => {
-    const o = etiketOlcusu3B(orijinCizimi('(0; 0; 0)', S));
+  it('rozet yazıdan dar olmaz: "(0, 0, 0)" 48 px rozete sığmaz, büyür; eksen çarpanı 2\'de iki harflik rozet büyür', () => {
+    const o = etiketOlcusu3B(orijinCizimi('(0, 0, 0)', S));
     expect(o.icGenislik).toBeGreaterThan(48);
     // Roboto Mono: karakter başına 0,6 em (Manrope tablosu eş aralıklı yazıyı dar ölçerdi: yazı rozetten taşıyordu)
     expect(o.icGenislik).toBeCloseTo(9 * 0.6 * 11 + 8, 9);
@@ -146,7 +146,7 @@ describe('3B etiket: doku ölçüsü (uzun metin kırpılmaz, cihaz piksel oran�
     expect(noktaAdiCizimi('A', { ...S, axisScale: 2, measurementScale: 2 }, ACIK_TEMA_3B).px).toBe(12);
     expect(eksenSayisiCizimi(3, { ...S, axisScale: 2 }, ACIK_TEMA_3B).px).toBe(22);
     expect(eksenSayisiCizimi(3, { ...S, pointLabelScale: 2 }, ACIK_TEMA_3B).px).toBe(11);
-    expect(orijinCizimi('(0; 0; 0)', { ...S, fontScale: 0.6 }).px).toBe(6.6);
+    expect(orijinCizimi('(0, 0, 0)', { ...S, fontScale: 0.6 }).px).toBe(6.6);
   });
 });
 
@@ -154,9 +154,9 @@ describe('3B etiket: doku anahtarı ve önbellek', () => {
   const anahtarlar = (s: StyleSettings, tema = ACIK_TEMA_3B, pr = 1, surum = 0) =>
     eksenEtiketleri3B(s, tema, RENKLER, UZUNLUKLAR).map((e) => dokuAnahtari(e.cizim, pr, surum));
 
-  it('sahnedeki eksen etiketleri: her eksende iki rozet ve sayılar, bir orijin rozeti', () => {
+  it('sahnedeki eksen etiketleri: her eksende bir rozet (artı uçta) ve sayılar, bir orijin rozeti', () => {
     const e = eksenEtiketleri3B(S, ACIK_TEMA_3B, RENKLER, UZUNLUKLAR);
-    expect(e.filter((x) => x.cizim.tur === 'eksenAdi')).toHaveLength(6);
+    expect(e.filter((x) => x.cizim.tur === 'eksenAdi')).toHaveLength(3);
     expect(e.filter((x) => x.cizim.tur === 'orijin')).toHaveLength(1);
     expect(e.filter((x) => x.capa.tur === 'eksen' && x.capa.eksen === 'z')).toHaveLength(13 + 5);
     expect(e.find((x) => x.capa.tur === 'eksen' && x.capa.eksen === 'x' && x.capa.deger === 3)?.konum).toEqual([3, 0, 0]);
@@ -188,7 +188,7 @@ describe('3B etiket: doku anahtarı ve önbellek', () => {
     const a = (ad: string, s: StyleSettings = S, k?: string) => dokuAnahtari(noktaAdiCizimi(ad, s, ACIK_TEMA_3B, k), 1, 0);
     expect(a('A')).not.toBe(a('B'));
     expect(a('A')).not.toBe(a('A', { ...S, pointLabelScale: 1.2 }));
-    expect(a('A')).not.toBe(a('A', S, '(0; 0; 0)'));
+    expect(a('A')).not.toBe(a('A', S, '(0, 0, 0)'));
     expect(a('A')).toBe(a('A', { ...S, axisScale: 2 }));
   });
 
@@ -266,7 +266,7 @@ describe('3B etiket: ekranda boy ve yerleşim', () => {
   });
 
   it('orijin rozetinin sol üst köşesi orijinin 8 px sağ altında (2B translate(8, 8))', () => {
-    const e = bilgi(orijinCizimi('(0; 0; 0)', S), { tur: 'kose', dx: 8, dy: 8 });
+    const e = bilgi(orijinCizimi('(0, 0, 0)', S), { tur: 'kose', dx: 8, dy: 8 });
     const k = kutu(e, 1, spriteMerkezi(e, 1));
     expect(k.sol + e.olcu.dolgu).toBeCloseTo(8, 6);
     expect(k.ust + e.olcu.dolgu).toBeCloseTo(8, 6);
@@ -364,7 +364,7 @@ describe('3B etiket: çizim (tuval 2D)', () => {
     expect(yazi?.font).toMatch(/^900 12px Manrope/);
     expect(yazi?.fill).toBe('#ffffff');
     const o = sahteTuval();
-    const oc = orijinCizimi('(0; 0; 0)', S);
+    const oc = orijinCizimi('(0, 0, 0)', S);
     etiketiCiz(o.ctx, oc, etiketOlcusu3B(oc), 1);
     expect(o.kayit.find((k) => k.op === 'stroke')).toMatchObject({ stroke: '#737373', lw: 1.5 });
     expect(o.kayit.find((k) => k.op === 'fillText')?.font).toBe("900 11px 'Roboto Mono', monospace");

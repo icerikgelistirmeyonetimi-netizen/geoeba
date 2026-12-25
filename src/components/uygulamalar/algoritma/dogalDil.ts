@@ -4,7 +4,7 @@
  * ve doğal dil arasında geçiş beklenir). Sayı ve değişken adlarına ek gelmesin diye cümleler "x değişkenine",
  * "5 sayısından" biçiminde kurulur.
  */
-import { blokBasligi, ifadeMetni, kosulMetni, kezMetni, type Blok, type Ifade, type Karsilastirma, type Kosul, type Program } from './program';
+import { blokBasligi, ifadeMetni, kosulMetni, kezMetni, type Blok, type Ifade, type IslemOp, type Karsilastirma, type Kosul, type Program } from './program';
 import type { DunyaTanimi } from './dunya';
 
 export interface DogalDilSatiri {
@@ -66,12 +66,13 @@ function ifadeYazisi(i: Ifade): string {
 const ISLEM_SONUCU = { '+': 'toplamı', '-': 'farkı', '×': 'çarpımı', '÷': 'bölümü' } as const;
 const ISLEM_SONUCUNU = { '+': 'toplamını', '-': 'farkını', '×': 'çarpımını', '÷': 'bölümünü' } as const;
 
+const kalanMi = (op: IslemOp): op is 'mod' | 'kalan' => op === 'mod' || op === 'kalan';
 const kalan = (i: Extract<Ifade, { tur: 'islem' }>) => `${ifadeYazisi(i.sol)} sayısının ${ifadeYazisi(i.sag)} ile bölümünden kalan`;
 
 /** Cümlenin öznesi: "x değeri" · "a + b toplamı" · "x sayısının 7 ile bölümünden kalan" */
 function ozne(i: Ifade): string {
   if (i.tur === 'sayi') return ifadeMetni(i);
-  if (i.tur === 'islem') return i.op === 'mod' ? kalan(i) : `${ifadeYazisi(i)} ${ISLEM_SONUCU[i.op]}`;
+  if (i.tur === 'islem') return kalanMi(i.op) ? kalan(i) : `${ifadeYazisi(i)} ${ISLEM_SONUCU[i.op]}`;
   return islevAdi(i) ?? `${ifadeMetni(i)} değeri`;
 }
 
@@ -81,14 +82,13 @@ function karsilastirmaCumlesi(k: Karsilastirma): string {
   const o = ifadeYazisi(k.sag);
   const eden = `${o} ${sayi ? 'sayısından' : 'değerinden'}`;
   const e = `${o} ${sayi ? 'sayısına' : 'değerine'}`;
-  const kalanMi = k.sol.tur === 'islem' && k.sol.op === 'mod';
   switch (k.op) {
     case '>':
       return `${s} ${eden} büyük`;
     case '<':
       return `${s} ${eden} küçük`;
     case '=':
-      return kalanMi ? `${s} ${o}` : `${s} ${e} eşit`;
+      return k.sol.tur === 'islem' && kalanMi(k.sol.op) ? `${s} ${o}` : `${s} ${e} eşit`;
     case '≠':
       return `${s} ${eden} farklı`;
     case '≤':
@@ -118,7 +118,7 @@ function kosulCumlesi(k: Kosul, icte = false): string {
 }
 
 function atamaCumlesi(ad: string, i: Ifade): string {
-  if (i.tur === 'islem' && i.op !== 'mod' && i.sol.tur === 'degisken' && i.sol.ad === ad) {
+  if (i.tur === 'islem' && !kalanMi(i.op) && i.sol.tur === 'degisken' && i.sol.ad === ad) {
     const m = ifadeYazisi(i.sag);
     const kadar = i.sag.tur === 'sayi' ? m : `${m} kadar`;
     switch (i.op) {
@@ -136,7 +136,7 @@ function atamaCumlesi(ad: string, i: Ifade): string {
     case 'sayi':
       return `${ad} değişkenine ${ifadeMetni(i)} değerini ver.`;
     case 'islem':
-      return `${i.op === 'mod' ? `${kalan(i)}ı` : `${ifadeYazisi(i)} ${ISLEM_SONUCUNU[i.op]}`} hesapla; sonucu ${ad} değişkenine ver.`;
+      return `${kalanMi(i.op) ? `${kalan(i)}ı` : `${ifadeYazisi(i)} ${ISLEM_SONUCUNU[i.op]}`} hesapla; sonucu ${ad} değişkenine ver.`;
     case 'sira':
     case 'uzunluk':
       return `${ifadeYazisi(i)}nı bul; ${ad} değişkenine ver.`;
@@ -154,7 +154,7 @@ function yazdirCumlesi(ifadeler: Ifade[]): string {
     case 'sayi':
       return `${ifadeMetni(i)} sayısını yazdır.`;
     case 'islem':
-      return `${i.op === 'mod' ? `${kalan(i)}ı` : `${ifadeYazisi(i)} ${ISLEM_SONUCUNU[i.op]}`} hesapla ve yazdır.`;
+      return `${kalanMi(i.op) ? `${kalan(i)}ı` : `${ifadeYazisi(i)} ${ISLEM_SONUCUNU[i.op]}`} hesapla ve yazdır.`;
     case 'harf':
       return `${ifadeYazisi(i)}i yazdır.`;
     case 'sira':
@@ -199,7 +199,7 @@ function cumleBasi(metin: string, b: Blok, lise: boolean): string {
 
 export function dogalDilSatirlari(program: Program, girinti = 0, lise = false): DogalDilSatiri[] {
   return program.flatMap((b: Blok) => {
-    const metin = lise ? liseCumlesi(b) : b.tur === 'ata' ? `${ifadeMetni(b.ifade)} işlemini hesapla; sonucu ${b.degisken} göstergesine yaz.` : `${blokBasligi(b)}.`;
+    const metin = lise ? liseCumlesi(b) : b.tur === 'ata' ? `${ifadeMetni(b.ifade)}${b.ifade.tur === 'islem' && kalanMi(b.ifade.op) ? 'ı bul' : ' işlemini hesapla'}; sonucu ${b.degisken} göstergesine yaz.` : `${blokBasligi(b)}.`;
     const satir: DogalDilSatiri[] = [{ metin: cumleBasi(metin, b, lise), girinti, id: b.id }];
     if ('govde' in b) satir.push(...dogalDilSatirlari(b.govde, girinti + 1, lise));
     if (b.tur === 'eger' && b.degilse) satir.push({ metin: lise ? 'Değilse:' : 'Bu koşul sağlanmıyorsa:', girinti, id: `${b.id}-degilse` }, ...dogalDilSatirlari(b.degilse, girinti + 1, lise));

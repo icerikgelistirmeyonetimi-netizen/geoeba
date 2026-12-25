@@ -1,7 +1,7 @@
 import type { FunctionObject, MathObject, Point2D, SliderObject } from '@/types/math';
 import type { CommandHandler } from '../../types';
 import { type Clause, type VerbKind, fold } from '../../text';
-import { type CommandScene, NAMED_COLORS, colorIn, fail, trNum } from '../../scene';
+import { type CommandScene, NAMED_COLORS, colorIn, fail, trKoordinat, trNum } from '../../scene';
 import {
   BUTTON_NOUN, CHECKBOX_NOUN, FOREIGN_EDIT_VERBS, FRACTION_NOUN, FUNCTION_NOUN, INPUT_NOUN, NUMBER_WORDS, SLIDER_NOUN, TEXT_NOUN, WIDGET_NOUN,
   contextSliders, describeTargets, findFunction, findSlider, finiteVerbsOf, functionName, functionsInClause, hasForeignEditVerb, isStopword,
@@ -36,7 +36,7 @@ function textAnchor(c: Clause, scene: CommandScene, width: number): { pos: Point
   const t = c.text;
   if (c.coords.length) {
     const p = c.coords[0];
-    return { pos: p, desc: `(${trNum(p.x)}; ${trNum(p.y)}) konumuna` };
+    return { pos: p, desc: `${trKoordinat(p)} konumuna` };
   }
   const where = /\balt(?:ina|inda|ta)/.test(t) ? 'alt' : /\b(?:ust(?:une|unde|te)|uzerine|uzerinde|tepesine)/.test(t) ? 'ust'
     : /\bsol(?:una|unda|da)/.test(t) ? 'sol' : /\bic(?:ine|inde|i\b)|\borta(?:sina|sinda)|\bmerkez(?:ine|inde)/.test(t) ? 'ic' : 'yan';

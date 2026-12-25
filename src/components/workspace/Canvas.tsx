@@ -219,7 +219,7 @@ import {
   yansimaCokgeni, elipsMerkezi, elipsNesneleri, kalemCizgisi, notNesnesi,
 } from './cizimNesneleri';
 import {
-  ilkokulDonusAdi, ilkokulSimetriDogrusu,
+  ILKOKUL_CEVRE_ILETISI, ilkokulDonusAdi, ilkokulMenuMaddeleri, ilkokulSimetriDogrusu,
   type SimetriYonu,
 } from './ilkokulKipi';
 import { SimetriSinamaCubugu, SimetriSinamaKatmani, useSimetriSinama } from './SimetriSinamaArayuzu';
@@ -3642,14 +3642,15 @@ export function Canvas({
         // Tıklanan kenarın adı ([AB]) ve şu anki uzunluğu, menüde doğrudan görünsün
         const a = pointsById.get(poly.pointIds[kenarNo]);
         const b = pointsById.get(poly.pointIds[(kenarNo + 1) % poly.pointIds.length]);
+        // İlkokulda köşe adları tuvalde yazmaz: kenar adıyla değil "Bu kenar" diye anılır ve menü açıkken tuvalde kalın çizilir
         const ad = a && b ? `[${a.label || '?'}${b.label || '?'}]` : 'Bu kenar';
         const uzunluk = a && b ? calculateDistance(a, b) : 0;
         const acik = (poly.edgeLabels || []).includes(kenarNo);
         maddeler.push({
           id: 'olc-kenar',
-          label: acik
-            ? `${ad} kenar uzunluğunu gizle`
-            : ilkokul ? `${ad} kenarını ölç` : `${ad} kenarını ölç (${formatTurkishNumber(uzunluk)} br)`,
+          label: ilkokul
+            ? acik ? 'Bu kenarın uzunluğunu gizle' : 'Bu kenarı ölç'
+            : acik ? `${ad} kenar uzunluğunu gizle` : `${ad} kenarını ölç (${formatTurkishNumber(uzunluk)} br)`,
           onSelect: () => togglePolygonEdgeLabel(poly.id, kenarNo),
         });
       }
@@ -3873,7 +3874,7 @@ export function Canvas({
         onSelect: () => deleteObjects(targetIds, silAciklamasi, { keepPoints: true }),
       });
     }
-    return maddeler.map(item => item.id.startsWith('olc-') && item.onSelect ? {
+    return (ilkokul ? ilkokulMenuMaddeleri(maddeler, hedef.type) : maddeler).map(item => item.id.startsWith('olc-') && item.onSelect ? {
       ...item,
       onSelect: () => {
         setStyleMode('Ayrıntılı');
@@ -4245,6 +4246,10 @@ export function Canvas({
     // etiket veya bildirim üretmiyor"). Etiket kapalıysa şeklin ayrı, sürüklenebilir ölçü etiketi açılır; zaten
     // açıksa yeniden açılmaz, bildirim "(etikette gösteriliyor)" der ve etiket kısa süre vurgulanır.
     if (activeTool === 'measure_perimeter') {
+      if (ilkokul && (obj.type === 'circle' || obj.type === 'arc' || obj.type === 'sector' || obj.type === 'ellipse')) {
+        setHintMessage(ILKOKUL_CEVRE_ILETISI);
+        return;
+      }
       if (obj.type === 'sector' || obj.type === 'ellipse') {
         const zaten = !!(obj as EllipseObject).showPerimeter;
         measurePerimeter(obj.id);
@@ -4688,7 +4693,7 @@ export function Canvas({
       setHintMessage(
         nokta
           ? `Döndürme merkezi ${nokta.label} noktası. Şekil artık ${nokta.label} etrafında döner; nokta taşınınca merkez de gider.`
-          : `Döndürme merkezi (${formatTurkishNumber(son.konum!.x)}; ${formatTurkishNumber(son.konum!.y)}) oldu. Merkeze çift tıklayınca şeklin kendi merkezine döner.`
+          : `Döndürme merkezi ${formatCoordinate(son.konum!)} oldu. Merkeze çift tıklayınca şeklin kendi merkezine döner.`
       );
     };
     window.addEventListener('pointermove', tasi);
@@ -4792,7 +4797,7 @@ export function Canvas({
     // Merkez taşındıysa elipsin, yayın ve dilimin merkez noktası da döner (merkezliDonusVerisi)
     points.forEach((pt) => updateObject(pt.id, dondurulmusKonum(pt, pivot, deg), false));
 
-    const merkezYazisi = veri.ozel ? ` (merkez: ${ozelDonmeMerkezi(obj)?.ad || `(${formatTurkishNumber(pivot.x)}; ${formatTurkishNumber(pivot.y)})`})` : '';
+    const merkezYazisi = veri.ozel ? ` (merkez: ${ozelDonmeMerkezi(obj)?.ad || formatCoordinate(pivot)})` : '';
     recordHistory(`${obj.label || (obj.type === 'image' ? 'Görsel' : 'Şekil')} ${formatTurkishNumber(deg)}° döndürüldü${merkezYazisi}`);
   };
 
@@ -5562,25 +5567,25 @@ export function Canvas({
               <span className="font-mono">{toplamCisim}</span>
             </button>
           )}
-          <div className="flex items-center p-1 rounded-2xl bg-card/95 backdrop-blur-md border border-border shadow-md" role="group" aria-label="2D / 3D görünüm">
+          <div className="flex items-center p-1 rounded-2xl bg-card/95 backdrop-blur-md border border-border shadow-md" role="group" aria-label="2B / 3B görünüm">
             <button
               type="button"
               aria-pressed="true"
-              title="2D çizim düzlemi (açık)"
+              title="2B çizim düzlemi (açık)"
               className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-black bg-gradient-to-r from-ada-deniz to-ada-vurgu text-primary-foreground shadow-sm cursor-default"
             >
               <Grid3x3 className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>2D</span>
+              <span>2B</span>
             </button>
             <button
               type="button"
               onClick={onSwitchTo3D}
               aria-pressed="false"
-              title="3D uzaya geç"
+              title="3B uzaya geç"
               className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold text-muted-foreground hover:text-foreground hover:bg-muted transition-all cursor-pointer"
             >
               <Box className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>3D</span>
+              <span>3B</span>
             </button>
           </div>
         </div>
@@ -5771,6 +5776,10 @@ export function Canvas({
                   strokeWidth={sw(secili ? 3 : 2)}
                   className="transition-colors"
                 />
+                {ilkokul && contextTarget?.obj?.id === cokgen.id && contextTarget.edgeIndex !== null && (() => {
+                  const k1 = ekran[contextTarget.edgeIndex], k2 = ekran[(contextTarget.edgeIndex + 1) % ekran.length];
+                  return k1 && k2 && <line data-menu-kenari x1={k1.x} y1={k1.y} x2={k2.x} y2={k2.y} stroke={secimRengi} strokeWidth={sw(8)} strokeLinecap="round" pointerEvents="none" />;
+                })()}
                 {showDetails && (cokgen.edgeLabels || []).map((i) => kenarUzunluguEtiketi(cokgen, koseler, ekran, merkez, i))}
                 {kartlar.map((kart) => cokgenKarti(cokgen, kart))}
                 {activeTool === 'rotate' && secili && (
@@ -7444,7 +7453,7 @@ export function Canvas({
 
             addObjects(
               koseliCokgen(dikdortgenKoseleri(x1, y1, x2, y2), adlar, '#10b981', ALAN_MODELI_GORUNUMU),
-              `Alan modeli oluşturuldu (${formatTurkishNumber(cols)} x ${formatTurkishNumber(rows)} = ${formatTurkishNumber(cols * rows)} birimkare)`
+              `Alan modeli oluşturuldu (${formatTurkishNumber(cols)} x ${formatTurkishNumber(rows)} = ${formatTurkishNumber(cols * rows)} birim kare)`
             );
           }}
         />
@@ -7629,8 +7638,9 @@ export function Canvas({
         </KayanCubuk>
       )}
 
-      {/* Alt bilgi: köşede yalın metin — çubuk/kutu yok (kullanıcı isteği) */}
-      <div className="absolute bottom-3 left-3 z-10 flex items-center gap-2 text-[11px] font-medium leading-none text-muted-foreground select-none pointer-events-none">
+      {/* Alt bilgi: köşede yalın metin — çubuk/kutu yok (kullanıcı isteği). Dikey telefonda (480 px altı, darEkran.ts)
+          klavye ve mikrofon düğmelerinin altında kaldığı için gösterilmez. */}
+      <div className="[@media(max-width:479px)]:hidden absolute bottom-3 left-3 z-10 flex items-center gap-2 text-[11px] font-medium leading-none text-muted-foreground select-none pointer-events-none">
         {/* İlkokulda ondalık imleç konumu gösterilmez (koordinat düzlemi yok) */}
         {!ilkokul && (
           <>

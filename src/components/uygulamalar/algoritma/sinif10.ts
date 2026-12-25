@@ -8,15 +8,15 @@
  *   2. Seçim, tekrar, kesişim      tokalaşma (i < j), takımı iki kez saymak, tekrarlı seçim (bisiklet
  *                                  kilidi), "en az bir" ve tümleyen, 3’e ya da 5’e bölünenler, kurul      MAT.10.5.1
  *   3. Fonksiyonu algoritmayla kur fonksiyon makinesi, değer tablosu, parçalı fonksiyonun sınırı,
- *                                  mutlak değer, yinelemeli toplam, art arda iki algoritma (bileşke)      MAT.10.5.2
- *   4. Cebir algoritmaları         Horner yöntemi, ters makine (taksi ücreti), Δ ile kök sayısı, kökü
- *                                  tabloda ve işaret değişiminde aramak, Fibonacci ve atama sırası        MAT.10.5.2
+ *                                  mutlak değer, yinelemeli toplam, art arda iki algoritma                MAT.10.5.2
+ *   4. Cebir algoritmaları         fonksiyonun değeri, ters makine (taksi ücreti), doğrusal fonksiyonun
+ *                                  sıfırı, ortalama alarak yaklaşma, işaret değişimi, basamak sayma       MAT.10.5.2
  *
  * Taksi ücreti ve kilit örnekleri kurgusaldır.
  */
 import type { Gorev, Unite } from './gorev';
 import { tezgah } from './dunya';
-import { ATA, EGER, HER, HER_ELEMAN, LISE_ORTAK, tahminKutulari, YAZDIR, cikti, ikililer, k, sayilar, sonDeger } from './liseOrtak';
+import { ATA, EGER, HER, HER_ELEMAN, KADAR, KEZ, LISE_ORTAK, tahminKutulari, YAZDIR, cikti, ikililer, k, sayilar, sonDeger } from './liseOrtak';
 import type { IfadeKisa, KisaBlok, KosulKisa } from './program';
 
 const ORTAK = { ...LISE_ORTAK, sinif: 10 };
@@ -384,17 +384,17 @@ const FONKSIYON_GOREVLERI: Gorev[] = [
     tur: 'yaz',
     zorlu: true,
     baslik: 'Art arda iki algoritma',
-    yonerge: 'Önce f(x) = 2x + 1, sonra g(x) = x² uygulanıyor: (g ∘ f)(x). İki adımı sırayla yaz: y ← 2x + 1, z ← y × y; sonra (x, z) yazdır.',
-    dunya: fonksiyonTezgahi('s10-bileske', '(g ∘ f)(x)', '(g ∘ f)(x)'),
+    yonerge: 'Bir makine sayıyı 2 ile çarpıp 1 ekliyor, sonra çıkan sayının karesini alıyor. İki adımı sırayla yaz: y ← 2x + 1, z ← y × y; sonra (x, z) yazdır.',
+    dunya: fonksiyonTezgahi('s10-bileske', 'Art arda iki makine', 'z'),
     hedef: { cikti: tablo((x) => (2 * x + 1) ** 2), ciktiGizli: true },
     bitkiAdi: 'bitki',
     aracKutusu: [HER_ELEMAN('x', 'X'), ATA('y', [[2, '×', 'x'], '+', 1]), ATA('z', ['y', '×', 'y']), YAZDIR('x', 'y')],
     baslangic: MAKINE([['ata', 'y', [[2, '×', 'x'], '+', 1]]], 's10f6b-'),
     cozum: k([['herEleman', 'x', 'X', [['ata', 'y', [[2, '×', 'x'], '+', 1]], ['ata', 'z', ['y', '×', 'y']], ['yaz', ['x', 'z']]]]], 's10f6-'),
     degiskenler: ['x', 'y', 'z'],
-    ipuclari: ['f’nin çıktısı y, g’nin girdisidir. y’yi hesapladıktan sonra z ← y × y.', 'YAZDIR’daki y’ye dokunup z’yi seç.'],
-    soru: { metin: '(f ∘ g)(2) kaç olur?', birim: '', cevap: () => 9, sonrasi: 'Önce g: 2² = 4, sonra f: 2 · 4 + 1 = 9. (g ∘ f)(2) = 25 idi: Sıra önemli.', yonlendirme: 'Bu kez önce g’yi, sonra f’yi uygula.' },
-    basari: () => 'Oldu! (g ∘ f)(x) = (2x + 1)². Algoritmaların sırası önemli: (f ∘ g)(x) = 2x² + 1 başka bir fonksiyondur.',
+    ipuclari: ['Birinci adımın çıktısı y, ikinci adımın girdisidir. y’yi hesapladıktan sonra z ← y × y.', 'YAZDIR’daki y’ye dokunup z’yi seç.'],
+    soru: { metin: 'Makine önce kare alıp sonra 2 ile çarpıp 1 ekleseydi 2 için kaç verirdi?', birim: '', cevap: () => 9, sonrasi: 'Önce kare: 2² = 4, sonra 2 · 4 + 1 = 9. Bu makine 2 için 25 veriyordu: Sıra önemli.', yonlendirme: 'Bu kez önce karesini al, sonra 2 ile çarpıp 1 ekle.' },
+    basari: () => 'Oldu! Makine her x için (2x + 1)² yazıyor. Adımların sırası önemli: Önce kare alınsaydı 2x² + 1 çıkardı.',
     kazanimlar: ['MAT.10.5.2'],
   },
 ];
@@ -403,7 +403,8 @@ const FONKSIYON_GOREVLERI: Gorev[] = [
 // 4. Cebir algoritmaları (MAT.10.5.2)
 // ---------------------------------------------------------------------------
 
-const HORNER: KisaBlok[] = [['ata', 's', 0], ['herEleman', 'a', 'K', [['ata', 's', [['s', '×', 'x'], '+', 'a']], ['yaz', ['s']]]]];
+/** y ← 2 × x × x − 3 × x + 4 */
+const F_DEGERI: KisaBlok[] = [['ata', 'y', [[[[2, '×', 'x'], '×', 'x'], '-', [3, '×', 'x']], '+', 4]], ['yaz', ['y']]];
 
 /** Taksi ücreti f(x) = 5x + 15 (açılış 15 TL, kilometresi 5 TL; kurgusal) ve ters makine */
 const UCRETLER = [20, 25, 35, 50, 65];
@@ -412,44 +413,41 @@ const taksiTezgahi = (id: string, ad: string, Y: number[]) =>
 const tersTablo = (Y: number[]) => ikililer(Y.map((y) => [y, (y - 15) / 5] as [number, number]));
 const TERS_MAKINE = (ifade: IfadeKisa, onek: string) => k([['herEleman', 'y', 'Y', [['ata', 'x', ifade], ['yaz', ['y', 'x']]]]], onek);
 
-/** Δ = b² − 4ac */
-const DELTA: IfadeKisa = [['b', '×', 'b'], '-', [[4, '×', 'a'], '×', 'c']];
-const denklemTezgahi = (id: string, ad: string, a: number, b: number, c: number) => tezgah(id, ad, {}, { degiskenler: { a, b, c } });
+const dogrusalTezgahi = (id: string, ad: string, a: number, b: number) => tezgah(id, ad, {}, { degiskenler: { a, b } });
 
-/** f(x) = x² − x − 6 ve g(x) = x² − 2 */
-const F_KOK: IfadeKisa = [[['x', '×', 'x'], '-', 'x'], '-', 6];
+/** f(x) = x² − 2 */
 const F_KARE: IfadeKisa = [['x', '×', 'x'], '-', 2];
+/** 1 ile 2 arasında beş kez ortalama alınca bulunan değerler */
+const YARILAMALAR = [1.5, 1.25, 1.375, 1.4375, 1.40625];
+const YARILAMA = (ic: KisaBlok[]): KisaBlok[] => [
+  ['ata', 'sol', 1],
+  ['ata', 'sağ', 2],
+  ['kez', 5, [['ata', 'orta', [['sol', '+', 'sağ'], '÷', 2]], ...ic]],
+];
 const girdiTezgahi = (id: string, ad: string, girdiler: number[]) => tezgah(id, ad, { listeler: [{ ad: 'X', etiket: 'Girdiler', sayilar: girdiler }] });
 const ARALIK = [-3, -2, -1, 0, 1, 2, 3];
 
-/** Fibonacci dizisinin ilk n terimi: 1, 1, 2, 3, 5 … */
-export function fibonacci(n: number): number[] {
-  const l: number[] = [];
-  let [a, b] = [1, 1];
-  for (let i = 0; i < n; i++) {
-    l.push(a);
-    [a, b] = [b, a + b];
-  }
-  return l;
-}
-const diziTezgahi = (id: string, n: number) => tezgah(id, `İlk ${n} terim`, {}, { degiskenler: { n } });
+/** Son basamağı siler: n ← (n − n mod 10) ÷ 10 (10’a bölmenin tam bölümü) */
+const BASAMAK_SIL: IfadeKisa = [['n', '-', ['n', 'mod', 10]], '÷', 10];
+const basamakTezgahi = (id: string, n: number) => tezgah(id, `n = ${n}`, {}, { degiskenler: { n } });
+const BASAMAK_KODU = (kosul: KosulKisa, onek: string) => k([['ata', 'basamak', 1], ['kadar', kosul, [['ata', 'n', BASAMAK_SIL], ['ata', 'basamak', ['basamak', '+', 1]]]]], onek);
 
 const CEBIR_GOREVLERI: Gorev[] = [
   {
     id: 's10-cebir-1',
     tur: 'tahmin',
-    baslik: 'Horner yöntemi',
-    yonerge: 'P(x) = 2x³ − 3x² + 4x − 5; katsayılar K listesinde. Horner yöntemi: s ← 0, her katsayı a için s ← s × x + a. x = 2 için tahmin et: s kaç olur?',
-    dunya: tezgah('s10-horner', 'P(x), x = 2', { listeler: [{ ad: 'K', etiket: 'Katsayılar (x³’ten sabit terime)', sayilar: [2, -3, 4, -5] }] }, { degiskenler: { x: 2 } }),
-    hedef: { degiskenler: { s: 7 } },
+    baslik: 'Fonksiyonun değerini hesapla',
+    yonerge: 'f(x) = 2x² − 3x + 4 için x = 2 değerini hesaplayan kodu izle. Çalıştırmadan önce tahmin et: y kaç olur?',
+    dunya: tezgah('s10-fonksiyon-degeri', 'f(x) = 2x² − 3x + 4, x = 2', {}, { degiskenler: { x: 2 } }),
+    hedef: { cikti: sayilar([6]), ciktiGizli: true },
     bitkiAdi: 'bitki',
     aracKutusu: [],
-    baslangic: k(HORNER, 's10c1b-'),
-    cozum: k(HORNER, 's10c1-'),
-    degiskenler: ['s', 'a'],
-    ipuclari: ['1. tur: s = 0 × 2 + 2 = 2. 2. tur: s = 2 × 2 + (−3) = 1.', 'Sonraki turlar: 1 × 2 + 4 = 6, ardından 6 × 2 + (−5).'],
-    tahmin: { metin: 'P(2) kaç olur?', birim: '', cevap: (iz) => sonDeger(iz, 's'), yonlendirme: 'Her turda önce x ile çarp, sonra katsayıyı ekle.' },
-    basari: (iz) => `Oldu! P(2) = ${sonDeger(iz, 's')}. Ara değerler ${cikti(iz).join(', ')}: ((2 × 2 − 3) × 2 + 4) × 2 − 5. Horner 3 çarpma yaptı; terim terim hesap 6 çarpma ister.`,
+    baslangic: k(F_DEGERI, 's10c1b-'),
+    cozum: k(F_DEGERI, 's10c1-'),
+    degiskenler: ['x', 'y'],
+    ipuclari: ['x yerine 2 yaz: 2 × 2 × 2 − 3 × 2 + 4.', 'Önce çarpmaları yap: 8 ve 6. Sonra 8 − 6 + 4.'],
+    tahmin: { metin: 'f(2) kaç olur?', birim: '', cevap: (iz) => sonDeger(iz, 'y'), yonlendirme: 'Önce çarpmaları yap, sonra soldan sağa çıkar ve topla.' },
+    basari: (iz) => `Oldu! f(2) = 2 × 2 × 2 − 3 × 2 + 4 = 8 − 6 + 4 = ${sonDeger(iz, 'y')}. Kod x’in başka bir değeri için de aynı adımlarla çalışır.`,
     kazanimlar: ['MAT.10.5.2'],
   },
   {
@@ -473,41 +471,35 @@ const CEBIR_GOREVLERI: Gorev[] = [
   {
     id: 's10-cebir-3',
     tur: 'yaz',
-    baslik: 'Kaç kök var?',
-    yonerge: 'Denklem: x² − 5x + 6 = 0. Kaç gerçek kökü var? Önce delta ← b² − 4ac. Δ > 0 ise 2, Δ = 0 ise 1, Δ < 0 ise 0 kök: Sonucu kok değişkenine yaz. Kod başka denklemlerde de sınanır.',
-    dunya: denklemTezgahi('s10-kok-sayisi', 'x² − 5x + 6 = 0', 1, -5, 6),
-    hedef: { degiskenler: { kok: 2 } },
+    baslik: 'Doğrusal fonksiyonun sıfırı',
+    yonerge: 'f(x) = ax + b (a ≠ 0) fonksiyonunun sıfırını bulan algoritmayı yaz: x0’ı hesapla ve yazdır. Kod başka a ve b değerleriyle de sınanır.',
+    dunya: dogrusalTezgahi('s10-dogrusal-sifir', 'f(x) = 2x − 6', 2, -6),
+    hedef: { cikti: sayilar([3]), ciktiGizli: true },
     bitkiAdi: 'bitki',
-    aracKutusu: [ATA('delta', DELTA), EGER(['delta', '>', 0], true), ATA('kok', 0)],
-    baslangic: k([['ata', 'delta', DELTA]], 's10c3b-'),
-    cozum: k([['ata', 'delta', DELTA], ['eger', ['delta', '>', 0], [['ata', 'kok', 2]], [['eger', ['delta', '=', 0], [['ata', 'kok', 1]], [['ata', 'kok', 0]]]]]], 's10c3-'),
-    degiskenler: ['delta', 'kok'],
-    ekSinamalar: [
-      { dunya: denklemTezgahi('s10-kok-cakisik', 'x² − 4x + 4 = 0', 1, -4, 4), hedef: { degiskenler: { kok: 1 } } },
-      { dunya: denklemTezgahi('s10-kok-yok', 'x² + 2x + 5 = 0', 1, 2, 5), hedef: { degiskenler: { kok: 0 } } },
-      { dunya: denklemTezgahi('s10-kok-iki', '2x² + 3x − 2 = 0', 2, 3, -2), hedef: { degiskenler: { kok: 2 } } },
-    ],
-    ipuclari: ['Önce delta’yı hesapla. Sonra üç durumu ayır: delta > 0, delta = 0, delta < 0.', 'EĞER delta > 0 İSE kok ← 2; DEĞİLSE kolunun içine ikinci bir EĞER delta = 0 İSE kok ← 1 DEĞİLSE kok ← 0.'],
-    soru: { metin: 'x² − 6x + 9 = 0 için Δ kaç olur?', birim: '', cevap: () => 0, sonrasi: '36 − 36 = 0: Tek (çakışık) kök x = 3, çünkü x² − 6x + 9 = (x − 3)².', yonlendirme: 'a = 1, b = −6, c = 9: b² − 4ac.' },
-    basari: (iz) => `Oldu! Δ = (−5)² − 4 × 1 × 6 = ${sonDeger(iz, 'delta')} > 0: iki gerçek kök (2 ve 3). İç içe EĞER üç durumu ayırdı; kod Δ = 0 ve Δ < 0 olan denklemlerde de doğru çalıştı.`,
+    aracKutusu: [ATA('x0', ['b', '÷', 'a']), YAZDIR('x0')],
+    baslangic: 'bos',
+    // İfadelerde tek işlenenli eksi yok: −b, 0 − b diye yazılır (s10-fonk-4’teki y ← 0 − y gibi)
+    cozum: k([['ata', 'x0', [[0, '-', 'b'], '÷', 'a']], ['yaz', ['x0']]], 's10c3-'),
+    degiskenler: ['x0'],
+    ekSinamalar: [{ dunya: dogrusalTezgahi('s10-dogrusal-sifir-2', 'f(x) = −4x + 2', -4, 2), hedef: { cikti: sayilar([0.5]), ciktiGizli: true } }],
+    ipuclari: ['Fonksiyonun sıfırı, f(x) = 0 yapan x değeridir: ax + b = 0 ise ax = −b.', 'İki yanı a’ya böl: x0 ← −b ÷ a. −b’yi 0 − b diye yaz: x0 ← (0 − b) ÷ a; sonra YAZDIR x0.'],
+    basari: (iz) => `Oldu! 2x − 6 = 0 ise x0 = 6 ÷ 2 = ${cikti(iz)[0]}. Sağlama: f(3) = 2 × 3 − 6 = 0. Aynı kod f(x) = −4x + 2 için 0,5 buldu.`,
     kazanimlar: ['MAT.10.5.2'],
   },
   {
     id: 's10-cebir-4',
     tur: 'yaz',
-    baslik: 'Kökü tabloda ara',
-    yonerge: 'x² − x − 6 = 0 denkleminin köklerini değer tablosunda ara: X listesindeki her x için y ← x × x − x − 6 hesaplanıyor. y = 0 olan x’leri yazdır.',
-    dunya: girdiTezgahi('s10-kok-ara', 'f(x) = x² − x − 6', [-3, -2, -1, 0, 1, 2, 3, 4]),
-    hedef: { cikti: sayilar([-2, 3]), ciktiGizli: true },
+    baslik: 'Ortalama alarak yaklaş',
+    yonerge: 'f(x) = x² − 2 fonksiyonunun 1 ile 2 arasındaki sıfırına ortalama alarak yaklaş: orta × orta > 2 ise sağ ← orta, değilse sol ← orta. Her turda orta’yı yazdır.',
+    dunya: tezgah('s10-yarilama', 'f(x) = x² − 2, 1 ile 2 arası', {}),
+    hedef: { cikti: sayilar(YARILAMALAR), ciktiGizli: true },
     bitkiAdi: 'bitki',
-    aracKutusu: [HER_ELEMAN('x', 'X'), ATA('y', F_KOK), EGER(['y', '=', 0]), YAZDIR('x'), YAZDIR('x', 'y')],
-    baslangic: k([['herEleman', 'x', 'X', [['ata', 'y', F_KOK]]]], 's10c4b-'),
-    cozum: k([['herEleman', 'x', 'X', [['ata', 'y', F_KOK], ['eger', ['y', '=', 0], [['yaz', ['x']]]]]]], 's10c4-'),
-    degiskenler: ['x', 'y'],
-    ekSinamalar: [{ dunya: girdiTezgahi('s10-kok-ara-2', 'Başka girdiler', [4, 3, 0, -2, -5]), hedef: { cikti: sayilar([3, -2]), ciktiGizli: true } }],
-    ipuclari: ['İzleme tablosunda y sütununa bak: Hangi x’lerde y = 0?', 'y ← … satırının altına EĞER y = 0 İSE YAZDIR x koy.'],
-    soru: { metin: 'İki kökün toplamı kaç?', birim: '', cevap: () => 1, sonrasi: '−2 + 3 = 1 = −b ÷ a. Kökler (x + 2)(x − 3) = 0 çarpanlarından da okunur.', yonlendirme: 'Çıktıdaki iki sayıyı topla.' },
-    basari: (iz) => `Oldu! x² − x − 6 = 0 denkleminin kökleri ${cikti(iz).join(' ve ')}: Tabloda f(x) = 0 olan girdiler. Sağlama: (−2)² + 2 − 6 = 0 ve 3² − 3 − 6 = 0.`,
+    aracKutusu: [ATA('sol', 1), ATA('sağ', 2), KEZ(5), ATA('orta', [['sol', '+', 'sağ'], '÷', 2]), EGER([['orta', '×', 'orta'], '>', 2], true), ATA('sağ', 'orta'), ATA('sol', 'orta'), YAZDIR('orta')],
+    baslangic: k(YARILAMA([]), 's10c4b-'),
+    cozum: k(YARILAMA([['eger', [['orta', '×', 'orta'], '>', 2], [['ata', 'sağ', 'orta']], [['ata', 'sol', 'orta']]], ['yaz', ['orta']]]), 's10c4-'),
+    degiskenler: ['sol', 'sağ', 'orta'],
+    ipuclari: ['1. turda orta = 1,5 ve 1,5 × 1,5 = 2,25 > 2: Aranan sayı 1,5’ten küçük, sağ uç 1,5 olur.', 'Döngünün içine EĞER orta × orta > 2 İSE sağ ← orta DEĞİLSE sol ← orta koy; altına, yine döngünün içine YAZDIR orta ekle.'],
+    basari: (iz) => `Oldu! ${cikti(iz).join(' · ')}: Aralık her turda yarıya indi. 1,40625 × 1,40625 ≈ 1,98; tur sayısı arttıkça √2 ≈ 1,41’e yaklaşılır.`,
     kazanimlar: ['MAT.10.5.2'],
   },
   {
@@ -520,7 +512,7 @@ const CEBIR_GOREVLERI: Gorev[] = [
     hedef: { cikti: ikililer([[-2, -1], [1, 2]]), ciktiGizli: true },
     bitkiAdi: 'bitki',
     aracKutusu: [HER_ELEMAN('x', 'X'), ATA('y', F_KARE), ATA('oy', 0), ATA('oy', 'y'), EGER([['oy', '×', 'y'], '<', 0]), YAZDIR('x'), YAZDIR(['x', '-', 1], 'x')],
-    baslangic: 'onceki',
+    baslangic: k([['herEleman', 'x', 'X', [['ata', 'y', F_KARE]]]], 's10c5b-'),
     cozum: k([['ata', 'oy', 0], ['herEleman', 'x', 'X', [['ata', 'y', F_KARE], ['eger', [['oy', '×', 'y'], '<', 0], [['yaz', [['x', '-', 1], 'x']]]], ['ata', 'oy', 'y']]]], 's10c5-'),
     degiskenler: ['x', 'y', 'oy'],
     ekSinamalar: [{ dunya: girdiTezgahi('s10-isaret-2', 'Başka girdiler', [-1, 0, 1, 2, 3]), hedef: { cikti: ikililer([[1, 2]]), ciktiGizli: true } }],
@@ -532,19 +524,21 @@ const CEBIR_GOREVLERI: Gorev[] = [
   {
     id: 's10-cebir-6',
     tur: 'hata',
-    baslik: 'İki önceki terim',
-    yonerge: 'Fibonacci dizisinde her terim önceki iki terimin toplamı: 1, 1, 2, 3, 5 … Kod ise 1, 1, 2, 4, 8 … yazıyor. Atamaları izleme tablosunda izle ve düzelt.',
-    dunya: diziTezgahi('s10-fibonacci', 8),
-    hedef: { cikti: sayilar(fibonacci(8)) },
+    baslik: 'Kaç basamaklı?',
+    yonerge: 'Bir doğal sayının kaç basamaklı olduğunu bulan kodda hatayı düzelt. Her tur son basamağı siliyor; ama n = 1000 için basamak 4 yerine 3 çıkıyor.',
+    dunya: basamakTezgahi('s10-basamak-1000', 1000),
+    hedef: { degiskenler: { basamak: 4 } },
     bitkiAdi: 'bitki',
-    aracKutusu: [ATA('a', 1), ATA('b', 1), HER('i', 1, 'n'), YAZDIR('a'), ATA('g', ['a', '+', 'b']), ATA('a', 'b'), ATA('b', ['a', '+', 'b'])],
-    baslangic: k([['ata', 'a', 1], ['ata', 'b', 1], ['her', 'i', 1, 'n', [['yaz', ['a']], ['ata', 'a', 'b'], ['ata', 'b', ['a', '+', 'b']]]]], 's10c6b-'),
-    cozum: k([['ata', 'a', 1], ['ata', 'b', 1], ['her', 'i', 1, 'n', [['yaz', ['a']], ['ata', 'g', ['a', '+', 'b']], ['ata', 'a', 'b'], ['ata', 'b', 'g']]]], 's10c6-'),
-    degiskenler: ['a', 'b', 'g', 'i'],
-    ekSinamalar: [{ dunya: diziTezgahi('s10-fibonacci-10', 10), hedef: { cikti: sayilar(fibonacci(10)) } }],
-    ipuclari: ['İlk turdan sonra izleme tablosuna bak: a ← b’den sonra b ← a + b, a’nın yeni değerini kullanıyor.', 'Toplamı önce sakla: g ← a + b, sonra a ← b, en sonda b ← g.'],
-    soru: { metin: 'Dizinin 10. terimi kaç?', birim: '', cevap: () => 55, sonrasi: '13 + 21 = 34, 21 + 34 = 55. Kodda n’yi 10 yaparak sağla.', yonlendirme: '8. terim 21; iki terim daha hesapla.' },
-    basari: () => 'Buldun! aₙ₊₂ = aₙ₊₁ + aₙ: 1, 1, 2, 3, 5, 8, 13, 21. a ← b satırı a’nın eski değerini siler; toplamı önce g’de saklamak gerekir. Atamalar sırayla çalışır.',
+    aracKutusu: [ATA('basamak', 1), KADAR(['n', '≤', 10]), ATA('n', BASAMAK_SIL), ATA('basamak', ['basamak', '+', 1])],
+    baslangic: BASAMAK_KODU(['n', '≤', 10], 's10c6b-'),
+    cozum: BASAMAK_KODU(['n', '<', 10], 's10c6-'),
+    degiskenler: ['basamak'],
+    ekSinamalar: [
+      { dunya: basamakTezgahi('s10-basamak-10', 10), hedef: { degiskenler: { basamak: 2 } } },
+      { dunya: basamakTezgahi('s10-basamak-7', 7), hedef: { degiskenler: { basamak: 1 } } },
+    ],
+    ipuclari: ['İzleme tablosunda n’ye bak: 100, 10 ve dur. 10 kaç basamaklı?', 'Döngü ancak tek basamak kalınca bitmeli: n ≤ 10 yerine n < 10 OLANA KADAR TEKRARLA.'],
+    basari: (iz) => `Buldun! 1000 → 100 → 10 → 1: ${sonDeger(iz, 'basamak')} basamak. Sınır değerine dikkat: 10 iki basamaklıdır, döngü n ≥ 10 olduğu sürece dönmelidir. Kod 10 için 2, 7 için 1 buldu.`,
     kazanimlar: ['MAT.10.5.2'],
   },
 ];
@@ -665,7 +659,7 @@ export const SINIF10: readonly Unite[] = [
     no: 3,
     ad: 'Fonksiyonu algoritmayla kur',
     tema: 'Tezgâh: değer tablosu',
-    yeniKavram: 'Fonksiyonu algoritma olarak yazmak: girdi → adımlar → çıktı; parçalı fonksiyon, mutlak değer, yinelemeli toplam, bileşke',
+    yeniKavram: 'Fonksiyonu algoritma olarak yazmak: girdi → adımlar → çıktı; parçalı fonksiyon, mutlak değer, yinelemeli toplam, art arda iki makine',
     oncedenBilinen: 'Doğrusal fonksiyon (8. sınıf), karar yapısı',
     kalip: 'fonksiyon',
     kazanimlar: ['MAT.10.5.2'],
@@ -681,7 +675,7 @@ export const SINIF10: readonly Unite[] = [
         'Makine öğrenci "2x + 3" kartını alır; sınıf −2’den 4’e kadar girdiler verir, çıktılar tabloya yazılır.',
         'Sınıf tablodan kuralı bulur ve algoritma kartlarıyla yazar.',
         'Parçalı kural kartı verilir: "x < 1 ise x + 2, değilse 3x − 1". x = 1 için hangi parça?',
-        'İki makine yan yana konur: Birinin çıktısı öbürünün girdisi olur (bileşke).',
+        'İki makine yan yana konur: Birinin çıktısı öbürünün girdisi olur.',
         'Makinelerin sırası değiştirilir: Aynı girdi için çıktı aynı mı?',
       ],
       hazirlik: 'Bir karton kutu, kural kartları, tahtada x ve f(x) satırlı tablo.',
@@ -694,14 +688,14 @@ export const SINIF10: readonly Unite[] = [
       ],
     },
     ogretmenNotu: {
-      hedef: 'Öğrenci cebirsel ve fonksiyonel işlemleri algoritmik dille yapılandırır: fonksiyonu girdi–işlem–çıktı adımlarıyla yazar, değer tablosu üretir, parçalı fonksiyonu dallanmayla ve sınır değerine dikkat ederek kurar, yinelemeli toplamı döngüyle hesaplar, iki algoritmayı art arda bağlayarak bileşke fonksiyonu oluşturur.',
+      hedef: 'Öğrenci cebirsel ve fonksiyonel işlemleri algoritmik dille yapılandırır: fonksiyonu girdi–işlem–çıktı adımlarıyla yazar, değer tablosu üretir, parçalı fonksiyonu dallanmayla ve sınır değerine dikkat ederek kurar, yinelemeli toplamı döngüyle hesaplar, iki algoritmayı art arda bağlar.',
       dersler: [
         { baslik: '1. ders', metin: 'Fişsiz "Fonksiyon makinesi kutusu" (15 dk), ardından 1–3. görevler: makine (tahmin), x² − 4x, parçalı fonksiyonun sınırı (hatayı bul).' },
-        { baslik: '2. ders', metin: '4. görev mutlak değer, 5. görev yinelemeli toplam ve kapalı formül, 6. görev (zorlu) bileşke ve sıranın önemi.' },
+        { baslik: '2. ders', metin: '4. görev mutlak değer, 5. görev yinelemeli toplam ve kapalı formül, 6. görev (zorlu) art arda iki makine ve sıranın önemi.' },
       ],
       yanilgilar: [
         { ad: 'Sınır değerini iki parçaya da vermek ya da yanlış parçaya vermek', metin: '"x < 1" ile "x ≤ 1"i aynı sanmak. 3. görev bunu hedefler: x = 1’de tablo yanlış çıkar.' },
-        { ad: 'Bileşkede sırayı önemsememek', metin: '(g ∘ f)(x) ile (f ∘ g)(x)’i aynı sanmak. 6. görevin sorusu (f ∘ g)(2)’yi ister.' },
+        { ad: 'Adımların sırasını önemsememek', metin: 'Önce 2 ile çarpıp 1 eklemekle önce kare almayı aynı sanmak. 6. görevin sorusu aynı adımları ters sırayla ister.' },
         { ad: 'Mutlak değeri "eksiyi silmek" sanmak', metin: '|x − 1|’i |x| − 1 gibi hesaplamak. 4. görevde tablo x = 1’e göre simetriktir.' },
       ],
       sorular: ['Bir fonksiyonu algoritma olarak yazmak ne kazandırır?', 'Parçalı fonksiyonun grafiği x = 1’de kopuk mu?', 'Yinelemeli toplam ile kapalı formülün adım sayılarını karşılaştır.', 'f(x) = x² − 4x’in en küçük değerini tablo yerine nasıl bulursun?'],
@@ -714,53 +708,53 @@ export const SINIF10: readonly Unite[] = [
     no: 4,
     ad: 'Cebir algoritmaları',
     tema: 'Tezgâh: katsayılar ve kökler',
-    yeniKavram: 'Horner yöntemi, ters fonksiyon, diskriminanta göre dallanma, kökü tabloda ve işaret değişiminde arama, yinelemeli dizi',
-    oncedenBilinen: 'Fonksiyon makinesi ve değer tablosu (Fonksiyonu algoritmayla kur), polinomlar ve ikinci dereceden ifadeler',
+    yeniKavram: 'Fonksiyonun değeri ve sıfırı, ters fonksiyon, ortalama alarak yaklaşma, kökü işaret değişiminde arama, döngünün sınır değeri',
+    oncedenBilinen: 'Fonksiyon makinesi ve değer tablosu (Fonksiyonu algoritmayla kur), ikinci dereceden ifadeler',
     kalip: 'onceki-deger',
     kazanimlar: ['MAT.10.5.2'],
     sure: '2 ders saati',
-    uygunluk: 'Katsayılar ve girdiler tezgâhta liste olarak durur; okunan eleman halkayla gösterilir. Ters makinenin çıktısı değer tablosuna, öbür görevlerinki çıktı şeridine yazılır.',
+    uygunluk: 'Girdiler tezgâhta liste ya da değişken olarak durur; okunan eleman halkayla gösterilir. Ters makinenin çıktısı değer tablosuna, öbür görevlerinki çıktı şeridine ya da izleme tablosuna yazılır.',
     gorevler: tahminKutulari(CEBIR_GOREVLERI),
     fissiz: {
-      ad: 'Katsayı zinciri',
-      amac: 'Bir polinomun değerini Horner yöntemiyle elde, adım adım hesaplamak; önceki değeri saklamanın neden gerektiğini görmek.',
+      ad: 'Sıfırı yakala',
+      amac: 'Bir fonksiyonun sıfırına, aralığı her turda ortadan bölerek yaklaşmak; uçların değerini saklamanın neden gerektiğini görmek.',
       sure: '15 dakika',
-      roller: ['Dört öğrenci katsayı kartlarını tutar: 2, −3, 4, −5.', 'Bir öğrenci "s kutusu"dur: Değeri yapışkan nota yazılır, her adımda yenisi eskisinin üstüne yapıştırılır.'],
+      roller: ['Üç öğrenci sol, sağ ve orta değişkenidir: Değerini yapışkan nota yazar, yenisini eskisinin üstüne yapıştırır.', 'Sınıf orta × orta değerini hesaplar ve hangi ucun yer değiştireceğini söyler.'],
       adimlar: [
-        'Tahtaya P(x) = 2x³ − 3x² + 4x − 5 ve x = 2 yazılır. s kutusu 0 ile başlar.',
-        'Katsayı öğrencileri sırayla gelir: s kutusu değerini 2 ile çarpar, katsayıyı ekler ve yeni değeri yazar: 2, 1, 6, 7.',
-        'Sınıf aynı değeri terim terim hesaplar ve çarpma sayılarını karşılaştırır: Horner 3, terim terim 6 çarpma.',
-        'İki öğrenci a ve b olur (1, 1): Yeni terim önce bir kâğıda (g) yazılmazsa a’nın eski değeri silinir. Sınıf bunu canlandırır.',
         'x² − 2 için −3’ten 3’e değer tablosu kurulur; işaretin değiştiği ardışık sütunlar işaretlenir.',
+        'Yere 1 ile 2 arasında bir sayı doğrusu çizilir. sol 1’de, sağ 2’de durur; orta ikisinin ortasına geçer: 1,5.',
+        '1,5 × 1,5 = 2,25 > 2 olduğu için sağ, 1,5’e gelir. orta yeniden ortaya geçer: 1,25.',
+        'Aynı adımlar yinelenir: 1,375, sonra 1,4375, sonra 1,40625. Sınıf her turda aralığın yarıya indiğini görür.',
+        'Yanlış uç yer değiştirirse ne olur? Sınıf 1. turu sol ← orta ile canlandırır ve sıfırın aralığın dışında kaldığını görür.',
       ],
-      hazirlik: 'Katsayı kartları, yapışkan not, tahtada x ve P(x) satırlı tablo.',
+      hazirlik: 'Yere çizilmiş 1–2 arası sayı doğrusu, yapışkan not, tahtada x ve f(x) satırlı tablo.',
       kartlar: [
-        { komut: 'HER … İÇİN', aciklama: 'Her katsayı a için içteki kartları uygula.', adet: 1 },
-        { komut: 'DEĞİŞKEN', aciklama: 's: o ana kadarki değer.', adet: 1 },
-        { komut: 'İŞLEM', aciklama: 's ← s × x + a.', adet: 1 },
-        { komut: 'EĞER', aciklama: 'Δ > 0 ise …; oy × y < 0 ise …', adet: 2 },
-        { komut: 'DEĞİLSE', aciklama: 'Öbür durum: Δ = 0 ya da Δ < 0.', adet: 2 },
-        { komut: 'YAZDIR', aciklama: 'Ara değeri ya da kökün bulunduğu aralığı yaz.', adet: 1 },
+        { komut: 'DEĞİŞKEN', aciklama: 'sol, sağ, orta: değerini yapışkan nota yaz.', adet: 3 },
+        { komut: 'TEKRARLA', aciklama: 'İçteki kartları 5 kez uygula.', adet: 1 },
+        { komut: 'İŞLEM', aciklama: 'orta ← (sol + sağ) ÷ 2.', adet: 1 },
+        { komut: 'EĞER', aciklama: 'orta × orta > 2 ise sağ ← orta.', adet: 1 },
+        { komut: 'DEĞİLSE', aciklama: 'sol ← orta.', adet: 1 },
+        { komut: 'YAZDIR', aciklama: 'orta’nın değerini yaz.', adet: 1 },
       ],
     },
     ogretmenNotu: {
-      hedef: 'Öğrenci cebirsel işlemleri algoritmik dille yapılandırır: polinomun değerini katsayı listesi üzerinde Horner yöntemiyle hesaplar, bir fonksiyonun tersini işlemleri ters sırada geri alarak yazar, ikinci dereceden denklemin kök sayısını diskriminanta göre iç içe dallanmayla belirler, kökleri değer tablosunda ve işaret değişiminde arar, yinelemeli tanımlı bir diziyi geçici değişkenle üretir.',
+      hedef: 'Öğrenci cebirsel işlemleri algoritmik dille yapılandırır: bir fonksiyonun değerini hesaplayan kodu izler, bir fonksiyonun tersini işlemleri ters sırada geri alarak yazar, doğrusal fonksiyonun sıfırını bulan algoritmayı kurar, x² − 2’nin sıfırına ortalama alarak yaklaşır ve yerini işaret değişiminde arar, basamak sayan döngünün sınır hatasını düzeltir.',
       dersler: [
-        { baslik: '1. ders', metin: 'Fişsiz "Katsayı zinciri" (15 dk), ardından 1–3. görevler: Horner yöntemi (tahmin), ters makine (hatayı bul), Δ ile kök sayısı.' },
-        { baslik: '2. ders', metin: '4. görevde kökler değer tablosunda aranır; 5. görev (zorlu) tam sayı olmayan kökün yerini işaret değişimiyle bulur; 6. görevde Fibonacci dizisindeki atama hatası düzeltilir.' },
+        { baslik: '1. ders', metin: 'Fişsiz "Sıfırı yakala" (15 dk), ardından 1–3. görevler: fonksiyonun değeri (tahmin), ters makine (hatayı bul), doğrusal fonksiyonun sıfırı.' },
+        { baslik: '2. ders', metin: '4. görevde x² − 2’nin sıfırına ortalama alarak yaklaşılır; 5. görev (zorlu) tam sayı olmayan kökün yerini işaret değişimiyle bulur; 6. görevde basamak sayan döngünün sınır hatası düzeltilir.' },
       ],
       yanilgilar: [
         { ad: 'Ters fonksiyonda işlem sırasını korumak', metin: 'f(x) = 5x + 15 için f⁻¹(y) = y ÷ 5 − 15 yazmak. 2. görev bunu hedefler: Ters makine son işlemi ilk geri alır: (y − 15) ÷ 5.' },
-        { ad: 'Atamaları aynı anda sanmak', metin: 'a ← b ile b ← a + b satırlarının birlikte çalıştığını sanmak. 6. görevde ikinci satır a’nın yeni değerini kullanır; dizi 1, 1, 2, 4, 8 … olur.' },
-        { ad: 'Δ = 0 durumunu unutmak', metin: 'Yalnız "Δ > 0 ise iki kök, değilse kök yok" demek. 3. görevin gizli sınamasındaki x² − 4x + 4 = 0 bu kodu yakalar.' },
+        { ad: 'Yanlış ucu değiştirmek', metin: 'orta × orta > 2 iken sol ← orta yazmak. 4. görevde sıfır hep iki ucun arasında kalmalıdır; büyük çıkan orta, sağ uç olur.' },
+        { ad: 'Döngünün sınır değerini unutmak', metin: '"n ≤ 10 olana kadar" ile "n < 10 olana kadar"ı aynı sanmak. 6. görev bunu hedefler: 10 iki basamaklıdır, döngü bir tur daha dönmelidir.' },
       ],
       sorular: [
-        'Horner yöntemi 10. dereceden bir polinomda kaç çarpma yapar? Terim terim hesap kaç çarpma ister?',
+        'Bulduğun x0’ın gerçekten f’nin sıfırı olduğunu nasıl sağlarsın?',
         'Ters makineyi bulduktan sonra nasıl sağlarsın? f(f⁻¹(y)) = y ne demek?',
         'Değer tablosunda y = 0 hiç çıkmazsa denklemin kökü yok mu demektir?',
-        'Fibonacci’de geçici değişken kullanmadan a ile b’yi nasıl güncellersin?',
+        '4. görevde 5 yerine 10 tur dönseydi sonuç √2’ye daha yakın olur muydu? Neden?',
       ],
-      celdiriciler: '4. görevin kutusunda YAZDIR x, y şablonu vardır; yalnız kökler (x) yazılmalıdır. 5. görevde YAZDIR x şablonu durur; kökün aralığı için YAZDIR x − 1, x gerekir. 6. görevde b ← a + b şablonu hatalı kodun satırıdır; g ← a + b ile değiştirilir.',
+      celdiriciler: '3. görevin kutusundaki x0 ← b ÷ a şablonunda b’nin işareti eksiktir; öğrenci düzeltir. 5. görevde YAZDIR x şablonu durur; kökün aralığı için YAZDIR x − 1, x gerekir. 6. görevde döngü şablonu hatalı kodun koşuluyla (n ≤ 10) gelir.',
     },
   },
 ];

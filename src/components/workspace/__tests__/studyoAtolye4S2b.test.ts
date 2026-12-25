@@ -74,7 +74,7 @@ describe('[157] fonksiyonun okunur yazımı: 2x ve x², * ve ^ değil', () => {
 
   it('Nesneler / Cebir / Bağlamlar satırı okunur yazımda ("y = x² + 1")', () => {
     const fn = fonksiyon('f1', 'f(x) = x^2 + 1', 'x^2 + 1');
-    expect(nesneSatirlari(fn, [fn]).map(satirMetni)).toEqual(['y = x² + 1']);
+    expect(nesneSatirlari(fn, [fn]).map((s) => satirMetni(s))).toEqual(['y = x² + 1']);
     // Nesneler listesindeki fonksiyon satırı: "f(x)" + "= x² + 1"
     expect(fonksiyonSatiri(fn)).toEqual({ ad: 'f(x)', ozet: '= x² + 1', ayirac: false });
     expect(fonksiyonSatiri(fonksiyon('f2', 'y = 2*x', '2*x'))).toEqual({ ad: 'y', ozet: '= 2x', ayirac: false });

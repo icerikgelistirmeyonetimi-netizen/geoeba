@@ -58,11 +58,11 @@ function yerlestir(vp: ViewportTransform, ilkEngeller: readonly Kutu[]) {
 }
 
 describe('[157] denetim: grafik etiketi eksen rozetlerine ve nesnelere binmez', () => {
-  it('eski engel kümesinde bir etiket "+x" rozetine biniyordu; yenisinde hiçbir rozete ve (0; 0) rozetine değmez', () => {
+  it('eski engel kümesinde bir etiket "x" rozetine biniyordu; yenisinde hiçbir rozete ve (0, 0) rozetine değmez', () => {
     const vp = gorunum();
     const e = eksen(vp);
-    const rozetler = [e.rozetler.artiX, e.rozetler.artiY, e.rozetler.eksiY].filter((r) => r.gorunur);
-    expect(rozetler).toHaveLength(3);
+    const rozetler = [e.rozetler.artiX, e.rozetler.artiY].filter((r) => r.gorunur);
+    expect(rozetler).toHaveLength(2);
     const o = worldToScreen({ x: 0, y: 0 }, vp);
     // S2b'nin engel kümesi: düğmeler + eksen şeritleri (rozetler yok)
     const eski = [...tuvalEngelleri(vp.width, vp.height), { x: 0, y: o.y - 5, w: vp.width, h: 24 }, { x: o.x - 30, y: 0, w: 35, h: vp.height }];

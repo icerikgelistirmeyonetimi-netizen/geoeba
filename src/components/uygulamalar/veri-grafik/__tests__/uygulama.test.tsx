@@ -65,6 +65,10 @@ describe('Veri ve Grafik uygulaması (sunucu tarafı akıllı çizim)', () => {
     expect(yerlesimModu(720, false)).toBe('iki-sutun');
     expect(yerlesimModu(719, false)).toBe('dikey');
     expect(yerlesimModu(600, false)).toBe('dikey');
+    // Basık ekran (yatay telefon, 844 × 390 ve 932 × 430): panel kapalıyken geniş pencerede de alt alta; panel açıkken değişmez
+    for (const g of [932, 844, 667]) expect(yerlesimModu(g, false, true)).toBe('dikey');
+    expect(yerlesimModu(844, true, true)).toBe('bantli');
+    expect(yerlesimModu(667, true, true)).toBe('dikey-kaydir');
   });
 
   it('uygulama kökü sekmeler ve tabloyla çizilir', () => {

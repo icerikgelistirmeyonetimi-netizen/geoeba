@@ -370,10 +370,10 @@ describe('[180] 3B ilkokul: eksen, koordinat, negatif sayı yok; cisim özellikl
     expect(arac3BGorunurMu('ortaokul', 'show_axes')).toBe(true);
   });
 
-  it('2B izdüşüm etiketi ilkokulda yalnız cismin adı (taban alanı, hacim, birimkare, br³ yok)', () => {
+  it('2B izdüşüm etiketi ilkokulda yalnız cismin adı (taban alanı, hacim, birim kare, br³ yok)', () => {
     const proj = { name: 'Küp 1', type: 'cube', topView: { baseArea: 9 }, badge: { volume: 27, dimParts: [] } } as never;
     expect(cisimBilgiSatiri(proj, { yalnizAd: true })).toEqual({ ad: 'Küp 1', degerler: '' });
-    expect(cisimBilgiSatiri(proj).degerler).toBe('Taban alanı = 9 birimkare · V = 27 br³');
+    expect(cisimBilgiSatiri(proj).degerler).toBe('Taban alanı = 9 birim kare · V = 27 br³');
     expect(satirGenisligi({ ad: 'Küp 1', degerler: '' })).toBeLessThan(satirGenisligi(cisimBilgiSatiri(proj)));
   });
 

@@ -15,6 +15,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import VeriGrafikUygulamasi, { DEPO_ANAHTARI } from '../index';
 import { baslangicDurumu, ornegiYukle, SEKMELER, type Durum, type Sekme } from '../durum';
 import { ORNEK_VERILER, TUM_OZELLIKLER, type Ozellik } from '../veri';
+import { tahminIstenir } from '../rehber';
 import {
   HAZIR_SORULAR,
   SUNULAN_HAZIR_SORULAR,
@@ -204,8 +205,8 @@ describe('bütünlük: tarama kuralları (kendi sınaması)', () => {
 // ── 20 örnek × 7 sekme ───────────────────────────────────────────────────────────────────────────────────────
 
 describe('bütünlük: 20 örnek × 7 sekme (uygulama kökü, sunucu çizimi)', () => {
-  it('32 örnek (4 ilkokul + 16 ortaokul + 12 lise) ve 7 sekme var (Nokta, Sütun, Çizgi, Kök-yaprak, Daire, Saçılım, İstatistik; Kök-yaprak yalnız 6. sınıfta görünür)', () => {
-    expect(ORNEK_VERILER).toHaveLength(32);
+  it('34 örnek (6 ilkokul + 16 ortaokul + 12 lise) ve 7 sekme var (Nokta, Sütun, Çizgi, Kök-yaprak, Daire, Saçılım, İstatistik; Kök-yaprak yalnız 6. sınıfta görünür)', () => {
+    expect(ORNEK_VERILER).toHaveLength(34);
     expect(SEKMELER.map((s) => s.ad)).toEqual(['Nokta', 'Sütun', 'Çizgi', 'Kök-yaprak', 'Daire', 'Saçılım', 'İstatistik']);
   });
 
@@ -217,7 +218,7 @@ describe('bütünlük: 20 örnek × 7 sekme (uygulama kökü, sunucu çizimi)', 
       for (const sekme of SEKME_IDLERI) {
         const cesitler: [string, Durum, typeof GENIS?][] = [
           ['açılış', { ...yuklu, sekme }],
-          ['açılış dar', { ...yuklu, sekme }, DAR],
+          ['açılış dar', { ...yuklu, sekme, ipucu: 'serit' }, DAR],
           [
             'ölçüler',
             { ...yuklu, sekme, ipucu: 'serit', adimlariGoster: true, degerleriGoster: true, secenekler: { ortalama: true, oms: true, etiketler: true, ortanca: true, standartSapma: true } },
@@ -228,8 +229,11 @@ describe('bütünlük: 20 örnek × 7 sekme (uygulama kökü, sunucu çizimi)', 
           const html = uygulamaCiz(d, boyut);
           cizim++;
           expect(html, `${o.id} ${sekme} ${ad}`).toContain('data-uygulama="veri-grafik"');
-          // Sekme kapısından geçen her sekmede grafik alanı dolu (svg ya da İstatistik kartı)
-          if (sekme === d.sekme && sekmeAcik(html, sekme)) expect(grafikDolu(html), `${o.id} ${sekme} ${ad}`).toBe(true);
+          // Keşif kartının ilk adımı tahmin istiyorsa grafik gizli; öteki çizimlerde sekme kapısından geçen her sekmede
+          // grafik alanı dolu (svg ya da İstatistik kartı)
+          const gizli = d.ipucu === 'kart' && tahminIstenir(o);
+          expect(html.includes('data-tahmin-alani'), `${o.id} ${sekme} ${ad}`).toBe(gizli);
+          if (sekme === d.sekme && sekmeAcik(html, sekme)) expect(grafikDolu(html), `${o.id} ${sekme} ${ad}`).toBe(!gizli);
           hatalar.push(...ihlaller(html, `${o.id} · ${sekme} · ${ad}`));
         }
       }
@@ -248,7 +252,7 @@ describe('bütünlük: 20 örnek × 7 sekme (uygulama kökü, sunucu çizimi)', 
     expect(nokta).not.toMatch(/Standart sapma [=≈] /);
     expect(nokta).toMatch(/Ortanca/);
     expect(nokta).toContain(ORNEK_VERILER.find((o) => o.id === 'boy')!.hikaye.arastirmaSorusu);
-    const ist = okunanMetin(uygulamaCiz({ ...boy, sekme: 'istatistik', adimlariGoster: true }));
+    const ist = okunanMetin(uygulamaCiz({ ...boy, sekme: 'istatistik', ipucu: 'serit', adimlariGoster: true }));
     expect(ist).toMatch(/Aritmetik ortalama/);
     expect(ist).toMatch(/Ortalamaya uzaklık/);
     expect(uygulamaCiz(boy)).toContain('data-kesif-karti="boy"');

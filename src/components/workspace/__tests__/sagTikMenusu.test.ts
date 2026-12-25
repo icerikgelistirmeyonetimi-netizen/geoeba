@@ -20,7 +20,8 @@ vi.mock('@/state/ThemeContext', async (gercekModul) => ({
   useTheme: () => ({ theme: 'light', isDark: false, setTheme: () => {}, toggleTheme: () => {} }),
 }));
 
-import type { MathObject } from '@/types/math';
+import type { MathObject, Point2D } from '@/types/math';
+import { worldToScreen } from '@/math/coordinates';
 import { kademeDuzeyiniAyarla } from '@/hooks/useKademeDuzeyi';
 import type { KademeDuzeyi } from '../kademeDuzeyleri';
 import { tarayiciOrtamiKur } from './kancaKosumu';
@@ -76,12 +77,13 @@ const duz = (m: Madde): Record<string, unknown> => ({
   ...(m.submenu ? { submenu: m.submenu.map(duz) } : {}),
 });
 
-/** Nesnenin tuvaldeki grubuna sağ tıklar; açılan menünün maddelerini döndürür */
-function menuyuAc(t: ReturnType<typeof tuvalKur>, kimlik: string, etiket = 'path') {
+/** Nesnenin tuvaldeki grubuna sağ tıklar (verilirse dünya noktasında); açılan menünün maddelerini döndürür */
+function menuyuAc(t: ReturnType<typeof tuvalKur>, kimlik: string, etiket = 'path', nokta?: Point2D) {
+  const yer = nokta ? worldToScreen(nokta, t.d.viewport) : { x: 400, y: 300 };
   const grup = t.oge((x) => x.props['data-object-id'] === kimlik && typeof x.props.onContextMenu === 'function');
   if (!grup) throw new Error(`${kimlik} grubu yok`);
   const hedef = { tagName: etiket, closest: () => null, hasAttribute: () => false, getAttribute: () => null, parentElement: null };
-  t.yap(() => (grup.props.onContextMenu as (e: unknown) => void)({ preventDefault() {}, stopPropagation() {}, clientX: 400, clientY: 300, target: hedef, currentTarget: hedef }));
+  t.yap(() => (grup.props.onContextMenu as (e: unknown) => void)({ preventDefault() {}, stopPropagation() {}, clientX: yer.x, clientY: yer.y, target: hedef, currentTarget: hedef }));
   const menu = t.oge((x) => x.props.ariaLabel === 'Çizim alanı')!;
   expect(menu.props.open).toBe(true);
   return { baslik: menu.props.title, maddeler: (menu.props.items as Madde[]).map(duz), ham: menu.props.items as Madde[] };
@@ -149,5 +151,51 @@ describe('sağ tık menüsü: Sürgüye bağla', () => {
     const t = tuvalKur();
     t.yap((d) => d.addObjects(sahne(), 'hazır'));
     expect(menuyuAc(t, 'ab').ham.some((m) => m.id === 'surguye-bagla')).toBe(false);
+  });
+});
+
+describe('sağ tık menüsü: ilkokulda araç paneliyle aynı sınır (TEGM, Aralık 2026)', () => {
+  const kimlikler = (m: ReturnType<typeof menuyuAc>) => m.maddeler.map((x) => x.id);
+
+  it('çemberde yalnız kopyalama ve silme; başlık merkezin adını söylemez', () => {
+    kademeDuzeyiniAyarla('ilkokul');
+    const t = tuvalKur();
+    t.yap((d) => d.addObjects([...sahne().filter((n) => n.id !== 'c1'), o('c1', 'circle', { label: 'M Merkezli Çember', centerPointId: 'M', radiusPointId: 'R' })], 'hazır'));
+    const menu = menuyuAc(t, 'c1');
+    expect(menu.baslik).toBe('Çember');
+    expect(kimlikler(menu)).toEqual(['kopyala', 'yapistir', 'sil']);
+    expect(t.d.kaynakNesneler.find((n) => n.id === 'c1')?.label).toBe('M Merkezli Çember');
+  });
+
+  it('çokgen kenarında "Bu kenarı ölç" ve menü açıkken kenar kalın; ortaokulda kenar adı ve uzunluğu', () => {
+    kademeDuzeyiniAyarla('ilkokul');
+    const t = tuvalKur();
+    t.yap((d) => d.addObjects(sahne(), 'hazır'));
+    const abUstu = { x: -1, y: -2 };
+    const menu = menuyuAc(t, 'poly', 'polygon', abUstu);
+    expect(menu.maddeler.find((m) => m.id === 'olc-kenar')).toMatchObject({ label: 'Bu kenarı ölç' });
+    expect(kimlikler(menu)).not.toContain('olc-alan');
+    expect(kimlikler(menu)).toContain('olc-cevre');
+    expect(t.oge((x) => x.props['data-menu-kenari'] === true)).toBeTruthy();
+    t.yap(() => (menu.ham.find((m) => m.id === 'olc-kenar') as Madde & { onSelect: () => void }).onSelect());
+    expect(menuyuAc(t, 'poly', 'polygon', abUstu).maddeler.find((m) => m.id === 'olc-kenar')).toMatchObject({ label: 'Bu kenarın uzunluğunu gizle' });
+
+    kademeDuzeyiniAyarla('ortaokul');
+    const u = tuvalKur();
+    u.yap((d) => d.addObjects(sahne(), 'hazır'));
+    expect(menuyuAc(u, 'poly', 'polygon', abUstu).maddeler.find((m) => m.id === 'olc-kenar')?.label).toBe('[AB] kenarını ölç (6 br)');
+    expect(u.oge((x) => x.props['data-menu-kenari'] === true)).toBeFalsy();
+  });
+
+  it('Çevre Hesapla çemberi ölçmez, iletiyi yazar; çokgeni ölçer', () => {
+    kademeDuzeyiniAyarla('ilkokul');
+    const t = tuvalKur();
+    t.yap((d) => d.addObjects(sahne(), 'hazır'));
+    t.yap((d) => d.setActiveTool('measure_perimeter'));
+    t.nesneyeBas('c1', { x: 6, y: 2 }, 'circle');
+    expect(t.d.hintMessage).toBe('Bu araç üçgen, kare ve dikdörtgen gibi kenarlı şekillerin çevresini ölçer.');
+    expect(t.d.kaynakNesneler.find((n) => n.id === 'c1')).not.toHaveProperty('showPerimeter', true);
+    t.nesneyeBas('poly', { x: -1, y: 0 }, 'polygon');
+    expect(t.d.kaynakNesneler.find((n) => n.id === 'poly')).toMatchObject({ showPerimeter: true });
   });
 });

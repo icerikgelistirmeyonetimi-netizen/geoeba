@@ -1,9 +1,10 @@
+import type { ObjectType } from '@/types/math';
 import { type Clause, type LabelRef, parseClause } from '../text';
 import { type CommandScene, skip, trNum } from '../scene';
 import type { CommandHandler } from '../types';
 import { prepareExpression } from './algebra/shared';
 import { type Ctx, angles, trig } from './measure/angles';
-import { type Intent, type Kind, YES_NO, intent, isForeign, nounFilter, view } from './measure/common';
+import { type Intent, type Kind, YES_NO, intent, isForeign, nounFilter, pick, view } from './measure/common';
 import { allMeasures, areaPerimeter, circleParts, coordinates, diagonals, equations, hideMeasures, lengths, slopes } from './measure/shapes';
 import { arcBetweenHandler, arcEditHandler } from './measure/arcs';
 
@@ -21,6 +22,8 @@ import { arcBetweenHandler, arcEditHandler } from './measure/arcs';
 export const family = { id: 'measure', title: 'Ölçme' };
 
 const PRIORITY: Kind[] = ['trig', 'centralAngle', 'arcLength', 'chord', 'radius', 'diameter', 'equation', 'slope', 'coordinates', 'diagonal', 'area', 'perimeter', 'distance', 'edges', 'length', 'angle', 'all'];
+
+const EGRI_SEKILLER: ObjectType[] = ['circle', 'ellipse', 'sector', 'arc'];
 
 interface Classified {
   text: string;
@@ -104,6 +107,24 @@ function inferKinds(scene: CommandScene, labels: LabelRef[]): Kind[] {
   if (scene.resolveLabel(labels[0]).some(o => o.type !== 'point')) return ['all'];
   const count = scene.pointsFromLabel(labels[0].text)?.length ?? 0;
   return count === 1 ? ['coordinates'] : count === 2 ? ['length'] : count === 3 ? ['angle'] : ['all'];
+}
+
+/** Cümlenin istediği ölçü türleri ("AB'yi ölç" gibi ölçü adı olmayan cümlede hedefinkiler); gizlemede ve ölçme dışında boş. */
+export function istenenOlculer(c: Clause, scene: CommandScene): Kind[] {
+  const k = classify(c, scene);
+  if (!k || k.hide) return [];
+  return k.it.inferred ? inferKinds(scene, k.labels) : k.kinds;
+}
+
+/** Ölçme cümlesinin hedefi çember, daire dilimi ya da elips mi? (adı, seçimi ya da tuvaldeki tek şekil) */
+export function egriSekilOlculuyor(c: Clause, scene: CommandScene): boolean {
+  const k = classify(c, scene);
+  if (!k) return false;
+  const nf = nounFilter(k.text);
+  if (nf) return nf.types.every(t => EGRI_SEKILLER.includes(t));
+  try {
+    return pick(c, scene, { types: ['polygon', 'line', 'segment', 'ray', ...EGRI_SEKILLER], noun: 'şekil', many: true }).some(o => EGRI_SEKILLER.includes(o.type));
+  } catch { return false; }
 }
 
 function execute(c: Clause, scene: CommandScene) {

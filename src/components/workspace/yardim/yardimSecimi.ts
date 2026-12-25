@@ -173,6 +173,9 @@ export function katla(metin: string): string {
     .replace(/[̀-ͯ]/g, '')
     .replace(/[’'′`]/g, '')
     .replace(/[^a-z0-9]+/g, ' ')
+    // Metinler 2B / 3B ve "birim kare" yazar; aramada "3D", "birimkare" de bulunur
+    .replace(/\b([23])d/g, '$1b')
+    .replace(/\bbirimk(are|up)/g, 'birim k$1')
     .trim();
 }
 

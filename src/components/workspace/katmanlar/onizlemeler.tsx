@@ -143,7 +143,7 @@ export function surukleOnizlemesi(
       const yaricap = surukleCemberYaricapi(Math.hypot(dx, dy), tamSayiOlcu);
       return (
         <g className="pointer-events-none">
-          <circle cx={s1.x} cy={s1.y} r={yaricap * viewport.zoom} {...kesikli('#8b5cf6', 0.12)} />
+          <circle cx={s1.x} cy={s1.y} r={yaricap * viewport.zoom} {...kesikli('#8b5cf6', 0)} />
           <line x1={s1.x} y1={s1.y} x2={s2.x} y2={s2.y} stroke="#8b5cf6" strokeWidth={1.5} strokeDasharray="2,2" />
           {etiket(`r = ${formatTurkishNumber(yaricap)} br`, s1.x, s1.y)}
         </g>
@@ -187,7 +187,7 @@ export function tiklaOnizlemesi(
     const m = ekran(cc.center);
     return (
       <g className="pointer-events-none">
-        <circle cx={m.x} cy={m.y} r={cc.radius * viewport.zoom} fill={TIKLA_RENGI} fillOpacity={0.08} stroke={TIKLA_RENGI} strokeWidth={2} strokeDasharray="5,4" />
+        <circle cx={m.x} cy={m.y} r={cc.radius * viewport.zoom} fill="none" stroke={TIKLA_RENGI} strokeWidth={2} strokeDasharray="5,4" />
         <circle cx={m.x} cy={m.y} r={3.5} fill={TIKLA_RENGI} />
       </g>
     );
@@ -254,7 +254,7 @@ export function tiklaOnizlemesi(
     if (arac === 'circle') {
       return (
         <g className="pointer-events-none">
-          <circle cx={s1.x} cy={s1.y} r={uzunluk * viewport.zoom} fill={TIKLA_RENGI} fillOpacity={0.08} stroke={TIKLA_RENGI} strokeWidth={2} strokeDasharray="5,4" />
+          <circle cx={s1.x} cy={s1.y} r={uzunluk * viewport.zoom} fill="none" stroke={TIKLA_RENGI} strokeWidth={2} strokeDasharray="5,4" />
           <line x1={s1.x} y1={s1.y} x2={s2.x} y2={s2.y} stroke={TIKLA_RENGI} strokeWidth={1.4} strokeDasharray="3,3" />
           {etiket(`r = ${yazi}`, s1.x, s1.y - 1)}
         </g>

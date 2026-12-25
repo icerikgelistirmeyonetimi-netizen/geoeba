@@ -1,7 +1,7 @@
 /**
  * Keşfet: Başlarken, Çizim ve düzenleme, Görünüm ve ayarlar, Klavye kısayolları.
  *
- * Her cümle bugünkü arayüzden okunmuştur: oturum ekranı (OturumEkrani, Masaustu "Oturumu değiştir"), menü çubuğu
+ * Her cümle bugünkü arayüzden okunmuştur: oturum ekranı (OturumEkrani, Masaustu "Düzeyi değiştir"), menü çubuğu
  * (WorkspaceMenuBar), sol panel sekmeleri (Toolbar), tuval düğmeleri (Canvas), araç çubuğunun yeri (aracCubuguKonumu),
  * görünüm düzenleri (gorunumDuzenleri), Çalışma Alanı Ayarları ve StylePanel. Kademe kuralları kademeDuzeyleri.ts ve
  * ilkokulKipi.ts'tedir: ilkokulda eksen, koordinat, kısayol harfi ve Cebir düzeni yoktur.
@@ -20,7 +20,7 @@ const baslarken: YardimKonusu = {
   ozet: 'Kademe oturumunu açmak, stüdyonun bölümlerini tanımak, tuvalde gezinmek ve yardım almak.',
   kademeler: ['ilkokul', 'ortaokul', 'lise'],
   anahtarSozcukler: [
-    'başlarken', 'giriş', 'nasıl başlarım', 'oturum', 'oturum aç', 'oturumu değiştir', 'kademe', 'kademe seçimi',
+    'başlarken', 'giriş', 'nasıl başlarım', 'oturum', 'oturum aç', 'oturumu değiştir', 'düzeyi değiştir', 'düzey', 'kademe', 'kademe seçimi',
     'ilkokul', 'ortaokul', 'lise', 'çizim stüdyosu', 'ekran', 'menü', 'araç paneli', 'yakınlaştır', 'uzaklaştır',
     'ana görünüm', 'ev düğmesi', 'kaydır', 'el aracı', 'yardım', 'keşfet', 'kullanım kılavuzu',
   ],
@@ -46,9 +46,9 @@ const baslarken: YardimKonusu = {
         'Çizim Stüdyosu bir kademe oturumunda çalışır. Oturum, araç panelinde yalnız o kademenin matematik programındaki araçları gösterir; menüler, şablonlar ve yazarak komut önerileri de buna göre süzülür.',
       adimlar: [
         'Açılış ekranında «Atla»ya basabilir ya da açılışın bitmesini bekleyebilirsiniz.',
-        'Oturum ekranında kademenin kartına basın (ör. «Lise oturumu aç»).',
+        'Oturum ekranında düzeyinizin kartına basın (ör. «Lise»).',
         'Masaüstü belirir ve Çizim Stüdyosu kendiliğinden açılır. Araç panelinin başındaki rozet hangi kademenin araçlarının gösterildiğini söyler (ör. «Lise araçları»).',
-        'Oturumu değiştirmek için görev çubuğunun solundaki EBA (Başlat) düğmesine, sonra «Oturumu değiştir»e basın.',
+        'Başka bir düzeye geçmek için görev çubuğunun solundaki EBA (Başlat) düğmesine, sonra «Düzeyi değiştir»e basın.',
       ],
       gorsel: {
         dosya: 'kesfet-oturum-rozeti.webp',
@@ -90,16 +90,16 @@ const baslarken: YardimKonusu = {
       kademeler: ['ortaokul', 'lise'],
       maddeler: [
         'Menü çubuğu: Dosya, Düzenle, Görünüm, Araçlar, Ekle, Ayarlar ve Yardım.',
-        'Sol panelin sekmeleri: Araçlar (gruplar hâlinde çizim, ölçme, inşa ve dönüşüm araçları), Nesneler (tuvaldeki bütün nesneler, adları ve değerleri), Bağlamlar (seçili nesneye özel işlemler, renk, kilit, görünürlük), Görünümler (2D, 3D, Cebir ve yan yana düzenler) ve Ara (araç ve komut arama).',
+        'Sol panelin sekmeleri: Araçlar (gruplar hâlinde çizim, ölçme, inşa ve dönüşüm araçları), Nesneler (tuvaldeki bütün nesneler, adları ve değerleri), Bağlamlar (seçili nesneye özel işlemler, renk, kilit, görünürlük), Görünümler (2B, 3B, Cebir ve yan yana düzenler) ve Ara (araç ve komut arama).',
         'Tuvalin sol üstü: Seç ve Taşı, Görünümü Kaydır (El), Geri Al ve Yinele düğmeleri.',
-        'Tuvalin sağ üstü: 2D ve 3D düğmeleri. Sahnede 3B cisim varsa yanlarında «3B cisimler» düğmesi cisimlerin üstten görünümünü açıp kapatır.',
+        'Tuvalin sağ üstü: 2B ve 3B düğmeleri. Sahnede 3B cisim varsa yanlarında «3B cisimler» düğmesi cisimlerin üstten görünümünü açıp kapatır.',
         'Tuvalin altı: seçili aracın yönerge çubuğu. Araç seçilir seçilmez ilk tıklamadan önce ne yapılacağını yazar.',
         'Tuvalin sağ altı: Ana görünüm (ev), Yakınlaştır ve Uzaklaştır düğmeleri; hemen solunda «Yazarak komut ver» (klavye) ve mikrofon düğmeleri.',
       ],
       gorsel: {
         dosya: 'kesfet-studyo-bolumleri.webp',
         aciklama: 'Menü çubuğu, sol panel, tuval düğmeleri ve komut düğmeleri',
-        cekim: 'Lise oturumu; 2D Düzlem; sahnede ABC üçgeni (A(0; 0), B(4; 0), C(1; 3)) ve f(x) = x^2 - 2 olsun; Doğru Parçası aracı seçili (yönerge çubuğu görünsün). Stüdyo penceresinin tamamını çek; menü çubuğu, sol paneldeki beş sekme, tuvalin dört köşesindeki düğmeler görünsün.',
+        cekim: 'Lise oturumu; 2B Düzlem; sahnede ABC üçgeni (A(0, 0), B(4, 0), C(1, 3)) ve f(x) = x^2 - 2 olsun; Doğru Parçası aracı seçili (yönerge çubuğu görünsün). Stüdyo penceresinin tamamını çek; menü çubuğu, sol paneldeki beş sekme, tuvalin dört köşesindeki düğmeler görünsün.',
         kademeler: ['ortaokul', 'lise'],
       },
     },
@@ -107,7 +107,7 @@ const baslarken: YardimKonusu = {
       baslik: 'Araç çubuğu solda ya da üstte',
       kademeler: ['ortaokul', 'lise'],
       metin:
-        'Görünüm menüsünde «Araç Çubuğu» başlığının altından «Solda» ya da «Üstte»yi seçin; aynı seçim sol paneldeki Görünümler sekmesinde de vardır. Üstteyken her araç grubu tek düğmedir, dokununca grubun araçları açılır; Nesneler, Bağlamlar, Görünümler ve Ara çubuğun sağ ucundadır. Seçim yapmadıysanız Cebir paneli olan düzenlerde çubuk üstte, diğerlerinde solda durur. Seçim bu tarayıcıda hatırlanır. 3D araç paneli her zaman soldadır.',
+        'Görünüm menüsünde «Araç Çubuğu» başlığının altından «Solda» ya da «Üstte»yi seçin; aynı seçim sol paneldeki Görünümler sekmesinde de vardır. Üstteyken her araç grubu tek düğmedir, dokununca grubun araçları açılır; Nesneler, Bağlamlar, Görünümler ve Ara çubuğun sağ ucundadır. Seçim yapmadıysanız Cebir paneli olan düzenlerde çubuk üstte, diğerlerinde solda durur. Seçim bu tarayıcıda hatırlanır. 3B araç paneli her zaman soldadır.',
       gorsel: {
         dosya: 'kesfet-arac-cubugu-ustte.webp',
         aciklama: 'Araç çubuğu üstteyken grup düğmeleri',
@@ -223,7 +223,7 @@ const secmeDuzenleme: YardimKonusu = {
       gorsel: {
         dosya: 'kesfet-kutuyla-secim.webp',
         aciklama: 'Seç ve Taşı ile kutuyla seçim',
-        cekim: 'Lise oturumu; A(0; 0), B(4; 0), C(1; 3) üçgeni ve D(6; 1) noktası olsun; Seç ve Taşı ile ABC’nin çevresinden kutu sürükle, fare bırakılmadan (kutu ve seçilen nesne sayısı görünürken) tuvali çek.',
+        cekim: 'Lise oturumu; A(0, 0), B(4, 0), C(1, 3) üçgeni ve D(6, 1) noktası olsun; Seç ve Taşı ile ABC’nin çevresinden kutu sürükle, fare bırakılmadan (kutu ve seçilen nesne sayısı görünürken) tuvali çek.',
         kademeler: ['ortaokul', 'lise'],
       },
     },
@@ -287,7 +287,7 @@ const secmeDuzenleme: YardimKonusu = {
       gorsel: {
         dosya: 'kesfet-nesneler-paneli.webp',
         aciklama: 'Nesneler sekmesi: ad, değer, dişli ve çöp düğmeleri',
-        cekim: 'Lise oturumu; A(0; 0), B(4; 0), C(1; 3) üçgeni, yarıçapı 2 olan bir çember, f(x) = x^2 - 4 ve a sürgüsü olsun; Nesneler sekmesini aç, A noktasının değerine tıklayıp (x; y) kutuları açıkken paneli çek.',
+        cekim: 'Lise oturumu; A(0, 0), B(4, 0), C(1, 3) üçgeni, yarıçapı 2 olan bir çember, f(x) = x^2 - 4 ve a sürgüsü olsun; Nesneler sekmesini aç, A noktasının değerine tıklayıp (x; y) kutuları açıkken paneli çek.',
       },
     },
     {
@@ -331,7 +331,7 @@ const secmeDuzenleme: YardimKonusu = {
     { ornek: 'A noktasını sil', kademeler: ['ortaokul', 'lise'] },
     { ornek: 'son çizileni sil', kademeler: ['ortaokul', 'lise'] },
     { ornek: 'ABC üçgenini kopyala', kademeler: ['ortaokul', 'lise'] },
-    { ornek: "A'yı (3; 4)'e taşı", aciklama: 'Noktayı yazılan konuma taşır.', kademeler: ['ortaokul', 'lise'] },
+    { ornek: "A'yı (3, 4)'e taşı", aciklama: 'Noktayı yazılan konuma taşır.', kademeler: ['ortaokul', 'lise'] },
     { ornek: 'ABC üçgenini kırmızı yap', kademeler: ['ortaokul', 'lise'] },
     { ornek: 'C noktasını AB doğrusuna kilitle', kademeler: ['ortaokul', 'lise'] },
   ],
@@ -348,24 +348,24 @@ const gorunumAyarlar: YardimKonusu = {
   anahtarSozcukler: [
     'görünüm', 'ayarlar', 'çalışma alanı ayarları', 'ızgara', 'kareli', 'noktalı', 'izometrik', 'zemin', 'arka plan',
     'arkaplan rengi', 'tema', 'koyu tema', 'açık tema', 'yazı boyutu', 'nokta boyutu', 'çizgi kalınlığı', 'etiket kutusu',
-    'etiket kutularını kaldır', 'dolgu', 'siyah beyaz', 'sade görünüm', 'ayrıntılı görünüm', '2D + 3D', 'yan yana',
+    'etiket kutularını kaldır', 'dolgu', 'siyah beyaz', 'sade görünüm', 'ayrıntılı görünüm', '2B + 3B', 'yan yana',
     'düzen', 'ızgaraya sıçra', 'yakalama', 'varsayılana sıfırla', 'eksenleri gizle', 'koordinatları gizle',
   ],
   bolumler: [
     {
       baslik: 'Görünüm düzenleri',
       kademeler: ['ilkokul'],
-      metin: 'Görünüm menüsünden üç düzenden birini seç: 2D Düzlem (yalnız çizim), 3D Uzay (katı cisimler) ya da 2D + 3D (ikisi yan yana).',
+      metin: 'Görünüm menüsünden üç düzenden birini seç: 2B Düzlem (yalnız çizim), 3B Uzay (katı cisimler) ya da 2B + 3B (ikisi yan yana).',
     },
     {
       baslik: 'Görünüm düzenleri',
       kademeler: ['ortaokul', 'lise'],
       metin:
-        'Görünüm menüsündeki «Çalışma Alanı Düzenleri» ya da sol paneldeki Görünümler sekmesi yedi düzen sunar: 2D Düzlem, 3D Uzay, 2D + 3D, Cebir, 2D + Cebir, 3D + Cebir ve 2D + 3D + Cebir. Cebir panelinin «Girdi» kutusuna f(x) = x² + 1, A = (3, 4) ya da x² + y² = 25 gibi ifadeler ve yazılı komutlar yazılabilir. Yan yana düzenlerde araç paneli tıkladığınız tuvale (2D ya da 3D) göre kendiliğinden değişir.',
+        'Görünüm menüsündeki «Çalışma Alanı Düzenleri» ya da sol paneldeki Görünümler sekmesi yedi düzen sunar: 2B Düzlem, 3B Uzay, 2B + 3B, Cebir, 2B + Cebir, 3B + Cebir ve 2B + 3B + Cebir. Cebir panelinin «Girdi» kutusuna f(x) = x² + 1, A = (3, 4) ya da x² + y² = 25 gibi ifadeler ve yazılı komutlar yazılabilir. Yan yana düzenlerde araç paneli tıkladığınız tuvale (2B ya da 3B) göre kendiliğinden değişir.',
       gorsel: {
         dosya: 'kesfet-gorunum-duzenleri.webp',
         aciklama: 'Görünüm menüsünde çalışma alanı düzenleri ve araç çubuğu seçimi',
-        cekim: 'Lise oturumu; 2D + Cebir düzeni açık, sahnede f(x) = x^2 - 4 olsun; Görünüm menüsünü aç ve menü açıkken pencerenin üst yarısını çek.',
+        cekim: 'Lise oturumu; 2B + Cebir düzeni açık, sahnede f(x) = x^2 - 4 olsun; Görünüm menüsünü aç ve menü açıkken pencerenin üst yarısını çek.',
         kademeler: ['ortaokul', 'lise'],
       },
     },

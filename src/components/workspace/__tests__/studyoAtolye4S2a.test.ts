@@ -100,8 +100,8 @@ describe('[149] aynı yerde ikinci nokta açılmaz; doğru denklemi nokta adına
 
 describe('[150] Alanı Bul / Çevre Hesapla her dokunuşta görünür sonuç verir', () => {
   it('sonuç zaten etikette ise bildirim bunu söyler; değilse etiketin taşınabildiği söylenir', () => {
-    expect(olcumBildirimi('A(ABC) = 13 birimkare', true)).toBe('A(ABC) = 13 birimkare (etikette gösteriliyor)');
-    expect(olcumBildirimi('A(ABC) = 13 birimkare', false)).toMatch(/sürükleyerek taşıyabilirsiniz/);
+    expect(olcumBildirimi('A(ABC) = 13 birim kare', true)).toBe('A(ABC) = 13 birim kare (etikette gösteriliyor)');
+    expect(olcumBildirimi('A(ABC) = 13 birim kare', false)).toMatch(/sürükleyerek taşıyabilirsiniz/);
   });
 
   it('Canvas: çokgen ve çemberde bildirim + zaten görünen etiketin vurgusu', () => {
@@ -133,10 +133,10 @@ describe('[151] / [152] ortaokulda 2 ondalık ve tek birim (br); çokgen kenarı
     expect(tamSayiAyarAnahtari('tum')).toBe('tamSayiOlcuLise');
   });
 
-  it('r = 2 dairenin alanı ortaokulda 12,57 birimkare yazılır (tam sayıda 13)', () => {
+  it('r = 2 dairenin alanı ortaokulda 12,57 birim kare yazılır (tam sayıda 13)', () => {
     const A = 4 * Math.PI;
-    expect(olcuMetni({ tur: 'daireAlani', deger: A } as never, { olcuYazimi: 'tam', aciYazimi: 'sapka', tamSayi: tamSayiOlcuEtkin(DEFAULT_STYLE_SETTINGS, 'ortaokul') })).toMatch(/12,57 birimkare/);
-    expect(olcuMetni({ tur: 'daireAlani', deger: A } as never, { olcuYazimi: 'tam', aciYazimi: 'sapka', tamSayi: true })).toMatch(/13 birimkare/);
+    expect(olcuMetni({ tur: 'daireAlani', deger: A } as never, { olcuYazimi: 'tam', aciYazimi: 'sapka', tamSayi: tamSayiOlcuEtkin(DEFAULT_STYLE_SETTINGS, 'ortaokul') })).toMatch(/12,57 birim kare/);
+    expect(olcuMetni({ tur: 'daireAlani', deger: A } as never, { olcuYazimi: 'tam', aciYazimi: 'sapka', tamSayi: true })).toMatch(/13 birim kare/);
   });
 
   it('kenar ölçüsü ortaokulda 2 ondalık ve br: tuval, bildirim ve liste aynı sayıyı yazar', () => {
@@ -274,11 +274,11 @@ describe('[155] Kesiştir bildirimi okunur ve koordinatlıdır; kesişim noktas�
     expect(kesisimMesaji(aciortay, dik, [{ ad: 'L', x: -3, y: -0.3014 }])).toBe(
       'ABG açıortayı ile G noktasından AB doğrusuna dik doğrunun kesişim noktası L(-3; -0,3).'
     );
-    expect(kesisimMesaji(ab, cd, [{ ad: 'E', x: 1, y: 2 }])).toBe('AB ile CD doğrularının kesişim noktası E(1; 2).');
+    expect(kesisimMesaji(ab, cd, [{ ad: 'E', x: 1, y: 2 }])).toBe('AB ile CD doğrularının kesişim noktası E(1, 2).');
     expect(kesisimMesaji(ab, cember, [{ ad: 'K', x: 1, y: 0 }, { ad: 'L', x: -1, y: 0 }])).toBe(
-      'AB doğrusu ile A merkezli çemberin kesişim noktaları K(1; 0) ve L(-1; 0).'
+      'AB doğrusu ile A merkezli çemberin kesişim noktaları K(1, 0) ve L(-1, 0).'
     );
-    expect(kesisimMesaji(ab, cember, [{ ad: 'T', x: 0, y: 1 }])).toMatch(/değme noktası T\(0; 1\) \(teğet\)\.$/);
+    expect(kesisimMesaji(ab, cember, [{ ad: 'T', x: 0, y: 1 }])).toMatch(/değme noktası T\(0, 1\) \(teğet\)\.$/);
     expect(kesisimMesaji(ab, cd, [{ ad: 'E', x: 40, y: 2 }], ['E'])).toMatch(/E görünür alanın dışında; görmek için uzaklaştırın\.$/);
     expect(kesismiyorMesaji(ab, cd)).toBe('AB doğrusu ile CD doğrusu kesişmiyor.');
   });

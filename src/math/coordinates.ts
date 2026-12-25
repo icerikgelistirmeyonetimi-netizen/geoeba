@@ -226,10 +226,17 @@ export function formatTurkishNumber(val: number, maxDecimals: number = 2): strin
 }
 
 /**
- * Koordinat gösterimi üretir: (x, y) -> "(2,5; -3)"
+ * Koordinat ayırıcısı: yazılan sayıların hepsi tam sayıysa virgül, biri ondalık virgül taşıyorsa noktalı virgül
+ * (TEGM, Aralık 2026: ders kitabındaki gibi "(3, 2)" ve "(-0,7; 1,4)").
+ */
+export const koordinatAyraci = (...sayilar: string[]): ', ' | '; ' => (sayilar.some((s) => s.includes(',')) ? '; ' : ', ');
+
+/** Yazılmış sayılardan koordinat: "3", "2" -> "(3, 2)" */
+export const koordinatMetni = (...sayilar: string[]): string => `(${sayilar.join(koordinatAyraci(...sayilar))})`;
+
+/**
+ * Koordinat gösterimi üretir: (x, y) -> "(2, -3)", "(2,5; -3)"
  */
 export function formatCoordinate(point: Point2D, maxDecimals: number = 2): string {
-  const xStr = formatTurkishNumber(point.x, maxDecimals);
-  const yStr = formatTurkishNumber(point.y, maxDecimals);
-  return `(${xStr}; ${yStr})`;
+  return koordinatMetni(formatTurkishNumber(point.x, maxDecimals), formatTurkishNumber(point.y, maxDecimals));
 }

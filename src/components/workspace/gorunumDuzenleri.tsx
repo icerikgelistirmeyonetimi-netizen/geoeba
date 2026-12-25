@@ -25,6 +25,7 @@ export const ARAC_CUBUGU_SIMGELERI: Record<AracCubuguKonumu, LucideIcon> = { sol
 export function AracCubuguSecimi({ layoutMode }: { layoutMode: LayoutMode }) {
   const [secim, setSecim] = useAracCubuguTercihi();
   const etkin = aracCubuguKonumu(secim, eskiDuzeniCevir(layoutMode));
+  const ilkokul = useIlkokulKipi();
   return (
     <div className="pt-3 mt-1 border-t border-border/60" data-arac-cubugu-secimi>
       <div id="arac-cubugu-secimi-basligi" className="px-0.5 pb-2 text-[12px] font-bold text-foreground">
@@ -57,7 +58,8 @@ export function AracCubuguSecimi({ layoutMode }: { layoutMode: LayoutMode }) {
           );
         })}
       </div>
-      {secim === null && (
+      {/* İlkokulda Cebir paneli yoktur: çubuk hep solda başlar, nota gerek kalmaz */}
+      {secim === null && !ilkokul && (
         <p className="mt-1.5 px-0.5 text-[11px] leading-snug text-muted-foreground">
           Seçim yapılmadı: Cebir paneli açıkken üstte, diğer düzenlerde solda durur.
         </p>
@@ -78,13 +80,13 @@ export interface GorunumDuzeni {
 }
 
 export const GORUNUM_DUZENLERI: readonly GorunumDuzeni[] = [
-  { mode: '2d_only', ad: '2D Düzlem', aciklama: 'Yalnızca 2 boyutlu geometri çizim alanı', Simge: Square, renk: 'text-ada-deniz dark:text-ada-vurgu' },
-  { mode: '3d_only', ad: '3D Uzay', aciklama: 'Yalnızca 3 boyutlu katı cisim ve uzay stüdyosu', Simge: Box, renk: 'text-ada-lavanta' },
-  { mode: '2d_3d', ad: '2D + 3D', aciklama: 'Sol tarafta 2D çizim, sağ tarafta 3D uzay yan yana', Simge: Columns2, renk: 'text-ada-vurgu' },
+  { mode: '2d_only', ad: '2B Düzlem', aciklama: 'Yalnızca 2 boyutlu geometri çizim alanı', Simge: Square, renk: 'text-ada-deniz dark:text-ada-vurgu' },
+  { mode: '3d_only', ad: '3B Uzay', aciklama: 'Yalnızca 3 boyutlu katı cisim ve uzay stüdyosu', Simge: Box, renk: 'text-ada-lavanta' },
+  { mode: '2d_3d', ad: '2B + 3B', aciklama: 'Sol tarafta 2B çizim, sağ tarafta 3B uzay yan yana', Simge: Columns2, renk: 'text-ada-vurgu' },
   { mode: 'algebra_only', ad: 'Cebir', aciklama: 'Yalnızca cebir paneli: ifadeler, fonksiyonlar ve nesne listesi tam alanda', Simge: Calculator, renk: 'text-ada-deniz-koyu dark:text-ada-vurgu' },
-  { mode: 'algebra_2d', ad: '2D + Cebir', aciklama: '2D geometri düzlemi ile cebir giriş paneli', Simge: PanelLeft, renk: 'text-ada-altin dark:text-ada-fener' },
-  { mode: 'algebra_3d', ad: '3D + Cebir', aciklama: '3D uzay stüdyosu ile cebir giriş paneli', Simge: PanelRight, renk: 'text-ada-mercan' },
-  { mode: 'three_col', ad: '2D + 3D + Cebir', aciklama: 'Cebir listesi, 2D geometri ve 3D uzay üç sütun hâlinde', Simge: Columns3, renk: 'text-ada-murekkep-2 dark:text-ada-kum' },
+  { mode: 'algebra_2d', ad: '2B + Cebir', aciklama: '2B geometri düzlemi ile cebir giriş paneli', Simge: PanelLeft, renk: 'text-ada-altin dark:text-ada-fener' },
+  { mode: 'algebra_3d', ad: '3B + Cebir', aciklama: '3B uzay stüdyosu ile cebir giriş paneli', Simge: PanelRight, renk: 'text-ada-mercan' },
+  { mode: 'three_col', ad: '2B + 3B + Cebir', aciklama: 'Cebir listesi, 2B geometri ve 3B uzay üç sütun hâlinde', Simge: Columns3, renk: 'text-ada-murekkep-2 dark:text-ada-kum' },
 ];
 
 export const kademeyeUygunGorunumler = (ilkokul: boolean) => GORUNUM_DUZENLERI.filter((d) => !ilkokul || ['2d_only', '3d_only', '2d_3d'].includes(d.mode));

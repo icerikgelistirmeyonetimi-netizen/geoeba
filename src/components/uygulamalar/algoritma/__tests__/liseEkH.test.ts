@@ -111,7 +111,7 @@ describe('yardımcılar', () => {
   });
 
   it('ardışık terimlerin oranı: yorumlayıcının yuvarlamasıyla, virgüllü', () => {
-    expect(oranlar(1, 2, 5)).toEqual(['(2, 2)', '(3, 1,5)', '(5, 1,67)', '(8, 1,6)', '(13, 1,63)']);
+    expect(oranlar(1, 2, 5)).toEqual(['(2, 2)', '(3, 1,5)', '(5, 1,67)', '(8, 1,6)', '(13, 1,625)']);
     expect(oranlar(2, 1, 2)).toEqual(['(1, 0,5)', '(3, 3)']);
   });
 });

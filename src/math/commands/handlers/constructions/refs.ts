@@ -1,6 +1,6 @@
 import type { MathObject, Point2D, PointObject, PolygonObject } from '@/types/math';
 import type { Clause, LabelRef } from '../../text';
-import { type CommandScene, fail, trNum } from '../../scene';
+import { type CommandScene, fail, trKoordinat } from '../../scene';
 
 /**
  * İnşa cümlelerindeki adların (A, BC, c1, (1;2)) cümledeki görevini çıkarır.
@@ -91,7 +91,7 @@ export function refsOf(c: Clause): Ref[] {
   return out;
 }
 
-export const refText = (r: Ref) => r.label ? r.label.text : `(${trNum(r.coord!.x)}; ${trNum(r.coord!.y)})`;
+export const refText = (r: Ref) => r.label ? r.label.text : trKoordinat(r.coord!);
 
 /** Adın gösterdiği nokta dizisi (sahnedeki noktalardan). */
 export function refPoints(scene: CommandScene, r: Ref): PointObject[] | null {
@@ -190,7 +190,7 @@ export function polygonRefs(scene: CommandScene, refs: Ref[]): Ref[] {
   return refs.filter(r => r.label && scene.resolveLabel(r.label, ['polygon']).length > 0);
 }
 
-export const coord = (p: Point2D) => `(${trNum(p.x)}; ${trNum(p.y)})`;
+export const coord = (p: Point2D) => trKoordinat(p);
 export const named = (p: PointObject) => `${p.label}${coord(p)}`;
 export const unique = <T,>(items: T[]) => [...new Set(items)];
 export const joinTr = (items: string[]) => items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} ve ${items[items.length - 1]}`;

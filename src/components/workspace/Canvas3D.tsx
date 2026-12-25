@@ -62,7 +62,7 @@ import { surguUzunlugu, yeniSurguYerleri } from './surguYerlesimi';
 import { aracGorunurMu } from './kademeDuzeyleri';
 import { CISIM_SURGU_OLAYI, type CisimSurguIstegi } from './cisimSurguOlayi';
 import { useDegerOynatma, hareketAzaltildiMi } from './useDegerOynatma';
-import { formatTurkishNumber } from '@/math/coordinates';
+import { formatTurkishNumber, koordinatMetni } from '@/math/coordinates';
 import { isAnyModalOpen } from '@/components/ui/modalState';
 import { workspaceOwnsKeyboard } from './toolShortcuts';
 import { KayanCubuk, CubukMetni, CubukAyirici, CubukDugmesi } from './KayanCubuk';
@@ -465,9 +465,9 @@ function etiketleriYerlestir(
   }
 }
 
-/** "(2; 3; 0,5)" — 2B'nin formatCoordinate(pt, 1) biçiminin 3B karşılığı */
+/** "(2, 3, 1)", "(2; 3; 0,5)" — 2B'nin formatCoordinate(pt, 1) biçiminin 3B karşılığı */
 const koordinat3B = (x: number, y: number, z: number) =>
-  `(${formatTurkishNumber(x, 1)}; ${formatTurkishNumber(y, 1)}; ${formatTurkishNumber(z, 1)})`;
+  koordinatMetni(formatTurkishNumber(x, 1), formatTurkishNumber(y, 1), formatTurkishNumber(z, 1));
 
 /**
  * Yazı tipinin (Manrope, Roboto Mono) yüklenme sürümü. Tuval 2D yazısı yüklenmemiş yazı tipini yedekle çizer;
@@ -2108,7 +2108,7 @@ export function Canvas3D(props: Canvas3DProps) {
     try {
       renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     } catch (err) {
-      setWebglError('Tarayıcınız WebGL desteklemiyor; 3D görünüm için güncel bir tarayıcı gerekir.');
+      setWebglError('Tarayıcınız WebGL desteklemiyor; 3B görünüm için güncel bir tarayıcı gerekir.');
       return;
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -4515,27 +4515,27 @@ export function Canvas3D(props: Canvas3DProps) {
         <div
           className="flex items-center p-1 rounded-2xl bg-card/95 backdrop-blur-md border border-border shadow-md pointer-events-auto"
           role="group"
-          aria-label="2D / 3D görünüm"
+          aria-label="2B / 3B görünüm"
           onMouseDown={stopMouseDown}
         >
           <button
             type="button"
             onClick={onSwitchTo2D}
             aria-pressed="false"
-            title="2D çizim düzlemine geç"
+            title="2B çizim düzlemine geç"
             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold text-muted-foreground hover:text-foreground hover:bg-muted transition-all cursor-pointer"
           >
             <Grid3x3 className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>2D</span>
+            <span>2B</span>
           </button>
           <button
             type="button"
             aria-pressed="true"
-            title="3D uzay (açık)"
+            title="3B uzay (açık)"
             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-black bg-gradient-to-r from-ada-deniz to-ada-vurgu text-primary-foreground shadow-sm cursor-default"
           >
             <Box className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>3D</span>
+            <span>3B</span>
           </button>
         </div>
       </div>

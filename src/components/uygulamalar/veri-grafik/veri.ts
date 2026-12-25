@@ -562,6 +562,10 @@ export interface RehberAdimi {
   eylem: RehberEylemi | null;
   /** `eylem.gerektirir`deki özellik yokken gösterilen eylem (kendisi özelliğe bağlı olamaz) */
   yedekEylem?: RehberEylemi;
+  /** Tahmin adımı: son adımda öğrencinin tahmininin yanına yazılan kısa sonuç ("Tahminin: … · Sonuç: …") */
+  sonuc?: string;
+  /** Tahmin adımı: soru grafiğe bakılarak yanıtlanır; grafik tahminden önce gizlenmez */
+  grafikle?: boolean;
 }
 
 /** Özellik gelince bugünkü metnin yerine geçen metin */
@@ -633,7 +637,8 @@ export interface OrnekVeri {
   varsayilanAcilis?: boolean;
   /**
    * İlkokul nesne / şekil grafiğinin anahtarı (grafiğin üst satırında): "Her resim 1 öğrenciyi gösterir." Yalnız sınıf
-   * kuralı nesne ya da şekil grafiği çizerken yazılır (sinifKurallari.ts: noktaSekli).
+   * kuralı nesne ya da şekil grafiği çizerken yazılır (sinifKurallari.ts: noktaSekli). 4. sınıfın "Şekil grafiği"
+   * görünümünde eksenin altında: "1 şekil = 1 öğrenci".
    */
   sekilAnahtari?: string;
 }
@@ -649,7 +654,7 @@ export const ORNEK_KONULARI = [
   { id: 'sinif1', ad: '1. sınıf · Nesne grafiği, çetele ve sıklık tablosu', kisaAd: '1. sınıf', kademe: 'ilkokul' },
   { id: 'sinif2', ad: '2. sınıf · Şekil grafiği, çetele ve sıklık tablosu', kisaAd: '2. sınıf', kademe: 'ilkokul' },
   { id: 'sinif3', ad: '3. sınıf · Nokta grafiği, çetele ve sıklık tablosu', kisaAd: '3. sınıf', kademe: 'ilkokul' },
-  { id: 'sinif4', ad: '4. sınıf · Nokta ve sütun grafiği, çetele ve sıklık tablosu', kisaAd: '4. sınıf', kademe: 'ilkokul' },
+  { id: 'sinif4', ad: '4. sınıf · Nesne, şekil ve nokta grafiği, çetele ve sıklık tablosu', kisaAd: '4. sınıf', kademe: 'ilkokul' },
   { id: 'sinif5', ad: '5. sınıf · Kategorik veri: sıklık, sütun ve daire grafiği', kisaAd: '5. sınıf', kademe: 'ortaokul' },
   { id: 'sinif6', ad: '6. sınıf · Aritmetik ortalama, ortanca, tepe değer, açıklık', kisaAd: '6. sınıf', kademe: 'ortaokul' },
   { id: 'sinif7', ad: '7. sınıf · Açıklık, ortalama mutlak sapma, çizgi grafiği', kisaAd: '7. sınıf', kademe: 'ortaokul' },
@@ -692,6 +697,7 @@ export const ORNEK_VERILER: OrnekVeri[] = [
         soru: 'Oyları saymadan tahmin et: Kazanan aday oyların yarısından fazlasını almış olabilir mi?',
         cevap: 'Yarısından fazlası için en az 11 oy gerekir: 20 oyun yarısı 10. Kazananın kaç oy aldığını grafikte bul.',
         eylem: null,
+        sonuc: 'Hayır: En çok oyu alan Elif 20 oyun 9’unu aldı',
       },
       {
         tur: 'bak',
@@ -763,6 +769,7 @@ export const ORNEK_VERILER: OrnekVeri[] = [
         soru: 'Sence evlerden en çok hangi atık çıkıyor? Tahminini yaz.',
         cevap: 'Çoğu evde yemek artığı ya da plastik; kâğıt ve karton da sık. Hangisinin en çok seçildiğini grafikte bul.',
         eylem: null,
+        sonuc: 'Yemek artığı (8 öğrenci)',
       },
       {
         tur: 'bak',
@@ -835,6 +842,7 @@ export const ORNEK_VERILER: OrnekVeri[] = [
         soru: 'Beril günün yarısından fazlasını uyuyarak mı geçiriyor? Tahmin et.',
         cevap: 'Hayır: 9 saat uyuyor, yarım gün ise 12 saat.',
         eylem: null,
+        sonuc: 'Hayır: 9 saat uyuyor, yarım gün 12 saat',
       },
       {
         tur: 'bak',
@@ -904,6 +912,7 @@ export const ORNEK_VERILER: OrnekVeri[] = [
         soru: 'Sence aile gelirinin en büyük kısmını neye harcıyor?',
         cevap: 'Mutfağa: 35 000 TL. Kira 25 000 TL ile ikinci.',
         eylem: null,
+        sonuc: 'Mutfak (35 000 TL)',
       },
       {
         tur: 'bak',
@@ -971,6 +980,7 @@ export const ORNEK_VERILER: OrnekVeri[] = [
         soru: 'Bu sınıfta bir öğrenci kasım ayında genellikle kaç kitap okumuş olabilir?',
         cevap: 'Noktaların çoğu 2 ile 3 kitapta toplanıyor.',
         eylem: null,
+        sonuc: 'Çoğu 2 ya da 3 kitap',
       },
       {
         tur: 'bak',
@@ -1049,6 +1059,7 @@ export const ORNEK_VERILER: OrnekVeri[] = [
         soru: 'Sence bu sınıfta en çok görülen kardeş sayısı kaç?',
         cevap: 'Çoğu öğrencinin 1 ya da 2 kardeşi var; 0 ve 4 kardeşli öğrenci az. Hangisinin daha sık olduğunu grafikte bul.',
         eylem: null,
+        sonuc: '1 ve 2 (7’şer öğrenci)',
       },
       {
         tur: 'bak',
@@ -1098,7 +1109,7 @@ export const ORNEK_VERILER: OrnekVeri[] = [
   },
   {
     id: 'ulasim',
-    ad: "6-C'de okula ulaşım süresi",
+    ad: "6-C'de okula gelirken binilen durak sayısı",
     konu: 'sinif6',
     sinif: 6,
     kazanim: ['MAT.6.5.1'],
@@ -1108,59 +1119,60 @@ export const ORNEK_VERILER: OrnekVeri[] = [
       gerektirir: 'ortanca',
     },
     onerilenGrafik: 'nokta',
-    varsayilanDegisken: 'Süre (dakika)',
+    varsayilanDegisken: 'Durak sayısı',
     daire: 'uygunDegil',
     acilis: { sekme: 'nokta', secenekler: { ortalama: false, ortanca: false, oms: false, etiketler: false } },
     hikaye: {
-      arastirmaSorusu: '6-C sınıfındaki öğrencilerin Ekim 2025’te ölçüm yapılan sabah okula ulaşım sürelerinin dağılımı nasıldır?',
+      arastirmaSorusu: '6-C sınıfındaki öğrencilerin Ekim 2025’te bir sabah okula gelirken geçtikleri durak sayılarının dağılımı nasıldır?',
       kim: "6-C'deki 15 öğrenci",
       neZaman: 'Ekim 2025, bir sabah',
-      nasil: 'Öğrenciler evden çıkış ve okula varış saatlerini yazıp aradaki süreyi dakika olarak hesapladı.',
+      nasil: 'Otobüsle ya da servisle gelen öğrenciler yol boyunca geçtikleri durakları sayıp yazdı.',
       n: 15,
-      cumle: "6-C'deki 15 öğrenci Ekim 2025'te bir sabah evden çıkış ve okula varış saatlerini yazıp süreyi dakika olarak hesapladı.",
+      cumle: "6-C'deki 15 öğrenci Ekim 2025'te bir sabah okula gelirken geçtikleri durakları sayıp yazdı.",
     },
-    kaynak: { tur: 'kurgusal', ad: 'Kurgusal sınıf verisi', not: 'Feyza köyden taşımalı servisle geliyor.' },
+    kaynak: { tur: 'kurgusal', ad: 'Kurgusal sınıf verisi', not: 'Feyza şehrin öbür ucunda oturuyor; bindiği otobüs 60 duraktan geçiyor.' },
     rehber: [
       {
         tur: 'tahmin',
         baslik: 'Tahmin et',
-        soru: 'Bu sınıfta okula gelmek genellikle kaç dakika sürüyor? Tahmin et.',
-        cevap: 'Noktaların çoğu 5 ile 25 dakika arasında.',
+        soru: 'Bu sınıfta öğrenciler okula gelirken genellikle kaç durak geçiyor? Tahmin et.',
+        cevap: 'Noktaların çoğu 5 ile 25 durak arasında.',
         eylem: null,
+        sonuc: 'Çoğu 5 ile 25 durak arasında',
       },
       {
         tur: 'bak',
         baslik: 'Grafikte bul',
         soru: 'Hangi nokta ötekilerden çok uzakta? Kimin?',
-        cevap: 'Feyza: 60 dakika (köyden taşımalı servisle geliyor). Ötekilerden çok uzaktaki böyle bir değere uç nokta denir.',
+        cevap: 'Feyza: 60 durak (şehrin öbür ucundan geliyor). Ötekilerden çok uzaktaki böyle bir değere uç nokta denir.',
         eylem: { tur: 'satirVurgula', satir: 'Feyza', etiket: 'Uzaktaki noktayı göster' },
       },
       {
         tur: 'olc',
         baslik: 'Aç ve ölç',
         soru: 'Aritmetik ortalama ve Ortanca düğmelerini aç. Bu değerlerden hangisi nokta grafiğinde daha fazla veri noktasının bulunduğu bölgede yer almaktadır?',
-        cevap: "Ortanca 12 dakika, verilerin daha yoğun bulunduğu bölgededir. Aritmetik ortalama 16 dakika: 15 öğrenciden 11'inin süresi bundan kısa.",
+        cevap: "Ortanca 12 durak, verilerin daha yoğun bulunduğu bölgededir. Aritmetik ortalama 16 durak: 15 öğrenciden 11'inin durak sayısı bundan az.",
         eylem: { tur: 'secenek', ac: ['ortalama', 'ortanca'], etiket: 'Aritmetik ortalama ve ortancayı aç', gerektirir: 'ortanca' },
       },
       {
         tur: 'yorumla',
         baslik: 'Yorumla',
-        soru: "Tabloda Feyza'nın süresini 60'tan 20'ye değiştir. Aritmetik ortalama ve ortanca ne oldu? Sınıfı tek sayıyla anlatmak için hangisini seçerdin?",
+        soru: "Tabloda Feyza'nın durak sayısını 60'tan 20'ye değiştir. Aritmetik ortalama ve ortanca ne oldu? Sınıfı tek sayıyla anlatmak için hangisini seçerdin?",
         cevap: "Aritmetik ortalama 16'dan yaklaşık 13,3'e iner, ortanca 12'de kalır. Uç nokta ortalamayı çeker, ortancayı pek etkilemez; bu veride ortanca daha iyi temsil eder.",
-        eylem: { tur: 'hucre', satir: 'Feyza', sutun: 'Süre (dakika)', deger: 20, etiket: "Feyza'yı 20 dakika yap" },
+        eylem: { tur: 'hucre', satir: 'Feyza', sutun: 'Durak sayısı', deger: 20, etiket: "Feyza'yı 20 durak yap" },
       },
     ],
     sekmeIpucu: {
       sutun: 'En uzun sütunu aşağı sürükle, sonra Nokta sekmesinde ortalama çizgisinin nereye kaydığına bak.',
       cizgi: '',
       istatistik: 'Aritmetik ortalama 16, ortanca 12, tepe değer 10. Hangisi sınıfı daha iyi anlatıyor?',
-      kokYaprak: "Kökler onlar basamağı: 0, 1, 2 … 6. Feyza'nın 60 dakikası 6 kökünde tek başına; 3, 4 ve 5 kökleri boş.",
-      daire: 'Süreler toplanıp paylaşılan bir bütün değil; daire grafiği bu veri için uygun değil.',
+      kokYaprak: "Kökler onlar basamağı: 0, 1, 2 … 6. Feyza'nın 60 durağı 6 kökünde tek başına; 3, 4 ve 5 kökleri boş.",
+      daire: 'Durak sayıları toplanıp paylaşılan bir bütün değil; daire grafiği bu veri için uygun değil.',
     },
-    ogretmenNotu: 'Ötekilerden çok uzak değer (programdaki adıyla uç nokta, s.99; "uç değer" terimi programda geçmez) bir hata değildir: Feyza gerçekten uzakta oturuyor, veriden atılmaz. Program satırı silip farkı hesaplatmayı değil, değeri yazılımda değiştirip çizgilerin kayışını izlemeyi önerir (7. sınıf notu, s.154). 60 yerine 20: Ortalama 200 ÷ 15 yaklaşık 13,3; ortanca 12 aynı kalır. Veri türü: Süre ölçülen (sürekli) bir büyüklüktür, sürekli veri programda 7. sınıfta başlar (s.19); burada süreler tam dakikaya yuvarlandığı için 6. sınıfın nicel (kesikli) veri çerçevesinde sayılabilir tam değerler gibi ele alınır. İsterseniz öğrencilere "süre neden tam dakika yazıldı?" diye sorun.',
+    ogretmenNotu: 'Ötekilerden çok uzak değer (programdaki adıyla uç nokta, s.99; "uç değer" terimi programda geçmez) bir hata değildir: Feyza gerçekten uzakta oturuyor, veriden atılmaz. Program satırı silip farkı hesaplatmayı değil, değeri yazılımda değiştirip çizgilerin kayışını izlemeyi önerir (7. sınıf notu, s.154). 60 yerine 20: Ortalama 200 ÷ 15 yaklaşık 13,3; ortanca 12 aynı kalır.',
     olustur: () =>
       tabloOlustur(
-        ['Öğrenci', 'Süre (dakika)'],
+        ['Öğrenci', 'Durak sayısı'],
         [
           ['Hande', 12], ['Ozan', 15], ['Merve', 5], ['Feyza', 60], ['Efe', 10], ['Dilara', 20], ['Pınar', 10], ['Levent', 25],
           ['Cem', 5], ['Kübra', 10], ['Giray', 8], ['Buse', 15], ['Nazlı', 20], ['Ahmet', 10], ['İlker', 15],
@@ -1195,6 +1207,7 @@ export const ORNEK_VERILER: OrnekVeri[] = [
         soru: 'Grafikte iki oyuncunun noktaları birlikte. Sence maç başına kim daha çok sayı atıyor?',
         cevap: "Şaşırtıcı ama ikisi de maç başına ortalama 17 sayı atıyor. Selma'nın 32 sayılık maçı göze çarpıyor; 5 sayı attığı bir maç da var.",
         eylem: null,
+        grafikle: true,
       },
       {
         tur: 'bak',
@@ -1270,6 +1283,7 @@ export const ORNEK_VERILER: OrnekVeri[] = [
         soru: 'İki sınıfın puanlarına bak. Sence hangi sınıf daha başarılı?',
         cevap: 'İkisinin de aritmetik ortalaması 70. "Daha başarılı" demek için yalnız ortalamaya değil, puanların nasıl yayıldığına da bakmak gerekir.',
         eylem: null,
+        grafikle: true,
       },
       {
         tur: 'bak',
@@ -1352,6 +1366,7 @@ export const ORNEK_VERILER: OrnekVeri[] = [
         soru: 'Sınıfın boyları en çok hangi aralıkta toplanıyor? Tahmin et.',
         cevap: 'Çoğu 145 ile 162 cm arasında; en kısa 140, en uzun 170 cm.',
         eylem: null,
+        sonuc: 'Çoğu 145 ile 162 cm arasında',
       },
       {
         tur: 'bak',
@@ -1421,6 +1436,7 @@ export const ORNEK_VERILER: OrnekVeri[] = [
         soru: 'Fide her hafta aynı miktarda mı uzar? Çizginin nasıl görüneceğini tahmin et.',
         cevap: 'Hayır: Çizgi önce dikleşiyor, sonra yataylaşıyor.',
         eylem: null,
+        sonuc: 'Hayır: Çizgi önce dikleşiyor, sonra yataylaşıyor',
       },
       {
         tur: 'bak',
@@ -1494,6 +1510,7 @@ export const ORNEK_VERILER: OrnekVeri[] = [
         soru: "Ankara’da yılın en sıcak ayı hangisi olabilir?",
         cevap: 'Çoğu kişi temmuz der. Uzun yıllar ortalamasında ağustos (23,6 °C), temmuzu (23,5 °C) çok az geçiyor.',
         eylem: null,
+        sonuc: 'Ağustos (23,6 °C)',
       },
       {
         tur: 'bak',
@@ -1571,6 +1588,7 @@ export const ORNEK_VERILER: OrnekVeri[] = [
         soru: "Erzurum'da kaç ayın ortalaması sıfırın altında olabilir?",
         cevap: '4 ay: ocak, şubat, mart ve aralık.',
         eylem: null,
+        sonuc: '4 ay (ocak, şubat, mart, aralık)',
       },
       {
         tur: 'bak',
@@ -1642,6 +1660,7 @@ export const ORNEK_VERILER: OrnekVeri[] = [
         soru: 'Bir 8. sınıf öğrencisi hafta içi okul dışında günde kaç saat ekran başında? Tahmin et.',
         cevap: 'Bu örneklemde ortanca 120 dakika, yani 2 saat: Öğrencilerin yarısı günde 2 saat ya da daha az ekran başında.',
         eylem: null,
+        sonuc: 'Öğrencilerin yarısı 2 saat ya da daha az',
       },
       {
         tur: 'bak',
@@ -1718,6 +1737,7 @@ export const ORNEK_VERILER: OrnekVeri[] = [
         soru: 'Daha çok çalışanın puanı hep daha mı yüksektir? Tahmin et.',
         cevap: 'Hep değil. Çalışma süresi arttıkça puan genellikle artıyor ama az çalışıp yüksek puan alan da var.',
         eylem: null,
+        sonuc: 'Hep değil: Genellikle artıyor',
       },
       {
         tur: 'bak',
@@ -1790,6 +1810,7 @@ export const ORNEK_VERILER: OrnekVeri[] = [
         soru: 'Hava ısındıkça sıcak çikolata satışı ne olur? Tahmin et.',
         cevap: 'Azalır: Sıcak günlerde daha az sıcak çikolata satılıyor. Bu ilişkinin ne kadar düzenli olduğunu grafikte gör.',
         eylem: null,
+        sonuc: 'Azalıyor',
       },
       {
         tur: 'bak',
@@ -1832,8 +1853,9 @@ export const ORNEK_VERILER: OrnekVeri[] = [
       ),
   },
   // ── İlkokul (1–4. sınıf): yalnız İlkokul ve Tüm araçlar kademesinde galeride (ornekKonulari) ─────────────────
-  // Kategorik veri, en çok iki veri grubu; temsiller programın öngördüğü gibi: 1. sınıf nesne grafiği, 2. sınıf şekil
-  // grafiği, 3. sınıf nokta grafiği, 4. sınıf nokta ve sütun grafiği; hepsinde çetele ve sıklık tablosu (sinifKurallari.ts).
+  // Kategorik veri (3. ve 4. sınıfta sayarak elde edilen veri de), en çok iki veri grubu; temsiller programın öngördüğü
+  // gibi: 1. sınıf nesne grafiği, 2. sınıf şekil grafiği, 3. sınıf nokta grafiği, 4. sınıf nokta ve şekil grafiği;
+  // hepsinde çetele ve sıklık tablosu (sinifKurallari.ts).
   {
     id: 'oyuncak',
     ad: "1-A'nın en sevdiği oyuncak",
@@ -1863,6 +1885,7 @@ export const ORNEK_VERILER: OrnekVeri[] = [
         soru: 'Saymadan önce tahmin et: Sınıfta en çok hangi oyuncak seviliyor olabilir?',
         cevap: 'Herkesin tahmini farklı olabilir. Doğru cevabı bulmak için her oyuncağın resimlerini tek tek sayacağız: En uzun resim sırası en çok sevilen oyuncaktır.',
         eylem: null,
+        sonuc: 'Top (6 öğrenci)',
       },
       {
         tur: 'bak',
@@ -1932,6 +1955,7 @@ export const ORNEK_VERILER: OrnekVeri[] = [
         soru: 'İki sınıfın en sevdiği oyun aynı mı olur, farklı mı? Tahmin et.',
         cevap: 'Farklı olabilir: Her sınıfın kendi oyun alışkanlığı var. Bunu anlamak için iki sınıfın şekillerini ayrı ayrı sayıp yan yana koymak gerekir.',
         eylem: null,
+        sonuc: 'Farklı: 2-A’da saklambaç, 2-B’de ip atlama',
       },
       {
         tur: 'bak',
@@ -2000,6 +2024,7 @@ export const ORNEK_VERILER: OrnekVeri[] = [
         soru: 'Tahmin et: Sınıfımızda okula en çok hangi yolla geliniyor olabilir?',
         cevap: 'Okula yakın oturanlar yürür, uzakta oturanlar servisle ya da arabayla gelir. Hangisinin en çok olduğunu nokta grafiğinde noktaları sayarak bulacağız.',
         eylem: null,
+        sonuc: 'Yürüyerek (8 öğrenci)',
       },
       {
         tur: 'bak',
@@ -2040,19 +2065,84 @@ export const ORNEK_VERILER: OrnekVeri[] = [
       ),
   },
   {
+    id: 'kalem',
+    ad: "3-C'nin kalem kutularındaki kalem sayısı",
+    konu: 'sinif3',
+    sinif: 3,
+    kazanim: ['MAT.3.4.1'],
+    aciklama: 'Her nokta bir öğrenci; eksendeki sayı kutusundaki kalem sayısıdır. En yüksek nokta sırasını bulun.',
+    onerilenGrafik: 'nokta',
+    varsayilanDegisken: 'Kalem sayısı',
+    daire: 'siklik',
+    acilis: { sekme: 'nokta', secenekler: { ortalama: false, ortanca: false, oms: false, etiketler: false }, sutunModu: false },
+    hikaye: {
+      arastirmaSorusu: '3-C sınıfındaki öğrencilerin kalem kutularındaki kalem sayılarının dağılımı nasıldır?',
+      kim: '3-C sınıfındaki 15 öğrenci',
+      neZaman: 'Mart 2026, bir ders',
+      nasil: 'Her öğrenci kalem kutusundaki kalemleri sayıp söyledi; sayılar tahtaya yazılırken çetele tutuldu. Her satır bir öğrenci.',
+      n: 15,
+      cumle: "3-C'deki 15 öğrenci Mart 2026'da bir derste kalem kutusundaki kalemleri saydı; sayılar yazılırken çetele tutuldu, her satır bir öğrenci.",
+    },
+    kaynak: { tur: 'kurgusal', ad: 'Kurgusal sınıf verisi', not: 'Resim etkinliğine hazırlık için kurgulandı.' },
+    rehber: [
+      {
+        tur: 'tahmin',
+        baslik: 'Tahmin et',
+        soru: 'Tahmin et: Sınıfta en çok öğrencinin kalem kutusunda kaç kalem vardır?',
+        cevap: 'Kimi öğrenci az kalem taşır, kimi yedek kalem de taşır. En çok görülen sayıyı nokta grafiğinde noktaları sayarak bulacağız.',
+        eylem: null,
+        sonuc: '4 kalem (6 öğrenci)',
+      },
+      {
+        tur: 'bak',
+        baslik: 'Grafikte bul',
+        soru: 'Nokta grafiğinde en yüksek nokta sırası hangi sayının üstünde? Kaç nokta var?',
+        cevap: "4'ün üstünde: 6 nokta, yani 6 öğrencinin kutusunda 4 kalem var. 3 kalemi olan 4, 2 kalemi olan 2, 5 kalemi olan 2, 6 kalemi olan 1 öğrenci var.",
+        eylem: null,
+      },
+      {
+        tur: 'olc',
+        baslik: 'Aç ve ölç',
+        soru: 'Sıklık tablosunu aç. Kutusunda 4 kalem olanlar, 3 kalem olanlardan kaç kişi fazla?',
+        cevap: '6 − 4 = 2: Kutusunda 4 kalem olanlar 2 kişi fazla. Sıklıkların toplamı 15: sınıftaki bütün öğrenciler.',
+        eylem: { tur: 'sekme', sekme: 'istatistik', etiket: 'Sıklık tablosunu aç' },
+      },
+      {
+        tur: 'yorumla',
+        baslik: 'Yorumla',
+        soru: 'Resim etkinliği için her öğrenciye en az 3 kalem gerekiyor. Kaç öğrencinin kalemi yetmiyor? Ne yapılabilir?',
+        cevap: '2 öğrencinin kalemi yetmiyor: Kutularında 2 kalem var. 5 ya da 6 kalemi olan 3 öğrenci kalemlerini paylaşabilir.',
+        eylem: null,
+      },
+    ],
+    sekmeIpucu: {
+      istatistik: 'Çetele ve sıklık tablosu: satırlarda kalem sayıları; her çizgi kutusunda o kadar kalem olan bir öğrenci.',
+    },
+    ogretmenNotu: '3. sınıfta kategorik ve sayarak elde edilen veriyle tek veri grubu üzerinde çalışılır. Burada veri sayılarak elde edildi: Yatay eksende kalem sayıları sırayla durur, her nokta bir öğrencidir. Öğrenciler eksendeki sayı (kalem) ile üstündeki nokta sayısını (öğrenci) karıştırabilir; "4\'ün üstünde 6 nokta var" cümlesini birlikte okuyun. Tartışma: "Kutusunda hiç kalem olmayan bir öğrencinin noktası nereye konur?"',
+    olustur: () =>
+      tabloOlustur(
+        ['Öğrenci', 'Kalem sayısı'],
+        [
+          ['Alp', 4], ['Buğlem', 3], ['Çınar', 2], ['Defne', 4], ['Emir', 5], ['Feride', 4], ['Görkem', 3], ['Hale', 6],
+          ['İdil', 4], ['Kaan', 3], ['Lale', 4], ['Mustafa', 2], ['Nehir', 5], ['Poyraz', 4], ['Sena', 3],
+        ],
+      ),
+  },
+  {
     id: 'gezi',
     ad: "4-A ve 4-B'nin gezi tercihi",
     konu: 'sinif4',
     sinif: 4,
     kazanim: ['MAT.4.4.2'],
-    aciklama: 'Her gezi yerinde iki sınıfın sütunları yan yana: Her sınıfın en çok istediği yeri ve iki sınıfın toplamını bulun.',
-    onerilenGrafik: 'sutun',
+    aciklama: 'Her gezi yerinde iki sınıfın noktaları yan yana: Her sınıfın en çok istediği yeri ve iki sınıfın toplamını bulun.',
+    onerilenGrafik: 'nokta',
     varsayilanDegisken: 'Gezi yeri',
     renkDegisken: 'Sınıf',
     grupla: 'Sınıf',
     kategoriSirasi: { 'Gezi yeri': ['Müze', 'Hayvanat bahçesi', 'Bilim merkezi', 'Orman'] },
     daire: 'siklik',
-    acilis: { sekme: 'sutun' },
+    acilis: { sekme: 'nokta', secenekler: { ortalama: false, ortanca: false, oms: false, etiketler: false }, sutunModu: false },
+    sekilAnahtari: '1 şekil = 1 öğrenci',
     hikaye: {
       arastirmaSorusu: '4-A ve 4-B öğrencilerinin sınıf gezisi için tercih ettikleri yerlerin dağılımı nasıldır?',
       kim: "4-A ve 4-B'den 12'şer öğrenci (24 kişi)",
@@ -2067,15 +2157,16 @@ export const ORNEK_VERILER: OrnekVeri[] = [
         tur: 'tahmin',
         baslik: 'Tahmin et',
         soru: 'İki sınıf birlikte geziye gidecek. Sence en çok hangi yer seçilmiştir? Tahmin et.',
-        cevap: 'Hayvanat bahçesi ya da bilim merkezi çok seçilmiş olabilir; iki sınıfın seçimleri de farklı olabilir. Bunu sütun grafiğinde iki sınıfın sütunlarını yan yana göreceğiz.',
+        cevap: 'Hayvanat bahçesi ya da bilim merkezi çok seçilmiş olabilir; iki sınıfın seçimleri de farklı olabilir. Bunu nokta grafiğinde iki sınıfın noktalarını yan yana göreceğiz.',
         eylem: null,
+        sonuc: 'Bilim merkezi (iki sınıfta toplam 9 öğrenci)',
       },
       {
         tur: 'bak',
         baslik: 'Grafikte bul',
-        soru: "Sütun grafiğinde 4-A'nın en uzun sütunu hangi yerde? 4-B'ninki hangisinde?",
+        soru: "Nokta grafiğinde 4-A'nın en yüksek nokta sırası hangi yerde? 4-B'ninki hangisinde?",
         cevap: "4-A'da hayvanat bahçesi (5 öğrenci), 4-B'de bilim merkezi (6 öğrenci). İki sınıfın en çok istediği yer farklı.",
-        eylem: null,
+        eylem: { tur: 'secenek', ac: ['etiketler'], etiket: 'Sayıları göster' },
       },
       {
         tur: 'olc',
@@ -2093,10 +2184,9 @@ export const ORNEK_VERILER: OrnekVeri[] = [
       },
     ],
     sekmeIpucu: {
-      nokta: 'Her nokta bir öğrenci; her gezi yerinde iki sınıfın noktaları yan yana. Sütun grafiği sekmesiyle karşılaştırın.',
       istatistik: "Sınıf'a göre sıklık tablosu: satırlarda gezi yerleri, sütunlarda sınıflar; her çizgi bir öğrenci.",
     },
-    ogretmenNotu: '4. sınıfta kategorik ve sayarak elde edilen veriyle en çok iki veri grubu üzerinde çalışılır. Sütun grafiğinde iki sınıfın sütunları her gezi yerinde yan yana durur; sütunun boyu o yeri seçen öğrenci sayısıdır. Nokta grafiğini Sütun grafiğiyle karşılaştırın: Her yerdeki nokta sayısı sütunun boyuna eşittir. Tartışma: "Toplamda en çok seçilen yer, iki sınıfın da en çok istediği yer midir?"',
+    ogretmenNotu: '4. sınıfta kategorik ve sayarak elde edilen veriyle en çok iki veri grubu üzerinde çalışılır. Nokta grafiğinde iki sınıfın noktaları her gezi yerinde yan yana durur; nokta sırasındaki noktalar o yeri seçen öğrencilerdir. Grafiğin altındaki "Şekil grafiği" düğmesi aynı veriyi eşit aralıkla dizilmiş şekillerle gösterir: 1 şekil = 1 öğrenci. Tartışma: "Toplamda en çok seçilen yer, iki sınıfın da en çok istediği yer midir?"',
     olustur: () =>
       tabloOlustur(
         ['Öğrenci', 'Sınıf', 'Gezi yeri'],
@@ -2109,6 +2199,75 @@ export const ORNEK_VERILER: OrnekVeri[] = [
           ['Koray', '4-B', 'Orman'], ['Lina', '4-B', 'Müze'], ['Melis', '4-B', 'Hayvanat bahçesi'], ['Nazlı', '4-B', 'Bilim merkezi'],
         ],
         ['etiket', 'etiket', 'etiket'],
+      ),
+  },
+  {
+    id: 'okunan',
+    ad: "4-A ve 4-B'de bir haftada okunan kitap sayısı",
+    konu: 'sinif4',
+    sinif: 4,
+    kazanim: ['MAT.4.4.2'],
+    aciklama: 'Her nokta bir öğrenci; iki sınıfın noktaları yan yana. Eksendeki sayı o öğrencinin okuduğu kitap sayısıdır.',
+    onerilenGrafik: 'nokta',
+    varsayilanDegisken: 'Kitap sayısı',
+    renkDegisken: 'Sınıf',
+    grupla: 'Sınıf',
+    daire: 'siklik',
+    acilis: { sekme: 'nokta', secenekler: { ortalama: false, ortanca: false, oms: false, etiketler: false }, sutunModu: false },
+    hikaye: {
+      arastirmaSorusu: '4-A ve 4-B öğrencilerinin bir haftada okudukları kitap sayılarının dağılımı nasıldır?',
+      kim: "4-A ve 4-B'den 12'şer öğrenci (24 kişi)",
+      neZaman: 'Nisan 2026, bir hafta',
+      nasil: 'Her öğrenci bir hafta boyunca bitirdiği kitapları okuma kartına yazdı; hafta sonunda kartlardaki kitaplar sayıldı. Her satır bir öğrenci.',
+      n: 24,
+      cumle: "4-A ve 4-B'den 24 öğrenci Nisan 2026'da bir hafta boyunca bitirdiği kitapları okuma kartına yazdı; her satır bir öğrenci.",
+    },
+    kaynak: { tur: 'kurgusal', ad: 'Kurgusal sınıf verisi', not: 'İki sınıfta da 12 öğrenci var; sayılar doğrudan karşılaştırılabilir.' },
+    rehber: [
+      {
+        tur: 'tahmin',
+        baslik: 'Tahmin et',
+        soru: 'Hangi sınıfta 2 kitap okuyan öğrenci daha fazla olabilir? Tahmin et.',
+        cevap: "İki sınıfta da 12 öğrenci var ama herkes aynı sayıda kitap okumaz. Cevabı bulmak için 2'nin üstündeki noktaları sınıf sınıf sayacağız.",
+        eylem: null,
+        sonuc: "4-A (4-A'da 4, 4-B'de 2 öğrenci)",
+      },
+      {
+        tur: 'bak',
+        baslik: 'Grafikte bul',
+        soru: 'Hangi sınıfta 2 kitap okuyan öğrenci daha fazla?',
+        cevap: "4-A'da: 2'nin üstünde 4-A'nın 4, 4-B'nin 2 noktası var. 4-A'dan 4 öğrenci, 4-B'den 2 öğrenci 2 kitap okudu.",
+        eylem: null,
+      },
+      {
+        tur: 'olc',
+        baslik: 'Aç ve ölç',
+        soru: "Sıklık tablosunu aç. En çok görülen kitap sayısı 4-A'da kaç, 4-B'de kaç?",
+        cevap: "4-A'da 2 kitap (4 öğrenci), 4-B'de 3 kitap (4 öğrenci). Her sınıfın sıklıkları toplanınca 12 eder: sınıftaki bütün öğrenciler.",
+        eylem: { tur: 'sekme', sekme: 'istatistik', etiket: 'Sıklık tablosunu aç' },
+      },
+      {
+        tur: 'yorumla',
+        baslik: 'Yorumla',
+        soru: 'O hafta hiç kitap bitirmeyen kaç öğrenci var? Bu öğrencilere kitap okumayı sevdirmek için ne yapılabilir?',
+        cevap: "3 öğrenci: 4-A'dan 1, 4-B'den 2. Örneğin sınıf kitaplığından birlikte kitap seçilebilir; ertesi hafta yeniden sayılırsa değişim görülür.",
+        eylem: null,
+      },
+    ],
+    sekmeIpucu: {
+      istatistik: "Sınıf'a göre sıklık tablosu: satırlarda okunan kitap sayıları, sütunlarda sınıflar; her çizgi bir öğrenci.",
+    },
+    ogretmenNotu: '4. sınıfta kategorik ve sayarak elde edilen veriyle en çok iki veri grubu üzerinde çalışılır. Burada veri sayılarak elde edildi: Yatay eksende okunan kitap sayıları (0, 1, 2 … 5) sırayla durur. Öğrenciler eksendeki sayı (kitap) ile üstündeki nokta sayısını (öğrenci) karıştırabilir; "2\'nin üstünde 4-A\'nın 4 noktası var" cümlesini birlikte okuyun. Tartışma: "0\'ın üstündeki noktalar ne anlatıyor?"',
+    olustur: () =>
+      tabloOlustur(
+        ['Öğrenci', 'Sınıf', 'Kitap sayısı'],
+        [
+          ['Ahsen', '4-A', 2], ['Bora', '4-A', 1], ['Ceyda', '4-A', 3], ['Deniz', '4-A', 2], ['Elvan', '4-A', 0], ['Furkan', '4-A', 1],
+          ['Güneş', '4-A', 5], ['Haktan', '4-A', 2], ['Irmak', '4-A', 3], ['Kağan', '4-A', 1], ['Lara', '4-A', 2], ['Meriç', '4-A', 4],
+          ['Asude', '4-B', 3], ['Burak', '4-B', 0], ['Cansu', '4-B', 3], ['Doruk', '4-B', 1], ['Esila', '4-B', 5], ['Ferit', '4-B', 2],
+          ['Hira', '4-B', 3], ['İlhan', '4-B', 0], ['Kumsal', '4-B', 4], ['Mete', '4-B', 1], ['Nehir', '4-B', 3], ['Ozan', '4-B', 2],
+        ],
+        ['etiket', 'etiket', 'sayi'],
       ),
   },
   // ── Lise (hazırlık, 9–12. sınıf): yalnız Lise ve Tüm araçlar kademesinde galeride (ornekKonulari) ──────────────

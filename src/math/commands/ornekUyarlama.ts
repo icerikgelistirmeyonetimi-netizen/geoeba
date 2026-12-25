@@ -1,6 +1,7 @@
 import type { MathObject } from '@/types/math';
 import { generateNextPointLabel } from '@/math/geometry';
 import { functionNameOf } from '@/math/functionNames';
+import { koordinatMetni } from '@/math/coordinates';
 import { runCommand } from './engine';
 import { fold, labelKey, splitClauses } from './text';
 import type { CommandResult, EngineOptions } from './types';
@@ -283,9 +284,9 @@ const HAZIRLIK_ADAYLARI: readonly HazirlikAdayi[] = [
 
 const sayi = (n: number) => String(n).replace('.', ',');
 
-/** "A(0; 0) noktası oluştur", "A(0; 0) ve B(4; 0) noktalarını oluştur", "A(0; 0), B(4; 0) ve C(1; 3) noktalarını oluştur" */
+/** "A(0, 0) noktası oluştur", "A(0, 0) ve B(4, 0) noktalarını oluştur", "A(0, 0), B(4, 0) ve C(1, 3) noktalarını oluştur" */
 function noktaCumlesi(noktalar: readonly (readonly [string, readonly [number, number]])[]): string {
-  const yazim = noktalar.map(([ad, [x, y]]) => `${ad}(${sayi(x)}; ${sayi(y)})`);
+  const yazim = noktalar.map(([ad, [x, y]]) => `${ad}${koordinatMetni(sayi(x), sayi(y))}`);
   if (!yazim.length) return '';
   if (yazim.length === 1) return `${yazim[0]} noktası oluştur`;
   return `${yazim.slice(0, -1).join(', ')} ve ${yazim[yazim.length - 1]} noktalarını oluştur`;

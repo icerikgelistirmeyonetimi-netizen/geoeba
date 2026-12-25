@@ -1,6 +1,6 @@
 import type { CircleObject, EllipseObject, PointObject } from '@/types/math';
 import type { CommandHandler } from '../types';
-import { type CommandScene, fail, trNum } from '../scene';
+import { type CommandScene, fail, trKoordinat, trNum } from '../scene';
 import { compileMathExpression, validateMathExpression } from '../../parser';
 
 export const family = { id: 'conics', title: 'Denklem, eşitsizlik ve parametrik şekiller' };
@@ -172,12 +172,12 @@ export const regionInequality: CommandHandler = {
     if (found.conic.kind === 'circle') {
       const r = found.conic.radius;
       scene.addCircle({ centerId: center.id, radius: r }, { label: `${center.label} Dairesi (r = ${trNum(r)})`, fillOpacity: 0.25, showArea: scene.options.showMeasurementsOnCreate !== false }) as CircleObject;
-      scene.say(`${written} bölgesi çizildi: merkezi ${center.label} (${trNum(center.x)}; ${trNum(center.y)}), yarıçapı ${trNum(r)} olan daire.${edgeNote}`);
+      scene.say(`${written} bölgesi çizildi: merkezi ${center.label} ${trKoordinat(center)}, yarıçapı ${trNum(r)} olan daire.${edgeNote}`);
     } else {
       const { rx, ry } = found.conic;
       const ellipse = scene.addEllipse(center.id, rx, ry) as EllipseObject;
       scene.update(ellipse.id, { fillOpacity: 0.25 });
-      scene.say(`${written} bölgesi çizildi: merkezi ${center.label} (${trNum(center.x)}; ${trNum(center.y)}), yatay yarıçapı ${trNum(rx)}, dikey yarıçapı ${trNum(ry)} olan elips bölgesi.${edgeNote}`);
+      scene.say(`${written} bölgesi çizildi: merkezi ${center.label} ${trKoordinat(center)}, yatay yarıçapı ${trNum(rx)}, dikey yarıçapı ${trNum(ry)} olan elips bölgesi.${edgeNote}`);
     }
   },
 };
@@ -246,10 +246,10 @@ export const parametric: CommandHandler = {
     const center = centerPoint(scene, { x: tidy(cx), y: tidy(cy) });
     if (Math.abs(rx - ry) < 1e-9) {
       scene.addCircle({ centerId: center.id, radius: tidy(rx) });
-      scene.say(`x = ${xExpr}, y = ${yExpr} parametrik çemberi çizildi: merkezi ${center.label} (${trNum(center.x)}; ${trNum(center.y)}), yarıçapı ${trNum(tidy(rx))}.`);
+      scene.say(`x = ${xExpr}, y = ${yExpr} parametrik çemberi çizildi: merkezi ${center.label} ${trKoordinat(center)}, yarıçapı ${trNum(tidy(rx))}.`);
     } else {
       scene.addEllipse(center.id, tidy(rx), tidy(ry));
-      scene.say(`x = ${xExpr}, y = ${yExpr} parametrik elipsi çizildi: merkezi ${center.label} (${trNum(center.x)}; ${trNum(center.y)}), yatay yarıçapı ${trNum(tidy(rx))}, dikey yarıçapı ${trNum(tidy(ry))}.`);
+      scene.say(`x = ${xExpr}, y = ${yExpr} parametrik elipsi çizildi: merkezi ${center.label} ${trKoordinat(center)}, yatay yarıçapı ${trNum(tidy(rx))}, dikey yarıçapı ${trNum(tidy(ry))}.`);
     }
   },
 };

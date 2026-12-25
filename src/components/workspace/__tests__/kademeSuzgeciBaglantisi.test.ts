@@ -3,9 +3,9 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /*
- * Koruma testleri: kademe süzgeci araç panelinin ve Araçlar menüsünün HER listesine uygulanır,
- * ama yazılı / sesli komutlara ve klavye kısayollarına hiç karışmaz (kullanıcı her şeyi Türkçe
- * yazarak ya da konuşarak yapabilmeli). Süzgeç sınıfa göre değil kademeye göredir (ilkokul, ortaokul, lise).
+ * Koruma testleri: kademe süzgeci araç panelinin ve Araçlar menüsünün HER listesine uygulanır. Yazılı / sesli komutlar
+ * ilkokulda ve ortaokulda aynı listeden türeyen komut kapısından (komutKapisi.ts) geçer; lisede ve "Tüm araçlar"da
+ * serbesttir. Süzgeç sınıfa göre değil kademeye göredir (ilkokul, ortaokul, lise).
  */
 
 const KOK = path.resolve(__dirname, '..');
@@ -66,10 +66,10 @@ describe('sınıf sınıf süzgeç kalmadı', () => {
   });
 });
 
-describe('komutlar ve kısayollar: yalnız ortaokulda araç SEÇİMİ süzülür', () => {
+describe('komutlar ve kısayollar: ilkokul ve ortaokulda panelin sınırını izler', () => {
   // Alan uzmanı, atölye inceleme 4. tur (ortaokul): "E tuşu Elips aracını etkinleştiriyor, panelde seçili araç görünmüyor".
-  // Kısayolla ve komutla araç SEÇİMİ ortaokulda panel süzgecinden geçer; ilkokul, lise ve "Tüm araçlar" değişmez.
-  // Komutla şekil KURMAK süzülmez (komut motoru kademeyi bilmez).
+  // TEGM, Aralık 2026 (No 6, 23): komutla kurulan şekil de aynı sınırdadır. Motor kademeyi yine bilmez; kapıyı seçenek
+  // olarak alır (EngineOptions.kapi). Sesli komut düğmesi metni komut kutusuna verir, kapı orada sorulur.
   it('komut motoru, sesli komut düğmesi, kısayol eşlemesi ve WorkspaceContext kademe süzgecini bilmez', () => {
     const komutYolu = [
       ...dosyalar(path.join(SRC, 'math', 'commands')),
@@ -85,11 +85,18 @@ describe('komutlar ve kısayollar: yalnız ortaokulda araç SEÇİMİ süzülür
     }
   });
 
-  it('araç etkinleştirme (WorkspaceView) ve komut kutusu (CommandPanel) yalnız aracSecilebilirMi ile süzer', () => {
-    for (const ad of ['WorkspaceView.tsx', 'CommandPanel.tsx']) {
+  it('araç etkinleştirme (WorkspaceView) yalnız aracSecilebilirMi ile süzer', () => {
+    const kaynak = oku(path.join(KOK, 'WorkspaceView.tsx'));
+    expect(kaynak).toMatch(/aracSecilebilirMi\(kademeDuzeyi, /);
+    expect(kaynak).toMatch(/kapaliAracBildirimi\(/);
+    expect(kaynak).not.toMatch(/aracGorunurMu|gorunenAraclar|araclariSuz|gruplariSuz/);
+  });
+
+  it('komut çalıştıran iki yer (komut kutusu, Cebir girdisi) kapıyı motora verir ve önerilerini onunla süzer', () => {
+    for (const ad of ['CommandPanel.tsx', 'AlgebraView.tsx']) {
       const kaynak = oku(path.join(KOK, ad));
-      expect(kaynak, ad).toMatch(/aracSecilebilirMi\(kademeDuzeyi, /);
-      expect(kaynak, ad).toMatch(/kapaliAracBildirimi\(/);
+      expect(kaynak, ad).toMatch(/const plan = executeTurkishCommand\(raw, kaynakNesneler, [^;]*, kapi \}\);/);
+      expect(kaynak, ad).toMatch(/kapali: \(?ornek\)? => ornekKapaliMi\(/);
       expect(kaynak, ad).not.toMatch(/aracGorunurMu|gorunenAraclar|araclariSuz|gruplariSuz/);
     }
   });

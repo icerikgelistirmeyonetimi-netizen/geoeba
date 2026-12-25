@@ -232,6 +232,7 @@ export function calistir(program: Program, dunya: DunyaTanimi, hedef: Hedef): Iz
             if (b.v === 0) dur('bolmeSifir', blokId);
             return { v: yuvarla(a.v / b.v), harf: false };
           case 'mod':
+          case 'kalan':
             if (b.v === 0) dur('bolmeSifir', blokId);
             return { v: ((a.v % b.v) + b.v) % b.v, harf: false };
         }
@@ -360,7 +361,7 @@ export function calistir(program: Program, dunya: DunyaTanimi, hedef: Hedef): Iz
         }
         case 'yaz': {
           const ds = b.ifadeler.map((i) => degerT(i, b.id));
-          const oge: CiktiOgesi = { parcalar: ds.map((d) => degerMetni(d.v, d.harf)), harf: ds.length > 0 && ds.every((d) => d.harf) };
+          const oge: CiktiOgesi = { parcalar: ds.map((d) => degerMetni(d.v, d.harf)), harf: ds.length > 0 && ds.every((d) => d.harf), ...(b.etiket ? { etiket: b.etiket } : {}) };
           durum = { ...durum, cikti: [...durum.cikti, oge] };
           say(b.id).calisma += 1;
           sonIlerleme = adimlar.length;

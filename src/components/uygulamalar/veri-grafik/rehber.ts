@@ -10,6 +10,7 @@ import { degiskenSutunlari } from './kategorik';
 import {
   hucreYaz,
   kimlikUret,
+  liseSinifi,
   sayiOku,
   sayiYaz,
   sinifAdi,
@@ -162,6 +163,21 @@ function etkinEylem(adim: RehberAdimi, ozellikler: ReadonlySet<Ozellik>): Rehber
 
 export function rehberAdimlari(ornek: OrnekVeri, ozellikler: ReadonlySet<Ozellik>): EtkinRehberAdimi[] {
   return ornek.rehber.map((a) => ({ tur: a.tur, baslik: a.baslik, soru: a.soru, cevap: a.cevap, eylem: etkinEylem(a, ozellikler) }));
+}
+
+/**
+ * Keşif'in ilk adımında grafik tahmine kadar gizlensin mi: ilk adım tahmin istiyorsa (ilkokul, ortaokul, zenginleştirme).
+ * Soru grafiğe bakarak yanıtlanıyorsa (`grafikle`) ve lisede grafik baştan görünür.
+ */
+export function tahminIstenir(ornek: OrnekVeri): boolean {
+  const ilk = ornek.rehber[0];
+  return ilk?.tur === 'tahmin' && ilk.grafikle !== true && !liseSinifi(ornek.sinif);
+}
+
+/** Son adımda tahminle sonucun karşılaştırması: "Tahminin: … · Sonuç: …"; tahmin yazılmadıysa null */
+export function tahminKarsilastirmasi(ornek: OrnekVeri, tahmin: string): string | null {
+  const sonuc = ornek.rehber[0]?.sonuc;
+  return tahmin.trim() && sonuc ? `Tahminin: ${tahmin.trim()} · Sonuç: ${sonuc}` : null;
 }
 
 /** Rehber eyleminin uygulamaya etkisi; verilmeyen alan değişmez. `tablo` ve `tost` birlikte gelirse C [Geri al] sunar */

@@ -61,7 +61,7 @@ const EXAMPLE_SCENES: Record<string, [() => MathObject[], ((o: MathObject[]) => 
   "AB'ye C'den geçen paralel doğru çiz": [S.lines],
   'A noktasından geçen ve BC doğrusuna paralel doğru çiz': [S.lines],
   'AB doğrusuna B noktasında dik doğru çiz': [S.lines],
-  "(1; 2) noktasından AB'ye paralel doğru çiz": [S.lines],
+  "(1, 2) noktasından AB'ye paralel doğru çiz": [S.lines],
   'C noktasından [AB] doğru parçasına dik doğru çizer misin': [S.lines],
   'C noktasından dik indir': [S.tri345],
   "B'den AC'ye dikme indir": [S.tri],
@@ -809,7 +809,7 @@ describe('phrase sweep regressions (family only)', () => {
     expect(at(mixed)).toEqual([[3, 1.5]]);
     expect(bad('kenarortayla yüksekliğin kesişimini bul', S.tri())).toContain('Önce kenarortay');
     const medians = ok('üçgenin kenarortaylarını çiz', S.tri()).objects;
-    expect(ok('A dan çizilen kenarortay ile BC nin kesişim noktası', medians).message).toContain('D(4; 2) (zaten vardı)');
+    expect(ok('A dan çizilen kenarortay ile BC nin kesişim noktası', medians).message).toContain('D(4, 2) (zaten vardı)');
     const tangent = ok('T noktasında çembere teğet çiz', S.circle()).objects;
     const again = ok('teğet ile c1 in kesişim noktasını bul', tangent);
     expect(created(tangent, again.objects).filter(o => o.type === 'point')).toHaveLength(0);

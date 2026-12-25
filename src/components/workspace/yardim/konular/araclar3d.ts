@@ -111,10 +111,10 @@ const BAGLAMLAR_ILK = [
   'Cisim seçiliyken sağ altta da özellikleri yazar (ör. «6 yüz (6 kare) · 8 köşe · 12 ayrıt»).',
 ];
 const BAGLAMLAR = [
-  'Bağlamlar sekmesi (cisim seçiliyken): «Canlı Ölçümler» kartı hacmi (V = … br³) ve yüzey alanını (A = … birimkare) yazar; çok yüzlülerde köşe, ayrıt ve yüz sayısıyla Euler bağıntısını («K - E + Y = 2») gösterir.',
+  'Bağlamlar sekmesi (cisim seçiliyken): «Canlı Ölçümler» kartı hacmi (V = … br³) ve yüzey alanını (A = … birim kare) yazar; çok yüzlülerde köşe, ayrıt ve yüz sayısıyla Euler bağıntısını («K - E + Y = 2») gösterir.',
   '«Boyutlar» kartında her ölçünün sayı kutusu (2,5 gibi ondalık yazılır; Enter uygular, Esc vazgeçer), birimi (br) ve kaydırma çubuğu vardır.',
   '«Konum» kartı tabanın merkezinin X, Y, Z koordinatlarını; «Cismi Döndür» kartı x, y, z eksenleri etrafındaki dönme açılarını (−180° ile 180°, 5° adım, «Sıfırla») değiştirir.',
-  '«Renk ve Görünüm» kartında dokuz renk ve «Saydamlık» (%10–%100) seçilir.',
+  '«Renk ve Görünüm» kartında dokuz renk ve «Saydamlık» (%0 dolu, %95 çok saydam) seçilir.',
   'Nesneler sekmesinde cisimler listelenir: göz düğmesi gizler / gösterir, ada çift tıklayınca ad değişir, çöp kutusu siler.',
 ];
 
@@ -202,7 +202,7 @@ function cisimKonusu(t: CisimTanimi): YardimKonusu {
     baslik: 'Nasıl eklenir',
     kademeler: OL,
     adimlar: [`3B araç panelinde «Katı Cisimler» grubundan ${t.ad} satırına tıklayın.`, ...OLUSTURMA_YONTEMI],
-    maddeler: [t.varsayilan, t.cizim, '«Ölçülü Cisim Ekle» (panelin altında) boyutları ve merkezi yazarak cisim ekleyen «Nesne ekle (3D)» penceresini açar.'],
+    maddeler: [t.varsayilan, t.cizim, '«Ölçülü Cisim Ekle» (panelin altında) boyutları ve merkezi yazarak cisim ekleyen «Nesne ekle (3B)» penceresini açar.'],
     gorsel: t.gorsel,
   });
   bolumler.push({ baslik: 'Boyutlar ve ölçüler', kademeler: OL, maddeler: [...t.boyutlar, ...BAGLAMLAR] });
@@ -211,7 +211,7 @@ function cisimKonusu(t: CisimTanimi): YardimKonusu {
   bolumler.push({
     baslik: 'Ölçüyü sürgüye bağlamak',
     kademeler: OL,
-    metin: `Cisme sağ tıklayıp «Ölçüyü sürgüye bağla ▸» altından ${t.surguOlculeri} seçin: yeni bir sürgü açılır (a, b, c …) ve sürgüyü kaydırınca cisim değişir; cismi Bağlamlar’dan değiştirince sürgü de kayar. Sürgüler yalnız 3D görünümünde, görünüm küpünün altındaki «Sürgüler» panelinde de listelenir.`,
+    metin: `Cisme sağ tıklayıp «Ölçüyü sürgüye bağla ▸» altından ${t.surguOlculeri} seçin: yeni bir sürgü açılır (a, b, c …) ve sürgüyü kaydırınca cisim değişir; cismi Bağlamlar’dan değiştirince sürgü de kayar. Sürgüler yalnız 3B görünümünde, görünüm küpünün altındaki «Sürgüler» panelinde de listelenir.`,
   });
   if (t.ek) bolumler.push(...t.ek);
   bolumler.push({
@@ -229,7 +229,7 @@ function cisimKonusu(t: CisimTanimi): YardimKonusu {
     maddeler: [
       'Taşı ile sürükleyin, Cismi Döndür ile çevirin, Büyüt ve Küçült ile ölçekleyin; Yansıt ve Ötele ile dönüşüm kopyalarını ekleyin.',
       'Yüzü Seç ve Renklendir ile bir yüzün alanını görün ve boyayın; Uzunluk Ölçme ile ayrıtları ölçün.',
-      '2D görünümde «3B cisimler» düğmesi açıkken cismin üstten görünümü çizilir; üstten görünüme sağ tıklayıp «Ölçüleri göster» ile taban alanını ve hacmi yazdırabilirsiniz.',
+      '2B görünümde «3B cisimler» düğmesi açıkken cismin üstten görünümü çizilir; üstten görünüme sağ tıklayıp «Ölçüleri göster» ile taban alanını ve hacmi yazdırabilirsiniz.',
     ],
   });
   return {
@@ -281,7 +281,7 @@ const tasi: YardimKonusu = {
       gorsel: g(
         '3b-tasi-oklar.webp',
         'Seçili cismin üzerinde eksen okları belirir; bir ok sürüklenince cisim yalnız o eksen boyunca kayar.',
-        'Kademe: Ortaokul. 3D görünüm; Küp (3 br) ve Dikdörtgen Prizma sahnede. Taşı seçili, küp seçili: x, y, z okları ve ortadaki top görünüyor; x oku sürüklenirken (bırakılmadan) «X: … Y: … Z: …» rozeti görünsün.',
+        'Kademe: Ortaokul. 3B görünüm; Küp (3 br) ve Dikdörtgen Prizma sahnede. Taşı seçili, küp seçili: x, y, z okları ve ortadaki top görünüyor; x oku sürüklenirken (bırakılmadan) «X: … Y: … Z: …» rozeti görünsün.',
         OL,
       ),
     },
@@ -330,7 +330,7 @@ const miknatis: YardimKonusu = {
       gorsel: g(
         '3b-miknatis-kuplerle-yapi.webp',
         'Mıknatıs açıkken küpler yan yana ve üst üste düzgün oturur.',
-        'Kademe: İlkokul. 3D görünüm, zemin ızgarası açık. Kenarı 1 olan dört küp: üçü yan yana, biri ortadakinin üstünde. Taşı ile dördüncü küp üstteki yere sürüklenirken (bırakılmadan) temas eden yüz turuncu vurgulu.',
+        'Kademe: İlkokul. 3B görünüm, zemin ızgarası açık. Kenarı 1 olan dört küp: üçü yan yana, biri ortadakinin üstünde. Taşı ile dördüncü küp üstteki yere sürüklenirken (bırakılmadan) temas eden yüz turuncu vurgulu.',
         ILK,
       ),
     },
@@ -396,7 +396,7 @@ const dondurIncele: YardimKonusu = {
       gorsel: g(
         '3b-dondur-incele.webp',
         'Döndür ve İncele ile sahne her yönden incelenir; cisimler yerinde kalır.',
-        'Kademe: Ortaokul. 3D görünüm; Küp, Silindir ve Kare Piramit yan yana. Döndür ve İncele seçili; sahne alttan bakacak biçimde (yaklaşık 20° aşağıdan) çevrilmiş, sol üstteki görünüm küpünün alt yüzü kısmen görünüyor.',
+        'Kademe: Ortaokul. 3B görünüm; Küp, Silindir ve Kare Piramit yan yana. Döndür ve İncele seçili; sahne alttan bakacak biçimde (yaklaşık 20° aşağıdan) çevrilmiş, sol üstteki görünüm küpünün alt yüzü kısmen görünüyor.',
         OL,
       ),
     },
@@ -431,7 +431,7 @@ const kaydir3B: YardimKonusu = {
       gorsel: g(
         '3b-gorunumu-kaydir.webp',
         'Görünümü Kaydır ile sahne kayar; cisimler yerinde kalır.',
-        'Kademe: Ortaokul. 3D görünüm; Küp ve Silindir. Görünümü Kaydır seçili; sahne sağa doğru kaydırılırken (fare bırakılmadan) çek; imleç taşıma imleci olsun ve sol alttaki «Ölçek %…» yazısı görünsün.',
+        'Kademe: Ortaokul. 3B görünüm; Küp ve Silindir. Görünümü Kaydır seçili; sahne sağa doğru kaydırılırken (fare bırakılmadan) çek; imleç taşıma imleci olsun ve sol alttaki «Ölçek %…» yazısı görünsün.',
         OL,
       ),
     },
@@ -471,7 +471,7 @@ const sil3B: YardimKonusu = {
       gorsel: g(
         '3b-sil-yuzey-kipi.webp',
         'Yüzey seçim kipinde Sil aracı yalnız tıklanan yüzü siler.',
-        'Kademe: Ortaokul. 3D görünüm; Küp. Sol üstteki seçim kiplerinden «Yüzey» seçili, Sil aracı etkin; küpün Üst Taban yüzü silinmiş, içi görünüyor.',
+        'Kademe: Ortaokul. 3B görünüm; Küp. Sol üstteki seçim kiplerinden «Yüzey» seçili, Sil aracı etkin; küpün Üst Taban yüzü silinmiş, içi görünüyor.',
         OL,
       ),
     },
@@ -482,7 +482,7 @@ const sil3B: YardimKonusu = {
         'Cisme sağ tıklayıp «Cismi Sil», «Yüzeyi Sil (…)» ya da «Noktayı Sil (Bağlı Yüzeylerle)».',
         'Seçili cisimleri Delete tuşuyla silin (Delete bütün cismi siler; yalnız bir yüzü silmek için sağ tık ya da Sil kipini kullanın).',
         'Bağlamlar’daki «Seçili Cismi Sil» ve Nesneler listesindeki «Cismi Sil» düğmeleri.',
-        'Paneldeki «Tümünü Sil» bütün cisimleri siler; önce «3D Katı Cisim Alanı» onay penceresi açılır («Evet, Tümünü Sil»).',
+        'Paneldeki «Tümünü Sil» bütün cisimleri siler; önce «3B Katı Cisim Alanı» onay penceresi açılır («Evet, Tümünü Sil»).',
       ],
     },
   ],
@@ -511,13 +511,13 @@ const kup = cisimKonusu({
   gorsel: g(
     '3b-kup-baglamlar.webp',
     'Seçili küpün Bağlamlar kartları: canlı ölçümler, kenar uzunluğu ve renk.',
-    'Kademe: Ortaokul. 3D görünüm; kenarı 3 br küp seçili. Sol panelde Bağlamlar sekmesi açık: «Canlı Ölçümler» (V = 27 br³, A = 54 birimkare, K = 8 E = 12 Y = 6), «Boyutlar» (Kenar (a) = 3 br).',
+    'Kademe: Ortaokul. 3B görünüm; kenarı 3 br küp seçili. Sol panelde Bağlamlar sekmesi açık: «Canlı Ölçümler» (V = 27 br³, A = 54 birim kare, K = 8 E = 12 Y = 6), «Boyutlar» (Kenar (a) = 3 br).',
     OL,
   ),
   gorselIlk: g(
     '3b-kup-ilkokul-ozellikler.webp',
     'İlkokulda seçili küpün yüz, köşe ve ayrıt sayısı yazılır.',
-    'Kademe: İlkokul. 3D görünüm (eksenler yok, zemin ızgarası açık); Tıkla Ekle ile küp eklenmiş ve seçili. Sol panelde Bağlamlar sekmesi: «Cismin Özellikleri» (Yüz 6, Köşe 8, Ayrıt 12, Yüzleri: 6 kare); sağ altta «6 yüz (6 kare) · 8 köşe · 12 ayrıt».',
+    'Kademe: İlkokul. 3B görünüm (eksenler yok, zemin ızgarası açık); Tıkla Ekle ile küp eklenmiş ve seçili. Sol panelde Bağlamlar sekmesi: «Cismin Özellikleri» (Yüz 6, Köşe 8, Ayrıt 12, Yüzleri: 6 kare); sağ altta «6 yüz (6 kare) · 8 köşe · 12 ayrıt».',
     ILK,
   ),
 });
@@ -541,7 +541,7 @@ const kure = cisimKonusu({
   gorsel: g(
     '3b-kure-hacim.webp',
     'Kürenin hacmi sağ tık > Ölçme ile sağ alttaki kutuda yazılır.',
-    'Kademe: Lise. 3D görünüm; yarıçapı 2 br küre seçili. Sağ tık > «Ölçme ▸ Hacmini ölç» seçilmiş; sağ alttaki kutuda «V ≈ 33,51 br³» yazıyor.',
+    'Kademe: Lise. 3B görünüm; yarıçapı 2 br küre seçili. Sağ tık > «Ölçme ▸ Hacmini ölç» seçilmiş; sağ alttaki kutuda «V ≈ 33,51 br³» yazıyor.',
     OL,
   ),
 });
@@ -565,7 +565,7 @@ const silindir = cisimKonusu({
   gorsel: g(
     '3b-silindir-acinim.webp',
     'Silindir açılınca iki daire ve bir dikdörtgenden oluşan açınımı görünür.',
-    'Kademe: Ortaokul. 3D görünüm; yarıçapı 1,5, yüksekliği 3 silindir seçili; açınım çubuğunda oran %70; çubuk («Silindir 1 açınımı», «Açınım oranı», «Kapalı», «Tam açık», «Sürgüye bağla») görünsün.',
+    'Kademe: Ortaokul. 3B görünüm; yarıçapı 1,5, yüksekliği 3 silindir seçili; açınım çubuğunda oran %70; çubuk («Silindir 1 açınımı», «Açınım oranı», «Kapalı», «Tam açık», «Sürgüye bağla») görünsün.',
     OL,
   ),
 });
@@ -586,7 +586,7 @@ const dikdortgenPrizma = cisimKonusu({
   gorsel: g(
     '3b-dikdortgen-prizma-boyutlar.webp',
     'Dikdörtgen prizmanın genişliği, yüksekliği ve derinliği Bağlamlar’dan ayrı ayrı değiştirilir.',
-    'Kademe: Ortaokul. 3D görünüm; 4 × 3 × 2 dikdörtgen prizma seçili; Bağlamlar’daki «Boyutlar» kartında Genişlik 4, Yükseklik 2, Derinlik 3 ve kaydırma çubukları görünsün.',
+    'Kademe: Ortaokul. 3B görünüm; 4 × 3 × 2 dikdörtgen prizma seçili; Bağlamlar’daki «Boyutlar» kartında Genişlik 4, Yükseklik 2, Derinlik 3 ve kaydırma çubukları görünsün.',
     OL,
   ),
 });
@@ -609,7 +609,7 @@ const karePrizma = cisimKonusu({
   gorsel: g(
     '3b-kare-prizma-acinim.webp',
     'Kare prizmanın açınımı: iki kare taban ve dört dikdörtgen yan yüz.',
-    'Kademe: Ortaokul. 3D görünüm; Kare Prizma (3 × 3 × 4) seçili ve açınım çubuğundan «Tam açık» seçilmiş; üstten görünüme yakın bir açıdan açınım görünsün.',
+    'Kademe: Ortaokul. 3B görünüm; Kare Prizma (3 × 3 × 4) seçili ve açınım çubuğundan «Tam açık» seçilmiş; üstten görünüme yakın bir açıdan açınım görünsün.',
     OL,
   ),
 });
@@ -633,7 +633,7 @@ const ucgenPrizma = cisimKonusu({
   gorsel: g(
     '3b-ucgen-prizma-taban.webp',
     'Üçgen prizmanın taban üçgeni ikizkenar, dik ya da eşkenar seçilir.',
-    'Kademe: Ortaokul. 3D görünüm; Üçgen Prizma seçili; Bağlamlar’ın «Boyutlar» kartında «Taban üçgeni» düğmelerinden «Eşkenar» seçili, «Yükseklik = a · √3 / 2 ≈ 2,6 br» satırı görünsün.',
+    'Kademe: Ortaokul. 3B görünüm; Üçgen Prizma seçili; Bağlamlar’ın «Boyutlar» kartında «Taban üçgeni» düğmelerinden «Eşkenar» seçili, «Yükseklik = a · √3 / 2 ≈ 2,6 br» satırı görünsün.',
     OL,
   ),
 });
@@ -656,7 +656,7 @@ const koni = cisimKonusu({
   gorsel: g(
     '3b-koni-acinim.webp',
     'Koninin açınımı: daire taban ve daire dilimi biçiminde yan yüzey.',
-    'Kademe: Ortaokul. 3D görünüm; yarıçapı 1,5, yüksekliği 3 koni seçili, açınım oranı %100; üstten eğik bakış.',
+    'Kademe: Ortaokul. 3B görünüm; yarıçapı 1,5, yüksekliği 3 koni seçili, açınım oranı %100; üstten eğik bakış.',
     OL,
   ),
 });
@@ -678,7 +678,7 @@ const piramit = cisimKonusu({
   gorsel: g(
     '3b-piramit-euler.webp',
     'Kare piramidin canlı ölçümleri ve Euler bağıntısı Bağlamlar’da yazılır.',
-    'Kademe: Lise. 3D görünüm; Kare Piramit (3 × 3, h = 3) seçili; Bağlamlar’da «Canlı Ölçümler» kartı (Hacim, Yüzey Alanı, «K = 5 E = 8 Y = 5 K - E + Y = 2») görünsün.',
+    'Kademe: Lise. 3B görünüm; Kare Piramit (3 × 3, h = 3) seçili; Bağlamlar’da «Canlı Ölçümler» kartı (Hacim, Yüzey Alanı, «K = 5 E = 8 Y = 5 K - E + Y = 2») görünsün.',
     OL,
   ),
 });
@@ -697,13 +697,13 @@ const donelCisim: YardimKonusu = {
     {
       baslik: 'Hazırlık',
       metin:
-        'Döndürülecek bölge 2B çizimden gelir: önce 2D görünümde bir çokgen çizin ya da bir fonksiyon yazın. Lisede 2B nesneler 3B sahnede z = 0 düzleminde görünür.',
+        'Döndürülecek bölge 2B çizimden gelir: önce 2B görünümde bir çokgen çizin ya da bir fonksiyon yazın. Lisede 2B nesneler 3B sahnede z = 0 düzleminde görünür.',
     },
     {
       baslik: 'Nasıl kullanılır',
       adimlar: [
         'Katı Cisimler grubundan «Dönel Cisim»i seçin; altta «Dönel Cisim» çubuğu açılır.',
-        'Bölgeyi seçin: 3B sahnede çokgene ya da fonksiyon grafiğine tıklayın ya da çubuktaki «Bölge» listesinden seçin («Çokgen …» ya da «f(x) = …»). 2D’de seçili bir çokgen ya da fonksiyon varsa kendiliğinden seçilir.',
+        'Bölgeyi seçin: 3B sahnede çokgene ya da fonksiyon grafiğine tıklayın ya da çubuktaki «Bölge» listesinden seçin («Çokgen …» ya da «f(x) = …»). 2B’de seçili bir çokgen ya da fonksiyon varsa kendiliğinden seçilir.',
         'Fonksiyon seçtiyseniz «a =» ve «b =» kutularına aralığı yazın: bölge grafik ile x ekseni arasındaki a ≤ x ≤ b kısmıdır.',
         'Ekseni seçin: «x ekseni» ya da «y ekseni». Bölge altın renginde, tam dönüşün soluk taslağıyla önizlenir.',
         '«Döndür»e basın: «Dönel Cisim N» eklenir ve 4,5 saniyede 0°’den 360°’ye dönerek oluşur; hacmi yazılır ve araç Taşı’ya döner. «İptal» ya da Esc araçtan çıkar.',
@@ -711,7 +711,7 @@ const donelCisim: YardimKonusu = {
       gorsel: g(
         '3b-donel-cisim-olusum.webp',
         'Fonksiyonun altındaki bölge x ekseni etrafında dönerken cisim adım adım oluşur.',
-        'Kademe: Lise. 2D’de f(x) = 0,5x + 1 yazılmış; 3D görünümde Dönel Cisim seçili, Bölge «f(x) = 0,5x + 1», a = 0, b = 4, «x ekseni» seçili; «Döndür»e basılmış ve cisim yaklaşık 220°’ye kadar dönmüş: üstteki açı çubuğu ve hacim yazısı görünsün.',
+        'Kademe: Lise. 2B’de f(x) = 0,5x + 1 yazılmış; 3B görünümde Dönel Cisim seçili, Bölge «f(x) = 0,5x + 1», a = 0, b = 4, «x ekseni» seçili; «Döndür»e basılmış ve cisim yaklaşık 220°’ye kadar dönmüş: üstteki açı çubuğu ve hacim yazısı görünsün.',
       ),
     },
     {
@@ -780,7 +780,7 @@ const cismiDondur: YardimKonusu = {
       gorsel: g(
         '3b-cismi-dondur-ilkokul.webp',
         'İlkokulda cisim yön seçilip çeyrek dönüşlerle çevrilir.',
-        'Kademe: İlkokul. 3D görünüm; Üçgen Prizma seçili; Cismi Döndür etkin. Alttaki çubukta «Cisme basıp sürükleyerek çevir ya da yönü seçip çeyrek dönüş döndür», «Kendi çevresinde» (seçili), «Öne doğru», «Yana doğru», «Çeyrek dönüş», «Ters yöne», «Sıfırla» görünsün.',
+        'Kademe: İlkokul. 3B görünüm; Üçgen Prizma seçili; Cismi Döndür etkin. Alttaki çubukta «Cisme basıp sürükleyerek çevir ya da yönü seçip çeyrek dönüş döndür», «Kendi çevresinde» (seçili), «Öne doğru», «Yana doğru», «Çeyrek dönüş», «Ters yöne», «Sıfırla» görünsün.',
         ILK,
       ),
     },
@@ -796,7 +796,7 @@ const cismiDondur: YardimKonusu = {
       gorsel: g(
         '3b-cismi-dondur-halkalar.webp',
         'Seçili cismin merkezindeki üç halka, cismi bir eksen etrafında döndürmek içindir.',
-        'Kademe: Ortaokul. 3D görünüm; Dikdörtgen Prizma seçili; Cismi Döndür etkin, x, y, z halkaları görünüyor; alt çubukta eksen «Z», açı «90°» seçili ve «90° döndür», «Ters yöne», «Sıfırla» düğmeleri görünsün.',
+        'Kademe: Ortaokul. 3B görünüm; Dikdörtgen Prizma seçili; Cismi Döndür etkin, x, y, z halkaları görünüyor; alt çubukta eksen «Z», açı «90°» seçili ve «90° döndür», «Ters yöne», «Sıfırla» düğmeleri görünsün.',
         OL,
       ),
     },
@@ -851,7 +851,7 @@ const buyutKucult: YardimKonusu = {
       gorsel: g(
         '3b-buyut-kucult-oran.webp',
         'Kenarlar k katına çıkınca hacim k³, yüzey alanı k² katına çıkar; çubuk bunu yazar.',
-        'Kademe: Ortaokul. 3D görünüm; kenarı 2 br küp seçili, Büyüt ve Küçült etkin, tutamaçlar görünüyor; «×2»ye basılmış ve alt çubukta «Kenarlar 2 katına çıktı: hacim 8 kat, yüzey alanı 4 kat» yazıyor.',
+        'Kademe: Ortaokul. 3B görünüm; kenarı 2 br küp seçili, Büyüt ve Küçült etkin, tutamaçlar görünüyor; «×2»ye basılmış ve alt çubukta «Kenarlar 2 katına çıktı: hacim 8 kat, yüzey alanı 4 kat» yazıyor.',
         OL,
       ),
     },
@@ -887,7 +887,7 @@ const yansit3B: YardimKonusu = {
       gorsel: g(
         '3b-yansit-duzlem.webp',
         'Seçilen düzlem yarı saydam görünür; ayna kopyası mor renkle eklenir.',
-        'Kademe: Lise. 3D görünüm, eksenler açık; Kare Piramit (2; 0; 0) civarında. Yansıt etkin, «yz düzlemi (x = c)» seçili, c = 0; düzlem görünüyor ve «Yansıt»a basılmış: mor kopya (−2; 0; 0) civarında.',
+        'Kademe: Lise. 3B görünüm, eksenler açık; Kare Piramit (2, 0, 0) civarında. Yansıt etkin, «yz düzlemi (x = c)» seçili, c = 0; düzlem görünüyor ve «Yansıt»a basılmış: mor kopya (−2; 0; 0) civarında.',
       ),
     },
     {
@@ -922,7 +922,7 @@ const otele3B: YardimKonusu = {
       gorsel: g(
         '3b-otele-ok.webp',
         'Ötelenmiş kopya ile asıl cismin merkezleri mor bir okla birleştirilir.',
-        'Kademe: Ortaokul. 3D görünüm; Küp (0; 0; 0) civarında; Ötele etkin, Δx = 4, Δy = 2, Δz = 0; «Ötele»ye basılmış: mor kopya ve iki merkezi birleştiren ok görünsün.',
+        'Kademe: Ortaokul. 3B görünüm; Küp (0, 0, 0) civarında; Ötele etkin, Δx = 4, Δy = 2, Δz = 0; «Ötele»ye basılmış: mor kopya ve iki merkezi birleştiren ok görünsün.',
       ),
     },
     {
@@ -960,7 +960,7 @@ const yuzuSec: YardimKonusu = {
       gorsel: g(
         '3b-yuzu-sec-ilkokul.webp',
         'Seçilen yüz boyanır; karşısındaki yüz de aynı renge boyanabilir.',
-        'Kademe: İlkokul. 3D görünüm; Küp seçili; Yüzü Seç ve Renklendir etkin; Ön Yüz kırmızıya, «Karşı yüzü de boya» ile Arka Yüz de kırmızıya boyanmış; alt çubukta «Küp 1: Ön Yüz seçili» ve renkler görünsün.',
+        'Kademe: İlkokul. 3B görünüm; Küp seçili; Yüzü Seç ve Renklendir etkin; Ön Yüz kırmızıya, «Karşı yüzü de boya» ile Arka Yüz de kırmızıya boyanmış; alt çubukta «Küp 1: Ön Yüz seçili» ve renkler görünsün.',
         ILK,
       ),
     },
@@ -976,7 +976,7 @@ const yuzuSec: YardimKonusu = {
       gorsel: g(
         '3b-yuzu-sec-alan.webp',
         'Seçilen yüzün ortasında alanı yazılır; yüz paletten boyanır.',
-        'Kademe: Ortaokul. 3D görünüm; 4 × 3 × 2 Dikdörtgen Prizma; Yüzü Seç ve Renklendir ile Üst Taban seçilmiş, «Alan = 12 br²» etiketi görünüyor; alt çubukta renkler, «Karşı yüzü de boya», «Rengi kaldır».',
+        'Kademe: Ortaokul. 3B görünüm; 4 × 3 × 2 Dikdörtgen Prizma; Yüzü Seç ve Renklendir ile Üst Taban seçilmiş, «Alan = 12 br²» etiketi görünüyor; alt çubukta renkler, «Karşı yüzü de boya», «Rengi kaldır».',
         OL,
       ),
     },
@@ -1024,7 +1024,7 @@ const uzunlukOlcme3B: YardimKonusu = {
       gorsel: g(
         '3b-uzunluk-olcme-ayrit.webp',
         'Tıklanan ayrıtın uzunluğu ortasında yazılır.',
-        'Kademe: Ortaokul. 3D görünüm; 4 × 3 × 2 Dikdörtgen Prizma; Uzunluk Ölçme ile üç farklı yöndeki ayrıta tıklanmış: «4 br», «3 br», «2 br» etiketleri ve alt çubukta «3 ayrıt ölçüldü».',
+        'Kademe: Ortaokul. 3B görünüm; 4 × 3 × 2 Dikdörtgen Prizma; Uzunluk Ölçme ile üç farklı yöndeki ayrıta tıklanmış: «4 br», «3 br», «2 br» etiketleri ve alt çubukta «3 ayrıt ölçüldü».',
         OL,
       ),
     },
@@ -1063,7 +1063,7 @@ const acinim: YardimKonusu = {
       gorsel: g(
         '3b-acinim-ilkokul-kup.webp',
         'Küp açılınca altı kareden oluşan açınımı görünür.',
-        'Kademe: İlkokul. 3D görünüm; Küp seçili ve açınım çubuğunda oran %60; yüzler menteşe gibi açılıyor; çubukta oynat düğmesi, «Açınım oranı», «Kapalı», «Tam açık» görünsün.',
+        'Kademe: İlkokul. 3B görünüm; Küp seçili ve açınım çubuğunda oran %60; yüzler menteşe gibi açılıyor; çubukta oynat düğmesi, «Açınım oranı», «Kapalı», «Tam açık» görünsün.',
         ILK,
       ),
     },
@@ -1079,7 +1079,7 @@ const acinim: YardimKonusu = {
       gorsel: g(
         '3b-acinim-serit.webp',
         'Açınım çubuğuyla cisim adım adım açılır; açınım bir sürgüye bağlanıp canlandırılabilir.',
-        'Kademe: Ortaokul. 3D görünüm; Üçgen Prizma seçili, açınım oranı %50; üstte «Üçgen Prizma 1 açınımı %50», «Açılışı oynat», «Açınım oranı», «Kapalı», «Tam açık», «Sürgüye bağla» görünsün.',
+        'Kademe: Ortaokul. 3B görünüm; Üçgen Prizma seçili, açınım oranı %50; üstte «Üçgen Prizma 1 açınımı %50», «Açılışı oynat», «Açınım oranı», «Kapalı», «Tam açık», «Sürgüye bağla» görünsün.',
         OL,
       ),
     },
@@ -1137,7 +1137,7 @@ const koseleriGoster = katmanKonusu(
   g(
     '3b-koseleri-goster.webp',
     'Köşeleri Göster açıkken çok yüzlülerin köşeleri ve koninin tepesi işaretlenir.',
-    'Kademe: Ortaokul. 3D görünüm, izometrik bakış; Küp, Kare Piramit ve Koni yan yana. «Köşeleri Göster» açık, «Yüzleri Göster» açık; köşe noktaları belirgin.',
+    'Kademe: Ortaokul. 3B görünüm, izometrik bakış; Küp, Kare Piramit ve Koni yan yana. «Köşeleri Göster» açık, «Yüzleri Göster» açık; köşe noktaları belirgin.',
     OL,
   ),
 );
@@ -1159,7 +1159,7 @@ const ayritlariGoster = katmanKonusu(
   g(
     '3b-ayritlari-goster.webp',
     'Ayrıtları Göster açıkken cisimlerin ayrıtları çizgiyle belirginleşir.',
-    'Kademe: Ortaokul. 3D görünüm; Üçgen Prizma ve Dikdörtgen Prizma. İki kare: «Ayrıtları Göster» açık ve kapalı hâli yan yana.',
+    'Kademe: Ortaokul. 3B görünüm; Üçgen Prizma ve Dikdörtgen Prizma. İki kare: «Ayrıtları Göster» açık ve kapalı hâli yan yana.',
     OL,
   ),
 );
@@ -1180,7 +1180,7 @@ const yuzleriGoster = katmanKonusu(
   g(
     '3b-yuzleri-gizle-iskelet.webp',
     'Yüzler gizlenince cisimlerin ayrıtları ve köşeleri kalır.',
-    'Kademe: Ortaokul. 3D görünüm; Küp ve Üçgen Prizma; «Yüzleri Göster» kapalı, «Ayrıtları Göster» ve «Köşeleri Göster» açık.',
+    'Kademe: Ortaokul. 3B görünüm; Küp ve Üçgen Prizma; «Yüzleri Göster» kapalı, «Ayrıtları Göster» ve «Köşeleri Göster» açık.',
     OL,
   ),
 );
@@ -1208,7 +1208,7 @@ const zeminIzgarasi: YardimKonusu = {
       gorsel: g(
         '3b-zemin-izgarasi.webp',
         'Zemin ızgarası 1 br’lik karelerden oluşur; her 5 br’de bir çizgi koyudur.',
-        'Kademe: Ortaokul. 3D görünüm, üstten eğik bakış; Zemin Izgarası açık, eksenler kapalı; zemine Tıkla Ekle ile kenarı 1 olan üç küp yan yana konmuş.',
+        'Kademe: Ortaokul. 3B görünüm, üstten eğik bakış; Zemin Izgarası açık, eksenler kapalı; zemine Tıkla Ekle ile kenarı 1 olan üç küp yan yana konmuş.',
         OL,
       ),
     },
@@ -1237,7 +1237,7 @@ const eksenler3B: YardimKonusu = {
       gorsel: g(
         '3b-eksenler.webp',
         'x (kırmızı), y (yeşil) ve z (mavi) eksenleri sayılarıyla gösterilir.',
-        'Kademe: Lise. 3D görünüm, izometrik bakış; Eksenler ve Zemin Izgarası açık; (2; 1; 0) konumunda bir küp.',
+        'Kademe: Lise. 3B görünüm, izometrik bakış; Eksenler ve Zemin Izgarası açık; (2, 1, 0) konumunda bir küp.',
       ),
     },
   ],
@@ -1278,7 +1278,7 @@ const ondenGorunum = kameraKonusu(
   g(
     '3b-onden-ustten-gorunum.webp',
     'Aynı yapının önden ve üstten görünüşleri farklıdır.',
-    'Kademe: Ortaokul. 3D görünüm; birim küplerden L biçimli bir yapı (4 küp). İki kare: «Önden Görünüm» ve «Üstten Görünüm» seçilmiş hâlleri yan yana.',
+    'Kademe: Ortaokul. 3B görünüm; birim küplerden L biçimli bir yapı (4 küp). İki kare: «Önden Görünüm» ve «Üstten Görünüm» seçilmiş hâlleri yan yana.',
     OL,
   ),
 );
@@ -1292,7 +1292,7 @@ const usttenGorunum = kameraKonusu(
   g(
     '3b-ustten-gorunum.webp',
     'Üstten görünümde cisimlerin tabanları görünür.',
-    'Kademe: Ortaokul. 3D görünüm; Silindir, Küp ve Üçgen Prizma yan yana; «Üstten Görünüm» seçilmiş: daire, kare ve üçgen tabanlar görünsün.',
+    'Kademe: Ortaokul. 3B görünüm; Silindir, Küp ve Üçgen Prizma yan yana; «Üstten Görünüm» seçilmiş: daire, kare ve üçgen tabanlar görünsün.',
     OL,
   ),
 );
@@ -1306,7 +1306,7 @@ const sagdanGorunum = kameraKonusu(
   g(
     '3b-sagdan-gorunum.webp',
     'Sağdan görünümde yapının sağ yan görünüşü incelenir.',
-    'Kademe: Ortaokul. 3D görünüm; birim küplerden basamak biçimli bir yapı (1, 2 ve 3 küp yüksekliğinde üç sütun). «Sağdan Görünüm» seçilmiş.',
+    'Kademe: Ortaokul. 3B görünüm; birim küplerden basamak biçimli bir yapı (1, 2 ve 3 küp yüksekliğinde üç sütun). «Sağdan Görünüm» seçilmiş.',
     OL,
   ),
 );
@@ -1320,7 +1320,7 @@ const izometrikGorunum = kameraKonusu(
   g(
     '3b-izometrik-gorunum.webp',
     'İzometrik görünümde cismin üç yüzü birden görünür.',
-    'Kademe: Ortaokul. 3D görünüm; Dikdörtgen Prizma (4 × 3 × 2). Önce başka bir açıya döndürülmüş, sonra «İzometrik Görünüm» seçilmiş: ön, sağ ve üst yüzler birlikte görünsün.',
+    'Kademe: Ortaokul. 3B görünüm; Dikdörtgen Prizma (4 × 3 × 2). Önce başka bir açıya döndürülmüş, sonra «İzometrik Görünüm» seçilmiş: ön, sağ ve üst yüzler birlikte görünsün.',
     OL,
   ),
 );

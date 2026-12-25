@@ -23,5 +23,11 @@ export const NESNE_RENKLERI: readonly { hex: string; name: string }[] = [
   { hex: NESNE_RENGI.koyu, name: 'Arduvaz' },
 ];
 
+/**
+ * "Dolgu yok" (fillOpacity): tam 0 çokgen ve çemberde varsayılan dolguya döner (fillOpacity || …). Eski kayıtlar aynı görünsün
+ * diye o kural korunur; içi boş çizilen şekle bu değer yazılır (görünmez, ama içine tıklayınca şekil yine seçilir).
+ */
+export const DOLGU_YOK = 0.001;
+
 export const NESNE_SECIM_RENGI = '#087f8c';
 export const NESNE_SECIM_RENGI_KOYU_TEMA = '#64d1c4';

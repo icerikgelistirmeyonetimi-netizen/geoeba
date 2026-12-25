@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { SINIF4 } from '../sinif4';
 import { SINIF5 } from '../sinif5';
+import { SINIF6 } from '../sinif6';
 import { SINIF7 } from '../sinif7';
 import { calistir } from '../yorumlayici';
 import { programKur } from '../program';
@@ -25,7 +26,7 @@ describe('TEGM Algoritma revizyonları', () => {
   });
 
   it('sayaç görevlerinde toplama bloğu yalnız toplama istenen görevde bulunur', () => {
-    const gorevler = SINIF5.find((u) => u.id === 's5-sayac')!.gorevler;
+    const gorevler = SINIF6.find((u) => u.id === 's5-sayac')!.gorevler;
     for (const g of gorevler) expect(g.aracKutusu.some((b) => b.tur === 'eylem' && b.eylem === 'topla'), g.id).toBe(g.id === 's5-sayac-5');
     expect(gorevler[0].yonerge).toContain('Eksik kodu bul ve tamamla');
   });
@@ -45,8 +46,8 @@ describe('TEGM Algoritma revizyonları', () => {
       expect(aritmetikYorumDogru(g, String(s.cevap), (s.dogru + 1) % 3), g.id).toBe(false);
       expect(aritmetikYorumDogru(g, String(s.cevap + 1), s.dogru), g.id).toBe(false);
     }
-    const toplam = SINIF5.flatMap((u) => u.gorevler).find((g) => g.id === 's5-toplam-2')!;
-    expect(aritmetikSorusu(toplam)).toMatchObject({ cevap: 2, islem: '2000 ÷ 1000' });
+    const tutar = SINIF5[0].gorevler[0];
+    expect(aritmetikSorusu(tutar)).toMatchObject({ cevap: 3 * 15 + 2 * 40, islem: '3 × 15 + 2 × 40' });
   });
 
   it('işlem tablosu yalnız yürütülen adımları ve gerçek ara değerleri gösterir', () => {
@@ -54,8 +55,9 @@ describe('TEGM Algoritma revizyonları', () => {
     const iz = calistir(g.cozum, g.dunya, g.hedef);
     expect(islemSatirlari(g.cozum, iz, -1)).toEqual([]);
     const satirlar = islemSatirlari(g.cozum, iz, iz.adimlar.length - 1);
-    expect(satirlar.map((s) => s.islem)).toEqual(['0', '0 + 1', '1 + 1', '2 + 1', '3 + 1']);
-    expect(satirlar.at(-1)!.sonuc).toBe('sayaç: 4');
+    expect(satirlar.map((s) => s.islem)).toEqual(['Kalem tutarını bul: 3 × 15', 'Defter tutarını bul: 2 × 40', 'İki tutarı topla: 45 + 80', 'Sonucu yaz: 125']);
+    expect(satirlar.map((s) => s.sonuc)).toEqual(['45', '80', '125', '125']);
+    expect(islemSatirlari(g.cozum, iz, 0)).toHaveLength(1);
   });
 
   it('uzun araç kutusu kod alanını kapatmaz ve doğru çözüm ayrı okunur', () => {
@@ -70,7 +72,7 @@ describe('TEGM Algoritma revizyonları', () => {
 
   it('oturum kademesi kayıtla veya sınıf menüsüyle aşılmaz', () => {
     const ilkokul = bosKayit();
-    expect(oturumKaydi(ilkokul, 'ortaokul').unite).toBe('s5-sayac');
+    expect(oturumKaydi(ilkokul, 'ortaokul').unite).toBe('s5-islem');
     expect(oturumKaydi({ ...ilkokul, unite: 's8-oteleme' }, 'ilkokul').unite).toBe(ilkokul.unite);
     expect(oturumaUygunSinif(5, 'ilkokul')).toBe(false);
     expect(oturumaUygunSinif(4, 'ortaokul')).toBe(false);

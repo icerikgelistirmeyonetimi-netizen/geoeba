@@ -55,7 +55,7 @@ const nokta: YardimKonusu = {
       gorsel: {
         dosya: 'nokta-ilkokul-kareli-zemin.webp',
         aciklama: 'İlkokulda noktalar kareli zeminde karelerin köşelerine oturur; noktaların harf adı yoktur.',
-        cekim: 'Kademe: İlkokul. Boş 2B sahne, kareli zemin. Nokta aracı seçili; (1; 1), (4; 1) ve (2; 3) ızgara köşelerine dokunularak üç nokta konmuş; imleç (5; 2) köşesinin üstünde. Alttaki yönerge çubuğu «Nokta · Noktanın olacağı yere dokun.» yazısıyla görünsün.',
+        cekim: 'Kademe: İlkokul. Boş 2B sahne, kareli zemin. Nokta aracı seçili; (1, 1), (4, 1) ve (2, 3) ızgara köşelerine dokunularak üç nokta konmuş; imleç (5, 2) köşesinin üstünde. Alttaki yönerge çubuğu «Nokta · Noktanın olacağı yere dokun.» yazısıyla görünsün.',
         kademeler: ILK,
       },
     },
@@ -71,7 +71,7 @@ const nokta: YardimKonusu = {
       gorsel: {
         dosya: 'nokta-sekil-ve-grafik-uzerinde.webp',
         aciklama: 'Çemberin ve fonksiyon grafiğinin üzerine konan noktalar o çizgiye bağlıdır; sürüklenince yalnız onun üzerinde kayar.',
-        cekim: 'Kademe: Lise. Sahne: merkezi (0; 0), yarıçapı 3 olan çember ve f(x) = 0,5x² − 2 grafiği. Nokta aracıyla çemberin üzerine (3; 0) yakınına A, grafiğin üzerine x = 2 yakınına B konmuş. Seç ve Taşı ile B grafik boyunca sürükleniyorken çek; ipucu çubuğu görünsün.',
+        cekim: 'Kademe: Lise. Sahne: merkezi (0, 0), yarıçapı 3 olan çember ve f(x) = 0,5x² − 2 grafiği. Nokta aracıyla çemberin üzerine (3, 0) yakınına A, grafiğin üzerine x = 2 yakınına B konmuş. Seç ve Taşı ile B grafik boyunca sürükleniyorken çek; ipucu çubuğu görünsün.',
         kademeler: OL,
       },
     },
@@ -146,7 +146,7 @@ const nokta: YardimKonusu = {
         'İki nokta üst üste geldiyse ekranda iki ad yan yana görünür ama sahnede iki nokta vardır; biri sürüklenince çizim ikiye ayrılır. Birine sağ tıklayıp «A ve B noktalarını birleştir»i seçerek tek noktaya indirin.',
         'Izgaraya Sıçra açıksa nokta en yakın ızgara noktasına oturur; kapatmak için boş alana sağ tıklayın.',
         'İki çizginin kesiştiği yere göz kararı nokta koymak yerine Kesiştir aracını kullanın; nokta tam kesişime konur.',
-        'Koordinatı belli bir noktayı yazarak oluşturun: «A(2; 3) noktası oluştur».',
+        'Koordinatı belli bir noktayı yazarak oluşturun: «A(2, 3) noktası oluştur».',
         GERI_AL_MADDESI,
       ],
     },
@@ -214,9 +214,9 @@ const nokta: YardimKonusu = {
   ],
   komutlar: [
     { ornek: '3 nokta koy', aciklama: 'Görünür alana üç nokta koyar.', kademeler: ILK },
-    { ornek: 'A(2; 3) noktası oluştur', aciklama: 'Koordinatı verilen nokta.', kademeler: OL },
+    { ornek: 'A(2, 3) noktası oluştur', aciklama: 'Koordinatı verilen nokta.', kademeler: OL },
     { ornek: 'A(0,0), B(4,0) ve C(2,3) noktalarını oluştur', kademeler: OL },
-    { ornek: 'P = (-2; 4)', aciklama: 'Kısa yazım: adı ve koordinatı.', kademeler: OL },
+    { ornek: 'P = (-2, 4)', aciklama: 'Kısa yazım: adı ve koordinatı.', kademeler: OL },
     { ornek: 'çemberin üzerine bir nokta koy', aciklama: 'Nokta çembere bağlı oluşur.', kademeler: OL },
     { ornek: 'AB doğru parçası üzerinde bir nokta al', kademeler: OL },
     { ornek: 'f üzerinde bir nokta koy', aciklama: 'Fonksiyon grafiği üzerinde kayan nokta.', kademeler: OL },
@@ -255,7 +255,7 @@ const dogruParcasi: YardimKonusu = {
       gorsel: {
         dosya: 'dogru-parcasi-surukleyerek.webp',
         aciklama: 'Sürükleyerek çizerken parçanın uzunluğu canlı olarak yazılır.',
-        cekim: 'Kademe: Ortaokul. Boş sahne, kareli zemin, eksenler açık. Doğru Parçası aracı seçili; (−2; 1) noktasından basılıp (3; 3) yakınına kadar sürüklenirken (fare bırakılmadan) çek: önizleme parçası ve uzunluk yazısı görünsün.',
+        cekim: 'Kademe: Ortaokul. Boş sahne, kareli zemin, eksenler açık. Doğru Parçası aracı seçili; (−2; 1) noktasından basılıp (3, 3) yakınına kadar sürüklenirken (fare bırakılmadan) çek: önizleme parçası ve uzunluk yazısı görünsün.',
       },
     },
     {
@@ -341,7 +341,7 @@ const dogru: YardimKonusu = {
       gorsel: {
         dosya: 'dogru-denklem-goster.webp',
         aciklama: 'Doğruya sağ tıklayıp «Denklemi göster» seçilince denklemi doğrunun yanında yazılır.',
-        cekim: 'Kademe: Ortaokul. Sahne: A(−2; −1) ve B(2; 1) noktalarından geçen doğru, eksenler açık. Doğruya sağ tıklanmış; menüde «İki nokta arasındaki mesafeyi ölç», «Denklemi göster», «Sürgüye bağla», «İzi Göster (İz Bırak)» görünüyor, fare «Denklemi göster» üstünde.',
+        cekim: 'Kademe: Ortaokul. Sahne: A(−2; −1) ve B(2, 1) noktalarından geçen doğru, eksenler açık. Doğruya sağ tıklanmış; menüde «İki nokta arasındaki mesafeyi ölç», «Denklemi göster», «Sürgüye bağla», «İzi Göster (İz Bırak)» görünüyor, fare «Denklemi göster» üstünde.',
       },
     },
     {
@@ -411,7 +411,7 @@ const isin: YardimKonusu = {
       gorsel: {
         dosya: 'isin-iki-tiklama.webp',
         aciklama: 'Işın, ilk tıklanan noktadan başlar ve ikinci noktadan geçerek tek yönde uzar.',
-        cekim: 'Kademe: Ortaokul. Sahne boş, kareli zemin. Işın aracıyla önce (−3; −1), sonra (1; 1) tıklanmış; [AB ışını çizilmiş ve seçili. Alt çubukta Işın yönergesi görünsün.',
+        cekim: 'Kademe: Ortaokul. Sahne boş, kareli zemin. Işın aracıyla önce (−3; −1), sonra (1, 1) tıklanmış; [AB ışını çizilmiş ve seçili. Alt çubukta Işın yönergesi görünsün.',
       },
     },
     {
@@ -544,7 +544,7 @@ const cember: YardimKonusu = {
       gorsel: {
         dosya: 'cember-ilkokul-suruklerken.webp',
         aciklama: 'Merkezden sürükleyerek çember çizilir; ilkokulda merkez noktası ve adı gösterilmez.',
-        cekim: 'Kademe: İlkokul. Boş sahne, kareli zemin. Çember aracı seçili; (0; 0) karesinin köşesinden basılıp sağa doğru 3 kare sürüklenirken (bırakılmadan) çek; önizleme çemberi ve büyüklük yazısı görünsün.',
+        cekim: 'Kademe: İlkokul. Boş sahne, kareli zemin. Çember aracı seçili; (0, 0) karesinin köşesinden basılıp sağa doğru 3 kare sürüklenirken (bırakılmadan) çek; önizleme çemberi ve büyüklük yazısı görünsün.',
         kademeler: ILK,
       },
     },
@@ -560,7 +560,7 @@ const cember: YardimKonusu = {
       gorsel: {
         dosya: 'cember-sag-tik.webp',
         aciklama: 'Çembere sağ tıklayınca alan, çevre, yarıçap ölçümü ve yay işlemleri sunulur.',
-        cekim: 'Kademe: Ortaokul. Sahne: A(0; 0) merkezli, B(3; 0) noktasından geçen çember; çemberin üzerinde C(0; 3) noktası. Çemberin çizgisine sağ tıklanmış; menüde «Alanını ölç», «Çevresini ölç», «Yarıçap uzunluğunu ölç», «B – C noktalarından iki yaya ayır», «Yay ölç», «Yarıçapı ayarla…» görünüyor.',
+        cekim: 'Kademe: Ortaokul. Sahne: A(0, 0) merkezli, B(3, 0) noktasından geçen çember; çemberin üzerinde C(0, 3) noktası. Çemberin çizgisine sağ tıklanmış; menüde «Alanını ölç», «Çevresini ölç», «Yarıçap uzunluğunu ölç», «B – C noktalarından iki yaya ayır», «Yay ölç», «Yarıçapı ayarla…» görünüyor.',
         kademeler: OL,
       },
     },
@@ -569,7 +569,6 @@ const cember: YardimKonusu = {
       kademeler: ILK,
       maddeler: [
         'Seç ve Taşı aracıyla çemberi çizgisinden tutup sürükle: Çember yer değiştirir.',
-        'Çembere sağ tıklayıp «Yarıçapı ayarla…»yı seçersen çemberi büyütebilir ya da küçültebilirsin.',
         'Silmek için Sil aracıyla çembere dokun.',
       ],
     },
@@ -601,10 +600,7 @@ const cember: YardimKonusu = {
     {
       nesne: 'Çember',
       kademeler: ILK,
-      maddeler: [
-        'Yarıçapı ayarla…: Çemberin merkezinden çizgisine olan uzaklığı yazarak çemberi büyütür ya da küçültür.',
-        ...ORTAK_MADDELER_ILK,
-      ],
+      maddeler: [...ORTAK_MADDELER_ILK],
     },
     {
       nesne: 'Çember',
@@ -628,7 +624,7 @@ const cember: YardimKonusu = {
     { ornek: 'Kırmızı bir çember çiz', kademeler: ILK },
     { ornek: 'Yarıçapı 3 olan çember çiz', kademeler: OL },
     { ornek: "A merkezli ve B'den geçen çember çiz", kademeler: OL },
-    { ornek: '(1; 2) merkezli 3 yarıçaplı çember çiz', kademeler: OL },
+    { ornek: '(1, 2) merkezli 3 yarıçaplı çember çiz', kademeler: OL },
     { ornek: 'AB çaplı çember çiz', kademeler: OL },
     { ornek: 'Çapı 8 olan çember çiz', kademeler: OL },
     { ornek: 'Yarıçapları 1, 2 ve 3 olan eş merkezli çemberler çiz', kademeler: OL },
@@ -668,7 +664,7 @@ const cokgen: YardimKonusu = {
       gorsel: {
         dosya: 'cokgen-ilkokul-tamamla.webp',
         aciklama: 'Köşeler konurken altta «Çokgen · … köşe belirlendi» çubuğu ve «Tamamla» düğmesi görünür.',
-        cekim: 'Kademe: İlkokul. Boş sahne, kareli zemin. Çokgen aracıyla (0; 0), (4; 0), (4; 3) köşelerine dokunulmuş, imleç (0; 3) köşesinde. Alttaki çubukta «Çokgen · 3 köşe belirlendi», «Tamamla» ve «İptal» görünsün.',
+        cekim: 'Kademe: İlkokul. Boş sahne, kareli zemin. Çokgen aracıyla (0, 0), (4, 0), (4, 3) köşelerine dokunulmuş, imleç (0, 3) köşesinde. Alttaki çubukta «Çokgen · 3 köşe belirlendi», «Tamamla» ve «İptal» görünsün.',
         kademeler: ILK,
       },
     },
@@ -684,7 +680,7 @@ const cokgen: YardimKonusu = {
       gorsel: {
         dosya: 'cokgen-kenar-sag-tik.webp',
         aciklama: 'Çokgenin bir kenarına sağ tıklayınca o kenarı ölçme, tüm kenarları, alanı ve çevreyi ölçme maddeleri çıkar.',
-        cekim: 'Kademe: Ortaokul. Sahne: A(0; 0), B(5; 0), C(4; 3), D(1; 3) köşeli ABCD çokgeni. [AB] kenarının ortasına sağ tıklanmış; menüde «[AB] kenarını ölç (5 br)», «Tüm kenarları ölç», «Alanını ölç», «Çevresini ölç», «Eşitlik işareti», «Sürgüye bağla» görünüyor.',
+        cekim: 'Kademe: Ortaokul. Sahne: A(0, 0), B(5, 0), C(4, 3), D(1, 3) köşeli ABCD çokgeni. [AB] kenarının ortasına sağ tıklanmış; menüde «[AB] kenarını ölç (5 br)», «Tüm kenarları ölç», «Alanını ölç», «Çevresini ölç», «Eşitlik işareti», «Sürgüye bağla» görünüyor.',
         kademeler: OL,
       },
     },
@@ -693,7 +689,7 @@ const cokgen: YardimKonusu = {
       kademeler: ILK,
       maddeler: [
         'Seç ve Taşı ile bir köşeyi sürükle: Şeklin biçimi değişir. Şeklin içinden tutup sürüklersen şekil yer değiştirir.',
-        'Bir kenara sağ tıklayıp «… kenarını ölç»e dokun: O kenarın uzunluğu yazılır. «Tüm kenarları ölç» bütün kenarları yazar.',
+        'Bir kenara sağ tıklayıp «Bu kenarı ölç»e dokun: Kalın görünen kenarın uzunluğu yazılır. «Tüm kenarları ölç» bütün kenarları yazar.',
         'Çevresini ölçmek için sağ tıklayıp «Çevresini ölç»ü seç ya da Çevre Hesapla aracıyla şekle dokun.',
         'Şekli döndürmek için Şekli Döndür, simetriğini çizmek için Yansıt aracını kullan.',
       ],
@@ -730,7 +726,7 @@ const cokgen: YardimKonusu = {
     { ornek: 'Dikdörtgen çiz' },
     { ornek: 'Eni 3 boyu 5 olan dikdörtgen çiz' },
     { ornek: 'ABCDE çokgenini çiz', kademeler: OL },
-    { ornek: '(0; 0), (4; 0), (4; 3), (0; 3) köşeli çokgen çiz', kademeler: OL },
+    { ornek: '(0, 0), (4, 0), (4, 3), (0, 3) köşeli çokgen çiz', kademeler: OL },
     { ornek: 'A, B, C ve D noktalarından dörtgen oluştur', kademeler: OL },
     { ornek: 'Kenarları 3, 4 ve 5 olan üçgen çiz', kademeler: OL },
     { ornek: 'Paralelkenar çiz', kademeler: OL },
@@ -764,7 +760,7 @@ const kalem: YardimKonusu = {
       gorsel: {
         dosya: 'kalem-ilkokul-yol.webp',
         aciklama: 'Kalemle kareli zeminde bir başlangıç noktasından hedefe giden yol çizilir.',
-        cekim: 'Kademe: İlkokul. Sahne: kareli zemin; Nokta aracıyla (−4; −2) ve (4; 2) köşelerine birer nokta konmuş. Kalem aracı seçili; iki nokta arasında karelerin kenarlarını izleyen pembe bir yol çizilmiş. Alttaki çubukta «Kalem · Basılı tutup sürükleyerek çiz; bırakınca çizgi tamamlanır.» yazsın.',
+        cekim: 'Kademe: İlkokul. Sahne: kareli zemin; Nokta aracıyla (−4; −2) ve (4, 2) köşelerine birer nokta konmuş. Kalem aracı seçili; iki nokta arasında karelerin kenarlarını izleyen pembe bir yol çizilmiş. Alttaki çubukta «Kalem · Basılı tutup sürükleyerek çiz; bırakınca çizgi tamamlanır.» yazsın.',
       },
     },
     {

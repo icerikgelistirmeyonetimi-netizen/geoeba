@@ -7,6 +7,9 @@
  * deneyi), öğrenci önce "İmkânsız / Olabilir / Kesin" der, sonra laboratuvarın 3B deney alanında (DeneyAlani)
  * bilye çekerek ya da çarkı çevirerek kararını sınar; birkaç denemeden sonra nitel dönüt gelir. Sayı, kesir,
  * yüzde, öznel/teorik/deneysel paneller, frekans tablosu ve sayı küpü yoktur. Mantık: olayKartlari.ts.
+ *
+ * İlk sekme «Günlük yaşam»dır (Atölye raporu No 4): altı günlük olay İmkânsız / Olabilir / Kesin yuvalarına yerleşir; torba
+ * ve çark kartları ondan sonra gelir.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { DeneyAlani, type DeneyAlaniTutamaci } from './DeneyAlani';
@@ -14,17 +17,21 @@ import { SablonSimgesi } from './SablonSimgesi';
 import { sekmeKimlikleri, sekmeOkTusu } from '../sekmeler';
 import { useKapGenisligi } from './useKapGenisligi';
 import { useAzHareket, useKoyuTema } from './kancalar';
+import { YuvaliSiniflama } from './YuvaliSiniflama';
+import { BOS_SINIFLAMA, kartiSec, siniflamaBitti, yuvayaKoy } from './siniflama';
 import { mulberry32, rastgeleTohum, tekDeneme, topluDeneme, type RastgeleUretec } from './simulasyon';
 import type { Sonuc } from './olasilik';
 import {
   BOS_KART_DURUMU,
   COK_KEZ,
+  GUNLUK_OLAYLAR,
   OLAY_KARTLARI,
   OLAY_SINIFI_ADLARI,
   OLAY_SINIFI_IPUCLARI,
   OLAY_SINIFLARI,
   deneyAcikMi,
   donut,
+  gunlukDonut,
   siradakiKart,
   sonuclariIsle,
   tahminEt,
@@ -39,6 +46,11 @@ const dugmeSinifi =
 
 /** Yönerge adımları (deney alanının altında) */
 const ADIMLAR = ['Olayı oku, karar ver', 'Deneyle sına', 'Sonuca bak'] as const;
+
+/** «Günlük yaşam» sekmesinin sırası (torba ve çark kartları 0'dan başlar) */
+const GUNLUK = -1;
+const YUVALAR = OLAY_SINIFLARI.map((s) => ({ id: s, ad: OLAY_SINIFI_ADLARI[s], ipucu: OLAY_SINIFI_IPUCLARI[s] }));
+const sekmeKimligi = (i: number) => sekmeKimlikleri('olay-karti', i === GUNLUK ? 'gunluk' : OLAY_KARTLARI[i].id);
 
 function Baslik({ children }: { children: React.ReactNode }) {
   return <h3 className="text-[13px] font-bold uppercase tracking-wide text-muted-foreground">{children}</h3>;
@@ -94,10 +106,15 @@ function sonucRengi(sablon: KartSablonu, s: Sonuc): { ad: string; renk: string }
 export interface OlayKartlariGorunumuProps {
   pencereGenisligi?: number;
   pencereYuksekligi?: number;
+  /** Açılıştaki torba / çark kartı; verilmezse «Günlük yaşam» */
+  ilkKart?: number;
 }
 
-export function OlayKartlariGorunumu(_props: OlayKartlariGorunumuProps) {
-  const [aktif, setAktif] = useState(0);
+export function OlayKartlariGorunumu({ ilkKart = GUNLUK }: OlayKartlariGorunumuProps) {
+  const [sekme, setSekme] = useState(ilkKart);
+  const [gunluk, setGunluk] = useState(BOS_SINIFLAMA);
+  const gunlukAcik = sekme === GUNLUK;
+  const aktif = Math.max(0, sekme);
   const [durumlar, setDurumlar] = useState<KartDurumu[]>(() => OLAY_KARTLARI.map(() => BOS_KART_DURUMU));
   const [animasyonda, setAnimasyonda] = useState(false);
   const [toplu, setToplu] = useState(false);
@@ -129,13 +146,14 @@ export function OlayKartlariGorunumu(_props: OlayKartlariGorunumuProps) {
 
   const kartSec = useCallback(
     (i: number) => {
-      if (animasyonda || i === aktif || i < 0 || i >= OLAY_KARTLARI.length) return;
-      setAktif(i);
+      if (animasyonda || i === sekme || i < GUNLUK || i >= OLAY_KARTLARI.length) return;
+      setSekme(i);
+      if (i === GUNLUK) return;
       // Sahnede yalnız o kartın son sonucu görünür (başka kartın bilyesi kalmasın)
       const son = durumlar[i].son;
       setSonSonuc(son[son.length - 1] ?? null);
     },
-    [animasyonda, aktif, durumlar]
+    [animasyonda, sekme, durumlar]
   );
 
   const sinifSec = useCallback(
@@ -290,34 +308,39 @@ export function OlayKartlariGorunumu(_props: OlayKartlariGorunumuProps) {
     <div ref={kokRef} className="flex h-full w-full flex-col bg-background text-foreground" data-uygulama="olasilik" data-olasilik-kip="olay-kartlari">
       {/* Üst şerit: başlık + kart sekmeleri (simge: torba / çark; tamamlanan kartta işaret) */}
       <div className="flex flex-wrap items-center gap-2 border-b border-border bg-card px-3 py-2">
-        <h2 className="mr-2 text-base font-bold text-foreground">Olay kartları</h2>
+        <h2 className="text-base font-bold text-foreground">Olay kartları</h2>
+        <span className="mr-2 rounded-full border border-border bg-muted px-2.5 py-0.5 text-[13px] font-bold text-foreground" data-sinif-etiketi>
+          4. sınıf
+        </span>
         <div className="flex flex-wrap gap-1" role="tablist" aria-label="Olay kartları">
-          {OLAY_KARTLARI.map((k, i) => {
-            const secili = i === aktif;
-            const tamam = tamamlandi(i);
+          {[GUNLUK, ...OLAY_KARTLARI.keys()].map((i) => {
+            const secili = i === sekme;
+            const k = i === GUNLUK ? null : OLAY_KARTLARI[i];
+            const tamam = k ? tamamlandi(i) : siniflamaBitti(gunluk, GUNLUK_OLAYLAR.length);
             return (
               <button
-                key={k.id}
-                id={sekmeKimlikleri('olay-karti', k.id).sekme}
+                key={i}
+                id={sekmeKimligi(i).sekme}
                 type="button"
                 role="tab"
                 aria-selected={secili}
-                aria-controls={sekmeKimlikleri('olay-karti', k.id).panel}
-                aria-label={`${k.olay}${tamam ? ', tamamlandı' : ''}`}
+                aria-controls={sekmeKimligi(i).panel}
+                aria-label={`${k ? k.olay : 'Günlük yaşam'}${tamam ? ', tamamlandı' : ''}`}
                 tabIndex={secili ? 0 : -1}
                 disabled={animasyonda}
                 onClick={() => kartSec(i)}
                 onKeyDown={(e) => {
-                  const j = sekmeOkTusu(e.key, i, OLAY_KARTLARI.length);
+                  // Sıra 0'dan: Günlük yaşam, sonra kartlar
+                  const j = sekmeOkTusu(e.key, i + 1, OLAY_KARTLARI.length + 1);
                   if (j === null) return;
                   e.preventDefault();
-                  kartSec(j);
-                  document.getElementById(sekmeKimlikleri('olay-karti', OLAY_KARTLARI[j].id).sekme)?.focus();
+                  kartSec(j - 1);
+                  document.getElementById(sekmeKimligi(j - 1).sekme)?.focus();
                 }}
                 className={`${dugmeSinifi} relative inline-flex items-center justify-center px-2.5 ${secili ? 'bg-primary text-primary-foreground' : 'bg-transparent text-foreground hover:bg-muted'}`}
-                data-olay-sekme={k.id}
+                data-olay-sekme={k ? k.id : 'gunluk'}
               >
-                <SablonSimgesi tur={k.sablon.tur} className="h-6 w-6 shrink-0" />
+                {k ? <SablonSimgesi tur={k.sablon.tur} className="h-6 w-6 shrink-0" /> : 'Günlük yaşam'}
                 {tamam && (
                   <span className="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#2a9d94] text-[11px] font-bold leading-none text-white" aria-hidden="true">
                     ✓
@@ -328,16 +351,34 @@ export function OlayKartlariGorunumu(_props: OlayKartlariGorunumuProps) {
           })}
         </div>
         <div className="ml-auto flex gap-1">
-          <button type="button" onClick={() => kartSec(aktif - 1)} disabled={aktif === 0 || animasyonda} className={`${dugmeSinifi} border border-border bg-card text-foreground hover:bg-muted`} data-olay-onceki>
+          <button type="button" onClick={() => kartSec(sekme - 1)} disabled={gunlukAcik || animasyonda} className={`${dugmeSinifi} border border-border bg-card text-foreground hover:bg-muted`} data-olay-onceki>
             Önceki kart
           </button>
-          <button type="button" onClick={() => kartSec(aktif + 1)} disabled={aktif === OLAY_KARTLARI.length - 1 || animasyonda} className={`${dugmeSinifi} border border-border bg-card text-foreground hover:bg-muted`}>
+          <button type="button" onClick={() => kartSec(sekme + 1)} disabled={sekme === OLAY_KARTLARI.length - 1 || animasyonda} className={`${dugmeSinifi} border border-border bg-card text-foreground hover:bg-muted`}>
             Sonraki kart
           </button>
         </div>
       </div>
 
-      <div className="flex-1 overflow-auto p-3" role="tabpanel" id={sekmeKimlikleri('olay-karti', kart.id).panel} aria-labelledby={sekmeKimlikleri('olay-karti', kart.id).sekme}>
+      <div className="flex-1 overflow-auto p-3" role="tabpanel" id={sekmeKimligi(sekme).panel} aria-labelledby={sekmeKimligi(sekme).sekme}>
+        {gunlukAcik ? (
+        <section className="mx-auto flex w-full max-w-[880px] flex-col gap-3 rounded-[var(--radius)] border border-border bg-card p-4 shadow-[0_18px_40px_-18px_rgba(6,40,45,.35)]" aria-label="Günlük yaşam" data-gunluk-yasam>
+          <Baslik>Günlük yaşam</Baslik>
+          <YuvaliSiniflama
+            etiket="Günlük yaşam olayları"
+            yuvalar={YUVALAR}
+            kartlar={GUNLUK_OLAYLAR}
+            durum={gunluk}
+            onSec={(k) => setGunluk((d) => kartiSec(d, k))}
+            onKoy={(k, y) => setGunluk((d) => yuvayaKoy(d, k ?? d.secili, y, gunlukDonut))}
+          />
+          {siniflamaBitti(gunluk, GUNLUK_OLAYLAR.length) && (
+            <button type="button" onClick={() => kartSec(0)} className={`${dugmeSinifi} self-start bg-primary text-primary-foreground hover:opacity-90`} data-gunluk-bitti>
+              Sonraki karta geç
+            </button>
+          )}
+        </section>
+        ) : (
         <div className="grid gap-3" style={{ gridTemplateColumns: orta ? 'minmax(300px, 400px) minmax(0, 1fr)' : 'minmax(0, 1fr)' }}>
           <div className="min-w-0">{kartPaneli}</div>
           <div className="min-w-0">
@@ -367,6 +408,7 @@ export function OlayKartlariGorunumu(_props: OlayKartlariGorunumuProps) {
             </ol>
           </div>
         </div>
+        )}
       </div>
     </div>
   );

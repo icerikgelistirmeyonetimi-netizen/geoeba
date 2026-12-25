@@ -8,7 +8,8 @@
  *   İpucu boşsa (ör. Çizgi'de sıra notu görünürken) yalnız soru yazılır.
  * - `kart`: iki sıra, sade. Başlık: sınıf rozeti ve araştırma sorusu; sağda [i] (öğretmen kartı), [küçült], [×].
  *   Adım: ilerleme çizgisi; "1/4 Tahmin et" çipi ve adımın sorusu; aynı sırada [Cevabı göster], adımın eylem
- *   düğmesi, [‹] [Sonraki ›]. Cevap açılınca adımın altında altın kenarlı kutuda.
+ *   düğmesi, [‹] [Sonraki ›]. Cevap açılınca adımın altında altın kenarlı kutuda. İlk adım tahmin istiyorsa grafik
+ *   tahmine kadar gizlidir (TahminAlani, index.tsx); son adımda "Tahminin: … · Sonuç: …" yazar.
  * - Öğretmene dönük her şey tek [i] düğmesinin arkasında: kazanım kodları, verinin künyesi (kim, ne zaman, nasıl),
  *   öğretmen notu ve kaynak (bütün bağlantılarıyla, erişim tarihi). Bölüm kendi içinde kayar; devamı varsa kenar
  *   solar ve [Devamı] düğmesi çıkar (satır yarıdan kesik görünmez).
@@ -19,8 +20,8 @@
  * (getBoundingClientRect kullanılmaz).
  */
 import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { DUGME, DUGME_BIRINCIL, useBoyut } from './ortak';
-import { kaynakBaglantilari, kazanimMetni, kunyeMetni, onerilenSekme, rehberAdimlari, rozetMetni, seritMetni } from './rehber';
+import { DOKUNMA_ALANI, DUGME, DUGME_BIRINCIL, useBoyut } from './ortak';
+import { kaynakBaglantilari, kazanimMetni, kunyeMetni, onerilenSekme, rehberAdimlari, rozetMetni, seritMetni, tahminKarsilastirmasi } from './rehber';
 import type { GrafikTuru, OrnekVeri, Ozellik, RehberAdimi, RehberEylemi } from './veri';
 
 export interface KesifKartiProps {
@@ -39,6 +40,10 @@ export interface KesifKartiProps {
    * bölümü açıkken kart en çok bunun OGRETMEN_CARPANI katına büyür, bölüm kalan yerde kayar.
    */
   yukseklikSiniri?: number;
+  /** İlk adımın tahmini: `bekliyor` iken grafik gizlidir ve cevap düğmesi çıkmaz; `metin` son adımda sonuçla yazılır */
+  tahmin?: { metin: string; bekliyor: boolean };
+  /** Tahmin yazılmadan sonraki adıma geçildi: grafik açılır */
+  onTahminGec?: () => void;
   /** Başlangıç adımı (0 tabanlı); önizleme ve testler için */
   ilkAdim?: number;
   /** Öğretmen bölümü açık başlasın; önizleme ve testler için */
@@ -226,8 +231,9 @@ function EylemSimgesi({ eylem }: { eylem: RehberEylemi }) {
 
 // ── Parçalar ─────────────────────────────────────────────────────────────────────────────────────────────────
 
+/** Yalnız simgeli düğme: basık ekranda 36 px, basık dokunmatik ekranda yine 44 × 44 */
 const HAYALET_DUGME =
-  'grid h-11 w-11 basik:h-9 basik:w-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  'grid h-11 w-11 basik:h-9 basik:w-9 basik:[@media(pointer:coarse)]:h-11 basik:[@media(pointer:coarse)]:w-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /** Yalnız simgeli adım düğmesi (44 × 44; DUGME ile aynı çerçeve) */
 const SIMGE_ADIM_DUGMESI =
@@ -297,7 +303,7 @@ function OgretmenIcerigi({ ornek, dar, devamiYeri }: { ornek: OrnekVeri; dar: bo
 
 // ── Bileşen ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-export function KesifKarti({ ornek, sekme, ozellikler, gorunum, onGorunum, onKapat, onEylem, yukseklikSiniri, ilkAdim, ilkOgretmen }: KesifKartiProps) {
+export function KesifKarti({ ornek, sekme, ozellikler, gorunum, onGorunum, onKapat, onEylem, yukseklikSiniri, tahmin, onTahminGec, ilkAdim, ilkOgretmen }: KesifKartiProps) {
   const adimlar = useMemo(() => rehberAdimlari(ornek, ozellikler), [ornek, ozellikler]);
   const [ic, setIc] = useState<IcDurum>(() => baslangic(ornek, ilkAdim, adimlar.length, ilkOgretmen));
   // Örnek değişince baştan (C key ile de sıfırlar; bu, key verilmese de yanlış örneğin adımında kalmayı önler)
@@ -356,7 +362,10 @@ export function KesifKarti({ ornek, sekme, ozellikler, gorunum, onGorunum, onKap
   }, [ogretmenAcik, ogretmenEnBuyuk, genislik]);
 
   const guncelle = (y: Partial<IcDurum>) => setIc((o) => ({ ...(o.ornekId === ornek.id ? o : d), ...y }));
-  const adimaGit = (i: number) => guncelle({ adim: Math.max(0, Math.min(adimlar.length - 1, i)), cevap: false });
+  const adimaGit = (i: number) => {
+    if (i > 0 && tahmin?.bekliyor) onTahminGec?.();
+    guncelle({ adim: Math.max(0, Math.min(adimlar.length - 1, i)), cevap: false });
+  };
 
   const soru = ornek.hikaye.arastirmaSorusu;
 
@@ -369,7 +378,7 @@ export function KesifKarti({ ornek, sekme, ozellikler, gorunum, onGorunum, onKap
         ref={kokRef}
         role="note"
         aria-label="Keşif"
-        className="flex shrink-0 items-center gap-2 border-b border-border bg-accent/60 py-0.5 pl-3 pr-1 text-[13px] leading-5 text-foreground"
+        className="flex shrink-0 items-center gap-2 border-b border-border bg-accent/60 py-0.5 basik:py-0 pl-3 pr-1 text-[13px] leading-5 text-foreground"
         data-ornek-ipucu="serit"
       >
         <BilgiSimgesi className="h-4 w-4 text-primary dark:text-[#9fe0d9]" />
@@ -379,7 +388,7 @@ export function KesifKarti({ ornek, sekme, ozellikler, gorunum, onGorunum, onKap
         </p>
         <button
           type="button"
-          className="inline-flex h-11 basik:h-9 shrink-0 items-center gap-1 rounded-full border border-border bg-card pl-3.5 pr-2.5 text-[13px] font-bold text-primary shadow-[0_1px_2px_rgba(6,40,45,.08)] hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-[#9fe0d9]"
+          className={`${DOKUNMA_ALANI} inline-flex h-11 basik:h-9 shrink-0 items-center gap-1 rounded-full border border-border bg-card pl-3.5 pr-2.5 text-[13px] font-bold text-primary shadow-[0_1px_2px_rgba(6,40,45,.08)] hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-[#9fe0d9]`}
           aria-expanded={false}
           title={`Rehberli keşfi aç: ${adimlar.length} adım`}
           onClick={() => onGorunum('kart')}
@@ -399,6 +408,8 @@ export function KesifKarti({ ornek, sekme, ozellikler, gorunum, onGorunum, onKap
   const eylemYapildi = !!eylem && (d.yapilan.includes(adimNo) || (eylem.tur === 'sekme' && eylem.sekme === sekme));
   const son = adimNo >= adimlar.length - 1;
   const maske = solmaMaskesi(solma.ust, solma.alt);
+  const tahminBekliyor = adimNo === 0 && tahmin?.bekliyor === true;
+  const karsilastirma = son && tahmin ? tahminKarsilastirmasi(ornek, tahmin.metin) : null;
 
   return (
     <div
@@ -482,17 +493,20 @@ export function KesifKarti({ ornek, sekme, ozellikler, gorunum, onGorunum, onKap
               </span>
               {adim.soru}
             </p>
-            <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5" data-adim-dugmeleri>
-              <button
-                type="button"
-                className={DUGME}
-                aria-expanded={d.cevap}
-                aria-controls={d.cevap ? cevapId : undefined}
-                onClick={() => guncelle({ cevap: !d.cevap })}
-                data-cevap-dugmesi
-              >
-                {d.cevap ? 'Cevabı gizle' : 'Cevabı göster'}
-              </button>
+            <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5 basik:gap-y-2" data-adim-dugmeleri>
+              {/* Tahmin beklenirken cevap verilmez: önce tahmin yazılır ya da "Tahmin etmeden devam et" seçilir */}
+              {!tahminBekliyor && (
+                <button
+                  type="button"
+                  className={DUGME}
+                  aria-expanded={d.cevap}
+                  aria-controls={d.cevap ? cevapId : undefined}
+                  onClick={() => guncelle({ cevap: !d.cevap })}
+                  data-cevap-dugmesi
+                >
+                  {d.cevap ? 'Cevabı gizle' : 'Cevabı göster'}
+                </button>
+              )}
               {eylem && dugmeMi(eylem) && (
                 <button
                   type="button"
@@ -544,7 +558,12 @@ export function KesifKarti({ ornek, sekme, ozellikler, gorunum, onGorunum, onKap
               </button>
             </div>
           </div>
-          {d.cevap && (
+          {karsilastirma && (
+            <p className="mt-1 text-[13px] font-semibold leading-5" data-tahmin-karsilastirmasi>
+              {karsilastirma}
+            </p>
+          )}
+          {d.cevap && !tahminBekliyor && (
             <div
               id={cevapId}
               className="mt-1 rounded-[calc(var(--radius)-6px)] border border-l-[3px] border-border border-l-ada-altin bg-card px-2.5 py-1.5 text-[13px] leading-5"

@@ -78,9 +78,9 @@ export function fonksiyonEtiketYeri(
 }
 
 /**
- * Etiketin değmeyeceği sabit kutular (denetim, 4. tur: sağ kenardaki "+x" rozeti "h(x) = 1/x" etiketinin üstüne
+ * Etiketin değmeyeceği sabit kutular (denetim, 4. tur: sağ kenardaki "x" rozeti "h(x) = 1/x" etiketinin üstüne
  * biniyordu): verilen kutu kümeleri (tuvalin düğmeleri, nesnelerin kutuları) + eksen çizgisi ve sayıları (eksen ekran
- * dışındayken sayılar kenara yapışır: o satır / sütun) + görünen +x / +y / -y rozetleri ve (0; 0) rozeti.
+ * dışındayken sayılar kenara yapışır: o satır / sütun) + görünen x / y rozetleri ve (0, 0) rozeti.
  */
 export function fonksiyonEtiketiEngelleri(
   boyut: { genislik: number; yukseklik: number },
@@ -95,7 +95,7 @@ export function fonksiyonEtiketiEngelleri(
     ex.sayiYonu === 'alt' ? { x: 0, y: ex.cizgiY - 5, w: W, h: 24 } : { x: 0, y: ex.cizgiY - 19, w: W, h: 24 },
     ey.sayiYonu === 'sol' ? { x: ey.cizgiX - 30, y: 0, w: 35, h: H } : { x: ey.cizgiX - 5, y: 0, w: 35, h: H },
   );
-  for (const r of [rozetler.artiX, rozetler.artiY, rozetler.eksiY]) {
+  for (const r of [rozetler.artiX, rozetler.artiY]) {
     if (r.gorunur) engeller.push({ x: r.x - 3, y: r.y - 3, w: r.w + 6, h: r.h + 6 });
   }
   if (orijinRozeti) engeller.push(orijinRozeti);

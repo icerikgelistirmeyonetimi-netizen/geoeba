@@ -4,7 +4,7 @@ import { functionNameOf } from '@/math/functionNames';
 import { ayniGoruntu, grafikMi, yeniGrafikGoruntusu } from '@/math/grafikGoruntusu';
 import { reflectAcross, rotateAround } from '../../../commandBindings';
 import { fonksiyonDogrusu } from '../../../dogrusalFonksiyon';
-import { COLORS, type CommandScene, fail, tidy, trNum } from '../../scene';
+import { COLORS, type CommandScene, fail, tidy, trKoordinat, trNum } from '../../scene';
 import { type Clause, type LabelRef, type VerbKind, STOPWORDS, fold, labelKey, parseClause } from '../../text';
 
 /**
@@ -18,7 +18,7 @@ export const TRANSFORMABLE: ObjectType[] = ['point', 'segment', 'line', 'ray', '
 export const dist = (a: Point2D, b: Point2D) => Math.hypot(a.x - b.x, a.y - b.y);
 /** Tam sayıya çok yakın değerleri yuvarlar; diğerlerini olduğu gibi bırakır (tidy 9 basamağa keser). */
 export const soft = (n: number) => { const r = Math.round(n); return Math.abs(n - r) < 1e-9 ? r : n; };
-export const fmt = (p: Point2D) => `(${trNum(p.x)}; ${trNum(p.y)})`;
+export const fmt = (p: Point2D) => trKoordinat(p);
 const unique = <T,>(items: T[]) => [...new Set(items)];
 
 // ---------------------------------------------------------------------------
@@ -206,7 +206,7 @@ export function anchorFromLabel(ctx: Ctx, ref: LabelRef): Anchor {
   const p = scene.findPoint(ref.text);
   if (p) return pointAnchor(p);
   if (labelKey(ref.text) === 'o') {
-    ctx.notes.push('O adlı nokta olmadığı için orijin (0; 0) kullanıldı.');
+    ctx.notes.push('O adlı nokta olmadığı için orijin (0, 0) kullanıldı.');
     return ORIGIN;
   }
   const shapes = scene.resolveLabel(ref, ['circle', 'ellipse', 'arc', 'sector', 'polygon', 'segment', 'angle']);

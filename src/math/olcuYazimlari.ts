@@ -503,7 +503,7 @@ export function olcumKartKutulari(g: KartGirdisi): OlcumKarti[] {
       const anchor = o.labelAnchors?.[anahtar];
       const kayiklik = o.labelOffsets?.[anahtar];
       // YAZIM KURALI (kullanıcı, 25.10.2026): alan ve çevrenin kısa / tam biçimi yoktur, tek biçimde yazılırlar: çokgen
-      // adıyla ('A(ABC) = 6 birimkare'), çember ve elips formülsüz ('Alan = 28 birimkare', 'Çevre = 19 br'). Yarıçap bir
+      // adıyla ('A(ABC) = 6 birim kare'), çember ve elips formülsüz ('Alan = 28 birim kare', 'Çevre = 19 br'). Yarıçap bir
       // uzunluktur: parça ve açı etiketleri gibi yanındayken kısa ('r = 3 br'), sürüklenip ayrılınca tam ('r = |MT| = 3 br').
       const uzak = !!anchor || (!!kayiklik && Math.hypot(kayiklik.x, kayiklik.y) * z > uzakEsigi);
       const kisaYazim = satir === 'yaricap' ? !uzak : tur !== 'cokgen';

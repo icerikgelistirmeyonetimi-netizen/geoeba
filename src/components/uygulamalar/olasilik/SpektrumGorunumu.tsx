@@ -13,6 +13,7 @@ import React, { useCallback, useState } from 'react';
 import { sekmeKimlikleri, sekmeOkTusu } from '../sekmeler';
 import { SablonSimgesi } from './SablonSimgesi';
 import { SinifRozeti } from './SinifSecici';
+import { DOKUNMA_ALANI } from './dokunma';
 import { useKapGenisligi } from './useKapGenisligi';
 import {
   BOS_SPEKTRUM_DURUMU,
@@ -30,8 +31,7 @@ import {
   type SpektrumKartDurumu,
 } from './spektrum';
 
-const dugmeSinifi =
-  'min-h-[44px] basik:min-h-[36px] min-w-[44px] rounded-[calc(var(--radius)-4px)] px-3 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+const dugmeSinifi = `${DOKUNMA_ALANI} min-h-[44px] basik:min-h-[36px] min-w-[44px] rounded-[calc(var(--radius)-4px)] px-3 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background`;
 
 /** Spektrum çizgisinin rengi: imkânsızdan (kum) kesine (deniz) */
 const SPEKTRUM_DEGRADESI = 'linear-gradient(90deg, #d8cbb2 0%, #c99a52 50%, #216a78 100%)';
@@ -228,7 +228,7 @@ export function SpektrumGorunumu({ onSinifDegistir }: SpektrumGorunumuProps) {
       <div className="flex flex-wrap items-center gap-2 border-b border-border bg-card px-3 py-2 basik:py-1">
         <SinifRozeti sinif={5} onDegistir={onSinifDegistir} />
         <h2 className="mx-1 text-base font-bold text-foreground">Olasılık spektrumu</h2>
-        <div className="flex flex-wrap gap-1" role="tablist" aria-label="Olaylar">
+        <div className="flex flex-wrap gap-1 basik:gap-y-2" role="tablist" aria-label="Olaylar">
           {SPEKTRUM_KARTLARI.map((k, i) => {
             const secili = i === aktif;
             return (
@@ -249,7 +249,7 @@ export function SpektrumGorunumu({ onSinifDegistir }: SpektrumGorunumuProps) {
                   kartSec(j);
                   document.getElementById(sekmeKimlikleri('spektrum', SPEKTRUM_KARTLARI[j].id).sekme)?.focus();
                 }}
-                className={`${dugmeSinifi} relative px-2 tabular-nums ${secili ? 'bg-primary text-primary-foreground' : 'bg-transparent text-foreground hover:bg-muted'}`}
+                className={`${dugmeSinifi} px-2 tabular-nums ${secili ? 'bg-primary text-primary-foreground' : 'bg-transparent text-foreground hover:bg-muted'}`}
                 data-spektrum-sekme={k.id}
               >
                 {i + 1}

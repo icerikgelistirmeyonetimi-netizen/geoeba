@@ -50,7 +50,7 @@ describe('nesneye göre dönüşüm', () => {
 
   it('vektörle öteleme vektörün uçlarına bağlıdır; eksen ve orijin düğmeleri de görüntü kurar', () => {
     const o = nesneyeGoreGoruntu(sahne(), ['abc'], { tur: 'otele', vektorNoktalari: ['U', 'V'] });
-    expect(o.ileti).toContain('UV vektörüyle (2; -1) ötelendi');
+    expect(o.ileti).toContain('UV vektörüyle (2, -1) ötelendi');
     yakin(goruntuKoseleri(o.nesneler, o.goruntuIds[0])[0], 3, 0);
     yakin(goruntuKoseleri(tasi(o.nesneler, 'V', 0, 4), o.goruntuIds[0])[0], 1, 5);
 

@@ -722,7 +722,7 @@ function functionTarget(c: Clause, s: CommandScene): boolean {
 
 const moveHandler: CommandHandler = {
   id: 'edit.move',
-  examples: ["A'yı (3;4)'e taşı", 'A noktasını 2 birim sağa taşı', "ABC'yi (1,-2) kadar kaydır", "c1'in merkezini (0,0)'a taşı", "ABC'yi 3 birim yukarı kaydır",
+  examples: ["A'yı (3, 4)'e taşı", 'A noktasını 2 birim sağa taşı', "ABC'yi (1,-2) kadar kaydır", "c1'in merkezini (0,0)'a taşı", "ABC'yi 3 birim yukarı kaydır",
     'A noktasını B noktasına taşı', 'f fonksiyonunu 2 birim yukarı kaydır', "ABC'yi AB vektörü kadar kaydır"],
   match(c, s) {
     const t = c.text;
@@ -783,11 +783,11 @@ const moveHandler: CommandHandler = {
       destText = fmtPoint(dest);
     } else if (/\bori?jin\w*|\bbaslangic noktas\w*/.test(c.text)) {
       dest = { x: 0, y: 0 };
-      destText = 'orijin (0; 0)';
+      destText = 'orijin (0, 0)';
     } else {
       fail(functionTarget(c, s)
         ? 'Fonksiyonu kaydırmak için yön ve miktar yazın (ör. “f fonksiyonunu 2 birim sağa ötele” ya da “f yi 3 birim yukarı kaydır”).'
-        : 'Nereye taşıyayım? Örneğin “A’yı (3;4) noktasına taşı” ya da “ABC’yi 2 birim sağa kaydır” yazın.');
+        : 'Nereye taşıyayım? Örneğin “A’yı (3, 4) noktasına taşı” ya da “ABC’yi 2 birim sağa kaydır” yazın.');
     }
 
     const targets = findTargets(c, s, { labels: targetIdx, many: true, nouns: targetNouns(c), example: "ABC'yi 2 birim sağa kaydır" });
@@ -1072,7 +1072,7 @@ const sizeHandler: CommandHandler = {
         const current = area ? calculatePolygonArea(v) : calculatePolygonPerimeter(v);
         if (!(current > 1e-12)) fail('Çokgenin alanı sıfır; önce köşeleri ayırın.');
         scalePolygon(s, target, area ? Math.sqrt(value / current) : value / current);
-        s.say(`${sentence(describe(target))}: ${area ? 'alan' : 'çevre'} ${trNum(value)} ${area ? 'birimkare' : 'br'} yapıldı (şekli korunarak ölçeklendi).`);
+        s.say(`${sentence(describe(target))}: ${area ? 'alan' : 'çevre'} ${trNum(value)} ${area ? 'birim kare' : 'br'} yapıldı (şekli korunarak ölçeklendi).`);
         return;
       }
       if (target.type === 'circle') {
@@ -1087,7 +1087,7 @@ const sizeHandler: CommandHandler = {
         s.resolve();
         reproject(s, before);
         s.setFocus([target.id]);
-        s.say(`${sentence(describe(target))}: alan ${trNum(value)} birimkare yapıldı.`);
+        s.say(`${sentence(describe(target))}: alan ${trNum(value)} birim kare yapıldı.`);
         return;
       }
       fail(`${sentence(describe(target))} için ${area ? 'alan' : 'çevre'} ayarlanamaz.`);
@@ -1248,7 +1248,7 @@ const textHandler: CommandHandler = {
 
 const copyHandler: CommandHandler = {
   id: 'edit.copy',
-  examples: ["ABC'yi kopyala", 'çoğalt', 'ABC üçgenini 5 birim sağa kopyala', "c1'i (6;0) noktasına kopyala", 'A noktasını 3 kez çoğalt'],
+  examples: ["ABC'yi kopyala", 'çoğalt', 'ABC üçgenini 5 birim sağa kopyala', "c1'i (6, 0) noktasına kopyala", 'A noktasını 3 kez çoğalt'],
   match(c) {
     // "kopya oluşturmadan yansıt", "kopyalamadan döndür": kopyalama değil, yerinde dönüşüm (transforms ailesi).
     if (/\bkopya\w*\s+(?:olusturmadan|olmadan|yapmadan|cikarmadan|almadan)|\bkopyalamadan|\bkopyasiz/.test(c.text)) return 0;

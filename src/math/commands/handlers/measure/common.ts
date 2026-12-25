@@ -8,7 +8,7 @@ import {
   elipsAlani, elipsCevresi, kullanilabilirAd, merkezAci, olcuMetni, sayiMetni, yayOlcusu, yuvarlandiMi,
 } from '@/math/matematikYazimi';
 import { type Clause, type LabelRef, fold, labelKey } from '../../text';
-import { type CommandScene, fail, tidy, trNum } from '../../scene';
+import { type CommandScene, fail, tidy, trKoordinat, trNum } from '../../scene';
 
 /**
  * Ölçme ailesinin ortak yardımcıları: cümle sınıflandırma, hedef seçimi, değer hesaplama ve Türkçe biçimleme.
@@ -197,14 +197,14 @@ export function fmt(value: number, digits = 2): string {
   return `${Math.abs(t - rounded) > 1e-9 ? '≈ ' : ''}${trNum(t, digits)}`;
 }
 export const br = (v: number) => `${fmt(v)} br`;
-export const br2 = (v: number) => `${fmt(v)} birimkare`;
+export const br2 = (v: number) => `${fmt(v)} birim kare`;
 export const deg = (v: number) => `${fmt(v)}°`;
-export const coord = (p: Point2D) => `(${trNum(p.x)}; ${trNum(p.y)})`;
+export const coord = (p: Point2D) => trKoordinat(p);
 
 // ---------------------------------------------------------------------------------------------------------------- yazım
 
 /**
- * MEB yazımı (src/math/matematikYazimi.ts): yanıtlar |AB| = 5 br, m(∠ABC) = 60°, A(ABC) = 12 birimkare,
+ * MEB yazımı (src/math/matematikYazimi.ts): yanıtlar |AB| = 5 br, m(∠ABC) = 60°, A(ABC) = 12 birim kare,
  * Ç(ABC) = 24 br, r = |OA| = 3 br, |A͡B| ≈ 7,12 br biçiminde yazılır. Motor yanıtları HER ZAMAN tam
  * yazımı kullanır (Kısa yazım yalnızca tuval etiketlerinindir).
  */

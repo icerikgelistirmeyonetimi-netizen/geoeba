@@ -11,7 +11,7 @@
  * - İnşaat alanı: harita rakamları hedef küp yüksekliklerini verir; dron uçar, bulunduğu kareye küp koyar.
  * - Tezgâh (lise): robot yoktur. Tuvalde veri listeleri (sayılar ya da bir metnin harfleri), izleme tablosu,
  *   isteğe bağlı şifre çarkı ve çıktı şeridi / ağaç şeması / değer tablosu görünür.
- * Değişkenler (5. sınıftan) dünya durumunun parçasıdır; böylece iz her adımda değerleri taşır.
+ * Değişkenler (6. sınıftan) dünya durumunun parçasıdır; böylece iz her adımda değerleri taşır.
  */
 import type { EylemTuru, KosulTuru, OlcumTuru } from './program';
 
@@ -54,6 +54,8 @@ export interface TezgahTanimi {
   tabloBasliklari?: string[];
   /** Adım sınırı (iç içe sayma döngüleri için; varsayılan ADIM_SINIRI) */
   adimSiniri?: number;
+  /** 5. sınıf: programda değişken yoktur, adlı işlem adımları sıraya dizilir; izleme tablosu gösterilmez */
+  adimListesi?: boolean;
 }
 
 export type ToprakDurumu = 'kuru' | 'nemli';
@@ -120,6 +122,8 @@ export interface DunyaTanimi {
   eksen?: { yon: 'dikey' | 'yatay'; k: number };
   /** Koordinat eksenleri çizilir; y yukarı doğru artar (en alttaki sıra y = 0) */
   koordinat?: boolean;
+  /** Orijinin yeri: soldan kaçıncı sütun, alttan kaçıncı sıra (varsayılan sol alt köşe). Ortadaysa eksenler iki yana uzanır */
+  orijin?: { x: number; y: number };
   /** Başlangıçta değeri olan değişkenler (ör. n = saksı sayısı) */
   degiskenler?: Record<string, number>;
   /** Kalem başta yerde mi (varsayılan: sahada çizgi varsa evet) */
@@ -153,6 +157,8 @@ export interface CiktiOgesi {
   parcalar: string[];
   /** Bütün parçalar harf mi (harfler yan yana yazılır: "KA") */
   harf: boolean;
+  /** Adlı işlem adımının adı (5. sınıf); hedefte "Kalem tutarını bul: 45" diye aranır */
+  etiket?: string;
 }
 
 /** Öğenin yazımı: harfler yan yana, tek sayı yalın, birden çok sayı sıralı n'li: "(1, 2)" */
@@ -191,6 +197,8 @@ export interface Izgara {
   cizgiVerilen: ReadonlySet<string>;
   /** İşaretlenecek noktalar */
   noktaHedef: boolean[];
+  /** Koordinat düzleminin orijini: soldan sütun, alttan sıra */
+  orijin: { x: number; y: number };
 }
 
 const IZGARA_ONBELLEK = new WeakMap<DunyaTanimi, Izgara>();
@@ -222,6 +230,7 @@ function bosIzgara(tur: DunyaTuru, en: number, boy: number, yonBas: Yon): Izgara
     cizgiHedef: new Set(),
     cizgiVerilen: new Set(),
     noktaHedef: Array.from({ length: n }, () => false),
+    orijin: { x: 0, y: 0 },
   };
 }
 
@@ -258,6 +267,7 @@ export function izgara(t: DunyaTanimi): Izgara {
     }
     g.cizgiHedef = hedef;
     g.cizgiVerilen = verilen;
+    if (t.orijin) g.orijin = t.orijin;
   } else if (t.harita && t.harita.length) {
     const boy = t.harita.length;
     const en = Math.max(...t.harita.map((r) => r.length));
@@ -400,9 +410,9 @@ export function bitkiSirasi(d: DunyaDurumu): number {
   return g.hucreBitki[hucreNo(g, d.x, d.y)];
 }
 
-/** Koordinat düzleminde (y yukarı) hücrenin koordinatı */
+/** Koordinat düzleminde (y yukarı) hücrenin orijine göre koordinatı */
 export function koordinatlar(g: Izgara, x: number, y: number): { x: number; y: number } {
-  return { x, y: g.boy - 1 - y };
+  return { x: x - g.orijin.x, y: g.boy - 1 - y - g.orijin.y };
 }
 
 export function baslangicDurumu(t: DunyaTanimi): DunyaDurumu {
@@ -693,6 +703,8 @@ export interface Hedef {
   cikti?: string[];
   /** Beklenen çıktı iletide söylenmez (şifre çözme: çözülen metin öğrenciye verilmez) */
   ciktiGizli?: boolean;
+  /** Çıktının ilk bu kadar öğesi kendi arasında yer değiştirebilir (birbirine bağlı olmayan işlem adımları) */
+  ciktiSirasiz?: number;
 }
 
 export type Eksik =
@@ -795,10 +807,18 @@ export function hedefEksikleri(d: DunyaDurumu, h: Hedef): Eksik[] {
     }
   }
   if (h.cikti) {
-    const olan = d.cikti.map(ciktiOgesiMetni);
+    const olan = d.cikti.map((o) => (o.etiket ? `${o.etiket}: ${ciktiOgesiMetni(o)}` : ciktiOgesiMetni(o)));
     const n = Math.max(olan.length, h.cikti.length);
+    const sirasiz = h.cikti.slice(0, h.ciktiSirasiz ?? 0);
+    const serbest = sirasiz.length;
     let ilkFark = -1;
-    for (let i = 0; i < n && ilkFark < 0; i++) if (olan[i] !== h.cikti[i]) ilkFark = i;
+    for (let i = 0; i < n && ilkFark < 0; i++) {
+      if (i < serbest) {
+        const j = sirasiz.indexOf(olan[i]);
+        if (j < 0) ilkFark = i;
+        else sirasiz.splice(j, 1);
+      } else if (olan[i] !== h.cikti[i]) ilkFark = i;
+    }
     if (ilkFark >= 0) eksik.push({ tur: 'cikti', beklenen: h.cikti, olan, ilkFark, gizli: !!h.ciktiGizli });
   }
   if (h.cikistaBitir !== false && g.hedef && !hedefteMi(d)) {

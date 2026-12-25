@@ -136,7 +136,7 @@ export async function svgToPngDataUrl(
   canvas.width = genislik * olcek;
   canvas.height = yukseklik * olcek;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Tarayıcı 2D çizim bağlamı vermedi.');
+  if (!ctx) throw new Error('Tarayıcı 2B çizim bağlamı vermedi.');
   ctx.fillStyle = options.arkaPlan ?? canvasBackground(svg);
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);

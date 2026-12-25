@@ -149,7 +149,7 @@ export function eksenAdiCizimi(metin: string, eksenRengi: string, s: YaziBoyuAya
   };
 }
 
-/** Orijin rozeti: 2B'deki "(0; 0)" — beyaz rozet, gri çerçeve, gri eş aralıklı en kalın yazı. */
+/** Orijin rozeti: 2B'deki "(0, 0)" — beyaz rozet, gri çerçeve, gri eş aralıklı en kalın yazı. */
 export function orijinCizimi(metin: string, s: YaziBoyuAyarlari): EtiketCizimi {
   return {
     tur: 'orijin',
@@ -174,8 +174,8 @@ export interface EksenEtiketi3B {
 }
 
 /**
- * 3B eksenlerin bütün yazıları: "+x" / "-x" rozetleri (ok ucunun ötesinde), her tam sayıdaki eksen sayısı (eksenin
- * üstündeki noktaya bağlı; ekranda yanına kaydırılır) ve orijin rozeti "(0; 0; 0)" (orijinin 8 px sağ altında).
+ * 3B eksenlerin bütün yazıları: "x" rozeti (artı ok ucunun ötesinde), her tam sayıdaki eksen sayısı (eksenin
+ * üstündeki noktaya bağlı; ekranda yanına kaydırılır) ve orijin rozeti "(0, 0, 0)" (orijinin 8 px sağ altında).
  */
 export function eksenEtiketleri3B(
   s: YaziBoyuAyarlari,
@@ -187,14 +187,13 @@ export function eksenEtiketleri3B(
   (['x', 'y', 'z'] as Eksen3B[]).forEach((eksen) => {
     const vec = (t: number): [number, number, number] => (eksen === 'x' ? [t, 0, 0] : eksen === 'y' ? [0, t, 0] : [0, 0, t]);
     const { arti, eksi } = uzunluklar[eksen];
-    out.push({ cizim: eksenAdiCizimi(`+${eksen}`, renkler[eksen], s), capa: { tur: 'orta' }, konum: vec(arti + 0.9) });
-    out.push({ cizim: eksenAdiCizimi(`-${eksen}`, renkler[eksen], s), capa: { tur: 'orta' }, konum: vec(-eksi - 0.8) });
+    out.push({ cizim: eksenAdiCizimi(eksen, renkler[eksen], s), capa: { tur: 'orta' }, konum: vec(arti + 0.9) });
     for (let i = -eksi + 1; i <= arti - 1; i++) {
       if (i === 0) continue;
       out.push({ cizim: eksenSayisiCizimi(i, s, tema), capa: { tur: 'eksen', eksen, deger: i }, konum: vec(i) });
     }
   });
-  out.push({ cizim: orijinCizimi('(0; 0; 0)', s), capa: { tur: 'kose', dx: ORIJIN_ROZETI.kayma, dy: ORIJIN_ROZETI.kayma }, konum: [0, 0, 0] });
+  out.push({ cizim: orijinCizimi('(0, 0, 0)', s), capa: { tur: 'kose', dx: ORIJIN_ROZETI.kayma, dy: ORIJIN_ROZETI.kayma }, konum: [0, 0, 0] });
   return out;
 }
 
@@ -219,7 +218,7 @@ export interface EtiketOlcusu3B {
 
 /**
  * Etiketin doku ölçüsü. Genişlik yazının kendisinden gelir (Manrope 700 ölçü tablosu, 2B ile aynı): uzun metin
- * ("(0; 0; 0)", "A′B′", koordinatlı ad) kırpılmaz. Rozet yazıdan dar olamaz (eksen çarpanı büyükse rozet büyür).
+ * ("(0, 0, 0)", "A′B′", koordinatlı ad) kırpılmaz. Rozet yazıdan dar olamaz (eksen çarpanı büyükse rozet büyür).
  */
 export function etiketOlcusu3B(c: EtiketCizimi, pikselOrani = 1): EtiketOlcusu3B {
   const pr = pikselOrani > 0 && Number.isFinite(pikselOrani) ? pikselOrani : 1;
@@ -235,7 +234,7 @@ export function etiketOlcusu3B(c: EtiketCizimi, pikselOrani = 1): EtiketOlcusu3B
   let taban: number;
   if (c.rozet) {
     const r = c.rozet;
-    // 2B'deki "(0; 0)" yazısı 48 px rozette iki yanda ~4 px boşlukla durur
+    // 2B'deki "(0, 0)" yazısı 48 px rozette iki yanda ~4 px boşlukla durur
     icGenislik = Math.max(r.genislik, metinW + 8);
     icYukseklik = Math.max(r.yukseklik, Math.ceil(c.px * 1.6));
     metinX = dolgu + icGenislik / 2;

@@ -85,7 +85,7 @@ describe('hacim ve yüzey alanı', () => {
     yakin(donelYuzeyAlani(yarim), 10 * Math.PI + 2 * 6);
     expect(donelHacmi(tanim(DIKDORTGEN, 'x', 0))).toBe(0);
     expect(donelOlcuMetni(yarim)).toBe('V = 6π ≈ 18,85 br³ (180°; tam dönüşte 12π ≈ 37,7 br³)');
-    expect(donelOlcuMetni(yarim, { hacim: true, alan: true })).toContain('A ≈ 43,42 birimkare');
+    expect(donelOlcuMetni(yarim, { hacim: true, alan: true })).toContain('A ≈ 43,42 birim kare');
   });
 
   it('fonksiyon bölgesi: x² [0, 2]’de x ekseni etrafında π∫x⁴ = 32π/5, y ekseni etrafında 2π∫x³ = 8π (Simpson)', () => {

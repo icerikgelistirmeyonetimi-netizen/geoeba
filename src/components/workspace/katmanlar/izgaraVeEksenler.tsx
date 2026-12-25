@@ -275,8 +275,7 @@ export function eksenler(viewport: ViewportTransform, orijin: Point2D, yerlesim:
           <line x1={-UZAK} y1={orijin.y} x2={sag} y2={orijin.y} stroke={EKSEN_RENGI} strokeWidth={2.5} />
           <polygon points={`${w - 12},${orijin.y - 6} ${w - 2},${orijin.y} ${w - 12},${orijin.y + 6}`} fill={EKSEN_RENGI} />
           <polygon points={`12,${orijin.y - 6} 2,${orijin.y} 12,${orijin.y + 6}`} fill={EKSEN_RENGI} />
-          {rozet(yerlesim?.rozetler.eksiX, '-x')}
-          {rozet(yerlesim?.rozetler.artiX, '+x')}
+          {rozet(yerlesim?.rozetler.artiX, 'x')}
         </>
       )}
       {yEkseniCizilir && (
@@ -284,8 +283,7 @@ export function eksenler(viewport: ViewportTransform, orijin: Point2D, yerlesim:
           <line x1={orijin.x} y1={-UZAK} x2={orijin.x} y2={alt} stroke={EKSEN_RENGI} strokeWidth={2.5} />
           <polygon points={`${orijin.x - 6},12 ${orijin.x},2 ${orijin.x + 6},12`} fill={EKSEN_RENGI} />
           <polygon points={`${orijin.x - 6},${h - 12} ${orijin.x},${h - 2} ${orijin.x + 6},${h - 12}`} fill={EKSEN_RENGI} />
-          {rozet(yerlesim?.rozetler.artiY, '+y')}
-          {rozet(yerlesim?.rozetler.eksiY, '-y')}
+          {rozet(yerlesim?.rozetler.artiY, 'y')}
         </>
       )}
       {yerlesim && (['x', 'y'] as const).map((eksen) =>
@@ -307,7 +305,7 @@ export function eksenler(viewport: ViewportTransform, orijin: Point2D, yerlesim:
           {!orijinYazisiGizli && <g data-canvas-label="" data-orijin-rozeti="" transform="translate(8, 8)">
             <rect width="48" height="20" rx="6" fill="#ffffff" stroke={EKSEN_RENGI} strokeWidth="1.5" className="shadow-sm" />
             <text x="24" y="14" textAnchor="middle" fill={EKSEN_RENGI} fontSize={yaziBoyu(11, 'axis')} className="font-mono font-black">
-              (0; 0)
+              (0, 0)
             </text>
           </g>}
         </g>

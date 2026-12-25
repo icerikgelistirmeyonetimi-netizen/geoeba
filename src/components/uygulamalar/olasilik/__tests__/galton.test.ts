@@ -196,7 +196,7 @@ describe('Galton simülasyonu', () => {
 
 describe('Galton durumu', () => {
   it('sekmelerde torbadan sonra görünür; kart gizli kalır; adı', () => {
-    expect(GORUNEN_SABLON_TURLERI).toEqual(['para', 'zar', 'cark', 'torba', 'galton']);
+    expect(GORUNEN_SABLON_TURLERI).toEqual(['para', 'zar', 'cark', 'torba', 'galton', 'kosullu']);
     expect(SABLON_TURLERI).toContain('kart');
     expect(SABLON_ADLARI.galton).toBe('Galton Tahtası');
   });

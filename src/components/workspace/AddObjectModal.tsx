@@ -1,5 +1,5 @@
 'use client';
-import { NESNE_RENGI } from '@/utils/nesneRenkleri';
+import { DOLGU_YOK, NESNE_RENGI } from '@/utils/nesneRenkleri';
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { useWorkspace } from '@/state/WorkspaceContext';
@@ -13,7 +13,7 @@ import {
 import { Point3D, Solid3DType } from '@/types/workspace3d';
 import { generateNextPointLabel } from '@/math/geometry';
 import { createId } from '@/state/ids';
-import { formatTurkishNumber } from '@/math/coordinates';
+import { formatTurkishNumber, koordinatMetni } from '@/math/coordinates';
 import { validateMathExpression } from '@/math/parser';
 import { functionNameOwner, katsayilariAc, nextFunctionName } from '@/math/functionNames';
 import { Modal } from '@/components/ui/Modal';
@@ -116,8 +116,8 @@ export function nesneOzeti(
   sekme: TabType,
   d: { ad: string; x: number; y: number; z: number; r: number; w: number; h: number; d: number; aci: number; ifade: string }
 ): string {
-  const n = (px: number, py: number) => `(${fmt(px)}; ${fmt(py)})`;
-  const merkez3 = `(${fmt(d.x)}; ${fmt(d.y)}; ${fmt(d.z)})`;
+  const n = (px: number, py: number) => koordinatMetni(fmt(px), fmt(py));
+  const merkez3 = koordinatMetni(fmt(d.x), fmt(d.y), fmt(d.z));
   switch (sekme) {
     case 'point':
       return `${d.ad}${n(d.x, d.y)} noktası`;
@@ -229,10 +229,11 @@ export function AddObjectModal({ isOpen, onClose, is3D = false, onAddSolid3D }: 
 
   // Komut Önizlemesi
   const commandPreview = useMemo(() => {
-    const p = (px: number, py: number) => `Nokta(${fmt(px)}; ${fmt(py)})`;
+    const p = (px: number, py: number) => `Nokta${koordinatMetni(fmt(px), fmt(py))}`;
+    const merkez3 = koordinatMetni(fmt(x), fmt(y), fmt(z));
     switch (selectedTab) {
       case 'point':
-        return `${name} = Nokta(${fmt(x)}; ${fmt(y)})`;
+        return `${name} = ${p(x, y)}`;
       case 'segment':
         return `${name}A = ${p(x, y)}\n${name}B = ${p(x + w, y + h)}\n${name} = DoğruParçası(${name}A, ${name}B)`;
       case 'circle':
@@ -250,19 +251,19 @@ export function AddObjectModal({ isOpen, onClose, is3D = false, onAddSolid3D }: 
       case 'function':
         return `${name}(x) = ${funcExpr}`;
       case 'cube':
-        return `${name} = Küp(Merkez=(${fmt(x)}; ${fmt(y)}; ${fmt(z)}), Kenar=${fmt(w)})`;
+        return `${name} = Küp(Merkez=${merkez3}, Kenar=${fmt(w)})`;
       case 'sphere':
-        return `${name} = Küre(Merkez=(${fmt(x)}; ${fmt(y)}; ${fmt(z)}), Yarıçap=${fmt(r)})`;
+        return `${name} = Küre(Merkez=${merkez3}, Yarıçap=${fmt(r)})`;
       case 'cylinder':
-        return `${name} = Silindir(Merkez=(${fmt(x)}; ${fmt(y)}; ${fmt(z)}), Yarıçap=${fmt(r)}, Yükseklik=${fmt(h)})`;
+        return `${name} = Silindir(Merkez=${merkez3}, Yarıçap=${fmt(r)}, Yükseklik=${fmt(h)})`;
       case 'prism':
-        return `${name} = Prizma(Merkez=(${fmt(x)}; ${fmt(y)}; ${fmt(z)}), a=${fmt(w)}, b=${fmt(d)}, h=${fmt(h)})`;
+        return `${name} = Prizma(Merkez=${merkez3}, a=${fmt(w)}, b=${fmt(d)}, h=${fmt(h)})`;
       case 'triangular_prism':
-        return `${name} = ÜçgenPrizma(Merkez=(${fmt(x)}; ${fmt(y)}; ${fmt(z)}), Taban=${fmt(w)}, Derinlik=${fmt(d)}, h=${fmt(h)})`;
+        return `${name} = ÜçgenPrizma(Merkez=${merkez3}, Taban=${fmt(w)}, Derinlik=${fmt(d)}, h=${fmt(h)})`;
       case 'cone':
-        return `${name} = Koni(Merkez=(${fmt(x)}; ${fmt(y)}; ${fmt(z)}), Yarıçap=${fmt(r)}, Yükseklik=${fmt(h)})`;
+        return `${name} = Koni(Merkez=${merkez3}, Yarıçap=${fmt(r)}, Yükseklik=${fmt(h)})`;
       case 'pyramid':
-        return `${name} = KarePiramit(Merkez=(${fmt(x)}; ${fmt(y)}; ${fmt(z)}), Kenar=${fmt(w)}, Yükseklik=${fmt(h)})`;
+        return `${name} = KarePiramit(Merkez=${merkez3}, Kenar=${fmt(w)}, Yükseklik=${fmt(h)})`;
       default:
         return `${name} = Nesne()`;
     }
@@ -401,7 +402,7 @@ export function AddObjectModal({ isOpen, onClose, is3D = false, onAddSolid3D }: 
         centerPointId: center.id,
         fixedRadius: r,
         color: NESNE_RENGI.mor,
-        fillOpacity: selectedTab === 'disk' ? 0.12 : 0,
+        fillOpacity: selectedTab === 'disk' ? 0.12 : DOLGU_YOK,
         visible: true,
         showArea: false,
         createdAt: nextCreatedAt(),
@@ -500,7 +501,7 @@ export function AddObjectModal({ isOpen, onClose, is3D = false, onAddSolid3D }: 
       {/* Üst Başlık & Kapatma Butonu */}
       <div className="px-6 py-5 border-b border-border flex items-center justify-between">
         <h2 id="add-object-modal-title" className="text-xl font-black text-foreground tracking-tight">
-          Nesne ekle {is3D ? '(3D)' : '(2D)'}
+          Nesne ekle {is3D ? '(3B)' : '(2B)'}
         </h2>
         <button
           type="button"

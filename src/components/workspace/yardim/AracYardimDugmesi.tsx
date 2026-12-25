@@ -12,6 +12,7 @@ import type { ToolMode } from '@/types/workspace';
 import { useKademeDuzeyi } from '@/hooks/useKademeDuzeyi';
 import { arac3BKonusu, aracKonusu, konuBasligi } from './yardimSecimi';
 import { aracYardiminiAc } from './yardimOlaylari';
+import { DOKUNMA_HALKASI } from '../dokunmaAlani';
 
 interface AracYardimDugmesiProps {
   arac: string;
@@ -39,8 +40,8 @@ export function AracYardimDugmesi({ arac, boyut = '2D', etkin, className = '' }:
       title={`${baslik}: neler yapabilirsiniz?`}
       data-arac-yardim-dugmesi={arac}
       className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border border-border/80 bg-card text-[12px] font-black leading-none text-ada-deniz shadow-xs transition-opacity hover:border-primary/50 hover:bg-primary/10 focus-visible:opacity-100 dark:text-ada-vurgu ${
-        etkin ? 'opacity-100' : 'opacity-0 group-hover/arac:opacity-100 group-focus-within/arac:opacity-100'
-      } ${className}`}
+        etkin ? `opacity-100 ${DOKUNMA_HALKASI}` : 'opacity-0 group-hover/arac:opacity-100 group-focus-within/arac:opacity-100'
+      } ${className.includes('absolute') ? '' : 'relative'} ${className}`}
     >
       <span aria-hidden="true">?</span>
     </button>

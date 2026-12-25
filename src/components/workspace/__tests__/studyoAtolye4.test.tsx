@@ -11,6 +11,7 @@ import {
   kapaliAracBildirimi,
 } from '../kademeDuzeyleri';
 import { TOOL_GROUPS, aracAdi } from '../toolDefinitions';
+import { komutKapisi } from '../komutKapisi';
 import { TREE_TOOL_GROUPS } from '../treeToolDefinitions';
 import { TOOL_SHORTCUTS, toolForShortcut } from '../toolShortcuts';
 import { GORUNUM_DUZENLERI, GorunumDuzeniPaneli, eskiDuzeniCevir } from '../gorunumDuzenleri';
@@ -66,12 +67,16 @@ describe('[166] ortaokulda kısayolla ve komutla araç seçimi kademe süzgecind
     const gorunum = oku('WorkspaceView.tsx');
     expect(gorunum).toMatch(/const activateTool = \(tool: ToolMode\) => \{\s*\n\s*\/\/[^\n]*\n\s*if \(!aracSecilebilirMi\(kademeDuzeyi, tool\)\)/);
     const komut = oku('CommandPanel.tsx');
-    expect(komut).toMatch(/action\.kind === 'selectTool' && kademeDuzeyi !== 'tum' && !aracSecilebilirMi\(kademeDuzeyi, action\.tool\)/);
-    // Öneri listesindeki "… aracını seç" örnekleri de süzülür
-    expect(komut).toMatch(/aracOrnekleri\(\(arac\) => aracSecilebilirMi\(kademeDuzeyi, arac\)\)/);
+    // Komut kutusu tek kademe kapısını kullanır (komutKapisi.ts, TEGM, Aralık 2026): araç seçimi de öneri listesi de
+    expect(komut).toMatch(/const kapi = komutKapisi\(kademeDuzeyi\);/);
+    expect(komut).toMatch(/executeTurkishCommand\(raw, [^\n]*\bkapi \}\)/);
+    expect(komut).toMatch(/acikKomutOrnekleri\(/);
+    expect(komutKapisi('ortaokul')?.eylem({ kind: 'selectTool', tool: 'ellipse' })).toBe(kapaliAracBildirimi('ortaokul', aracAdi('ellipse')));
+    expect(komutKapisi('ortaokul')?.eylem({ kind: 'selectTool', tool: 'circle' })).toBeNull();
+    expect(komutKapisi('lise')?.eylem({ kind: 'selectTool', tool: 'ellipse' })).toBeUndefined();
   });
 
-  it('komutla şekil kurmak süzülmez: komut motoru elips çizer', () => {
+  it('kademe kapısı verilmeyen komut motoru (lise, Tüm araçlar) elips çizer', () => {
     const sonuc = executeTurkishCommand('Elips çiz', []);
     expect(sonuc.ok).toBe(true);
   });
@@ -98,11 +103,11 @@ describe('[167] Klavye Kısayolları seçili kademeye göre', () => {
 });
 
 describe('[145] [171] [163] tek yerleşim listesi', () => {
-  it('7 yerleşim, adlar tekil; "Cebir" yalnız cebir paneli, üç bölmeli tek düzen "2D + 3D + Cebir"', () => {
-    expect(GORUNUM_DUZENLERI.map((d) => d.ad)).toEqual(['2D Düzlem', '3D Uzay', '2D + 3D', 'Cebir', '2D + Cebir', '3D + Cebir', '2D + 3D + Cebir']);
+  it('7 yerleşim, adlar tekil; "Cebir" yalnız cebir paneli, üç bölmeli tek düzen "2B + 3B + Cebir"', () => {
+    expect(GORUNUM_DUZENLERI.map((d) => d.ad)).toEqual(['2B Düzlem', '3B Uzay', '2B + 3B', 'Cebir', '2B + Cebir', '3B + Cebir', '2B + 3B + Cebir']);
     expect(new Set(GORUNUM_DUZENLERI.map((d) => d.mode)).size).toBe(7);
     expect(GORUNUM_DUZENLERI.find((d) => d.ad === 'Cebir')?.mode).toBe('algebra_only');
-    expect(GORUNUM_DUZENLERI.find((d) => d.ad === '2D + 3D + Cebir')?.mode).toBe('three_col');
+    expect(GORUNUM_DUZENLERI.find((d) => d.ad === '2B + 3B + Cebir')?.mode).toBe('three_col');
     expect(GORUNUM_DUZENLERI.some((d) => d.mode === 'default')).toBe(false);
     expect(eskiDuzeniCevir('default')).toBe('three_col');
     expect(eskiDuzeniCevir('algebra_2d')).toBe('algebra_2d');
@@ -111,7 +116,7 @@ describe('[145] [171] [163] tek yerleşim listesi', () => {
   it('menü, 2B ve 3B paneli aynı listeyi kullanır; eski adlar kalmadı', () => {
     const menu = oku('WorkspaceMenuBar.tsx');
     expect(menu).toContain('{kademeyeUygunGorunumler(ilkokul).map(({ mode, ad, Simge, renk }) => (');
-    expect(menu).not.toMatch(/Hesap \/ 3 Sütun|Cebir Paneli \+ 2D|2D \+ 3D Çift Görünüm/);
+    expect(menu).not.toMatch(/Hesap \/ 3 Sütun|Cebir Paneli \+ 2B|2B \+ 3B Çift Görünüm/);
     for (const ad of ['Toolbar.tsx', 'Toolbar3D.tsx']) {
       const kaynak = oku(ad);
       // 2B paneli listenin altına "Araç çubuğu: Solda / Üstte" seçimini ekler (TEGM geri bildirimi, Kasım 2026)
@@ -124,7 +129,7 @@ describe('[145] [171] [163] tek yerleşim listesi', () => {
     }
   });
 
-  it('panel 7 kart çizer; eski "default" kaydında "2D + 3D + Cebir" seçili görünür', () => {
+  it('panel 7 kart çizer; eski "default" kaydında "2B + 3B + Cebir" seçili görünür', () => {
     const html = renderToStaticMarkup(<GorunumDuzeniPaneli layoutMode="default" />);
     expect(html.match(/data-gorunum-duzeni=/g)).toHaveLength(7);
     expect(html).toMatch(/aria-pressed="true"[^>]*data-gorunum-duzeni="three_col"/);
@@ -276,10 +281,10 @@ describe('[164] Ekle > Nesne Ekle (Koordinatla)', () => {
 
   it('ortaokulda komut önizlemesi yerine düz cümle', () => {
     const d = { ad: 'M', x: 1, y: 1, z: 0, r: 2, w: 4, h: 3, d: 3, aci: 60, ifade: '2x + 1' };
-    expect(nesneOzeti('disk', d)).toBe('Merkezi M(1; 1), yarıçapı 2 br olan daire');
-    expect(nesneOzeti('rectangle', d)).toBe('Bir köşesi (1; 1), kenar uzunlukları 4 br ve 3 br olan dikdörtgen');
+    expect(nesneOzeti('disk', d)).toBe('Merkezi M(1, 1), yarıçapı 2 br olan daire');
+    expect(nesneOzeti('rectangle', d)).toBe('Bir köşesi (1, 1), kenar uzunlukları 4 br ve 3 br olan dikdörtgen');
     expect(nesneOzeti('function', { ...d, ad: 'f' })).toBe('f(x) = 2x + 1 fonksiyonunun grafiği');
-    expect(nesneOzeti('cube', d)).toBe('Merkezi (1; 1; 0), kenar uzunluğu 4 br olan küp');
+    expect(nesneOzeti('cube', d)).toBe('Merkezi (1, 1, 0), kenar uzunluğu 4 br olan küp');
     expect(oku('AddObjectModal.tsx')).toContain("const sadeOnizleme = kademeDuzeyi === 'ortaokul';");
   });
 });
@@ -312,7 +317,7 @@ describe('[168] Kullanım Kılavuzu', () => {
       'Görünüm ve görseller', 'Fonksiyonlar ve sürgüler',
       'Kaydetme ve dışa aktarma', 'Yazarak Oluştur', 'Kısayollar', 'Ayarlar',
     ]);
-    expect(metin).toContain('Görünümler: 2D, 3D, Cebir ve çoklu yerleşimler.');
+    expect(metin).toContain('Görünümler: 2B, 3B, Cebir ve çoklu yerleşimler.');
     expect(metin).toContain('Ctrl+S');
     expect(metin).toContain('PNG');
     expect(metin).toContain('Kademe menüsünden');

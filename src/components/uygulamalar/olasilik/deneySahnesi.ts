@@ -14,9 +14,11 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
   KART_TURU_SEMBOLU,
+  KOSULLU_CIKTILAR,
   galtonKosuluSaglar,
   galtonTeorikOranlar,
   kartRengi,
+  sayiMetni,
   type CarkDilimi,
   type KartTuru,
   type ParaYuzu,
@@ -181,6 +183,17 @@ export function dilimAraliklari(dilimler: readonly CarkDilimi[]): DilimAraligi[]
     acik += uz;
   }
   return sonuc;
+}
+
+/**
+ * Eş parça ayraçlarının çark yerel açıları: genişliği k olan dilim k eş parçadır, içinde k − 1 ince çizgi çizilir (dilim
+ * sınırları burada yok). Yalnız çizimdir; okun durduğu dilim ve olasılık dilimlerden hesaplanır.
+ */
+export function esParcaAcilari(dilimler: readonly CarkDilimi[]): number[] {
+  return dilimAraliklari(dilimler).flatMap((a, i) => {
+    const k = Math.max(0, Math.trunc(dilimler[i].genislik));
+    return Array.from({ length: Math.max(0, k - 1) }, (_, j) => a.baslangic + (a.uzunluk * (j + 1)) / k);
+  });
 }
 
 /** Sabit okun bulunduğu dünya açısı (çarkın uzak kenarı: −Z). */
@@ -377,7 +390,7 @@ export function yolKonumu(noktalar: readonly { x: number; y: number }[], inisY: 
 
 /** Bir görünür bilyenin temsil ettiği deneme sayısı: 10'dan küçükse bir ondalık ("1,4"), değilse tam sayı. */
 export function temsilMetni(temsil: number): string {
-  return temsil < 10 ? temsil.toFixed(1).replace('.', ',') : Math.round(temsil).toLocaleString('tr-TR');
+  return temsil < 10 ? temsil.toFixed(1).replace('.', ',') : sayiMetni(temsil);
 }
 
 /** Galton koşulunu sağlayan kutular (tahtada vurgulanır). */
@@ -689,6 +702,8 @@ export interface DeneySahnesiSecenekleri {
   koyu?: boolean;
   /** Rastgele sayı kaynağı (başlangıç dönüşleri vb.) */
   rastgele?: () => number;
+  /** Çark dilimleri genişliği kadar eş parçaya ince çizgiyle bölünür (7. ve 8. sınıf) */
+  esParca?: boolean;
 }
 
 export type DeneySahnesiOlayHaritasi = {
@@ -732,6 +747,14 @@ interface GaltonSahnesi {
 }
 
 const EGRI_KESIK_SAYISI = 36;
+
+/** Çarkın merkezinden kenarına uzanan açık renk çizgi (dilim sınırı ya da ince eş parça ayracı) */
+function carkCizgisi(aci: number, kalinlik: number): THREE.Mesh {
+  const cizgi = new THREE.Mesh(new THREE.BoxGeometry(kalinlik, 0.1, 1.15), new THREE.MeshStandardMaterial({ color: '#fbf7ee', roughness: 0.7 }));
+  cizgi.position.set(Math.sin(aci) * 0.575, 0.0, Math.cos(aci) * 0.575);
+  cizgi.rotation.y = aci;
+  return cizgi;
+}
 
 interface Animasyon {
   sure: number;
@@ -830,6 +853,7 @@ export class DeneySahnesi extends EventTarget {
       azHareket: secenekler.azHareket ?? false,
       koyu: secenekler.koyu ?? false,
       rastgele: secenekler.rastgele ?? Math.random,
+      esParca: secenekler.esParca ?? false,
     };
 
     const r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', stencil: false });
@@ -1040,6 +1064,11 @@ export class DeneySahnesi extends EventTarget {
         this.zarKur(sablon.ikiZar ? 2 : 1);
         this.kameraKur([0, 2.6, 3.8], [0, 0.3, 0]);
         break;
+      case 'kosullu':
+        // Açılış duruşu da koşula uyar: 1 + 5 = 6
+        this.zarKur(2, KOSULLU_CIKTILAR[0][1]);
+        this.kameraKur([0, 2.6, 3.8], [0, 0.3, 0]);
+        break;
       case 'cark':
         this.carkKur(sablon.dilimler);
         this.kameraKur([0, 3.4, 2.7], [0, 0.1, 0]);
@@ -1193,7 +1222,7 @@ export class DeneySahnesi extends EventTarget {
     this.golge = this.temasGolgesi(PARA_YARICAPI * 1.09);
   }
 
-  private zarKur(adet: number): void {
+  private zarKur(adet: number, ikinciYuz = 3): void {
     const yuzDokulari = ZAR_YUZLERI.map((y) => new THREE.MeshStandardMaterial({ map: zarDokusu(y), roughness: 0.45, metalness: 0.05 }));
     for (let i = 0; i < adet; i++) {
       const geo = new RoundedBoxGeometry(0.62, 0.62, 0.62, 3, 0.09);
@@ -1201,7 +1230,7 @@ export class DeneySahnesi extends EventTarget {
       zar.castShadow = true;
       zar.receiveShadow = true;
       zar.position.set(adet === 2 ? (i === 0 ? -0.5 : 0.5) : 0, 0.31, 0);
-      zar.quaternion.copy(zarYuzQuaternion(i === 0 ? 1 : 3, 0.4));
+      zar.quaternion.copy(zarYuzQuaternion(i === 0 ? 1 : ikinciYuz, 0.4));
       this.nesneler.add(zar);
       this.zarlar.push(zar);
     }
@@ -1218,14 +1247,9 @@ export class DeneySahnesi extends EventTarget {
       mesh.receiveShadow = true;
       grup.add(mesh);
       // Dilim ayırıcı çizgi
-      const cizgi = new THREE.Mesh(
-        new THREE.BoxGeometry(0.02, 0.1, 1.15),
-        new THREE.MeshStandardMaterial({ color: '#fbf7ee', roughness: 0.7 })
-      );
-      cizgi.position.set(Math.sin(a.baslangic) * 0.575, 0.0, Math.cos(a.baslangic) * 0.575);
-      cizgi.rotation.y = a.baslangic;
-      grup.add(cizgi);
+      grup.add(carkCizgisi(a.baslangic, 0.02));
     });
+    if (this.secenekler.esParca) for (const aci of esParcaAcilari(dilimler)) grup.add(carkCizgisi(aci, 0.011));
     const gobek = new THREE.Mesh(
       new THREE.CylinderGeometry(0.14, 0.14, 0.16, 32),
       new THREE.MeshStandardMaterial({ color: '#c99a52', metalness: 0.7, roughness: 0.35 })
@@ -1340,6 +1364,7 @@ export class DeneySahnesi extends EventTarget {
         this.paraOynat(sonuc.yuz, hizli, bitti);
         break;
       case 'zar':
+      case 'kosullu':
         this.zarOynat(sonuc.zarlar, hizli, bitti);
         break;
       case 'cark':

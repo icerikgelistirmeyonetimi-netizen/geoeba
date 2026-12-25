@@ -72,8 +72,12 @@ export function OgretmenNotu({ acik, onKapat, unite = VARSAYILAN }: { acik: bool
             </dd>
             <dt className="font-bold text-muted-foreground">Yeni kavram</dt>
             <dd>{unite.yeniKavram}</dd>
-            <dt className="font-bold text-muted-foreground">Önceden bilinen</dt>
-            <dd>{unite.oncedenBilinen}</dd>
+            {unite.oncedenBilinen && (
+              <>
+                <dt className="font-bold text-muted-foreground">Önceden bilinen</dt>
+                <dd>{unite.oncedenBilinen}</dd>
+              </>
+            )}
             <dt className="font-bold text-muted-foreground">Süre</dt>
             <dd>{unite.sure}</dd>
             {unite.uygunluk && (

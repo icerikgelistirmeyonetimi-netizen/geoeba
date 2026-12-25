@@ -205,7 +205,7 @@ const ortaNokta: YardimKonusu = {
       gorsel: {
         dosya: 'orta-nokta-centik.webp',
         aciklama: 'Orta nokta iki uca eşit uzaklıktadır; eş parçalar aynı çentikle gösterilir.',
-        cekim: 'Kademe: Ortaokul. Sahne: A(−3; −1) ve B(3; 2) noktaları ve [AB]. Orta Nokta ile A ve B’ye tıklanmış; orta nokta ve iki yarıdaki çentikler görünsün; alt çubuk inşa adımlarını yazsın.',
+        cekim: 'Kademe: Ortaokul. Sahne: A(−3; −1) ve B(3, 2) noktaları ve [AB]. Orta Nokta ile A ve B’ye tıklanmış; orta nokta ve iki yarıdaki çentikler görünsün; alt çubuk inşa adımlarını yazsın.',
       },
     },
     {
@@ -263,7 +263,7 @@ const orandaBol: YardimKonusu = {
       gorsel: {
         dosya: 'oranda-bol-penceresi.webp',
         aciklama: 'İki uç seçilince oranın yazıldığı pencere açılır; ilk seçilen uç oranın ilk sayısına karşılık gelir.',
-        cekim: 'Kademe: Lise. Sahne: A(0; 0) ve B(6; 0) ile [AB]. Oranda Böl ile A ve B’ye tıklanmış; «Oranda Böl» penceresi açık, kutuda 2:1 yazıyor, ipucu metni görünüyor.',
+        cekim: 'Kademe: Lise. Sahne: A(0, 0) ve B(6, 0) ile [AB]. Oranda Böl ile A ve B’ye tıklanmış; «Oranda Böl» penceresi açık, kutuda 2:1 yazıyor, ipucu metni görünüyor.',
       },
     },
     {
@@ -309,7 +309,7 @@ const ortaDikme: YardimKonusu = {
       gorsel: {
         dosya: 'orta-dikme-insa-adimlari.webp',
         aciklama: 'Sağ tık > «İnşa adımlarını göster» açılınca pergel çemberleri ve kesişim noktaları da çizilir.',
-        cekim: 'Kademe: Ortaokul. Sahne: A(−3; 0), B(3; 0). Orta Dikme ile A ve B’ye tıklanmış; doğruya sağ tıklanıp «İnşa adımlarını göster» işaretlenmiş: A ve B merkezli eş çemberler, kesişim noktaları ve dik açı işareti görünsün.',
+        cekim: 'Kademe: Ortaokul. Sahne: A(−3; 0), B(3, 0). Orta Dikme ile A ve B’ye tıklanmış; doğruya sağ tıklanıp «İnşa adımlarını göster» işaretlenmiş: A ve B merkezli eş çemberler, kesişim noktaları ve dik açı işareti görünsün.',
       },
     },
     {
@@ -363,7 +363,7 @@ const aciortay: YardimKonusu = {
       gorsel: {
         dosya: 'aciortay-isin.webp',
         aciklama: 'Açıortay ışını açının köşesinden çıkar ve açıyı iki eş açıya böler.',
-        cekim: 'Kademe: Ortaokul. Sahne: B(0; 0) köşeli, kolları A(5; 0) ve C(2; 4) yönünde iki doğru parçası. Açıortay ile A, B, C’ye tıklanmış; açıortay ışını ve iki yarım açının ölçüleri (B köşesine sağ tık > «Açı ölç») görünsün.',
+        cekim: 'Kademe: Ortaokul. Sahne: B(0, 0) köşeli, kolları A(5, 0) ve C(2, 4) yönünde iki doğru parçası. Açıortay ile A, B, C’ye tıklanmış; açıortay ışını ve iki yarım açının ölçüleri (B köşesine sağ tık > «Açı ölç») görünsün.',
       },
     },
     {
@@ -422,7 +422,7 @@ const dikDogru: YardimKonusu = {
       gorsel: {
         dosya: 'dik-dogru-yukseklik.webp',
         aciklama: 'Üçgenin tabanına, sonra karşı köşeye tıklayınca yükseklik doğrultusu çizilir.',
-        cekim: 'Kademe: Ortaokul. Sahne: A(0; 0), B(6; 0), C(2; 4) köşeli ABC çokgeni. Dik Doğru ile önce [AB] kenarına, sonra C’ye tıklanmış; C’den geçen dik doğru ve dik açı karesi görünsün.',
+        cekim: 'Kademe: Ortaokul. Sahne: A(0, 0), B(6, 0), C(2, 4) köşeli ABC çokgeni. Dik Doğru ile önce [AB] kenarına, sonra C’ye tıklanmış; C’den geçen dik doğru ve dik açı karesi görünsün.',
       },
     },
     {
@@ -470,7 +470,7 @@ const paralelDogru: YardimKonusu = {
       gorsel: {
         dosya: 'paralel-dogru-kesen.webp',
         aciklama: 'Paralel iki doğru ve bir kesenle oluşan açılar ölçülerek karşılaştırılabilir.',
-        cekim: 'Kademe: Ortaokul. Sahne: A(−4; 0), B(4; 0) doğrusu (Doğru aracı) ve C(0; 3) noktası. Paralel Doğru ile AB doğrusuna, sonra C’ye tıklanmış; ayrıca iki doğruyu kesen bir doğru çizilmiş ve kesişim noktalarındaki iki açı ölçülmüş.',
+        cekim: 'Kademe: Ortaokul. Sahne: A(−4; 0), B(4, 0) doğrusu (Doğru aracı) ve C(0, 3) noktası. Paralel Doğru ile AB doğrusuna, sonra C’ye tıklanmış; ayrıca iki doğruyu kesen bir doğru çizilmiş ve kesişim noktalarındaki iki açı ölçülmüş.',
       },
     },
     {
@@ -488,7 +488,7 @@ const paralelDogru: YardimKonusu = {
     { ornek: 'd doğrusuna A noktasından paralel çiz' },
     { ornek: "AB'ye C'den geçen paralel doğru çiz" },
     { ornek: 'A noktasından geçen ve BC doğrusuna paralel doğru çiz' },
-    { ornek: "(1; 2) noktasından AB'ye paralel doğru çiz" },
+    { ornek: "(1, 2) noktasından AB'ye paralel doğru çiz" },
     { ornek: 'Tales şekli çiz', kademeler: LISE },
   ],
   ilgili: ['arac-perpendicular', 'arac-line', 'arac-measure_angle'],
@@ -519,7 +519,7 @@ const pergel: YardimKonusu = {
       gorsel: {
         dosya: 'pergel-yay-cizimi.webp',
         aciklama: 'İğne saplanır, açıklık ayarlanır, başlangıç bırakılır ve pergel döndürülerek yay çizilir.',
-        cekim: 'Kademe: Ortaokul. Sahne: A(0; 0) ve B(4; 0) ile [AB]. Pergel seçili; iğne A’da, açıklık 4 br, başlangıç B’de bırakılmış; imleç saat yönünün tersine yaklaşık 70° döndürülmüş, yay önizlemesi görünsün.',
+        cekim: 'Kademe: Ortaokul. Sahne: A(0, 0) ve B(4, 0) ile [AB]. Pergel seçili; iğne A’da, açıklık 4 br, başlangıç B’de bırakılmış; imleç saat yönünün tersine yaklaşık 70° döndürülmüş, yay önizlemesi görünsün.',
       },
     },
     {
@@ -581,7 +581,7 @@ const kesistir: YardimKonusu = {
       gorsel: {
         dosya: 'kesistir-eksen-cubugu.webp',
         aciklama: 'Birinci şekil seçilince üstte «x ekseni» ve «y ekseni» düğmeleri belirir.',
-        cekim: 'Kademe: Lise. Sahne: f(x) = x² − 4 grafiği, eksenler açık. Kesiştir seçili; grafiğe tıklanmış, üstteki çubukta «Kesiştir · f seçildi. İkinci şekle tıklayın ya da bir eksen seçin:», «x ekseni», «y ekseni» görünsün. İkinci kare: «x ekseni»ne basıldıktan sonra (−2; 0) ve (2; 0) kırmızı noktaları.',
+        cekim: 'Kademe: Lise. Sahne: f(x) = x² − 4 grafiği, eksenler açık. Kesiştir seçili; grafiğe tıklanmış, üstteki çubukta «Kesiştir · f seçildi. İkinci şekle tıklayın ya da bir eksen seçin:», «x ekseni», «y ekseni» görünsün. İkinci kare: «x ekseni»ne basıldıktan sonra (−2; 0) ve (2, 0) kırmızı noktaları.',
       },
     },
     {

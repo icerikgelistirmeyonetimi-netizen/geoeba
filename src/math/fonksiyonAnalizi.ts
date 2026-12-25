@@ -35,6 +35,8 @@
  * Sabit parçalar ne artan ne azalandır.
  */
 
+import { koordinatMetni } from './coordinates';
+
 // ================================================================================================ türler
 
 /** Bir iddianın geçerli olduğu yer. */
@@ -2162,7 +2164,7 @@ export function analizSatirlari(analiz: FonksiyonAnalizi): AnalizSatiri[] {
   const ekstremumYaz = () => durumMetni(e, () => {
     if (analiz.periyot.sabitFonksiyon && !analiz.periyot.belirsiz) return 'Her nokta hem yerel maksimum hem yerel minimumdur';
     const T = e.periyot;
-    const koordinat = (x: number, y: number) => `(${T === null ? sayi(x) : periyodikYaz(x, T)}; ${sayi(y)})`;
+    const koordinat = (x: number, y: number) => koordinatMetni(T === null ? sayi(x) : periyodikYaz(x, T), sayi(y));
     const ic = e.liste.filter((d) => !d.ucNoktada);
     const maks = ic.filter((d) => d.tur === 'maksimum').map((d) => koordinat(d.x, d.y));
     const min = ic.filter((d) => d.tur === 'minimum').map((d) => koordinat(d.x, d.y));

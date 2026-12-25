@@ -5,8 +5,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import OlasilikUygulamasi from '../index';
+import { OlayKartlariGorunumu } from '../OlayKartlariGorunumu';
 import { SablonSimgesi } from '../SablonSimgesi';
-import { OLAY_KARTLARI, OLAY_SINIFI_ADLARI, OLAY_SINIFI_IPUCLARI, OLAY_SINIFLARI } from '../olayKartlari';
+import { GUNLUK_OLAYLAR, OLAY_KARTLARI, OLAY_SINIFI_ADLARI, OLAY_SINIFI_IPUCLARI, OLAY_SINIFLARI } from '../olayKartlari';
 import type { KademeDuzeyi } from '@/components/workspace/kademeDuzeyleri';
 
 const bos = () => undefined;
@@ -39,9 +40,22 @@ function metin(html: string): string {
 }
 
 describe('Olasılık: ilkokulda «olay kartları»', () => {
-  it('ilk kart (uzmanın örneği), üç sınıf düğmesi, torbanın içi ve deney düğmeleri görünür', () => {
+  it('açılış «Günlük yaşam» (Atölye raporu No 4): "4. sınıf" etiketi, altı olay, üç yuva; torba ve çark kartları sonra', () => {
     const html = ciz('ilkokul');
     expect(html).toContain('data-olasilik-kip="olay-kartlari"');
+    const m = metin(html);
+    expect(m).toContain('4. sınıf');
+    expect(m).toContain('Günlük yaşam');
+    expect(GUNLUK_OLAYLAR).toHaveLength(6);
+    for (const o of GUNLUK_OLAYLAR) expect(m).toContain(o.metin);
+    expect(Array.from(html.matchAll(/data-siniflama-yuva="([a-z]+)"/g), (x) => x[1])).toEqual([...OLAY_SINIFLARI]);
+    expect(html).not.toContain('data-olay-dene');
+    expect(html.match(/data-olay-sekme=/g)).toHaveLength(1 + OLAY_KARTLARI.length);
+    expect(html).toMatch(/aria-selected="true"[^>]*data-olay-sekme="gunluk"/);
+  });
+
+  it('ilk torba kartı (uzmanın örneği), üç sınıf düğmesi, torbanın içi ve deney düğmeleri görünür', () => {
+    const html = renderToStaticMarkup(<OlayKartlariGorunumu ilkKart={0} />);
     const m = metin(html);
     expect(m).toContain('Olay kartları');
     expect(m).toContain(OLAY_KARTLARI[0].olay);
@@ -57,16 +71,17 @@ describe('Olasılık: ilkokulda «olay kartları»', () => {
     // Önce karar: deney düğmeleri sınıflandırmadan önce kapalı
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*data-olay-dene="bir"/);
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*data-olay-dene="cok"/);
-    // Altı kart sekmesi (torba / çark simgesiyle; sayı yazmadan)
-    expect(html.match(/data-olay-sekme=/g)).toHaveLength(OLAY_KARTLARI.length);
   });
 
   it('görünen metinde sayı, kesir, yüzde, teorik/deneysel/öznel paneli, frekans tablosu ve sayı küpü yok', () => {
-    const m = metin(ciz('ilkokul'));
-    expect(m).not.toMatch(/[0-9%]/);
-    expect(m).not.toMatch(/teorik|deneysel|öznel|frekans|kesir|yüzde|sayı küpü|madeni para|galton|\bzar/i);
-    // Sekme simgeleri yalnız torba ve çark (sayı küpü simgesi yok)
-    expect(ciz('ilkokul')).not.toContain('<text');
+    // Sınıf etiketi ve raporun "Bugün 25 saat sürecek." cümlesi dışında rakam yok
+    for (const html of [ciz('ilkokul'), renderToStaticMarkup(<OlayKartlariGorunumu ilkKart={0} />)]) {
+      const m = metin(html).replace('4. sınıf', '').replace('Bugün 25 saat sürecek.', '');
+      expect(m).not.toMatch(/[0-9%]/);
+      expect(m).not.toMatch(/teorik|deneysel|öznel|frekans|kesir|yüzde|sayı küpü|maden[iî] para|galton|\bzar/i);
+      // Sekme simgeleri yalnız torba ve çark (sayı küpü simgesi yok)
+      expect(html).not.toContain('<text');
+    }
   });
 
   it('ortaokul, lise ve Tüm araçlar: önce sınıf seçimi (TEGM 20.10.2026); kademenin sınıfları, Galton ve olay kartları yok', () => {
@@ -79,7 +94,7 @@ describe('Olasılık: ilkokulda «olay kartları»', () => {
       expect(m).toContain('Sınıfını seç');
       expect(m).not.toContain('Olay kartları');
       // Laboratuvar sınıf seçilmeden açılmaz: şablon sekmesi, deney düğmesi, Galton yok
-      expect(m).not.toMatch(/Galton Tahtası|1 Kez Dene|Madeni Para/);
+      expect(m).not.toMatch(/Galton Tahtası|1 Kez Dene|Madenî Para/);
     }
   });
 });

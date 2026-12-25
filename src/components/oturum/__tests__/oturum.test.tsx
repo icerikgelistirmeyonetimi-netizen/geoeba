@@ -29,6 +29,7 @@ describe('kademe oturumu', () => {
     const html = renderToStaticMarkup(<OturumEkrani onOturumAc={() => {}} onAdalaraDon={() => {}} />);
     for (const kademe of ['İlkokul', 'Ortaokul', 'Lise']) expect(html).toContain(`${kademe} oturumu aç`);
     expect(html.match(/data-oturum-sec=/g)).toHaveLength(3);
+    expect(html).toContain('Başlamak için düzeyini seç');
     expect(html).toContain('Adalara dön');
     expect(html).not.toContain('data-kapaniyor');
   });

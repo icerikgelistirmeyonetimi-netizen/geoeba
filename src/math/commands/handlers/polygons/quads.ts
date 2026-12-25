@@ -311,7 +311,7 @@ export function readKite(r: Reader): LocalShape {
 
 /** Ölçüsüz "dörtgen çiz": genel bir dışbükey dörtgen */
 export function defaultQuad(r: Reader): LocalShape {
-  noLeftovers(r, 'köşeleri (0;0), (5;0), (4;3), (1;3) olan dörtgen');
+  noLeftovers(r, 'köşeleri (0, 0), (5, 0), (4, 3), (1, 3) olan dörtgen');
   return { local: [{ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 4, y: 3 }, { x: 1, y: 3.5 }], notes: [], explicit: false, snap: true, summary: 'genel dörtgen', kind: 'polygon', noun: 'dörtgen' };
 }
 

@@ -128,7 +128,7 @@ const fonksiyonYazimi: YardimKonusu = {
       baslik: 'Cebir girdisiyle ve yazarak',
       kademeler: ['ortaokul', 'lise'],
       maddeler: [
-        'Cebir panelli bir düzende (Görünüm > 2D + Cebir) «Girdi» kutusuna f(x) = 2x + 1 yazıp Enter’a basın; “a = 2” bir sürgü oluşturur. Girdi kutusu yazılı komutları da anlar.',
+        'Cebir panelli bir düzende (Görünüm > 2B + Cebir) «Girdi» kutusuna f(x) = 2x + 1 yazıp Enter’a basın; “a = 2” bir sürgü oluşturur. Girdi kutusu yazılı komutları da anlar.',
         'Girdi kutusunun yanındaki √ düğmesi matematik editörünü açar: üs, kök, kesir ve işlevler tuşla yazılır. Listedeki fonksiyonun kalem düğmesi formülü düzenletir.',
         'Tuvalin sağ altındaki «Yazarak komut ver» kutusu da aynı yazımları anlar: “f(x) = 2x - 3”, “y = 2x + 1 doğrusunu çiz”, “y eşittir 2x artı 1”.',
       ],
@@ -497,7 +497,7 @@ const polinom: YardimKonusu = {
       gorsel: {
         dosya: 'kesfet-polinom-sag-tik.webp',
         aciklama: 'Üç nokta seçiliyken sağ tık menüsünde polinom uydurma',
-        cekim: 'Lise oturumu; A(-2; 1), B(0; -1), C(2; 3) noktaları; Seç ve Taşı ile Shift basılı A, B, C’yi seç; C’ye sağ tıkla; «Doğrusal fonksiyon uydur» ve «Noktalara polinom uydur… (3 nokta)» görünürken menüyü ve noktaları çek.',
+        cekim: 'Lise oturumu; A(-2, 1), B(0, -1), C(2, 3) noktaları; Seç ve Taşı ile Shift basılı A, B, C’yi seç; C’ye sağ tıkla; «Doğrusal fonksiyon uydur» ve «Noktalara polinom uydur… (3 nokta)» görünürken menüyü ve noktaları çek.',
       },
     },
     {
@@ -512,7 +512,7 @@ const polinom: YardimKonusu = {
       gorsel: {
         dosya: 'kesfet-polinom-sonuc.webp',
         aciklama: 'Uydurulan polinom ve ipucu satırında R²',
-        cekim: 'Lise oturumu; A(-2; 1), B(0; -1), C(2; 3), D(4; 0) noktalarına sağ tıkla > «Noktalara polinom uydur…», derece 3; eğri ve alttaki «Uydurulan fonksiyon: … · R² = 1 (noktalardan tam geçiyor)» satırı görünürken çek.',
+        cekim: 'Lise oturumu; A(-2, 1), B(0, -1), C(2, 3), D(4, 0) noktalarına sağ tıkla > «Noktalara polinom uydur…», derece 3; eğri ve alttaki «Uydurulan fonksiyon: … · R² = 1 (noktalardan tam geçiyor)» satırı görünürken çek.',
       },
     },
     {

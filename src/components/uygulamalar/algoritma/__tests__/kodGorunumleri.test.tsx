@@ -63,11 +63,11 @@ describe('Kod paneli (kullanıcı kararı 2026-10-18): sözde kod ilk, akış ş
 
   it('düzenlenebilir sözde kod: komutlar sözde kod yazımıyla, boş program BAŞLA ile BİTİR arasında', () => {
     const g = UNITELER.find((u) => u.sinif === 3)!.gorevler.find((x) => x.aracKutusu.some((s) => s.tur === 'tekrarlaKez'))!;
-    const html = renderToStaticMarkup(<BlokDuzenleyici program={[]} onDegis={() => undefined} aracKutusu={g.aracKutusu} kutuBasligi="Komutlar" sozde />);
+    const html = renderToStaticMarkup(<BlokDuzenleyici program={[]} onDegis={() => undefined} aracKutusu={g.aracKutusu} kutuBasligi="Komutlar" sozde ilkokul />);
     const metin = yazi(html);
     expect(html).toContain('data-arac-kutusu');
     expect(metin).toContain('KEZ TEKRARLA');
-    expect(metin).toMatch(/BAŞLA .*Program boş.*komutlardan.* BİTİR/);
+    expect(metin).toMatch(/BAŞLA .*Henüz komut dizmedin.*komutlardan.* BİTİR/);
     // Bloğa eklenen tekrar sözde kodda da sayısı düğmelerle değiştirilir
     const tekrar = g.cozum.find((b) => b.tur === 'tekrarlaKez')!;
     const dolu = renderToStaticMarkup(<BlokDuzenleyici program={[tekrar]} onDegis={() => undefined} aracKutusu={g.aracKutusu} sozde />);

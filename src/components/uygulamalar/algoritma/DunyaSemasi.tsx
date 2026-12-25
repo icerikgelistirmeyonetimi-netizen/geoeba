@@ -8,6 +8,7 @@
  */
 import React from 'react';
 import { cizgiUclari, hucreNo, izgara, type DunyaDurumu, type DunyaTanimi, type Izgara } from './dunya';
+import { sayiMetni } from './program';
 
 const BOYA = '#6f79c9';
 const EKSEN = '#5d66a6';
@@ -29,23 +30,29 @@ function SahaSemasi({ dunya, g, durum, hucre, robot, etiket }: { dunya: DunyaTan
   const ry = durum?.y ?? g.bas.y;
   const yon = durum?.yon ?? g.bas.yon;
   const e = dunya.eksen;
+  // Orijin sol alt köşedeyse eksenler ondan başlar, içerideyse iki yana uzanır
+  const o = g.orijin;
+  const ox = pay + o.x * hucre;
+  const oy = pay + (g.boy - 1 - o.y) * hucre;
   return (
     <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} role="img" aria-label={etiket ?? `${dunya.ad}: saha`} className="block shrink-0">
       <rect x={0} y={0} width={w} height={h} rx={hucre * 0.25} fill="#9fcb7a" opacity={0.55} />
       {dunya.koordinat && (
         <g stroke="#1d3b37" strokeWidth={1.4} fill="#1d3b37" fontSize={hucre * 0.34} fontWeight={700}>
-          <line x1={pay} y1={pay + (g.boy - 1) * hucre} x2={w - pay * 0.3} y2={pay + (g.boy - 1) * hucre} />
-          <line x1={pay} y1={pay + (g.boy - 1) * hucre} x2={pay} y2={pay * 0.3} />
+          <line x1={o.x ? pay * 0.3 : ox} y1={oy} x2={w - pay * 0.3} y2={oy} />
+          <line x1={ox} y1={o.y ? h - pay * 0.3 : oy} x2={ox} y2={pay * 0.3} />
           {Array.from({ length: g.en }, (_, x) => (
-            <text key={`x${x}`} x={pay + x * hucre} y={pay + (g.boy - 1) * hucre + hucre * 0.48} textAnchor="middle" stroke="none">
-              {x}
+            <text key={`x${x}`} x={pay + x * hucre - (o.y && x === o.x ? hucre * 0.22 : 0)} y={oy + hucre * 0.48} textAnchor="middle" stroke="none">
+              {sayiMetni(x - o.x)}
             </text>
           ))}
-          {Array.from({ length: g.boy - 1 }, (_, y) => (
-            <text key={`y${y}`} x={pay - hucre * 0.36} y={pay + (g.boy - 2 - y) * hucre + hucre * 0.12} textAnchor="middle" stroke="none">
-              {y + 1}
-            </text>
-          ))}
+          {Array.from({ length: g.boy }, (_, y) =>
+            y === o.y ? null : (
+              <text key={`y${y}`} x={ox - hucre * 0.36} y={pay + (g.boy - 1 - y) * hucre + hucre * 0.12} textAnchor="middle" stroke="none">
+                {sayiMetni(y - o.y)}
+              </text>
+            )
+          )}
         </g>
       )}
       {Array.from({ length: g.en * g.boy }, (_, i) => {
@@ -59,7 +66,7 @@ function SahaSemasi({ dunya, g, durum, hucre, robot, etiket }: { dunya: DunyaTan
           x2={e.yon === 'dikey' ? pay + e.k * hucre : w - pay * 0.3}
           y2={e.yon === 'dikey' ? h - pay * 0.3 : pay + e.k * hucre}
           stroke={EKSEN}
-          strokeWidth={2}
+          strokeWidth={dunya.koordinat ? 4 : 2}
           strokeDasharray={`${hucre * 0.16} ${hucre * 0.12}`}
         />
       )}

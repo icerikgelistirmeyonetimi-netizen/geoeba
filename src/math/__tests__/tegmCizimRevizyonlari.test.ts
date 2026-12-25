@@ -64,8 +64,8 @@ describe('TEGM: düzgün çokgen ve birim yazımı',()=>{
     const marks=esitlikIsaretleri([...pts,poly]).isaretler;
     expect(marks).toHaveLength(n);expect(new Set(marks.map(m=>m.sayi)).size).toBe(1);
   });
-  it('ortaokul alan etiketinde birimkare açık yazılır',()=>{
-    expect(olcuMetni(alan([],12),{...VARSAYILAN_YAZIM,alanBirimiAcik:true})).toBe('Alan = 12 birimkare');
+  it('ortaokul alan etiketinde birim kare açık yazılır',()=>{
+    expect(olcuMetni(alan([],12),{...VARSAYILAN_YAZIM,alanBirimiAcik:true})).toBe('Alan = 12 birim kare');
   });
   it.each(['cube','sphere','cylinder','prism','triangular_prism'] as const)('ilkokulda zeminde çizilen %s cisminin boyutları tam sayıdır',tur=>{
     const d=cizimOlculeri(tur,5.3,true);

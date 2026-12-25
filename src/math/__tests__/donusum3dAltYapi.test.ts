@@ -123,6 +123,6 @@ describe('Türkçe sayı okuma ve hacim yazısı', () => {
 
   it('hacim ve alan Bağlamlar sekmesiyle aynı basamakta (2 ondalık)', () => {
     const silindir = cisim('cylinder', { dimensions: { width: 2, height: 3, depth: 2, radius: 1 } });
-    expect(hacimAlanMetni(silindir)).toBe('V = 9,42 br³ · A = 25,13 birimkare');
+    expect(hacimAlanMetni(silindir)).toBe('V = 9,42 br³ · A = 25,13 birim kare');
   });
 });

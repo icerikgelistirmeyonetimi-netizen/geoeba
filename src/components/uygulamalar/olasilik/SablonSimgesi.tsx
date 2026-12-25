@@ -36,11 +36,28 @@ export function SablonSimgesi({ tur, className }: SablonSimgesiProps) {
       {tur === 'torba' && <Torba />}
       {tur === 'galton' && <Galton />}
       {tur === 'kart' && <Kart />}
+      {tur === 'kosullu' && <Kosullu />}
     </svg>
   );
 }
 
-/** Madeni para (1 TL gibi): altın sarısı halka, gümüş gri göbek, ortada «1» (3B ve 2B parayla aynı renkler). */
+/** Koşullu olasılık: iki sayı küpünde aynı rakam (3 + 3 = 6). */
+function Kosullu() {
+  return (
+    <>
+      {[2.2, 12.6].map((x, i) => (
+        <g key={x}>
+          <rect x={x} y={i ? 8.6 : 4.2} width="9.2" height="9.2" rx="2.4" fill={RENK.fildisi} stroke="currentColor" strokeWidth="1.4" />
+          <text x={x + 4.6} y={(i ? 8.6 : 4.2) + 7.4} textAnchor="middle" fontSize="7.6" fontWeight="800" fontFamily="Manrope, system-ui, sans-serif" fill={RENK.murekkep}>
+            3
+          </text>
+        </g>
+      ))}
+    </>
+  );
+}
+
+/** Madenî para (1 TL gibi): altın sarısı halka, gümüş gri göbek, ortada «1» (3B ve 2B parayla aynı renkler). */
 function Para() {
   return (
     <>

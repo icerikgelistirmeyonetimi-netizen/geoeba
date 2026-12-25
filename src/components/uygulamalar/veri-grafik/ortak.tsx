@@ -8,8 +8,10 @@
  */
 import React, { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { sekmeOkTusu } from '../sekmeler';
+import { DOKUNMA_ALANI } from '../olasilik/dokunma';
 
 export { GECIS, RENK, dosyaIndir, svgPngIndir, svgKonumu, RenkNoktasi } from './grafikOrtak';
+export { DOKUNMA_ALANI } from '../olasilik/dokunma';
 
 export interface Boyut {
   genislik: number;
@@ -52,6 +54,23 @@ export function useAzaltilmisHareket(): boolean {
     return () => mq.removeEventListener('change', guncelle);
   }, []);
   return azalt;
+}
+
+/** Basık ekran (yatay telefon); Tailwind `basik:` ekranıyla aynı eşik (tailwind.config.ts) */
+export const BASIK_SORGUSU = '(max-height: 500px)';
+
+/** Ekran basık mı (yükseklik ≤ 500 px); telefon döndürülünce güncellenir */
+export function useBasikEkran(): boolean {
+  const [basik, setBasik] = useState(() => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(BASIK_SORGUSU).matches);
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia(BASIK_SORGUSU);
+    const guncelle = () => setBasik(mq.matches);
+    guncelle();
+    mq.addEventListener('change', guncelle);
+    return () => mq.removeEventListener('change', guncelle);
+  }, []);
+  return basik;
 }
 
 /**
@@ -139,8 +158,7 @@ export function useAcilirMenu() {
   return { acik, setAcik, kapat, kapRef, dugmeRef, menuRef, menuTusu, dugmeTusu };
 }
 
-export const DUGME =
-  'inline-flex items-center justify-center gap-1.5 h-11 basik:h-9 min-w-[44px] px-3 rounded-[calc(var(--radius)-6px)] border border-border bg-card text-[13px] font-semibold text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background transition-colors disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap';
+export const DUGME = `${DOKUNMA_ALANI} inline-flex items-center justify-center gap-1.5 h-11 basik:h-9 min-w-[44px] px-3 rounded-[calc(var(--radius)-6px)] border border-border bg-card text-[13px] font-semibold text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background transition-colors disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap`;
 
 /**
  * Dolu (basılı / etkin) zemin: birincil renk üstünde beyaz yazı. Koyu temada birincil renk açık kaldığı için

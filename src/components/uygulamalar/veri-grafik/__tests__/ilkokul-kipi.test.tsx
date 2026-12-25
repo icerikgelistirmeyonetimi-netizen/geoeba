@@ -3,7 +3,7 @@
 // - 7-C boy tablosuyla değil 1. sınıf örneğiyle açılır; galeride yalnız 1–4. sınıf örnekleri (her sınıfa bir hazır veri);
 // - aritmetik ortalama, ortanca, ortalama mutlak sapma, standart sapma, yüzde, açı; Daire, Çizgi, Saçılım yok;
 // - programın temsilleri: 1. sınıf nesne grafiği, 2. sınıf şekil grafiği, 3. sınıf nokta grafiği, 4. sınıf nokta ve
-//   sütun grafiği; hepsinde çetele ve sıklık tablosu;
+//   şekil grafiği (sütun grafiği yok; Atölye raporu, No 3); hepsinde çetele ve sıklık tablosu;
 // - Veri topla yolu (5–8. sınıf hazır soruları) gösterilmez; kendi tablosu ilkokulun ortak kurallarıyla çalışır.
 // Ortaokul, lise ve Tüm araçlar'da açılış, sekmeler ve ölçüler değişmez.
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -109,7 +109,9 @@ describe('[181] ilkokul kuralları (saf)', () => {
     expect(sinifKurallari(1).sekmeler).toEqual(['nokta', 'istatistik']);
     expect(sinifKurallari(2).sekmeler).toEqual(['nokta', 'istatistik']);
     expect(sinifKurallari(3).sekmeler).toEqual(['nokta', 'istatistik']);
-    expect(sinifKurallari(4).sekmeler).toEqual(['nokta', 'sutun', 'istatistik']);
+    expect(sinifKurallari(4).sekmeler).toEqual(['nokta', 'istatistik']);
+    // "Şekil grafiği" düğmesi yalnız 4. sınıfta (2. sınıfın Nokta sekmesi zaten şekil grafiği)
+    expect([1, 2, 3, 4, 5].map((s) => sinifKurallari(s as 1 | 2 | 3 | 4 | 5).sekilSecenegi === true)).toEqual([false, false, false, true, false]);
     expect([1, 2, 3, 4].map((s) => sinifKurallari(s as 1 | 2 | 3 | 4).noktaSekli)).toEqual(['nesne', 'sekil', 'nokta', 'nokta']);
     expect([1, 2, 3, 4].map((s) => sekmeAdi('nokta', 'Nokta', sinifKurallari(s as 1 | 2 | 3 | 4)))).toEqual([
       'Nesne grafiği',
@@ -117,7 +119,6 @@ describe('[181] ilkokul kuralları (saf)', () => {
       'Nokta grafiği',
       'Nokta grafiği',
     ]);
-    expect(sekmeAdi('sutun', 'Sütun', sinifKurallari(4))).toBe('Sütun grafiği');
     for (const s of [1, 2, 3, 4] as const) {
       const k = sinifKurallari(s);
       expect(sekmeAdi('istatistik', 'İstatistik', k), String(s)).toBe('Çetele ve sıklık tablosu');
@@ -126,7 +127,7 @@ describe('[181] ilkokul kuralları (saf)', () => {
       expect(k.cetele, String(s)).toBe(true);
       expect(k.tekGrafikteKarsilastir, String(s)).toBe(true);
       expect(k.sutunaDonustur, String(s)).toBe(false);
-      for (const yok of ['daire', 'cizgi', 'sacilim', 'kokYaprak'] as const) expect(k.sekmeler, `${s} ${yok}`).not.toContain(yok);
+      for (const yok of ['sutun', 'daire', 'cizgi', 'sacilim', 'kokYaprak'] as const) expect(k.sekmeler, `${s} ${yok}`).not.toContain(yok);
     }
   });
 
@@ -158,22 +159,26 @@ describe('[181] ilkokul kuralları (saf)', () => {
     expect(sekmeDuzelt(boy, true).sekme).toBe('nokta');
     expect(sekmeDuzelt(boy).sekme).toBe('sutun');
     expect(sekmeDuzelt(yukle('oyuncak', { sekme: 'sutun' }), true).sekme).toBe('nokta');
-    expect(sekmeDuzelt(yukle('gezi', { sekme: 'sutun' }), true).sekme).toBe('sutun');
+    // Eski kayıtta açık kalmış Sütun sekmesi (4. sınıf) nokta grafiğine düşer
+    expect(sekmeDuzelt(yukle('gezi', { sekme: 'sutun' }), true).sekme).toBe('nokta');
+    expect(sekmeDuzelt(yukle('gezi', { sekme: 'sutun' })).sekme).toBe('nokta');
     expect(sekmeDuzelt(yukle('gezi', { sekme: 'daire' })).sekme).toBe('nokta');
   });
 
-  it('her ilkokul sınıfına bir hazır veri: kategorik, en çok iki veri grubu, kazanım kodu sınıfın', () => {
+  it('her ilkokul sınıfına hazır veri: 1. ve 2. sınıfta kategorik, 3. ve 4. sınıfta bir de sayarak elde edilen; en çok iki veri grubu, kazanım kodu sınıfın', () => {
     const ilkokul = kademeOrnekleri('ilkokul');
     expect(ilkokul.map((o) => [o.id, o.sinif, o.kazanim])).toEqual([
       ['oyuncak', 1, ['MAT.1.4.1']],
       ['oyun', 2, ['MAT.2.4.1']],
       ['gelis', 3, ['MAT.3.4.1']],
+      ['kalem', 3, ['MAT.3.4.1']],
       ['gezi', 4, ['MAT.4.4.2']],
+      ['okunan', 4, ['MAT.4.4.2']],
     ]);
     for (const o of ilkokul) {
       const t = o.olustur();
       const eksen = t.sutunlar[sutunIndeksi(t, t.sutunlar.find((s) => s.ad === o.varsayilanDegisken)!.id)];
-      expect(eksen.tur, o.id).toBe('etiket');
+      expect(eksen.tur, o.id).toBe(o.id === 'kalem' || o.id === 'okunan' ? 'sayi' : 'etiket');
       if (o.renkDegisken) {
         const i = t.sutunlar.findIndex((s) => s.ad === o.renkDegisken);
         expect(new Set(t.satirlar.map((r) => r.hucreler[i])).size, o.id).toBeLessThanOrEqual(2);
@@ -181,11 +186,11 @@ describe('[181] ilkokul kuralları (saf)', () => {
       // Tek veri grubu 1. ve 3. sınıfta (programda: temel / tek veri grubu)
       if (o.sinif === 1 || o.sinif === 3) expect(o.renkDegisken, o.id).toBeUndefined();
     }
-    expect(ORNEK_VERILER.filter((o) => ilkokulSinifi(o.sinif)).map((o) => o.id)).toEqual(['oyuncak', 'oyun', 'gelis', 'gezi']);
+    expect(ORNEK_VERILER.filter((o) => ilkokulSinifi(o.sinif)).map((o) => o.id)).toEqual(['oyuncak', 'oyun', 'gelis', 'kalem', 'gezi', 'okunan']);
     // Galeri kademeye göre: ilkokulda 1–4, ortaokulda 5–8 (14 örnek), lisede hazırlık ve 9–12 (12 örnek), Tüm araçlar'da hepsi
     expect(kademeOrnekleri('ortaokul')).toHaveLength(14);
     expect(kademeOrnekleri('lise')).toHaveLength(12);
-    expect(kademeOrnekleri('tum')).toHaveLength(32);
+    expect(kademeOrnekleri('tum')).toHaveLength(34);
     expect(ornekKademede(ornekBul('boy')!, 'lise')).toBe(false);
     expect(ornekKademede(ornekBul('uyku')!, 'ortaokul')).toBe(false);
     expect(ornekKademede(ornekBul('boy')!, 'ilkokul')).toBe(false);
@@ -193,7 +198,7 @@ describe('[181] ilkokul kuralları (saf)', () => {
     expect(ornekKademede(ornekBul('oyuncak')!, 'tum')).toBe(true);
   });
 
-  it('rehber sayıları veriyle tutarlı (oyuncak, oyun, gelis, gezi)', () => {
+  it('rehber sayıları veriyle tutarlı (oyuncak, oyun, gelis, kalem, gezi, okunan)', () => {
     const say = (id: string, sutun: string, grup?: [string, string]) => {
       const t = ornekBul(id)!.olustur();
       const i = t.sutunlar.findIndex((s) => s.ad === sutun);
@@ -208,6 +213,10 @@ describe('[181] ilkokul kuralları (saf)', () => {
     expect(say('gelis', 'Geliş biçimi')).toEqual({ Yürüyerek: 8, Servisle: 5, Arabayla: 3, Bisikletle: 2 });
     expect(say('gezi', 'Gezi yeri', ['Sınıf', '4-A'])).toEqual({ 'Hayvanat bahçesi': 5, 'Bilim merkezi': 3, Müze: 2, Orman: 2 });
     expect(say('gezi', 'Gezi yeri', ['Sınıf', '4-B'])).toEqual({ 'Bilim merkezi': 6, Müze: 3, 'Hayvanat bahçesi': 2, Orman: 1 });
+    expect(say('kalem', 'Kalem sayısı')).toEqual({ '2': 2, '3': 4, '4': 6, '5': 2, '6': 1 });
+    // 2 kitap okuyanlar iki sınıfta eşit değil: soru veriden tek anlamlı yanıtlanır
+    expect(say('okunan', 'Kitap sayısı', ['Sınıf', '4-A'])).toEqual({ '0': 1, '1': 3, '2': 4, '3': 2, '4': 1, '5': 1 });
+    expect(say('okunan', 'Kitap sayısı', ['Sınıf', '4-B'])).toEqual({ '0': 2, '1': 2, '2': 2, '3': 4, '4': 1, '5': 1 });
     // Nesne grafiğinin bütün kategorilerinin resmi var
     for (const k of ornekBul('oyuncak')!.kategoriSirasi!.Oyuncak) expect(nesneBul(k), k).not.toBeNull();
   });
@@ -282,7 +291,7 @@ describe('[181] uygulama kökü: İlkokul kademesi', () => {
     expect(tabloAdi(uygulamaCiz(null, 'tum'))).toBe('7-C öğrencilerinin boy uzunlukları');
   });
 
-  it('İlkokul\'da kendi tablosu (değiştirilmiş boy): ilkokulun ortak kuralları — Nokta grafiği, Sütun grafiği, Sıklık tablosu; ölçü yok', () => {
+  it('İlkokul\'da kendi tablosu (değiştirilmiş boy): ilkokulun ortak kuralları — Şekil grafiği, Sıklık tablosu; ölçü yok', () => {
     const boy = baslangicDurumu();
     const degisik = { ...tabloDuzenle(boy, hucreYaz(boy.tablo, 0, 1, '150')), ipucu: 'kapali' as const };
     for (const sekme of ['nokta', 'istatistik', 'cizgi'] as const) {
@@ -342,15 +351,18 @@ describe('[181] uygulama kökü: İlkokul kademesi', () => {
     expect(metin(ist)).not.toContain('Tepe değer');
   });
 
-  it('3. sınıf: nokta grafiği; 4. sınıf: sütun grafiği (yan yana, yüzdesiz); 1. sınıf sıklık tablosu çeteleli', () => {
+  it('3. ve 4. sınıf: nokta grafiği (sütun grafiği yok); 1. sınıf sıklık tablosu çeteleli', () => {
     const gelis = uygulamaCiz(yukle('gelis'), 'ilkokul');
     expect(grafikSekmeleri(gelis)).toEqual(['Nokta grafiği', 'Çetele ve sıklık tablosu']);
     expect(gelis).not.toContain('data-sekil="kare"');
     expect(gelis).not.toContain('data-nesne=');
     const gezi = uygulamaCiz(yukle('gezi'), 'ilkokul');
-    expect(grafikSekmeleri(gezi)).toEqual(['Nokta grafiği', 'Sütun grafiği', 'Çetele ve sıklık tablosu']);
+    expect(grafikSekmeleri(gezi)).toEqual(['Nokta grafiği', 'Çetele ve sıklık tablosu']);
+    expect(gezi).toContain('data-yan-yana-karsilastirma');
     expect(metin(gezi)).not.toMatch(ORTAOKUL_OLCULERI);
-    expect(seritDugmeleri(uygulamaCiz(yukle('gezi', { sekme: 'nokta' }), 'ilkokul'))).toEqual(['Sayılar']);
+    expect(seritDugmeleri(gezi)).toEqual(['Sayılar', 'Şekil grafiği']);
+    // Eski kayıtta Sütun sekmesi açık kalmış 4. sınıf örneği çökmeden nokta grafiğiyle açılır
+    expect(uygulamaCiz(yukle('gezi', { sekme: 'sutun' }), 'ilkokul')).toContain('data-yan-yana-karsilastirma');
     const ist = uygulamaCiz(yukle('oyuncak', { sekme: 'istatistik' }), 'ilkokul');
     expect(ist).toContain('Çetele ve sıklık tablosu');
     expect(ist.match(/data-cetele-hucresi/g)).toHaveLength(4);
@@ -373,9 +385,10 @@ describe('[181] galeri ve başlangıç penceresi kademeye göre', () => {
     return renderToStaticMarkup(<OrnekGalerisi yukluOrnekId={null} onceki={null} onYukle={bos} onOncekiTabloyaDon={bos} genislik={860} />);
   };
 
-  it('İlkokul: 4 örnek (1–4. sınıf); ortaokul: 14 örnek (5–8. sınıf); lise: 12 örnek (hazırlık, 9–12. sınıf); Tüm araçlar: 32', () => {
+  it('İlkokul: 6 örnek (1–4. sınıf); ortaokul: 14 örnek (5–8. sınıf); lise: 12 örnek (hazırlık, 9–12. sınıf); Tüm araçlar: 34', () => {
     const ilk = galeri('ilkokul');
-    expect(Array.from(ilk.matchAll(/data-ornek="([^"]+)"/g), (m) => m[1])).toEqual(['oyuncak', 'oyun', 'gelis', 'gezi']);
+    expect(Array.from(ilk.matchAll(/data-ornek="([^"]+)"/g), (m) => m[1])).toEqual(['oyuncak', 'oyun', 'gelis', 'kalem', 'gezi', 'okunan']);
+    expect(metin(ilk)).toContain('4. sınıf · Nesne, şekil ve nokta grafiği, çetele ve sıklık tablosu');
     expect(metin(ilk)).toContain('1. sınıf · Nesne grafiği, çetele ve sıklık tablosu');
     expect(metin(ilk)).not.toContain('7-C');
     for (const k of ['ortaokul', 'lise'] as const) {
@@ -385,12 +398,12 @@ describe('[181] galeri ve başlangıç penceresi kademeye göre', () => {
     }
     expect(galeri('ortaokul')).not.toContain('data-ornek="uyku"');
     expect(galeri('lise')).not.toContain('data-ornek="boy"');
-    expect(galeri('tum').match(/data-ornek="/g)).toHaveLength(32);
+    expect(galeri('tum').match(/data-ornek="/g)).toHaveLength(34);
   });
 
-  it('İlkokul\'da başlangıç penceresinde iki yol (Örnek veri · 4 hazır tablo, Boş tablo); Veri topla adımı istenirse seçim adımı', () => {
+  it('İlkokul\'da başlangıç penceresinde iki yol (Örnek veri · 6 hazır tablo, Boş tablo); Veri topla adımı istenirse seçim adımı', () => {
     expect(baslangicSecenekleri('ilkokul').map((s) => s.id)).toEqual(['hazir', 'bos']);
-    expect(baslangicSecenekleri('ilkokul')[0].not).toBe('4 hazır tablo');
+    expect(baslangicSecenekleri('ilkokul')[0].not).toBe('6 hazır tablo');
     expect(baslangicSecenekleri('ortaokul').map((s) => [s.id, s.not])).toEqual([
       ['hazir', '14 hazır tablo'],
       ['topla', '11 hazır soru · kendi sorunuz'],

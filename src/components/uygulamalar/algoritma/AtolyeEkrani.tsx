@@ -27,7 +27,7 @@ import { CozumKarti } from './CozumKarti';
 import { temelDuzeyMetni } from './AritmetikInceleme';
 import { SIMGE } from './simgeler';
 import { kalipBul } from './kaliplar';
-import { DAR_ESIK, DUGME, GOSTERGE, basikMi, sayimlarKadar, useBoyut } from './ortak';
+import { DAR_ESIK, DOKUNMA_44, DUGME, GOSTERGE, basikMi, sayimlarKadar, tuvaliGoster, useBoyut, yonergeKayarMi } from './ortak';
 import { atolyeGuncelle, atolyeKaydi, type LabKaydi } from './kayit';
 import { blokSayisi, bloklar, sayiMetni, type Program } from './program';
 import { calistir, type Iz } from './yorumlayici';
@@ -86,6 +86,7 @@ export function AtolyeEkrani({
   const [kokRef, boyut] = useBoyut<HTMLDivElement>();
   const basik = basikMi(boyut);
   const dar = boyut.en > 0 && boyut.en < DAR_ESIK && !basik;
+  const kayan = yonergeKayarMi(boyut);
   const gizli = boyut.en === 0 || boyut.boy === 0;
   const kart = atolye.gorunum === 'kart';
   const ifadeBirimi = atolye.gorunum === 'ifade' || atolye.sinif === 5;
@@ -152,6 +153,14 @@ export function AtolyeEkrani({
     [atolye, dunya]
   );
   const oynatici = useOynatici(sahneRef, 1, onBitti);
+  // Kayan düzenlerde (dar, basık) Çalıştır'a basınca tuval görünür alana gelir (görev ekranıyla aynı)
+  const kapRef = useRef<HTMLDivElement>(null);
+  const govdeRef = useRef<HTMLDivElement>(null);
+  const tuvalRef = useRef<HTMLElement>(null);
+  const calistirVeGoster = () => {
+    if (dar || basik) tuvaliGoster(kayan ? kapRef.current : govdeRef.current, tuvalRef.current, azHareket);
+    oynatici.oynat();
+  };
   // Kod çalışmaya başlayınca ipucu kartı kapanır: ileti şeridi (anlatım, sonuç) geri gelir
   const oynuyor = oynatici.konum >= 0;
   useEffect(() => {
@@ -174,7 +183,7 @@ export function AtolyeEkrani({
     const n = ayriKod ? s.blokSayisi : blokSayisi(program);
     const ilkHata = s.dunyalar.findIndex((d) => !d.basarili);
     /** Dünya başına kodda başarısız sahanın iletisi: kodu hiç kurulmadıysa bunu söyler */
-    const sahaIletisi = (i: number) => (sahaKodlari[i].length ? s.dunyalar[i].ileti : 'Bu sahanın kodunu henüz kurmadın.');
+    const sahaIletisi = (i: number) => (sahaKodlari[i].length ? s.dunyalar[i].ileti : `Bu ${sahneAdi(atolye).tamlayan} kodunu henüz kurmadın.`);
     setSinamaIletisi({ basarili: s.yildiz >= 2, metin: sinamaMetni(atolye, s, n, sahaIletisi) });
     if (ilkHata > 0) setDunyaSira(ilkHata);
   };
@@ -215,7 +224,7 @@ export function AtolyeEkrani({
             role="tab"
             aria-selected={i === dunyaSira}
             onClick={() => setDunyaSira(i)}
-            className={`inline-flex h-9 min-w-9 items-center justify-center gap-1 rounded-full px-2.5 text-[14px] font-extrabold ${i === dunyaSira ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted'}`}
+            className={`inline-flex h-9 min-w-9 ${DOKUNMA_44} items-center justify-center gap-1 rounded-full px-2.5 text-[14px] font-extrabold ${i === dunyaSira ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted'}`}
             title={d.ad}
             data-dunya={i + 1}
           >
@@ -290,7 +299,7 @@ export function AtolyeEkrani({
       <button type="button" onClick={onGeri} className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3 text-[14px] font-bold text-muted-foreground hover:bg-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" data-atolyeden-don>
         <SIMGE.ok className="h-4 w-4 rotate-180" /> {sinifAdi(atolye.sinif)}
       </button>
-      <div className="min-w-0 flex-1 basis-[420px]">
+      <div className={`min-w-0 flex-1 ${basik ? 'basis-[300px]' : 'basis-[420px]'}`}>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-extrabold text-muted-foreground">
           <span className="inline-flex items-center gap-1 rounded-full bg-ada-fener/20 px-2 py-0.5 text-[#8a6a2a] dark:text-ada-fener">
             <SIMGE.deney className="h-3.5 w-3.5" /> Atölye
@@ -326,7 +335,7 @@ export function AtolyeEkrani({
   );
 
   const tuval = (
-    <section className={`flex min-w-0 flex-col ${dar ? '' : 'min-h-0 flex-1'} ${basik ? 'p-2' : 'p-3'}`} aria-label="Tuval">
+    <section ref={tuvalRef} className={`flex min-w-0 flex-col ${dar ? '' : 'min-h-0 flex-1'} ${basik ? 'p-2' : 'p-3'}`} aria-label="Tuval">
       <div className={dar ? (tezgahli ? 'h-[460px]' : 'h-[320px]') : 'min-h-0 flex-1'}>
         {tezgahli ? (
           // Tezgâh bütün tuvali kullanır (veri, çark, izleme tablosu, çıktı); sahne çipleri oynatma satırında,
@@ -344,7 +353,7 @@ export function AtolyeEkrani({
             <SIMGE.duraklat className="h-5 w-5" /> Duraklat
           </button>
         ) : (
-          <button type="button" onClick={oynatici.oynat} disabled={!program.length} className={`${DUGME} min-w-[150px] bg-primary text-primary-foreground hover:bg-primary/90`} data-calistir>
+          <button type="button" onClick={calistirVeGoster} disabled={!program.length} className={`${DUGME} min-w-[150px] bg-primary text-primary-foreground hover:bg-primary/90`} data-calistir>
             <SIMGE.oynat className="h-5 w-5" /> {oynatici.konum >= 0 && !oynatici.bitti ? 'Devam et' : 'Çalıştır'}
           </button>
         )}
@@ -389,7 +398,7 @@ export function AtolyeEkrani({
               aria-selected={etkinGorunum === k}
               onClick={() => setGorunum(k)}
               title={kisa ? ad : undefined}
-              className={`inline-flex min-h-[38px] ${kisa ? 'w-10 flex-none' : 'flex-1'} items-center justify-center gap-1.5 rounded-full px-2 text-[13px] font-bold ${etkinGorunum === k ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
+              className={`inline-flex min-h-[38px] ${DOKUNMA_44} ${kisa ? 'w-10 flex-none' : 'flex-1'} items-center justify-center gap-1.5 rounded-full px-2 text-[13px] font-bold ${etkinGorunum === k ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
               data-gorunum={k}
             >
               {(basik || gorunumler.length < 4) && <S className="h-4 w-4 shrink-0" />}
@@ -411,9 +420,10 @@ export function AtolyeEkrani({
               aracKutusu={atolye.aracKutusu}
               aktif={aktif}
               sayimlar={sayimlar}
-              baslik={ayriKod ? `${dunyaSira + 1}. sahanın kodu` : 'Kodun'}
+              baslik={ayriKod ? `${dunyaSira + 1}. ${sahneAdi(atolye).tamlayan} kodu` : 'Kodun'}
               kutuBasligi={etkinGorunum === 'sozde' ? 'Komutlar' : kart ? 'Kartlar' : 'Bloklar'}
               kart={kart}
+              ilkokul={atolye.sinif <= 4}
               enFazlaBlok={atolye.enCokBlok}
               degiskenler={degiskenAdlari}
               olcumler={atolye.olcumler}
@@ -436,10 +446,10 @@ export function AtolyeEkrani({
 
   return (
     <div ref={kokRef} className="relative flex h-full w-full flex-col bg-background text-foreground" data-atolye={atolye.id}>
-      {/* Basıkta yönerge ile gövde birlikte kayar (görev ekranıyla aynı düzen; bkz. ortak.tsx basikMi) */}
-      <div className={basik ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain' : 'flex min-h-0 flex-1 flex-col'} data-basik={basik || undefined}>
+      {/* Basıkta ve küçük telefonda yönerge ile gövde birlikte kayar (görev ekranıyla aynı; bkz. ortak.tsx yonergeKayarMi) */}
+      <div ref={kapRef} className={kayan ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain' : 'flex min-h-0 flex-1 flex-col'} data-basik={basik || undefined} data-kayan-yonerge={kayan || undefined}>
         {yonerge}
-        <div className={basik ? 'flex h-full' : `min-h-0 flex-1 ${dar ? 'overflow-auto' : 'flex'}`}>
+        <div ref={govdeRef} className={basik ? 'flex h-full' : kayan ? '' : `min-h-0 flex-1 ${dar ? 'overflow-auto' : 'flex'}`}>
           {tuval}
           {kod}
         </div>

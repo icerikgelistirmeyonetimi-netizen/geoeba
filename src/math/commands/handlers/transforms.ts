@@ -2,6 +2,7 @@ import type { FunctionObject, MathObject, ObjectType, Point2D, PointObject, Slid
 import type { CommandHandler } from '../types';
 import { shiftFunction } from './edit/geometry';
 import { COLORS, type CommandScene, colorIn, fail, tidy, trNum } from '../scene';
+import { koordinatMetni } from '../../coordinates';
 import { type LabelRef, labelKey } from '../text';
 import {
   type Anchor, Ctx, type Equation, type PointMap, ORIGIN, anchorFromLabel, createImages, defaultAnchor, describe, describeAll, dilateMap, dilateSliderMap, dist,
@@ -431,7 +432,7 @@ function findSliderVector(ctx: Ctx): Vector | null {
       const [px, py] = parts as (SliderComponent | number)[];
       const text = (p: SliderComponent | number) => typeof p === 'number' ? trNum(p) : `${p.sign < 0 ? '-' : ''}${p.name}`;
       return {
-        phrase: `(${text(px)}; ${text(py)}) vektörüyle`, exclude: [],
+        phrase: `${koordinatMetni(text(px), text(py))} vektörüyle`, exclude: [],
         slider: { fixed: { x: typeof px === 'number' ? px : 0, y: typeof py === 'number' ? py : 0 }, ...(typeof px === 'object' ? { x: px } : {}), ...(typeof py === 'object' ? { y: py } : {}) },
       };
     }
@@ -568,7 +569,7 @@ const translate: CommandHandler = {
     'ABC üçgenini AB vektörü kadar ötele',
     "ABC'yi 3 birim sağa 2 birim yukarı ötele",
     'A noktasını 4 birim sola ötele',
-    'çemberi (-2; 1) kadar ötele',
+    'çemberi (-2, 1) kadar ötele',
     "ABCD'yi A'dan C'ye ötele",
     "A'yı (5, 5) noktasına ötele",
     "[AB]'nin (1, 1) ötelemesini çiz",

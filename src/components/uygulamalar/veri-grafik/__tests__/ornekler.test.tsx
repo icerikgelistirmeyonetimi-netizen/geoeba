@@ -419,10 +419,10 @@ describe('Örnek galerisi (SSR)', () => {
   const galeri = (ek: Partial<React.ComponentProps<typeof OrnekGalerisi>> = {}) =>
     renderToStaticMarkup(<OrnekGalerisi yukluOrnekId={null} onceki={null} onYukle={bos} onOncekiTabloyaDon={bos} genislik={860} {...ek} />);
 
-  it('Tüm araçlar: 32 örnek (4 ilkokul + 16 ortaokul + 12 lise): 32 data-ornek ve 32 role="menuitem"; 14 konu; ilk span örneğin adı; mini grafik önerilen türde ve dolu', () => {
+  it('Tüm araçlar: 34 örnek (6 ilkokul + 16 ortaokul + 12 lise): 34 data-ornek ve 34 role="menuitem"; 14 konu; ilk span örneğin adı; mini grafik önerilen türde ve dolu', () => {
     const html = galeri();
-    expect(html.match(/data-ornek="/g)).toHaveLength(32);
-    expect(html.match(/role="menuitem"/g)).toHaveLength(32);
+    expect(html.match(/data-ornek="/g)).toHaveLength(34);
+    expect(html.match(/role="menuitem"/g)).toHaveLength(34);
     expect(html.match(/data-ornek-konusu="/g)).toHaveLength(14);
     for (const k of ORNEK_KONULARI) expect(html).toContain(`aria-label="${k.ad}"`);
     expect(html).not.toMatch(BOZUK);

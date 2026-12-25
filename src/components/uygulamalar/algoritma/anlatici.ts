@@ -6,7 +6,7 @@ import type { DunyaDurumu, DunyaTanimi } from './dunya';
 import { SULAMA_LITRE, bitkiSirasi, hedefAdi, hedefteMi, hucreNo, izgara, koordinatlar } from './dunya';
 import { hataIletisi, noktaMetni, ozneli } from './degerlendirme';
 import type { Blok, Program } from './program';
-import { blokBul, govdeliMi, karsilastirmaMetni, karsilastirmaMi, sayiMetni } from './program';
+import { blokBasligi, blokBul, govdeliMi, karsilastirmaMetni, karsilastirmaMi, sayiMetni, soruEki } from './program';
 import { degerMetni, type Adim } from './yorumlayici';
 
 const SORU: Record<string, string> = {
@@ -52,13 +52,15 @@ function adimAnlatimiHam(a: Adim, onceki: DunyaDurumu, program: Program, dunya: 
       const atla = blok && govdeliMi(blok) && !a.sonuc ? (blok.tur === 'eger' && blok.degilse ? ' Değilse kolu çalışır.' : ' İçteki bloklar atlanır.') : '';
       if (a.kosul && a.aciklama) return `${a.aciklama}. Sonuç: ${a.sonuc ? 'doğru (1).' : 'yanlış (0).'}${atla}`;
       if (a.kosul && karsilastirmaMi(a.kosul) && a.degerler) {
-        return `${karsilastirmaMetni(a.kosul)} mi? ${sayiMetni(a.degerler[0])} ile ${sayiMetni(a.degerler[1])}: ${a.sonuc ? 'Evet.' : 'Hayır.'}${atla}`;
+        const soru = karsilastirmaMetni(a.kosul);
+        return `${soru} ${soruEki(soru)}? ${sayiMetni(a.degerler[0])} ile ${sayiMetni(a.degerler[1])}: ${a.sonuc ? 'Evet.' : 'Hayır.'}${atla}`;
       }
       return `Robot baktı: ${SORU[(a.kosul as string) ?? ''] ?? 'Koşul doğru mu'}? ${a.sonuc ? 'Evet.' : 'Hayır.'}${atla}`;
     }
     case 'atama':
       return `${a.degisken} şimdi ${degerMetni(a.deger ?? 0, !!a.harf)}.`;
     case 'yaz':
+      if (blok && blok.tur === 'yaz' && blok.etiket) return blok.ifadeler[0].tur === 'islem' ? `${blokBasligi(blok)} = ${a.cikti ?? ''}.` : `Sonuç yazıldı: ${a.cikti ?? ''}.`;
       return `Çıktıya ${a.cikti ?? ''} yazıldı.`;
     case 'cagri':
       return tezgahta ? `${a.komut} çalışıyor.` : `${a.komut} komutu çalışıyor.`;
@@ -115,6 +117,7 @@ export function baslangicAnlatimi(dunya: DunyaTanimi, kart = !!dunya.adimIzi): s
   const n = dunya.bitkiler.length;
   const g = izgara(dunya);
   const kur = kart ? 'Kartları diz, sonra Çalıştır düğmesine bas.' : 'Kodu kur, sonra Çalıştır düğmesine bas.';
+  if (dunya.tezgah?.adimListesi) return 'Tezgâh hazır. Adımları sıraya diz, sonra Çalıştır düğmesine bas.';
   if (g.tur === 'tezgah') return `Tezgâh hazır. Sözde kodu yaz, sonra Çalıştır düğmesine bas.`;
   if (g.tur === 'insaat') return `Dron hazır. ${kur}`;
   if (g.tur === 'cizim') return dunya.koordinat ? `Robot ${noktaMetni(koordinatlar(g, g.bas.x, g.bas.y))} noktasında. ${kur}` : `Çizgi robotu hazır. ${kur}`;

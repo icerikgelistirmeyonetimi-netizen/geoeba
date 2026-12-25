@@ -6,15 +6,16 @@ import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowUp, ChevronDown, Compass, MessageSquareText, Search, X } from 'lucide-react';
 import { useWorkspace } from '@/state/WorkspaceContext';
 import { ToolMode } from '@/types/workspace';
-import { COMMAND_CATALOG, COMMAND_EXAMPLES, executeTurkishCommand, normalizeCommand } from '@/math/turkishCommands';
+import { COMMAND_EXAMPLES, executeTurkishCommand, normalizeCommand } from '@/math/turkishCommands';
 import { MAX_COMMAND_LENGTH } from '@/math/commands/engine';
 import { ornegiAdlandir, ornegiHazirla } from '@/math/commands/ornekUyarlama';
 import {
   KOMUT_KENAR_PAYI, fitViewport, historyConflict, historySteps, sanitizeViewportPatch, shouldForceMeasurements, viewportCenter,
   yeniNesneleriGoster, zoomViewport,
 } from '@/math/commands/viewActions';
-import { TOOL_GROUPS, aracAdi } from './toolDefinitions';
-import { aracSecilebilirMi, kapaliAracBildirimi, type KademeDuzeyi } from './kademeDuzeyleri';
+import { TOOL_GROUPS } from './toolDefinitions';
+import type { KademeDuzeyi } from './kademeDuzeyleri';
+import { acikKomutOrnekleri, komutKapisi, ornekKapaliMi } from './komutKapisi';
 import { yardimAra, yardimSorgusu } from './yardim/yardimSecimi';
 import { kesfetiAc } from './yardim/yardimOlaylari';
 import { useKademeDuzeyi } from '@/hooks/useKademeDuzeyi';
@@ -25,15 +26,32 @@ import { panelYazimi } from '@/math/panelYazimlari';
 import { MatematikMetni } from './MatematikMetni';
 import { YazimKopyala } from './YazimKopyala';
 
-/** "Nokta aracını seç" önerileri; ortaokulda yalnız paneldeki araçlar (kademeDuzeyleri.aracSecilebilirMi) */
-const aracOrnekleri = (secilebilir: (arac: string) => boolean) =>
-  TOOL_GROUPS.flatMap(group => group.tools.filter(tool => secilebilir(tool.id)).map(tool => `${tool.name} aracını seç`));
-/** Seçilemeyen araçların " <ad> aracı" kalıbı: kalıbı içeren öneri (ör. "elips aracına geç ve eksenleri gizle",
- *  anlamsal "Elips aracını seç") listede gösterilmez; yazılırsa yine "ortaokulda kapalı" bildirimi çıkar. */
-export const kapaliAracKaliplari = (secilebilir: (arac: string) => boolean) =>
-  TOOL_GROUPS.flatMap(group => group.tools.filter(tool => !secilebilir(tool.id)).map(tool => ` ${normalizeCommand(`${tool.name} aracı`)}`));
-export const kapaliAraciOnerir = (oneri: string, kaliplar: readonly string[]) =>
-  kaliplar.length > 0 && kaliplar.some(k => ` ${normalizeCommand(oneri)}`.includes(k));
+/** "Nokta aracını seç" önerileri; kademede kapalı olanları searchCommands süzer (komutKapisi) */
+const ARAC_ORNEKLERI = TOOL_GROUPS.flatMap(group => group.tools.map(tool => `${tool.name} aracını seç`));
+/** Kutunun ve örnek listesinin metinleri: ilkokul ve ortaokulda örnek cümleler o kademede çalışan komutlardır */
+const KUTU_METINLERI = {
+  genel: {
+    yerTutucu: 'Örn. kenarları 3, 4, 5 olan üçgen çiz ve alanını göster',
+    ikiIslem: 'üçgen çiz ve alanını göster',
+    teoremler: ' Teoremler de adıyla istenir (“Tales teoremi şekli çiz”, “ABC üçgeninde Öklid teoremini uygula”).',
+    arama: 'Örneklerde ara: çember, yansıt, alan, sürgü…',
+    kapsam: 'çizim, inşa, dönüşüm, ölçüm, düzenleme, görünüm, sürgü ve fonksiyonlar; ayrıca teoremler: Öklid, Pisagor, Tales, üçgen ve çember teoremleri (“Öklid üçgeni çiz”, “kesenler teoremini göster”).',
+  },
+  ortaokul: {
+    yerTutucu: 'Örn. kenarları 3, 4, 5 olan üçgen çiz ve alanını göster',
+    ikiIslem: 'üçgen çiz ve alanını göster',
+    teoremler: ' Pisagor bağıntısı da adıyla istenir (“Pisagor şekli çiz”).',
+    arama: 'Örneklerde ara: çember, yansıt, alan, sürgü…',
+    kapsam: 'çizim, inşa, dönüşüm, ölçüm, düzenleme, görünüm, sürgü ve fonksiyonlar.',
+  },
+  ilkokul: {
+    yerTutucu: 'Örn. bir kare çiz',
+    ikiIslem: 'üçgen çiz ve çevresini ölç',
+    teoremler: '',
+    arama: 'Örneklerde ara: çember, yansıt, kesir…',
+    kapsam: 'çizim, dönüşüm, ölçüm, düzenleme, görünüm ve kesirler.',
+  },
+};
 /** Komut kutusunun 2B tuvali örten kısmı (tuval pikseliyle); kutu tuvalin dışındaysa boş. */
 function kutununOrtusu(kutu: HTMLElement | null): { x: number; y: number; w: number; h: number }[] {
   const svg = kutu?.closest('[data-calisma-alani]')?.querySelector('svg[data-workspace-canvas="2d"]');
@@ -101,19 +119,20 @@ export function CommandPanel({ onSelectTool, variant = 'bar', visible = true, in
   const listId = useId();
   const helpId = useId();
   const drawer = variant === 'drawer';
-  // Ortaokulda panelde olmayan araç komutla da seçilmez ve önerilmez (alan uzmanı, 4. tur); komutla şekil kurmak serbest
+  // İlkokul ve ortaokulda panelde olmayan iş komutla da yapılmaz ve önerilmez (alan uzmanı, 4. tur; TEGM, Aralık 2026)
   const [kademeDuzeyi] = useKademeDuzeyi();
-  const toolExamples = useMemo(() => aracOrnekleri((arac) => aracSecilebilirMi(kademeDuzeyi, arac)), [kademeDuzeyi]);
-  const kapaliKaliplar = useMemo(() => kapaliAracKaliplari((arac) => aracSecilebilirMi(kademeDuzeyi, arac)), [kademeDuzeyi]);
+  const kapi = komutKapisi(kademeDuzeyi);
+  const metinler = KUTU_METINLERI[kademeDuzeyi === 'ilkokul' || kademeDuzeyi === 'ortaokul' ? kademeDuzeyi : 'genel'];
   // Yanıtlar MEB yazımıyla gösterilir (şapkalı açı, mutlak değer çizgisi, yay imi).
   // Komut yanıtı HER ZAMAN tam yazımdadır; "Yalnızca değer" yalnızca tuval etiketlerini seyreltir.
   const yazim = useMemo(() => panelYazimi(styleSettings), [styleSettings]);
   const meaning = useSemanticCommands(text, visible && focused);
   const lexicalSuggestions = useMemo(() => searchCommands(text, {
-    examples: toolExamples, history: lastCommands, labels: objects.map(o => o.label),
-  }), [text, lastCommands, objects, toolExamples]);
+    examples: ARAC_ORNEKLERI, history: lastCommands, labels: objects.map(o => o.label), kapali: ornek => ornekKapaliMi(kademeDuzeyi, ornek),
+  }), [text, lastCommands, objects, kademeDuzeyi]);
   const interpretations = meaning.matches.filter(m => m.score >= 0.55 && m.score >= meaning.matches[0].score - 0.1)
-    .map(match => interpretSemanticMatch(text, match, objects, selectedObjectIds));
+    .map(match => interpretSemanticMatch(text, match, objects, selectedObjectIds))
+    .filter(item => !ornekKapaliMi(kademeDuzeyi, item.command ?? text));
   // Yazılan komut (ya da yazım hatası düzeltilmiş hâli) motorca zaten çalışıyorsa anlam eşleşmesi önerilmez: çoğu kez
   // daha kaba ya da ilgisiz bir komuttur ("üçgen çiz", hatalı yazımda "yay çiz") ve doğru yazana gereksiz kalabalık
   // yapar (kullanıcı, 10 Aralık 2026). Deneme yalnız anlam eşleşmesi geldiğinde yapılır.
@@ -121,12 +140,12 @@ export function CommandPanel({ onSelectTool, variant = 'bar', visible = true, in
   const duzeltme = lexicalSuggestions.find(s => s.kind === 'correction')?.text;
   const yazilanCalisir = useMemo(() => {
     if (!anlamEslesmesiVar || !text.trim()) return false;
-    const calisir = (komut: string) => executeTurkishCommand(komut, kaynakNesneler, selectedObjectIds, { viewport, styleSettings, pendingPointIds, showMeasurementsOnCreate: false }).ok;
+    const calisir = (komut: string) => executeTurkishCommand(komut, kaynakNesneler, selectedObjectIds, { viewport, styleSettings, pendingPointIds, showMeasurementsOnCreate: false, kapi }).ok;
     return calisir(text.trim()) || (!!duzeltme && calisir(duzeltme));
-  }, [anlamEslesmesiVar, text, duzeltme, kaynakNesneler, selectedObjectIds, viewport, styleSettings, pendingPointIds]);
+  }, [anlamEslesmesiVar, text, duzeltme, kaynakNesneler, selectedObjectIds, viewport, styleSettings, pendingPointIds, kapi]);
   const semanticSuggestions: CommandSuggestion[] = yazilanCalisir ? [] : interpretations.flatMap(item => item.command ? [{ text: item.command, kind: 'semantic' as const }] : []);
   // Yazım düzeltmesi ("Bunu mu demek istediniz?") her zaman en üstte
-  const suggestions = [...lexicalSuggestions.filter(s => s.kind === 'correction'), ...semanticSuggestions, ...lexicalSuggestions.filter(s => s.kind !== 'correction')].filter(item => !kapaliAraciOnerir(item.text, kapaliKaliplar))
+  const suggestions = [...lexicalSuggestions.filter(s => s.kind === 'correction'), ...semanticSuggestions, ...lexicalSuggestions.filter(s => s.kind !== 'correction')]
     // Yazılanın aynısı listede tekrar gösterilmez (arama motoru tam yazılan örneği de bulur; burada gereksiz)
     .filter(item => normalizeCommand(item.text) !== normalizeCommand(text)).filter((item, index, all) =>
     all.findIndex(other => normalizeCommand(other.text) === normalizeCommand(item.text)) === index).slice(0, 6);
@@ -134,7 +153,9 @@ export function CommandPanel({ onSelectTool, variant = 'bar', visible = true, in
 
   // Komut örnekleri: aile başlıklarına göre; filtre başlıkta, aile kimliğinde ya da örnekte geçen sözcüklerle çalışır.
   const helpGroups = useMemo(() => {
-    const groups = COMMAND_CATALOG.length ? COMMAND_CATALOG : [{ id: 'temel', title: 'Temel komutlar', examples: COMMAND_EXAMPLES }];
+    if (!help) return [];
+    const acik = acikKomutOrnekleri(kademeDuzeyi);
+    const groups = acik.length ? acik : [{ id: 'temel', title: 'Temel komutlar', examples: COMMAND_EXAMPLES }];
     const query = normalizeCommand(helpFilter);
     if (!query) return groups;
     const byId = groups.filter(group => normalizeCommand(group.id) === query);
@@ -144,7 +165,7 @@ export function CommandPanel({ onSelectTool, variant = 'bar', visible = true, in
       const titleHit = terms.every(term => normalizeCommand(group.title).includes(term));
       return { ...group, examples: titleHit ? group.examples : group.examples.filter(example => terms.every(term => normalizeCommand(example).includes(term))) };
     }).filter(group => group.examples.length > 0);
-  }, [helpFilter]);
+  }, [help, helpFilter, kademeDuzeyi]);
 
   // Çok satırlı giriş: yazdıkça büyür (en fazla MAX_INPUT_HEIGHT), sonra kaydırılır.
   // Kutu border-box olduğu için yüksekliğe KENARLIK payı eklenir; eklenmeyince içerik 2 px taşıyor
@@ -177,18 +198,11 @@ export function CommandPanel({ onSelectTool, variant = 'bar', visible = true, in
     if (!raw) return;
     // pendingPointIds: yarım kalmış çokgen/parça çiziminin tıklanmış noktaları komut yolunda da KULLANIMDA sayılır.
     // Komut motoru bütün diziyi yeniden yazar: ilkokul görünümü (gizli adlar) değil GERÇEK nesneler üzerinde çalışır
-    const plan = executeTurkishCommand(raw, kaynakNesneler, selectedObjectIds, { viewport, styleSettings, pendingPointIds, showMeasurementsOnCreate: false });
+    const plan = executeTurkishCommand(raw, kaynakNesneler, selectedObjectIds, { viewport, styleSettings, pendingPointIds, showMeasurementsOnCreate: false, kapi });
     if (!plan.ok) {
       if (!preserveDraft) setText(raw);
       setResult({ ok: false, message: plan.message, suggestions: plan.suggestions?.length ? plan.suggestions : suggestions.map(s => s.text) });
       return;
-    }
-    for (const action of plan.actions) {
-      if (action.kind === 'selectTool' && kademeDuzeyi !== 'tum' && !aracSecilebilirMi(kademeDuzeyi, action.tool)) {
-        if (!preserveDraft) setText(raw);
-        setResult({ ok: false, message: kapaliAracBildirimi(kademeDuzeyi, aracAdi(action.tool)) });
-        return;
-      }
     }
     const conflict = historyConflict(plan);
     if (conflict) { if (!preserveDraft) setText(raw); setResult({ ok: false, message: conflict }); return; }
@@ -315,12 +329,12 @@ export function CommandPanel({ onSelectTool, variant = 'bar', visible = true, in
       </span>
     </div>
     {help && <div id={helpId} className={`${popoverClass} z-40 flex max-h-[24rem] flex-col rounded-xl border border-border bg-card p-3 shadow-xl`}>
-      <p className="text-xs text-muted-foreground mb-2">Ne istediğinizi kendi cümlenizle yazın ya da mikrofona söyleyin. Bir cümlede birden fazla işlem olabilir (“üçgen çiz ve alanını göster”). Nesnelere adıyla (ABC, [AB], A&apos;) ya da seçerek başvurun. Teoremler de adıyla istenir (“Tales teoremi şekli çiz”, “ABC üçgeninde Öklid teoremini uygula”). Hedef belirsizse nasıl düzelteceğiniz söylenir; anlaşılmayan komut çizimi değiştirmez. Shift+Enter yeni satır açar.</p>
+      <p className="text-xs text-muted-foreground mb-2">Ne istediğinizi kendi cümlenizle yazın ya da mikrofona söyleyin. Bir cümlede birden fazla işlem olabilir (“{metinler.ikiIslem}”). Nesnelere adıyla (ABC, [AB], A&apos;) ya da seçerek başvurun.{metinler.teoremler} Hedef belirsizse nasıl düzelteceğiniz söylenir; anlaşılmayan komut çizimi değiştirmez. Shift+Enter yeni satır açar.</p>
       <label className="relative mb-2 block">
         <Search aria-hidden className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
         <input type="search" aria-label="Komut örneklerinde ara" value={helpFilter} onChange={e => setHelpFilter(e.target.value)}
           onKeyDown={e => { if (e.key === 'Escape') { e.preventDefault(); setHelp(false); inputRef.current?.focus(); } }}
-          placeholder="Örneklerde ara: çember, yansıt, alan, sürgü…" autoComplete="off"
+          placeholder={metinler.arama} autoComplete="off"
           className="w-full rounded-lg border border-border bg-background py-1.5 pl-7 pr-2 text-xs outline-none focus:ring-2 focus:ring-primary/30" />
       </label>
       <div className="min-h-0 flex-1 space-y-2.5 overflow-auto pr-1">
@@ -331,14 +345,14 @@ export function CommandPanel({ onSelectTool, variant = 'bar', visible = true, in
           <div className="flex flex-wrap gap-1.5">{group.examples.map(example => {
             const gorunen = ornegiAdlandir(example, kaynakNesneler);
             return <button key={example} type="button" onClick={() => {
-              chooseSuggestion(ornegiHazirla(gorunen, kaynakNesneler, selectedObjectIds, { viewport, styleSettings, pendingPointIds, showMeasurementsOnCreate: false }).komut);
+              chooseSuggestion(ornegiHazirla(gorunen, kaynakNesneler, selectedObjectIds, { viewport, styleSettings, pendingPointIds, showMeasurementsOnCreate: false, kapi }).komut);
               setHelp(false);
             }} className="rounded-lg border border-border px-2 py-1.5 text-left text-xs hover:bg-muted">{gorunen}</button>;
           })}</div>
         </section>)}
         {helpGroups.length === 0 && <p className="text-xs text-muted-foreground">“{helpFilter}” için örnek bulunamadı. Yine de cümlenizi yazıp deneyebilirsiniz.</p>}
       </div>
-      <p className="mt-2 text-[11px] text-muted-foreground">Araç kutusundaki işlerin hepsi yazarak ya da konuşarak da yapılabilir: çizim, inşa, dönüşüm, ölçüm, düzenleme, görünüm, sürgü ve fonksiyonlar; ayrıca teoremler: Öklid, Pisagor, Tales, üçgen ve çember teoremleri (“Öklid üçgeni çiz”, “kesenler teoremini göster”).</p>
+      <p className="mt-2 text-[11px] text-muted-foreground">Araç kutusundaki işlerin hepsi yazarak ya da konuşarak da yapılabilir: {metinler.kapsam}</p>
       {/* Ayrıntılı anlatım (adımlar, sağ tık menüsü, görseller) Yardım > Keşfet'te; arama metni oraya taşınır */}
       <button type="button" data-kesfete-git
         onClick={() => { setHelp(false); kesfetiAc({ sorgu: helpGroups.some(group => group.id === helpFilter) ? '' : helpFilter.trim() }); }}
@@ -362,7 +376,7 @@ export function CommandPanel({ onSelectTool, variant = 'bar', visible = true, in
       <textarea ref={inputRef} role="combobox" aria-label="Çizim komutu" aria-autocomplete="list" aria-expanded={showSuggestions}
         aria-controls={showSuggestions ? listId : undefined} aria-activedescendant={showSuggestions && activeSuggestion >= 0 ? `${listId}-${activeSuggestion}` : undefined}
         onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} value={text} onChange={e => changeText(e.target.value)} maxLength={MAX_COMMAND_LENGTH}
-        placeholder="Örn. kenarları 3, 4, 5 olan üçgen çiz ve alanını göster" autoComplete="off" spellCheck={false} rows={1}
+        placeholder={metinler.yerTutucu} autoComplete="off" spellCheck={false} rows={1}
         className="min-w-0 flex-1 resize-none rounded-xl border border-border bg-background px-3 py-2 text-sm leading-5 outline-none focus:ring-2 focus:ring-primary/30"
         style={{ maxHeight: MAX_INPUT_HEIGHT }}
         onKeyDown={e => {

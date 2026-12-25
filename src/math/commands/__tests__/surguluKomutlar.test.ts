@@ -154,7 +154,7 @@ describe('sürgülü öteleme', () => {
     const kaydi = set(set(r.objects, 'a', -1), 'b', 5);
     expect(point(kaydi, "B'").x).toBeCloseTo(3, 9);
     expect(point(kaydi, "B'").y).toBeCloseTo(5, 9);
-    expect(r.message).toContain('(a; b) vektörüyle ötelendi (şu an (3; 2) vektörü)');
+    expect(r.message).toContain('(a, b) vektörüyle ötelendi (şu an (3, 2) vektörü)');
   });
 
   it('karışık bileşen, eksi işaret, yön sözcükleri ve doğrultu boyunca uzunluk', () => {

@@ -10,7 +10,7 @@
  * Konum: bir bloğun yeri { ebeveyn, indeks } ile verilir. ebeveyn null ise kök; bir kabın kimliği
  * ise o kabın gövdesi; `kimlik + DEGILSE` ise "eğer" bloğunun "değilse" kolu.
  *
- * Değişkenler (5. sınıftan): `ata` bloğu bir değişkene ifade değerini verir (sayaç ← sayaç + 1).
+ * Değişkenler (6. sınıftan): `ata` bloğu bir değişkene ifade değerini verir (sayaç ← sayaç + 1).
  * İfade: sayı · değişken · ölçüm (buradaki domatesin kütlesi, depo, x, y) · iki ifade arasında işlem.
  *
  * Lise (hazırlık, 9, 10; TEGM geri bildirimi, Kasım 2026): koşullar mantık bağlaçlarıyla birleşir (VE, VEYA,
@@ -35,7 +35,8 @@ export type EylemTuru =
   | 'kalemIndir';
 export type KosulTuru = 'cikistayim' | 'toprakKuru' | 'domatesKirmizi' | 'yaprakSari';
 
-export type IslemOp = '+' | '-' | '×' | '÷' | 'mod';
+/** 'kalan': 'mod' ile aynı işlem, ortaokul yazımıyla ("sıra ÷ 3 işleminde kalan"); lisede "sıra mod 3" */
+export type IslemOp = '+' | '-' | '×' | '÷' | 'mod' | 'kalan';
 /** kütle: robotun bulunduğu yerdeki domatesin kütlesi (g) · depo: depodaki su (L) · x, y: koordinat */
 export type OlcumTuru = 'kutle' | 'depo' | 'x' | 'y';
 export type Ifade =
@@ -145,6 +146,8 @@ export interface YazBlogu {
   id: string;
   tur: 'yaz';
   ifadeler: Ifade[];
+  /** Adlı işlem adımı (5. sınıf, atamasız): "Kalem tutarını bul: 3 × 15"; ifadesi değiştirilmez, adımın yeri değişir */
+  etiket?: string;
 }
 export type GovdeliBlok = KezBlogu | KadarBlogu | EgerBlogu | TanimBlogu | IcinBlogu;
 export type YalinBlok = EylemBlogu | AtaBlogu | CagirBlogu | YazBlogu;
@@ -161,7 +164,7 @@ export type BlokSablonu =
   | { tur: 'tanim'; ad: string }
   | { tur: 'cagir'; ad: string }
   | { tur: 'icin'; degisken: string; liste?: string; bas?: Ifade; son?: Ifade }
-  | { tur: 'yaz'; ifadeler: Ifade[] };
+  | { tur: 'yaz'; ifadeler: Ifade[]; etiket?: string };
 
 export const KEZ_EN_AZ = 1;
 export const KEZ_EN_COK = 20;
@@ -249,7 +252,7 @@ export function sablondanBlok(s: BlokSablonu, kimlik: () => string = yeniKimlik)
         ? { id, tur: 'icin', degisken: s.degisken, liste: s.liste, govde: [] }
         : { id, tur: 'icin', degisken: s.degisken, bas: ifadeKopya(s.bas ?? { tur: 'sayi', deger: 1 }), son: ifadeKopya(s.son ?? { tur: 'sayi', deger: 5 }), govde: [] };
     case 'yaz':
-      return { id, tur: 'yaz', ifadeler: s.ifadeler.map(ifadeKopya) };
+      return { id, tur: 'yaz', ifadeler: s.ifadeler.map(ifadeKopya), ...(s.etiket ? { etiket: s.etiket } : {}) };
   }
 }
 
@@ -290,10 +293,12 @@ export type KisaBlok =
   | ['her', string, IfadeKisa, IfadeKisa, KisaBlok[]]
   /** HER x ∈ L İÇİN */
   | ['herEleman', string, string, KisaBlok[]]
-  | ['yaz', IfadeKisa[]];
+  | ['yaz', IfadeKisa[]]
+  /** Adlı işlem adımı */
+  | ['yaz', IfadeKisa[], string];
 
 const OLCUMLER: readonly OlcumTuru[] = ['kutle', 'depo', 'x', 'y'];
-const ISLEMLER: readonly IslemOp[] = ['+', '-', '×', '÷', 'mod'];
+const ISLEMLER: readonly IslemOp[] = ['+', '-', '×', '÷', 'mod', 'kalan'];
 export const KARSILASTIRMALAR: readonly KarsilastirmaOp[] = ['<', '>', '=', '≠', '≤', '≥'];
 
 export function ifadeKur(k: IfadeKisa): Ifade {
@@ -369,7 +374,7 @@ export function programKur(kisa: readonly KisaBlok[], onek = 'p'): Program {
         case 'herEleman':
           return { id, tur: 'icin', degisken: k[1], liste: k[2], govde: kur(k[3]) };
         case 'yaz':
-          return { id, tur: 'yaz', ifadeler: k[1].map(ifadeKur) };
+          return { id, tur: 'yaz', ifadeler: k[1].map(ifadeKur), ...(k[2] ? { etiket: k[2] } : {}) };
       }
     });
   return kur(kisa);
@@ -698,7 +703,7 @@ export function yapiAnahtari(p: Program): string {
         case 'icin':
           return `icin(${b.degisken}${b.liste ? `∈${b.liste}` : `:${b.bas ? ifadeAnahtari(b.bas) : ''}..${b.son ? ifadeAnahtari(b.son) : ''}`})[${yapiAnahtari(b.govde)}]`;
         case 'yaz':
-          return `yaz(${b.ifadeler.map(ifadeAnahtari).join(';')})`;
+          return `yaz(${b.etiket ? `${b.etiket}:` : ''}${b.ifadeler.map(ifadeAnahtari).join(';')})`;
       }
     })
     .join(',');
@@ -782,7 +787,7 @@ export function programGecerli(x: unknown, derinlik = 0): x is Program {
           programGecerli(o.govde, derinlik + 1)
         );
       case 'yaz':
-        return Array.isArray(o.ifadeler) && o.ifadeler.length > 0 && o.ifadeler.length <= 4 && o.ifadeler.every((i) => ifadeGecerli(i));
+        return Array.isArray(o.ifadeler) && o.ifadeler.length > 0 && o.ifadeler.length <= 4 && o.ifadeler.every((i) => ifadeGecerli(i)) && (o.etiket === undefined || (typeof o.etiket === 'string' && o.etiket.length <= 40));
       default:
         return false;
     }
@@ -847,16 +852,19 @@ export const OLCUM_ACIKLAMASI: Record<OlcumTuru, string> = {
   y: 'robotun y koordinatı',
 };
 
-/** Türkçe sayı yazımı: ondalık virgül, eksi işareti "−" */
+/** Türkçe sayı yazımı: ondalık virgül, eksi işareti "−". En çok 5 basamakta biten ondalık tam yazılır (1,40625), bitmeyen 2 basamağa yuvarlanır (0,33) */
 export function sayiMetni(n: number): string {
-  const m = Number.isInteger(n) ? String(Math.abs(n)) : Math.abs(n).toLocaleString('tr-TR', { maximumFractionDigits: 2 });
+  const biter = Math.abs(n * 1e5 - Math.round(n * 1e5)) < 1e-6;
+  const m = Number.isInteger(n) ? String(Math.abs(n)) : Math.abs(n).toLocaleString('tr-TR', { maximumFractionDigits: biter ? 5 : 2 });
   return n < 0 ? `−${m}` : m;
 }
 
-const ONCELIK: Record<IslemOp, number> = { '+': 1, '-': 1, '×': 2, '÷': 2, mod: 2 };
-const OP_YAZI: Record<IslemOp, string> = { '+': '+', '-': '−', '×': '×', '÷': '÷', mod: 'mod' };
+export const ONCELIK: Record<IslemOp, number> = { '+': 1, '-': 1, '×': 2, '÷': 2, mod: 2, kalan: 2 };
+export const OP_YAZI: Record<IslemOp, string> = { '+': '+', '-': '−', '×': '×', '÷': '÷', mod: 'mod', kalan: '÷' };
+/** Kalan işleminin bölme yazımından sonraki sözü: "sıra ÷ 3 işleminde kalan" */
+export const KALAN_SOZU = 'işleminde kalan';
 
-/** İfadenin okunur yazımı: "sayaç + 1", "2 × i − 1", "(a + b) × 2" */
+/** İfadenin okunur yazımı: "sayaç + 1", "2 × i − 1", "(a + b) × 2", "sıra ÷ 3 işleminde kalan" */
 export function ifadeMetni(i: Ifade, ust = 0, sagda = false): string {
   switch (i.tur) {
     case 'sayi':
@@ -868,6 +876,8 @@ export function ifadeMetni(i: Ifade, ust = 0, sagda = false): string {
     case 'islem': {
       const o = ONCELIK[i.op];
       const m = `${ifadeMetni(i.sol, o)} ${OP_YAZI[i.op]} ${ifadeMetni(i.sag, o, true)}`;
+      // Sözle biten yazım başka bir işlemin içindeyse her zaman ayraç alır
+      if (i.op === 'kalan') return ust ? `(${m} ${KALAN_SOZU})` : `${m} ${KALAN_SOZU}`;
       return o < ust || (sagda && o === ust) ? `(${m})` : m;
     }
     case 'uzunluk':
@@ -883,6 +893,25 @@ export const KARSILASTIRMA_YAZI: Record<KarsilastirmaOp, string> = { '<': '<', '
 
 export function karsilastirmaMetni(k: Karsilastirma): string {
   return `${ifadeMetni(k.sol)} ${KARSILASTIRMA_YAZI[k.op]} ${ifadeMetni(k.sag)}`;
+}
+
+const BIRLER = ['sıfır', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz'];
+const ONLAR = ['', 'on', 'yirmi', 'otuz', 'kırk', 'elli', 'altmış', 'yetmiş', 'seksen', 'doksan'];
+
+/** Sayının okunuşundaki son sözcük: 36 → "altı", 40 → "kırk", 300 → "yüz", 2000 → "bin"; ondalıkta virgülden sonrası (1,25 → "beş") */
+function sonOkunan(rakamlar: string): string {
+  const n = Number(rakamlar.split(',').pop());
+  if (n === 0 || n % 10) return BIRLER[n % 10];
+  if (n % 100) return ONLAR[(n % 100) / 10];
+  return n % 1000 ? 'yüz' : n % 1e6 ? 'bin' : n % 1e9 ? 'milyon' : 'milyar';
+}
+
+/** Yazının okunuşuna uyan soru eki: "= 0" → "mı", "= 3" → "mü", "< sayaç" → "mı"; tek ünsüz harf "ke, ne" diye okunur → "mi" */
+export function soruEki(metin: string): string {
+  const son = metin.match(/(\d+(?:,\d+)?|\p{L}+)[^\p{L}\d]*$/u)?.[1] ?? '';
+  const sozcuk = /^\d/.test(son) ? sonOkunan(son) : son.toLocaleLowerCase('tr-TR');
+  const unlu = sozcuk.match(/[aeıioöuü]/g)?.pop() ?? 'e';
+  return 'aı'.includes(unlu) ? 'mı' : 'ou'.includes(unlu) ? 'mu' : 'öü'.includes(unlu) ? 'mü' : 'mi';
 }
 
 /** Bağlaçların yazımı: sözde kodda büyük harfle (VE, VEYA, DEĞİL), bloklarda ve anlatımda küçük harfle */
@@ -939,6 +968,9 @@ export function atamaMetni(b: { degisken: string; ifade: Ifade }): string {
   return `${b.degisken} ← ${ifadeMetni(b.ifade)}`;
 }
 
+/** Adlı işlem adımı: "Kalem tutarını bul: 3 × 15" (bütün görünümlerde aynı) */
+const adimMetni = (b: { etiket?: string; ifadeler: Ifade[] }) => `${b.etiket}: ${b.ifadeler.map((i) => ifadeMetni(i)).join(', ')}`;
+
 export function blokBasligi(b: Blok | BlokSablonu): string {
   switch (b.tur) {
     case 'eylem':
@@ -958,7 +990,7 @@ export function blokBasligi(b: Blok | BlokSablonu): string {
     case 'icin':
       return b.liste ? `her ${b.degisken} ∈ ${b.liste} için tekrarla` : `her ${b.degisken} için ${icinAraligi(b)} tekrarla`;
     case 'yaz':
-      return `yazdır ${b.ifadeler.map((i) => ifadeMetni(i)).join(', ')}`;
+      return b.etiket ? adimMetni(b) : `yazdır ${b.ifadeler.map((i) => ifadeMetni(i)).join(', ')}`;
   }
 }
 
@@ -1040,7 +1072,7 @@ export function sozdeBasligi(b: Blok | BlokSablonu): string {
     case 'icin':
       return b.liste ? `HER ${b.degisken} ∈ ${b.liste} İÇİN TEKRARLA` : `HER ${b.degisken} İÇİN ${icinAraligi(b)} TEKRARLA`;
     case 'yaz':
-      return `YAZDIR ${b.ifadeler.map((i) => ifadeMetni(i)).join(', ')}`;
+      return b.etiket ? adimMetni(b) : `YAZDIR ${b.ifadeler.map((i) => ifadeMetni(i)).join(', ')}`;
   }
 }
 

@@ -30,8 +30,8 @@ export interface PythonSatiri {
   blokId: string | null;
 }
 
-const PY_ISLEM: Record<IslemOp, string> = { '+': '+', '-': '-', '×': '*', '÷': '/', mod: '%' };
-const ONCELIK: Record<IslemOp, number> = { '+': 1, '-': 1, '×': 2, '÷': 2, mod: 2 };
+const PY_ISLEM: Record<IslemOp, string> = { '+': '+', '-': '-', '×': '*', '÷': '/', mod: '%', kalan: '%' };
+const ONCELIK: Record<IslemOp, number> = { '+': 1, '-': 1, '×': 2, '÷': 2, mod: 2, kalan: 2 };
 const PY_KARS: Record<KarsilastirmaOp, string> = { '<': '<', '>': '>', '=': '==', '≠': '!=', '≤': '<=', '≥': '>=' };
 /** Karşılaştırmanın değili */
 const TERS: Record<KarsilastirmaOp, KarsilastirmaOp> = { '<': '≥', '>': '≤', '=': '≠', '≠': '=', '≤': '>', '≥': '<' };

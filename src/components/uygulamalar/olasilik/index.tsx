@@ -37,7 +37,6 @@ import {
   deneyselOran,
   durumuCoz,
   durumuSerilestir,
-  logOlcekDegistir,
   ornekDurum,
   oznelAyarla,
   oznelKilidiDegistir,
@@ -46,17 +45,29 @@ import {
   sifirla,
   sinifSec,
   sonuclariEkle,
+  teorikBul,
+  teorikGorunur,
   type LabDurumu,
 } from './durum';
-import { sablonGecerli, teorikOlasilik, type Sablon, type SablonTuru, type Sonuc } from './olasilik';
+import { sablonGecerli, sayiMetni, teorikOlasilik, type Sablon, type SablonTuru, type Sonuc } from './olasilik';
 import { YakinsamaBirikeci, mulberry32, rastgeleTohum, tekDeneme, topluDeneme, type DeneyDurumu, type RastgeleUretec } from './simulasyon';
-import { gorevMetni, kademeninSiniflari, sablonuSinifaUydur, sinifAyari, topluYapilabilir, type SinifAyari } from './sinifAyarlari';
+import { gorevMetni, hazirCarkBul, kademeninSiniflari, sablonuSinifaUydur, sinifAyari, topluYapilabilir, type SinifAyari } from './sinifAyarlari';
 import { useKapGenisligi } from './useKapGenisligi';
+import { DOKUNMA_ALANI } from './dokunma';
+import { YaklasimSorusu } from './YaklasimSorusu';
+import { BOS_YEDI_GOREVLERI, GorevlerSekmesi, type YediGorevDurumu } from './GorevlerSekmesi';
 
 export { manifest } from './manifest';
 
 /** Bir karede işlenen deneme sayısı (10 000 → ~20 kare; arayüz donmaz) */
 const PARCA_BOYU = 500;
+
+/** Galton tablosunun çubuk sütunu laboratuvar bu genişliğin altındayken gizlenir: beş sayı sütunu dar sütuna çubukla sığmaz */
+const GALTON_CUBUK_ESIGI = 1400;
+
+/** 7. sınıfın görev sekmesi (şablon sekmelerinin sonunda) */
+const GOREV_SEKMESI = 'gorevler';
+type LabSekmesi = SablonTuru | typeof GOREV_SEKMESI;
 
 function ilkDurum(kademe: LevelId | null): LabDurumu {
   if (typeof window === 'undefined') return ornekDurum();
@@ -128,10 +139,14 @@ export function Laboratuvar({ durum, setDurum, ayar, kademe, onSinifDegistir }: 
   const is = useRef<Is | null>(null);
   const kare = useRef<number | null>(null);
   const [gizli, setGizli] = useState(false);
+  const [gorevAcik, setGorevAcik] = useState(false);
+  const [gorevDurumu, setGorevDurumu] = useState<YediGorevDurumu>(BOS_YEDI_GOREVLERI);
 
   if (!uretec.current) uretec.current = mulberry32(rastgeleTohum());
 
   const sablon = aktifSablon(durum);
+  const teorikAcik = teorikGorunur(durum, ayar);
+  const model = ayar.hazirCarklar ? hazirCarkBul(sablon)?.model : undefined;
   const teorik = useMemo(() => teorikOlasilik(sablon), [sablon]);
   const gecerli = sablonGecerli(sablon) && teorik.tum > 0;
   const seri = useMemo(() => new YakinsamaBirikeci({ n: durum.deneme, basari: durum.gerceklesen, noktalar: durum.yakinsama }).seri(), [durum.deneme, durum.gerceklesen, durum.yakinsama]);
@@ -229,13 +244,16 @@ export function Laboratuvar({ durum, setDurum, ayar, kademe, onSinifDegistir }: 
     setSonSonuc(null);
   }, [animasyonda, setDurum]);
 
-  const sablonSec = useCallback(
-    (tur: SablonTuru) => {
+  const sekmeSec = useCallback(
+    (sekme: LabSekmesi) => {
       if (animasyonda) return;
-      setDurum((d) => sablonTuruSec(d, tur));
+      setGorevAcik(sekme === GOREV_SEKMESI);
+      // Görevlerden aynı şablona dönmek deneyi sıfırlamaz
+      if (sekme === GOREV_SEKMESI || sekme === durum.sablonTuru) return;
+      setDurum((d) => sablonTuruSec(d, sekme));
       setSonSonuc(null);
     },
-    [animasyonda, setDurum]
+    [animasyonda, durum.sablonTuru, setDurum]
   );
 
   const sablonGuncelleTikla = useCallback(
@@ -251,7 +269,8 @@ export function Laboratuvar({ durum, setDurum, ayar, kademe, onSinifDegistir }: 
   const orta = genislik >= 820;
   const { yakinsama, karsilastirma: karsilastirmaVar } = ayar;
   const ortaokul = ayar.kademe === 'ortaokul';
-  const sablonlar = ayar.sablonlar;
+  const sekmeler: readonly LabSekmesi[] = ayar.gorevler ? [...ayar.sablonlar, GOREV_SEKMESI] : ayar.sablonlar;
+  const seciliSekme: LabSekmesi = gorevAcik ? GOREV_SEKMESI : durum.sablonTuru;
   // Geniş yerleşimde ızgara gövdenin yüksekliğine sabittir. Küçük kartlar (olay ayarları, olasılık kartları, sonuçlar)
   // doğal boyunda kalır; artan yeri her sütunun büyüyünce kazanan öğesi alır: solda karşılaştırma, ortada sahne, sağda
   // yakınsama grafiği. Olasılık kartları sahnenin altında yan yana durur (sol sütun uzun ayarlarla taşmasın). Bir sütun
@@ -260,7 +279,7 @@ export function Laboratuvar({ durum, setDurum, ayar, kademe, onSinifDegistir }: 
   // grafiği olmayan sınıfta (6) sağ sütun açılmaz.
   const sagSutun = genis && yakinsama;
   const tabloSolda = genis && !karsilastirmaVar;
-  const sutunSinifi = genis ? 'flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto scrollbar-thin' : 'flex min-w-0 flex-col gap-3';
+  const sutunSinifi = genis ? 'flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto overflow-x-hidden scrollbar-thin' : 'flex min-w-0 flex-col gap-3';
   const olayPaneli = (bolum: 'hepsi' | 'ayarlar' | 'kartlar') => (
     <OlayPaneli
       sablon={sablon}
@@ -274,26 +293,34 @@ export function Laboratuvar({ durum, setDurum, ayar, kademe, onSinifDegistir }: 
       kilitli={animasyonda}
       bolum={bolum}
       ayar={ayar}
+      teorikAcik={teorikAcik}
+      onTeorikBul={() => setDurum((d) => teorikBul(d))}
     />
   );
-  const tablo = <SonucTablosu sablon={sablon} son={durum.son} sayimlar={durum.sayimlar} deneme={durum.deneme} />;
+  const tablo = <SonucTablosu sablon={sablon} son={durum.son} sayimlar={durum.sayimlar} deneme={durum.deneme} cubuk={sablon.tur !== 'galton' || genislik >= GALTON_CUBUK_ESIGI} />;
   const karsilastirma = karsilastirmaVar && (
-    <KarsilastirmaGrafigi oznel={durum.oznel / 100} deneysel={deneyselOran(durum)} teorik={teorik.deger} deneme={durum.deneme} doldur={genis} goster={ayar.kartlar} />
+    <KarsilastirmaGrafigi
+      oznel={durum.oznel / 100}
+      deneysel={deneyselOran(durum)}
+      teorik={teorikAcik ? teorik.deger : null}
+      deneme={durum.deneme}
+      doldur={genis}
+      goster={ayar.kartlar}
+      teorikAdi={model?.kisaAd}
+    />
   );
   const yakinsamaGrafigi = yakinsama && (
     <YakinsamaGrafigi
       seri={seri}
-      teorik={teorik.deger}
+      teorik={teorikAcik ? teorik.deger : null}
       oznel={ayar.kartlar.oznel ? durum.oznel / 100 : null}
-      logOlcek={durum.logOlcek}
-      onLogOlcek={() => setDurum((d) => logOlcekDegistir(d))}
       doldur={genis}
       ortaokul={ortaokul}
       egriAdi={ayar.kartlar.deneysel ? 'Deneysel olasılık' : 'Göreli sıklık'}
+      teorikAdi={model?.kisaAd}
     />
   );
-  const dugmeSinifi =
-    'min-h-[44px] basik:min-h-[36px] min-w-[44px] rounded-[calc(var(--radius)-4px)] px-3 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+  const dugmeSinifi = `${DOKUNMA_ALANI} min-h-[44px] basik:min-h-[36px] min-w-[44px] rounded-[calc(var(--radius)-4px)] px-3 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background`;
 
   return (
     <div ref={kokRef} className="flex h-full w-full flex-col bg-background text-foreground" data-uygulama="olasilik" data-olasilik-sinif={ayar.sinif} data-olasilik-kademe={kademe}>
@@ -301,35 +328,40 @@ export function Laboratuvar({ durum, setDurum, ayar, kademe, onSinifDegistir }: 
           düğmeler 36 px: şerit tek satıra iner, sahneye yer kalır */}
       <div className="flex flex-wrap items-center gap-2 border-b border-border bg-card px-3 py-2 basik:py-1">
         <SinifRozeti sinif={ayar.sinif} onDegistir={onSinifDegistir} disabled={animasyonda} />
-        <div className="flex flex-wrap gap-1" role="tablist" aria-label="Rastgele olay şablonu">
-          {sablonlar.map((t, i) => (
-            <button
-              key={t}
-              id={sekmeKimlikleri('olasilik', t).sekme}
-              type="button"
-              role="tab"
-              aria-selected={durum.sablonTuru === t}
-              aria-controls={sekmeKimlikleri('olasilik', t).panel}
-              tabIndex={durum.sablonTuru === t ? 0 : -1}
-              disabled={animasyonda}
-              onClick={() => sablonSec(t)}
-              onKeyDown={(e) => {
-                // Ok tuşları şablon sekmeleri arasında dolaşır (roving tabindex)
-                const hedef = sekmeOkTusu(e.key, i, sablonlar.length);
-                if (hedef === null) return;
-                e.preventDefault();
-                sablonSec(sablonlar[hedef]);
-                document.getElementById(sekmeKimlikleri('olasilik', sablonlar[hedef]).sekme)?.focus();
-              }}
-              className={`${dugmeSinifi} inline-flex items-center ${durum.sablonTuru === t ? 'bg-primary text-primary-foreground' : 'bg-transparent text-foreground hover:bg-muted'}`}
-              title={SABLON_ADLARI[t]}
-            >
-              <SablonSimgesi tur={t} className="mr-1.5 h-5 w-5 shrink-0 basik:mr-0" />
-              <span className="basik:sr-only">{SABLON_ADLARI[t]}</span>
-            </button>
-          ))}
+        <div className="flex flex-wrap gap-1 basik:gap-y-2" role="tablist" aria-label="Rastgele olay şablonu">
+          {sekmeler.map((t, i) => {
+            const secili = seciliSekme === t;
+            const ad = t === GOREV_SEKMESI ? 'Görevler' : SABLON_ADLARI[t];
+            return (
+              <button
+                key={t}
+                id={sekmeKimlikleri('olasilik', t).sekme}
+                type="button"
+                role="tab"
+                aria-selected={secili}
+                aria-controls={sekmeKimlikleri('olasilik', t).panel}
+                tabIndex={secili ? 0 : -1}
+                disabled={animasyonda}
+                onClick={() => sekmeSec(t)}
+                onKeyDown={(e) => {
+                  // Ok tuşları şablon sekmeleri arasında dolaşır (roving tabindex)
+                  const hedef = sekmeOkTusu(e.key, i, sekmeler.length);
+                  if (hedef === null) return;
+                  e.preventDefault();
+                  sekmeSec(sekmeler[hedef]);
+                  document.getElementById(sekmeKimlikleri('olasilik', sekmeler[hedef]).sekme)?.focus();
+                }}
+                className={`${dugmeSinifi} inline-flex items-center ${secili ? 'bg-primary text-primary-foreground' : 'bg-transparent text-foreground hover:bg-muted'}`}
+                title={ad}
+              >
+                {t === GOREV_SEKMESI ? <GorevSimgesi className="mr-1.5 h-5 w-5 shrink-0 basik:mr-0" /> : <SablonSimgesi tur={t} className="mr-1.5 h-5 w-5 shrink-0 basik:mr-0" />}
+                <span className="basik:sr-only">{ad}</span>
+              </button>
+            );
+          })}
         </div>
-        <div className="ml-auto flex flex-wrap items-center gap-1" role="group" aria-label="Deney">
+        {!gorevAcik && (
+        <div className="ml-auto flex flex-wrap items-center gap-1 basik:gap-y-2" role="group" aria-label="Deney">
           {/* Deney düğmeleri animasyon sürerken disabled değil aria-disabled: odak düğmede kalır
               (disabled odağı body'ye düşürüyordu), tıklama/Enter işleyicide yok sayılır */}
           {ayar.enCokDeneme !== null && (
@@ -348,25 +380,32 @@ export function Laboratuvar({ durum, setDurum, ayar, kademe, onSinifDegistir }: 
               disabled={!gecerli || !topluYapilabilir(ayar, durum.deneme, n)}
               aria-disabled={animasyonda || undefined}
               className={`${dugmeSinifi} bg-secondary text-secondary-foreground hover:bg-muted`}
-              aria-label={`${n} deneme yap`}
+              aria-label={`${sayiMetni(n)} deneme yap`}
               data-toplu={n}
             >
-              {n.toLocaleString('tr-TR')}
+              {sayiMetni(n)}
             </button>
           ))}
           <button type="button" onClick={sifirlaTikla} aria-disabled={animasyonda || undefined} className={`${dugmeSinifi} border border-border bg-card text-foreground hover:bg-muted`} data-sifirla>
             Sıfırla
           </button>
         </div>
+        )}
       </div>
       {/* Görev: sınıfın yaklaşımıyla tek cümle (TEGM: her sınıf kendi olasılık türünü öğrenir) */}
-      <p className="border-b border-border bg-card px-4 py-2 text-[15px] font-semibold leading-snug text-foreground basik:py-1 basik:text-[13px]" data-gorev>
-        {gorevMetni(ayar, sablon)}
-      </p>
+      {!gorevAcik && (
+        <p className={`${model ? '' : 'border-b border-border '}bg-card px-4 py-2 text-[15px] font-semibold leading-snug text-foreground basik:py-1 basik:text-[13px]`} data-gorev>
+          {gorevMetni(ayar, sablon)}
+        </p>
+      )}
+      {!gorevAcik && model && <YaklasimSorusu model={model} dugmeSinifi={dugmeSinifi} />}
 
       {/* Gövde: geniş → 3 sütun (ayarlar + karşılaştırma ya da tablo | sahne + olasılık kartları | sonuçlar + yakınsama);
           orta → 2 sütun (panel | sahne + tablo + grafikler); dar → tek sütun (sahne, panel, tablo, grafikler) */}
-      <div className="flex min-h-0 flex-1 flex-col overflow-auto p-3 basik:p-2" role="tabpanel" id={sekmeKimlikleri('olasilik', durum.sablonTuru).panel} aria-labelledby={sekmeKimlikleri('olasilik', durum.sablonTuru).sekme}>
+      <div className="flex min-h-0 flex-1 flex-col overflow-auto p-3 basik:p-2" role="tabpanel" id={sekmeKimlikleri('olasilik', seciliSekme).panel} aria-labelledby={sekmeKimlikleri('olasilik', seciliSekme).sekme}>
+        {gorevAcik ? (
+        <GorevlerSekmesi durum={gorevDurumu} onDurum={setGorevDurumu} />
+        ) : (
         <div
           className={genis ? 'grid min-h-0 flex-1 gap-3' : 'grid gap-3'}
           style={{
@@ -387,7 +426,7 @@ export function Laboratuvar({ durum, setDurum, ayar, kademe, onSinifDegistir }: 
             {tabloSolda && tablo}
           </div>
           <div className={sutunSinifi} style={{ order: orta ? 1 : 0 }}>
-            <DeneyAlani ref={deneyAlani} sablon={sablon} koyu={koyu} azHareket={azHareket} gizli={gizli} onBitti={animasyonBitti} sonSonuc={sonSonuc} animasyonda={animasyonda} toplu={toplu} sayimlar={durum.sayimlar} torbaKalan={durum.deneyDurumu.torbaKalan} doldur={genis} />
+            <DeneyAlani ref={deneyAlani} sablon={sablon} koyu={koyu} azHareket={azHareket} gizli={gizli} onBitti={animasyonBitti} sonSonuc={sonSonuc} animasyonda={animasyonda} toplu={toplu} sayimlar={durum.sayimlar} torbaKalan={durum.deneyDurumu.torbaKalan} doldur={genis} esParca={ayar.esParca} />
             {genis && olayPaneli('kartlar')}
             {orta && !sagSutun && !tabloSolda && tablo}
             {orta && !genis && karsilastirma}
@@ -411,7 +450,17 @@ export function Laboratuvar({ durum, setDurum, ayar, kademe, onSinifDegistir }: 
             </div>
           )}
         </div>
+        )}
       </div>
     </div>
+  );
+}
+
+/** Görev sekmesinin simgesi: işaretli liste */
+function GorevSimgesi({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M4 6.5l1.6 1.6L8.6 5M4 13l1.6 1.6 3-3.1M4 19.4l1.6 1.6 3-3.1M12 6.8h8M12 13.2h8M12 19.6h8" />
+    </svg>
   );
 }

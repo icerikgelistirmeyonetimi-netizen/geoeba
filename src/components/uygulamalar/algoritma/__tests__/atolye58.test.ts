@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { ATOLYELER_5_8 } from '../atolye58';
 import { sina } from '../degerlendirme';
-import { izOzeti } from '../yorumlayici';
+import { atolyeyiSina } from '../AtolyeEkrani';
+import { calistir, izOzeti } from '../yorumlayici';
 import { programKur, type KisaBlok, type Program } from '../program';
 import type { Atolye } from '../gorev';
 import { atolyeleriDenetle } from './uniteDenetimi';
 
+/** Tek kodun bütün sahnelerde sınandığı projeler (5. sınıfta her sahnenin kodu ayrıdır) */
+const TEK_KODLU = ATOLYELER_5_8.filter((a) => !a.dunyaBasinaKod);
 const atolye = (id: string): Atolye => {
   const a = ATOLYELER_5_8.find((x) => x.id === id);
   if (!a) throw new Error(`atölye yok: ${id}`);
@@ -29,21 +32,6 @@ interface Beklenen {
 }
 
 const BEKLENEN: Record<string, Beklenen> = {
-  'a5-hasattan-tohuma': {
-    ezber: ['ileri', 'topla', 'ileri', 'ileri', 'topla', 'ileri', 'topla', 'ileri', 'ileri', 'sagaDon', 'ileri', 'sagaDon', 'ileri', 'ek', 'ileri', 'ek', 'ileri', 'ek'],
-    ezberIletileri: { 'Uzun sıra': '1. bitkideki domates yeşildi; ham domates koparıldı.', 'Hepsi olgun': 'Robot tarlanın çitine çarptı.' },
-    degiskenler: [{ sayaç: 3 }, { sayaç: 5 }, { sayaç: 4 }, { sayaç: 1 }],
-    is: { olcu: 'boya', degerler: [3, 5, 4, 1] },
-  },
-  'a5-gokdelen': {
-    ezber: [['ata', 'kat', 1], ['kez', 4, ['ileri', ['kez', 'kat', ['koy']], ['ata', 'kat', ['kat', '+', 1]]]], 'ileri'],
-    ezberIletileri: {
-      'Altı bina': 'Dron çıkışa varamadı: çıkış 2 kare uzakta. Yapıda 11 küp eksik (2 kulede).',
-      'Üç bina': 'Dron küpü yanlış yere koydu; burada küp olmayacaktı.',
-    },
-    degiskenler: [{ kat: 5 }, { kat: 7 }, { kat: 4 }, { kat: 6 }],
-    is: { olcu: 'kup', degerler: [10, 21, 6, 15] },
-  },
   'a5-merdiven-tarla': {
     ezber: [['ata', 'kat', 1], ['kez', 4, [['kez', 'kat', ['ek', 'ileri']], 'sagaDon', 'sagaDon', ['kez', 'kat', ['ileri']], 'solaDon', 'ileri', 'solaDon', ['ata', 'kat', ['kat', '+', 2]]]]],
     ezberIletileri: { 'Beş sıra': 'Robot çıkışa varamadı: çıkış 1 kare uzakta. Tarlada 9 kare boş kaldı.', 'Üç sıra': 'Robot tarlanın dışına tohum ekti.' },
@@ -52,8 +40,8 @@ const BEKLENEN: Record<string, Beklenen> = {
     is: { olcu: 'boya', degerler: [16, 25, 9, 4] },
   },
   'a6-gubre-takvimi': {
-    // k = 3 ezberlenmiş: "sıra mod 3"
-    ezber: [['ata', 'sıra', 0], 'ileri', ['kadar', 'cikistayim', [['ata', 'sıra', ['sıra', '+', 1]], ['eger', [['sıra', 'mod', 3], '=', 0], ['gubreVer']], ['eger', 'toprakKuru', ['sula']], 'ileri']]],
+    // k = 3 ezberlenmiş: "sıra ÷ 3 işleminde kalan"
+    ezber: [['ata', 'sıra', 0], 'ileri', ['kadar', 'cikistayim', [['ata', 'sıra', ['sıra', '+', 1]], ['eger', [['sıra', 'kalan', 3], '=', 0], ['gubreVer']], ['eger', 'toprakKuru', ['sula']], 'ileri']]],
     ezberIletileri: { 'k = 4': '3. saksıdaki fidenin yaprakları sağlamdı; gübre gereksizdi.', 'k = 2': '3. saksıdaki fidenin yaprakları sağlamdı; gübre gereksizdi.' },
     degiskenler: [
       { k: 3, sıra: 9 },
@@ -165,17 +153,19 @@ describe('Atölye 5–8. sınıf', () => {
     atolyeleriDenetle(ATOLYELER_5_8);
   });
 
-  it('her sınıfta üç proje; kimlik, görünüm ve dünya türleri', () => {
+  it('5. sınıfta iki, 6. sınıfta dört, 7–8. sınıfta üç proje; kimlik, görünüm ve dünya türleri', () => {
     for (const sinif of [5, 6, 7, 8]) {
       const l = ATOLYELER_5_8.filter((a) => a.sinif === sinif);
-      expect(l.length, `${sinif}. sınıf`).toBe(3);
+      expect(l.length, `${sinif}. sınıf`).toBe(sinif === 5 ? 2 : sinif === 6 ? 4 : 3);
       for (const a of l) {
-        expect(a.id.startsWith(`a${sinif}-`), a.id).toBe(true);
+        // Merdiven tarla atama kullandığı için 6. sınıfa taşındı; kimliği kayıtlı yıldızlar için aynı kaldı
+        expect(a.id.startsWith(a.id === 'a5-merdiven-tarla' ? 'a5-' : `a${sinif}-`), a.id).toBe(true);
         expect(a.gorunum, a.id).toBe(sinif <= 6 ? 'blok' : 'ifade');
         expect(a.kazanimlar.length, a.id).toBeGreaterThan(0);
       }
     }
-    expect(Object.keys(BEKLENEN).sort()).toEqual(ATOLYELER_5_8.map((a) => a.id).sort());
+    expect(Object.keys(BEKLENEN).sort()).toEqual(TEK_KODLU.map((a) => a.id).sort());
+    expect(ATOLYELER_5_8.filter((a) => a.dunyaBasinaKod).map((a) => a.id)).toEqual(['a5-hasattan-tohuma', 'a5-gokdelen']);
   });
 
   it('bildirilen değişkenler dünyaların verdiği değişkenleri de içerir; ölçümler bildirilmiş', () => {
@@ -185,7 +175,23 @@ describe('Atölye 5–8. sınıf', () => {
     expect(atolye('a8-uslu-sera').olcumler).toEqual(['x']);
   });
 
-  for (const a of ATOLYELER_5_8) {
+  it('5. sınıf: her sahnenin kodu ayrı; bir sahnenin kodu öbüründe tutmaz', () => {
+    const sayilar: Record<string, { olcu: keyof Ozet; degerler: number[] }> = {
+      'a5-hasattan-tohuma': { olcu: 'boya', degerler: [3, 5, 4, 1] },
+      'a5-gokdelen': { olcu: 'kup', degerler: [10, 6, 15] },
+    };
+    for (const [id, b] of Object.entries(sayilar)) {
+      const a = atolye(id);
+      const s = atolyeyiSina(a, a.cozumler!);
+      expect(s.yildiz, id).toBe(3);
+      expect(s.blokSayisi, id).toBe(a.enCokBlok);
+      expect(s.dunyalar.map((d) => izOzeti(d.iz)[b.olcu]), id).toEqual(b.degerler);
+      a.dunyalar.forEach((d, i) => a.cozumler!.forEach((c, j) => expect(calistir(c, d, a.hedef).sonuc.basarili, `${id}: ${j + 1}. kod, ${i + 1}. sahne`).toBe(i === j)));
+      expect(atolyeyiSina(a, [a.cozumler![0]]).yildiz, id).toBe(1);
+    }
+  });
+
+  for (const a of TEK_KODLU) {
     const b = BEKLENEN[a.id];
     describe(a.id, () => {
       it('ilk dünyaya göre sayılmış kod ★ alır ama ★★ almaz', () => {

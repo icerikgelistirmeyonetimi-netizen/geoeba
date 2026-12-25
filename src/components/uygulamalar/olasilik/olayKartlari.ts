@@ -7,8 +7,11 @@
  * şablonun örnek uzayından türetilir (istenen durum hiç yok → imkânsız, her durum istenen → kesin, ikisi de
  * değilse → olabilir). Dönüt niteldir: "hiç / bazen / her seferinde" gözlemi + sınıf + gerekçe; hiçbir
  * metinde rakam, kesir, yüzde ya da sayı küpü yoktur. React'tan bağımsızdır; vitest ile sınanır.
+ *
+ * Torba ve çark kartlarından önce «Günlük yaşam» bölümü gelir (Atölye raporu No 4): altı günlük olay üç yuvaya yerleşir.
  */
 import { RENK_SECENEKLERI, istenenMi, teorikOlasilik, type Sablon, type Sonuc } from './olasilik';
+import type { SiniflamaDonutu } from './siniflama';
 
 export type OlaySinifi = 'imkansiz' | 'olabilir' | 'kesin';
 
@@ -27,7 +30,29 @@ export const OLAY_SINIFI_IPUCLARI: Record<OlaySinifi, string> = {
   kesin: 'Mutlaka olur.',
 };
 
-/** Olay kartlarında yalnız torba ve çark deneyi kullanılır (sayı küpü, madeni para, Galton yok). */
+/** «Günlük yaşam» bölümünün olayları: her sınıftan ikisi */
+export const GUNLUK_OLAYLAR: readonly { id: string; metin: string; sinif: OlaySinifi }[] = [
+  { id: 'yagmur', metin: 'Yarın yağmur yağacak.', sinif: 'olabilir' },
+  { id: 'sali', metin: 'Pazartesiden sonraki gün salı olacak.', sinif: 'kesin' },
+  { id: 'kedi', metin: 'Kedim bu akşam Türkçe konuşacak.', sinif: 'imkansiz' },
+  { id: 'teneffus', metin: 'Teneffüste arkadaşımla karşılaşacağım.', sinif: 'olabilir' },
+  { id: 'buz', metin: 'Bir buz parçası sıcak çorbada eriyecek.', sinif: 'kesin' },
+  { id: 'gun', metin: 'Bugün 25 saat sürecek.', sinif: 'imkansiz' },
+];
+
+/**
+ * Yuvaya konan günlük olayın dönütü. Yanlışta sınıf söylenmez, düşündüren soru sorulur: kesin olayda ve «Kesin» denen
+ * olabilir olayda gerçekleşmediği, öteki yanlışlarda (imkânsız olay, «İmkânsız» denen olabilir olay) gerçekleştiği bir gün.
+ */
+export function gunlukDonut(kart: string, yuva: string): SiniflamaDonutu {
+  const olay = GUNLUK_OLAYLAR.find((o) => o.id === kart);
+  if (!olay) return { dogru: false, metin: '' };
+  if (yuva === olay.sinif) return { dogru: true, metin: `Doğru. Bu olay ${kucuk(OLAY_SINIFI_ADLARI[olay.sinif])}.` };
+  const gerceklesmeyen = olay.sinif === 'kesin' || (olay.sinif === 'olabilir' && yuva === 'kesin');
+  return { dogru: false, metin: `Bu olayın ${gerceklesmeyen ? 'gerçekleşmediği' : 'gerçekleştiği'} bir gün düşünebiliyor musun?` };
+}
+
+/** Olay kartlarında yalnız torba ve çark deneyi kullanılır (sayı küpü, madenî para, Galton yok). */
 export type KartSablonu = Extract<Sablon, { tur: 'torba' }> | Extract<Sablon, { tur: 'cark' }>;
 
 export interface OlayKarti {

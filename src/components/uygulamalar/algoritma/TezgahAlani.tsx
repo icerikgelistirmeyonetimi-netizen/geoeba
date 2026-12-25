@@ -280,7 +280,7 @@ function Karo({ metin, harf, durum, yeni }: { metin: string; harf: boolean; duru
   );
 }
 
-function CiktiSeridi({ cikti, hedef, yeniSira }: { cikti: CiktiOgesi[]; hedef: Hedef; yeniSira: number }) {
+function CiktiSeridi({ cikti, hedef, yeniSira, bos = 'YAZDIR çalışınca çıktı burada görünür.' }: { cikti: CiktiOgesi[]; hedef: Hedef; yeniSira: number; bos?: string }) {
   const hedefGorunur = !!hedef.cikti && !hedef.ciktiGizli;
   const metinler = cikti.map(ciktiOgesiMetni);
   return (
@@ -295,7 +295,7 @@ function CiktiSeridi({ cikti, hedef, yeniSira }: { cikti: CiktiOgesi[]; hedef: H
       )}
       <div className="flex min-h-[46px] flex-wrap items-center gap-1.5">
         {hedefGorunur && <span className="w-14 shrink-0 text-[12px] font-extrabold text-muted-foreground">Çıktı</span>}
-        {!cikti.length && <span className="text-[13px] font-semibold text-muted-foreground">YAZDIR çalışınca çıktı burada görünür.</span>}
+        {!cikti.length && <span className="text-[13px] font-semibold text-muted-foreground">{bos}</span>}
         {cikti.map((o, i) => (
           <Karo key={i} metin={metinler[i]} harf={o.harf} durum={hedefGorunur ? (hedef.cikti![i] === metinler[i] ? 'dogru' : 'yanlis') : 'yalin'} yeni={i === yeniSira} />
         ))}
@@ -513,7 +513,7 @@ export const TezgahAlani = forwardRef<SahneTutamaci, TezgahAlaniProps>(function 
   const ciktiGorunumu = t.cikti ?? 'serit';
   const ciktiVar = !!hedef.cikti || iz.adimlar.some((a) => a.tur === 'yaz') || ciktiGorunumu !== 'serit';
   // Yerleşim: geniş tuvalde çarklı şifre üç sütun; öbürleri iki sütun (veri / çıktı solda, izleme sağda); dar tuvalde alt alta
-  const duzen: 'uc' | 'iki' | 'tek' = boyut.en >= 840 && cark ? 'uc' : boyut.en >= 640 && (listeler.length > 0 || !!cark || ciktiVar) ? 'iki' : 'tek';
+  const duzen: 'uc' | 'iki' | 'tek' = t.adimListesi ? 'tek' : boyut.en >= 840 && cark ? 'uc' : boyut.en >= 640 && (listeler.length > 0 || !!cark || ciktiVar) ? 'iki' : 'tek';
 
   const veriKarti = listeler.length > 0 && (
     <section className={KART} aria-label="Veri">
@@ -550,7 +550,7 @@ export const TezgahAlani = forwardRef<SahneTutamaci, TezgahAlaniProps>(function 
         <Isaret tur="cikti" /> {ciktiGorunumu === 'agac' ? 'Çıktı · ağaç şeması' : ciktiGorunumu === 'tablo' ? 'Çıktı · değer tablosu' : 'Çıktı'}
         {cikti.length > 0 && <span className="ml-auto normal-case tracking-normal tabular-nums">{cikti.length} öğe</span>}
       </h3>
-      {ciktiGorunumu === 'agac' ? <AgacSemasi cikti={cikti} /> : ciktiGorunumu === 'tablo' ? <DegerTablosu cikti={cikti} basliklar={t.tabloBasliklari ?? ['x', 'y']} hedef={hedef.cikti} /> : <CiktiSeridi cikti={cikti} hedef={hedef} yeniSira={yeniSira} />}
+      {ciktiGorunumu === 'agac' ? <AgacSemasi cikti={cikti} /> : ciktiGorunumu === 'tablo' ? <DegerTablosu cikti={cikti} basliklar={t.tabloBasliklari ?? ['x', 'y']} hedef={hedef.cikti} /> : <CiktiSeridi cikti={cikti} hedef={hedef} yeniSira={yeniSira} bos={t.adimListesi ? 'Her adımın sonucu burada görünür.' : undefined} />}
     </section>
   );
 
@@ -591,7 +591,7 @@ export const TezgahAlani = forwardRef<SahneTutamaci, TezgahAlaniProps>(function 
             {veriKarti}
             {carkKarti}
             {ciktiVar && ciktiKarti}
-            {izKarti}
+            {!t.adimListesi && izKarti}
           </div>
         )}
       </div>

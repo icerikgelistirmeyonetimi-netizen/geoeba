@@ -1,20 +1,21 @@
 /**
- * Algoritma Laboratuvarı — 6. sınıf (Mühendis adası): dört ünite, blok görünümü, değişken ve ifadeler.
+ * Algoritma Laboratuvarı — 6. sınıf (Mühendis adası): yedi ünite, blok görünümü, değişken ve ifadeler.
  *
- * 5. sınıfın sayaç ve toplayıcısı burada cebire bağlanır: tekrar sayısı bir ifadedir (n, 2 × n,
- * 2 × n + 1), karar bir karşılaştırmadır (sıra mod 3 = 0, kütle > enBüyük). Dünya n'yi verir; aynı kod
+ * İlk üç ünite değişkeni tanıtır (sayaç, toplayıcı, örüntünün kuralı: sinif6Degisken.ts); burada cebire bağlanır: tekrar sayısı bir ifadedir (n, 2 × n,
+ * 2 × n + 1), karar bir karşılaştırmadır (sıra ÷ 3 işleminde kalan 0, kütle > enBüyük). Dünya n'yi verir; aynı kod
  * farklı n'lerde sınanır. Şablonlar ifadenin biçimini verir; öğrenci işlenenleri ve işlemi değiştirir.
  * Kazanımlar TYMM matematik listesindendir.
  *
- *   1. Formüllü algoritma     n kez; 2 × n; 2 × n + 1 adım; bir fazla hatası            MAT.6.2.3 · 6.2.1
- *   2. Katlar ve bölünebilme  her 3. saksı (mod); her 4.; ortak kat; geç sayan sayaç    MAT.6.1.1 · 6.1.2 · 6.1.4
- *   3. Örüntü ve genel terim  2 × i − 1 kuleler; i'nin başlangıcı; 20. terim            MAT.6.2.2 · 6.2.3
- *   4. En büyüğü bul          en ağır domates; yanlış başlangıç; ters karşılaştırma     MAT.6.5.1
+ *   4. Formüllü algoritma     n kez; 2 × n; 2 × n + 1 adım; bir fazla hatası            MAT.6.2.3 · 6.2.1
+ *   5. Katlar ve bölünebilme  her 3. saksı (kalan 0); her 4.; ortak kat; geç sayan sayaç    MAT.6.1.1 · 6.1.2 · 6.1.4
+ *   6. Örüntü ve genel terim  2 × i − 1 kuleler; i'nin başlangıcı; 20. terim            MAT.6.2.2 · 6.2.3
+ *   7. En büyüğü bul          en ağır domates; yanlış başlangıç; ters karşılaştırma     MAT.6.5.1
  */
 import { ifadeKur, kosulKur, programKur, type BlokSablonu, type IfadeKisa, type KisaBlok } from './program';
 import { domatesSirasi, insaatAlani, saksiSirasi, type DunyaTanimi, type Hedef } from './dunya';
 import { izOzeti, type Iz } from './yorumlayici';
 import type { Gorev, Unite } from './gorev';
+import { SINIF6_DEGISKEN } from './sinif6Degisken';
 
 const k = (liste: KisaBlok[], onek: string) => programKur(liste, onek);
 
@@ -47,7 +48,7 @@ const NIN: Record<number, string> = { 2: '2’nin', 3: '3’ün', 4: '4’ün', 
 const nin = (m: number) => NIN[m] ?? `${m}’in`;
 
 // ---------------------------------------------------------------------------
-// 1. Formüllü algoritma
+// 4. Formüllü algoritma
 // ---------------------------------------------------------------------------
 
 const KEZ_N: BlokSablonu = { tur: 'tekrarlaKez', kez: 1, kezIfade: ifadeKur('n') };
@@ -196,23 +197,23 @@ const FORMUL_GOREVLERI: Gorev[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// 2. Katlar ve bölünebilme
+// 5. Katlar ve bölünebilme
 // ---------------------------------------------------------------------------
 
 const KAT_KUTUSU: BlokSablonu[] = [
   ILERI,
   GUBRE,
   CIKISA_KADAR,
-  { tur: 'eger', kosul: kosulKur([['sıra', 'mod', 3], '=', 0]) },
+  { tur: 'eger', kosul: kosulKur([['sıra', 'kalan', 3], '=', 0]) },
   { tur: 'ata', degisken: 'sıra', ifade: ifadeKur(0) },
   { tur: 'ata', degisken: 'sıra', ifade: ifadeKur(['sıra', '+', 1]) },
 ];
-const KAT_KUTUSU_2: BlokSablonu[] = [...KAT_KUTUSU, SULA, { tur: 'eger', kosul: kosulKur([['sıra', 'mod', 3], '=', 0]), degilse: true }];
+const KAT_KUTUSU_2: BlokSablonu[] = [...KAT_KUTUSU, SULA, { tur: 'eger', kosul: kosulKur([['sıra', 'kalan', 3], '=', 0]), degilse: true }];
 const GUBRE_HEDEFI: Hedef = { sarilariGubrele: true, cikistaBitir: true };
 
-/** sıra ← 0; ileri; çıkışa kadar [sıra ← sıra + 1; eğer sıra mod m = 0 ise gübre ver; ileri] */
+/** sıra ← 0; ileri; çıkışa kadar [sıra ← sıra + 1; eğer sıra ÷ m işleminde kalan 0 ise gübre ver; ileri] */
 const katKodu = (m: number, onek: string) =>
-  k([['ata', 'sıra', 0], 'ileri', ['kadar', 'cikistayim', [['ata', 'sıra', ['sıra', '+', 1]], ['eger', [['sıra', 'mod', m], '=', 0], ['gubreVer']], 'ileri']]], onek);
+  k([['ata', 'sıra', 0], 'ileri', ['kadar', 'cikistayim', [['ata', 'sıra', ['sıra', '+', 1]], ['eger', [['sıra', 'kalan', m], '=', 0], ['gubreVer']], 'ileri']]], onek);
 /** "3, 6 ve 9: 3 × 1, 3 × 2, 3 × 3" */
 const katCumlesi = (iz: Iz, m: number) => {
   const y = gubreYerleri(iz);
@@ -239,8 +240,8 @@ const KAT_GOREVLERI: Gorev[] = [
     cozum: katKodu(3, 's6k1-'),
     ipuclari: [
       'Değişken sıra, robotun önündeki saksının numarası. Hangi numaralar 3’ün katı?',
-      'Bir sayı 3’e kalansız bölünüyorsa 3’ün katıdır: sıra mod 3 = 0.',
-      '"eğer sıra mod 3 = 0 ise" bloğunu "sıra ← sıra + 1"in altına koy, içine "gübre ver".',
+      'Bir sayı 3’e kalansız bölünüyorsa 3’ün katıdır: sıra ÷ 3 işleminde kalan 0’dır.',
+      '"eğer sıra ÷ 3 işleminde kalan = 0 ise" bloğunu "sıra ← sıra + 1"in altına koy, içine "gübre ver".',
     ],
     basari: (iz) => `Oldu! Gübre alan saksılar: ${katCumlesi(iz, 3)}`,
     kazanimlar: ['MAT.6.1.1', 'MAT.6.1.2'],
@@ -280,10 +281,10 @@ const KAT_GOREVLERI: Gorev[] = [
     aracKutusu: KAT_KUTUSU,
     baslangic: 'onceki',
     cozum: katKodu(6, 's6k3-'),
-    ipuclari: ['2’nin katları: 2, 4, 6, 8, 10, 12. 3’ün katları: 3, 6, 9, 12. İkisinde de olanlar hangileri?', 'Ortak katlar 6’nın katlarıdır: sıra mod 6 = 0.'],
+    ipuclari: ['2’nin katları: 2, 4, 6, 8, 10, 12. 3’ün katları: 3, 6, 9, 12. İkisinde de olanlar hangileri?', 'Ortak katlar 6’nın katlarıdır: sıra ÷ 6 işleminde kalan 0 olmalı.'],
     basari: (iz) => `Oldu! Gübre alan saksılar: ${katCumlesi(iz, 6)} Bunlar 2’nin ve 3’ün ortak katlarıdır.`,
     soru: {
-      metin: '2’nin ve 3’ün en küçük ortak katı kaç?',
+      metin: 'Hem 2’nin hem 3’ün katı olan ilk saksının numarası kaç?',
       birim: '',
       cevap: (iz) => gubreYerleri(iz)[0],
       sonrasi: '6: hem 2 × 3 hem 3 × 2. Ortak katlar 6, 12, 18 … diye gider.',
@@ -301,9 +302,9 @@ const KAT_GOREVLERI: Gorev[] = [
     hedef: GUBRE_HEDEFI,
     bitkiAdi: 'saksı',
     aracKutusu: KAT_KUTUSU,
-    baslangic: k([['ata', 'sıra', 0], 'ileri', ['kadar', 'cikistayim', [['eger', [['sıra', 'mod', 3], '=', 0], ['gubreVer']], ['ata', 'sıra', ['sıra', '+', 1]], 'ileri']]], 's6k4h-'),
+    baslangic: k([['ata', 'sıra', 0], 'ileri', ['kadar', 'cikistayim', [['eger', [['sıra', 'kalan', 3], '=', 0], ['gubreVer']], ['ata', 'sıra', ['sıra', '+', 1]], 'ileri']]], 's6k4h-'),
     cozum: katKodu(3, 's6k4-'),
-    ipuclari: ['Robot 1. saksıdayken sıra kaç? 0 mod 3 kaç eder?', 'Önce sıra artmalı, sonra karşılaştırılmalı: "sıra ← sıra + 1" bloğunu "eğer"in üstüne taşı.'],
+    ipuclari: ['Robot 1. saksıdayken sıra kaç? 0 ÷ 3 işleminde kalan kaç?', 'Önce sıra artmalı, sonra karşılaştırılmalı: "sıra ← sıra + 1" bloğunu "eğer"in üstüne taşı.'],
     basari: (iz) => `Buldun! Önce say, sonra karar ver. Gübre alan saksılar: ${liste(gubreYerleri(iz))}.`,
     kazanimlar: ['MAT.6.1.1', 'MAT.6.1.2'],
     degiskenler: ['sıra'],
@@ -319,7 +320,7 @@ const KAT_GOREVLERI: Gorev[] = [
     bitkiAdi: 'saksı',
     aracKutusu: KAT_KUTUSU_2,
     baslangic: 'onceki',
-    cozum: k([['ata', 'sıra', 0], 'ileri', ['kadar', 'cikistayim', [['ata', 'sıra', ['sıra', '+', 1]], ['eger', [['sıra', 'mod', 3], '=', 0], ['gubreVer'], ['sula']], 'ileri']]], 's6k5-'),
+    cozum: k([['ata', 'sıra', 0], 'ileri', ['kadar', 'cikistayim', [['ata', 'sıra', ['sıra', '+', 1]], ['eger', [['sıra', 'kalan', 3], '=', 0], ['gubreVer'], ['sula']], 'ileri']]], 's6k5-'),
     ipuclari: ['Her saksıda iki yol var: 3’ün katıysa gübre, değilse su.', '"eğer … ise … değilse" bloğunu kullan: "gübre ver" üst kola, "sula" "değilse" koluna.'],
     basari: (iz) => {
       const o = izOzeti(iz);
@@ -331,7 +332,7 @@ const KAT_GOREVLERI: Gorev[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// 3. Örüntü ve genel terim
+// 6. Örüntü ve genel terim
 // ---------------------------------------------------------------------------
 
 const TERIM_KUTUSU: BlokSablonu[] = [
@@ -504,7 +505,7 @@ const TERIM_GOREVLERI: Gorev[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// 4. En büyüğü bul
+// 7. En büyüğü bul
 // ---------------------------------------------------------------------------
 
 const EN_KUTUSU: BlokSablonu[] = [
@@ -672,14 +673,14 @@ const EN_GOREVLERI: Gorev[] = [
 const ORTAK = { sinif: 6, kademe: 'Mühendis adası', gorunum: 'blok' as const, sesliYonerge: false };
 
 export const SINIF6: readonly Unite[] = [
+  ...SINIF6_DEGISKEN,
   {
     ...ORTAK,
     id: 's6-formul',
-    no: 1,
+    no: 4,
     ad: 'Formüllü algoritma',
     tema: 'Sera',
     yeniKavram: 'Tekrar sayısı bir cebirsel ifade: n, 2 × n, 2 × n + 1',
-    oncedenBilinen: 'Değişken ve sayaç (5. sınıf)',
     kalip: 'formul',
     kazanimlar: ['MAT.6.2.3', 'MAT.6.2.1'],
     sure: '1 ders saati',
@@ -729,11 +730,11 @@ export const SINIF6: readonly Unite[] = [
   {
     ...ORTAK,
     id: 's6-katlar',
-    no: 2,
+    no: 5,
     ad: 'Katlar ve bölünebilme',
     tema: 'Sera',
-    yeniKavram: 'Bölünebilme koşulu: sıra mod k = 0',
-    oncedenBilinen: 'Sayaç (5. sınıf), "eğer … ise" (3. sınıf)',
+    yeniKavram: 'Bölünebilme koşulu: sıra ÷ k işleminde kalan 0',
+    oncedenBilinen: 'Sayaç (1. ünite), "eğer … ise" (3. sınıf)',
     kalip: 'katlari',
     kazanimlar: ['MAT.6.1.1', 'MAT.6.1.2', 'MAT.6.1.4'],
     sure: '1 ders saati',
@@ -748,12 +749,12 @@ export const SINIF6: readonly Unite[] = [
         'Kural: Sayı 3’e kalansız bölünüyorsa öğrenci sayı yerine "gübre!" der.',
         'Kural değişir: her 4. sayı. Sonra hem 2’nin hem 3’ün katı olan sayılar.',
         'Hakem soruyu sorar: "Hem 2’nin hem 3’ün katı olan sayılar hangi sayının katı?"',
-        'Tahtada program kurulur: sıra ← sıra + 1; eğer sıra mod 3 = 0 ise gübre ver.',
+        'Tahtada program kurulur: sıra ← sıra + 1; eğer sıra ÷ 3 işleminde kalan 0 ise gübre ver.',
       ],
       hazirlik: 'Hazırlık gerekmez. İsterseniz tahtaya 1–30 sayı şeridi yazıp katları renkli kalemle işaretleyin.',
       kartlar: [
         { komut: 'DEĞİŞKEN', aciklama: 'sıra ← sıra + 1: Sayıyı 1 artır.', adet: 1 },
-        { komut: 'İŞLEM', aciklama: 'sıra mod 3: 3’e bölümden kalanı bul.', adet: 1 },
+        { komut: 'İŞLEM', aciklama: 'sıra ÷ 3 işleminde kalanı bul.', adet: 1 },
         { komut: 'EĞER', aciklama: 'Kalan 0 ise içteki kartı uygula.', adet: 1 },
         { komut: 'DEĞİLSE', aciklama: 'Kalan 0 değilse bu kartı uygula.', adet: 1 },
         { komut: 'İLERİ', aciklama: 'Bir saksı ileri git.', adet: 1 },
@@ -761,17 +762,17 @@ export const SINIF6: readonly Unite[] = [
       ],
     },
     ogretmenNotu: {
-      hedef: 'Öğrenci bir sayacı "mod" ile birleştirip katları bulan algoritma yazar; kuralı 3’ten 4’e, ortak kat için 6’ya değiştirir ve sayacın ne zaman arttığının önemini görür.',
+      hedef: 'Öğrenci bir sayacın bölme işlemindeki kalanına bakıp katları bulan algoritma yazar; kuralı 3’ten 4’e, ortak kat için 6’ya değiştirir ve sayacın ne zaman arttığının önemini görür.',
       dersler: [
         { baslik: '1 ders', metin: 'Fişsiz "Kalan oyunu" (10 dk), ardından 1–3. görevler (3’ün, 4’ün katları, ortak kat). 4. görev ikişerli. 5. görev zorlu: "değilse" kolu.' },
       ],
       yanilgilar: [
-        { ad: 'Geç sayan sayaç', metin: 'Karar sayaç artmadan verilince her şey bir kayar: 1. saksıda sıra = 0 olur ve 0 mod 3 = 0 çıkar (4. görev). Önce say, sonra karar ver.' },
+        { ad: 'Geç sayan sayaç', metin: 'Karar sayaç artmadan verilince her şey bir kayar: 1. saksıda sıra = 0 olur ve 0 ÷ 3 işleminde kalan 0 çıkar (4. görev). Önce say, sonra karar ver.' },
         { ad: 'Ortak katı toplamla karıştırmak', metin: '2’nin ve 3’ün ortak katı için 5’i (2 + 3) denemek. Ortak katlar 6’nın katlarıdır (3. görev).' },
-        { ad: 'mod’u bölüm sanmak', metin: '"sıra mod 3" ifadesinin bölümü verdiğini sanmak; mod kalanı verir. Adım adım çalıştırınca karşılaştırmanın iki yanının değeri görünür.' },
+        { ad: 'Kalanı bölüm sanmak', metin: '"sıra ÷ 3 işleminde kalan" yazısını görüp bölümü hesaplamak; koşulda bölüm değil kalan kullanılır. Adım adım çalıştırınca karşılaştırmanın iki yanının değeri görünür.' },
       ],
       sorular: [
-        'Sayaç geç artınca 1. saksıda sıra 0 olur ve 0 mod 3 = 0 çıkar. Bu, 4. görevde neye yol açtı?',
+        'Sayaç geç artınca 1. saksıda sıra 0 olur ve 0 ÷ 3 işleminde kalan 0 çıkar. Bu, 4. görevde neye yol açtı?',
         'Hem 2’nin hem 3’ün katı olan sayılar neden 6’nın katıdır?',
         '30 saksılık sırada kaç saksı 4’ün katıdır?',
         'Tek sayıları bulmak için hangi koşulu yazardınız?',
@@ -782,11 +783,11 @@ export const SINIF6: readonly Unite[] = [
   {
     ...ORTAK,
     id: 's6-terim',
-    no: 3,
+    no: 6,
     ad: 'Örüntü ve genel terim',
     tema: 'İnşaat alanı',
     yeniKavram: 'Genel terim: i. adımdaki değer (2 × i − 1)',
-    oncedenBilinen: 'Değişkenle büyüyen tekrar (5. sınıf)',
+    oncedenBilinen: 'Değişkenle büyüyen tekrar (3. ünite)',
     kalip: 'genel-terim',
     kazanimlar: ['MAT.6.2.2', 'MAT.6.2.3'],
     sure: '1 ders saati',
@@ -834,11 +835,11 @@ export const SINIF6: readonly Unite[] = [
   {
     ...ORTAK,
     id: 's6-enbuyuk',
-    no: 4,
+    no: 7,
     ad: 'En büyüğü bul',
     tema: 'Sera',
     yeniKavram: 'En büyük değeri tutan değişken ve karşılaştırma koşulu',
-    oncedenBilinen: 'Toplayıcı (5. sınıf), karşılaştırma',
+    oncedenBilinen: 'Toplayıcı (2. ünite), karşılaştırma',
     kalip: 'en-buyuk',
     kazanimlar: ['MAT.6.5.1'],
     sure: '1 ders saati',

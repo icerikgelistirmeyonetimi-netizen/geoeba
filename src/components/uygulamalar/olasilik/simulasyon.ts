@@ -114,7 +114,9 @@ export function tekDeneme(sablon: Sablon, uretec: RastgeleUretec, durum: DeneyDu
       kalan[i] -= 1;
       return { tur: 'torba', renk: sablon.bilyeler[i].ad };
     }
+    case 'kosullu':
     case 'kart': {
+      // Koşullu olasılık: toplamı tutmayan atış sayılmaz; koşulu sağlayan çıktılar eş olasılıklıdır
       const uzay = ornekUzay(sablon);
       const d: TemelDurum | undefined = uzay.durumlar[tamSayi(uretec, uzay.durumlar.length)];
       return d ? d.sonuc : null;

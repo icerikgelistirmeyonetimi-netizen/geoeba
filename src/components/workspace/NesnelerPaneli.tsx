@@ -9,10 +9,12 @@ import type {
 import { NESNE_RENGI } from '@/utils/nesneRenkleri';
 import { calculateAngleDegrees } from '@/math/geometry';
 import { formatTurkishNumber } from '@/math/coordinates';
+import { DOKUNMA_BASLIK_DUGMESI } from './dokunmaAlani';
 import { arcDetachedText, resolveArc } from '@/math/arcMeasure';
 import { evaluateNumericInput } from '@/math/parser';
 import { nesnedenNokta } from '@/math/olcuYazimlari';
-import { type PanelSatiri, metinSatiri, nesneSatirlari, panelYazimi, satirMetni } from '@/math/panelYazimlari';
+import { type PanelSatiri, ilkokulPanelSatirlari, metinSatiri, nesneSatirlari, panelYazimi, satirMetni } from '@/math/panelYazimlari';
+import { useIlkokulKipi } from '@/hooks/useKademeDuzeyi';
 import { snapSliderValue } from '@/math/sliderBindings';
 import { sliderDisplay } from '@/math/sliderDisplay';
 import { surguKapsami } from '@/math/surguKapsami';
@@ -109,10 +111,12 @@ export function NesnelerPaneli({ onAraclaraGit, onOpenFunctionDialog }: Nesneler
   // Nesneler listesindeki ölçüler tuvalle AYNI MEB yazımını kullanır (|AB| = 5 br, m(ABC^) = 60°,
   // A(ABC) = 6 br²); adlar yalnızca görünen nokta adlarından kurulur (panelYazimlari.ts).
   const nokta = useMemo(() => nesnedenNokta(objects), [objects]);
-  const yazim = useMemo(() => panelYazimi(styleSettings), [styleSettings]);
+  const ilkokul = useIlkokulKipi();
+  const yazim = useMemo(() => panelYazimi(styleSettings, ilkokul), [styleSettings, ilkokul]);
 
   /** Tek satıra sığan özet: nesnenin en ayırt edici bir ya da iki ölçüsü. */
   const nesneOzeti = (obj: MathObject): PanelSatiri[] => {
+    if (ilkokul) return ilkokulPanelSatirlari(obj, objects, nokta).slice(0, 1);
     if (obj.type === 'measurement') {
       const m = obj as MeasurementObject;
       if (m.kind === 'arc') {
@@ -132,7 +136,7 @@ export function NesnelerPaneli({ onAraclaraGit, onOpenFunctionDialog }: Nesneler
   };
 
   /** Arama süzgeci ve başlık (title) için özetin düz metni. */
-  const getObjectDetails = (obj: MathObject): string => nesneOzeti(obj).map(satirMetni).join(' · ');
+  const getObjectDetails = (obj: MathObject): string => nesneOzeti(obj).map((s) => satirMetni(s, ilkokul ? yazim : undefined)).join(' · ');
 
   /** Özetin MEB yazımıyla çizilmiş hali (şapka, yay imi, mutlak değer çizgisi). */
   const nesneOzetiYazimi = (obj: MathObject) =>
@@ -475,7 +479,7 @@ export function NesnelerPaneli({ onAraclaraGit, onOpenFunctionDialog }: Nesneler
         {objects.length > 0 && (
           <button
             onClick={() => requestClearAll('2D')}
-            className="shrink-0 text-[11px] font-bold text-destructive hover:text-destructive flex items-center gap-1 hover:bg-destructive/10 px-2 py-1 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+            className={`shrink-0 text-[11px] font-bold text-destructive hover:text-destructive flex items-center gap-1 hover:bg-destructive/10 px-2 py-1 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${DOKUNMA_BASLIK_DUGMESI}`}
             title="Tüm Girişleri ve Şekilleri Sil"
             aria-label="Tümünü Sil"
           >

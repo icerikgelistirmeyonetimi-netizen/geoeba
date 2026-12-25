@@ -547,7 +547,7 @@ describe('app: help and unsupported requests', () => {
   it.each([
     ['çizimi PDF olarak kaydet', 'Dışa aktarma'],
     ['PNG olarak indir', 'Dışa aktarma'],
-    ["3D'ye geç", '3D'],
+    ["3D'ye geç", '3B'],
     ['araç çubuğunu gizle', 'Araç çubuğunu'],
   ])('%s explains where to do it', (text, part) => {
     expect(expectFail(handlers, text)).toContain(part);

@@ -16,6 +16,30 @@ export const BASIK_EN_AZ_EN = 560;
 export function basikMi(boyut: { en: number; boy: number }): boolean {
   return boyut.boy > 0 && boyut.boy < BASIK_ESIK && boyut.en >= BASIK_EN_AZ_EN;
 }
+
+/** Bu ende (küçük telefon, dik) yönerge sahnenin yerini yer */
+export const KUCUK_EN = 340;
+
+/** Yönerge gövdeyle birlikte kayar mı: basık pencere, küçük telefon ya da hem kısa hem dar pencere */
+export function yonergeKayarMi(boyut: { en: number; boy: number }): boolean {
+  if (boyut.en <= 0 || boyut.boy <= 0) return false;
+  return basikMi(boyut) || boyut.en <= KUCUK_EN || (boyut.boy < BASIK_ESIK && boyut.en < DAR_ESIK);
+}
+
+/**
+ * Çalıştır'a basınca tuvali (sahne + düğmeler) kayan kabın ortasına getirir; tuval kaba sığmıyorsa yalnız sahneyi.
+ * `scrollIntoView` değil: o, uygulamanın dışındaki kapları da (pencere, masaüstü) kaydırabilir.
+ */
+export function tuvaliGoster(kap: HTMLElement | null, tuval: HTMLElement | null, azHareket: boolean): void {
+  if (!kap || !tuval) return;
+  const oge = tuval.offsetHeight <= kap.clientHeight + 1 ? tuval : ((tuval.firstElementChild as HTMLElement | null) ?? tuval);
+  const k = kap.getBoundingClientRect();
+  const o = oge.getBoundingClientRect();
+  kap.scrollBy({ top: o.top + o.height / 2 - (k.top + k.height / 2), behavior: azHareket ? 'auto' : 'smooth' });
+}
+
+/** Dokunmatik ekranda en az 44 × 44 px dokunma alanı; fareyle boyut değişmez */
+export const DOKUNMA_44 = '[@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px]';
 export const DUGME =
   'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-4 text-[15px] font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-45';
 export const GOSTERGE = 'inline-flex min-h-[44px] items-center gap-2 rounded-full bg-card/95 px-3 text-[15px] font-extrabold text-foreground shadow-sm ring-1 ring-border backdrop-blur';

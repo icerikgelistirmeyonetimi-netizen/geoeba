@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { baslangicDurumu, bahce, eylemUygula, izgara, type DunyaTanimi } from '../dunya';
 import { calistir, izOzeti } from '../yorumlayici';
 import { sonucIletisi } from '../degerlendirme';
-import { blokSayisi, kullanilanlar, programKur, type Program } from '../program';
+import { blokSayisi, kullanilanlar, programKur, sozdeKod, type Program } from '../program';
 import { UNITELER, sinifGruplari, uniteBul } from '../mufredat';
 import { SINIF1, CICEK } from '../sinif1';
 import { GOREVLER as SINIF3_GOREVLERI, SULAMA_PROGRAMI, HASAT_COZUMU } from '../unite';
@@ -200,6 +200,30 @@ describe('ilerleme kaydı (v3)', () => {
     expect(geri?.atolyeler?.['a3-sera']?.program).toEqual(p);
   });
 
+  it('5. sınıftan 6. sınıfa taşınan ünitelerin ilerlemesi ve kodları kayıtta kalır', () => {
+    const p = programKur([['ata', 'sayaç', 0], 'ileri']);
+    let k = gorevGuncelle(bosKayit(), 's5-sayac-1', (g) => ({ ...g, tamam: true, program: p }));
+    k = atolyeGuncelle(k, 'a5-merdiven-tarla', (a) => ({ ...a, yildiz: 2, program: p }));
+    // Gökdelen artık cadde cadde kodlanır: eski tek kod yüklenir ama yıldız durur
+    k = atolyeGuncelle(k, 'a5-gokdelen', (a) => ({ ...a, yildiz: 3, program: p }));
+    k = { ...k, unite: 's5-sayac', uniteler: { 's5-sayac': { aktif: 1, bitti: false } } };
+    const geri = kaydiCoz(JSON.stringify(k))!;
+    expect(geri).toEqual(k);
+    expect(uniteBul(geri.unite).sinif).toBe(6);
+  });
+
+  it('ortaokul kaydındaki eski "mod" yazımı "işleminde kalan" olarak okunur; lisede mod kalır', () => {
+    const eski = programKur([['eger', [['sıra', 'mod', 3], '=', 0], ['gubreVer']]]);
+    let k = gorevGuncelle(bosKayit(), 's6-kat-1', (g) => ({ ...g, program: eski }));
+    k = gorevGuncelle(k, 's9-problem-1', (g) => ({ ...g, program: eski }));
+    k = atolyeGuncelle(k, 'a6-gubre-takvimi', (a) => ({ ...a, program: eski }));
+    const geri = kaydiCoz(JSON.stringify(k))!;
+    const kod = (p?: Program) => sozdeKod(p!).split('\n')[1].trim();
+    expect(kod(geri.gorevler['s6-kat-1'].program)).toBe('EĞER sıra ÷ 3 işleminde kalan = 0 İSE');
+    expect(kod(geri.atolyeler!['a6-gubre-takvimi'].program)).toBe('EĞER sıra ÷ 3 işleminde kalan = 0 İSE');
+    expect(kod(geri.gorevler['s9-problem-1'].program)).toBe('EĞER sıra mod 3 = 0 İSE');
+  });
+
   it('v2 (yalnız 3. sınıf) kaydı aktarılır', () => {
     const v2 = JSON.stringify({ surum: 2, aktif: 3, gorevler: { 'sulama-yaz': { tamam: true, ipucu: 1, program: SULAMA_PROGRAMI } }, bitti: false });
     const k = eskiKaydiAktar(v2);
@@ -211,10 +235,10 @@ describe('ilerleme kaydı (v3)', () => {
 });
 
 describe('atölyeler', () => {
-  it('bütün atölyeler denetimden geçer; her sınıfta (hazırlık, 9 ve 10 dahil) üç proje, kimlikler ünite kimlikleriyle çakışmaz', () => {
+  it('bütün atölyeler denetimden geçer; her sınıfta (hazırlık, 9 ve 10 dahil) üç proje (5’te iki, 6’da dört), kimlikler ünite kimlikleriyle çakışmaz', () => {
     atolyeleriDenetle(ATOLYELER);
     const siniflar = [1, 2, 3, 4, 5, 6, 7, 8, HAZIRLIK, 9, 10];
-    for (const s of siniflar) expect(sinifAtolyeleri(s).length, sinifAdi(s)).toBe(3);
+    for (const s of siniflar) expect(sinifAtolyeleri(s).length, sinifAdi(s)).toBe(s === 5 ? 2 : s === 6 ? 4 : 3);
     // Her atölye müfredattaki bir sınıfın sayfasında görünür
     for (const a of ATOLYELER) expect(siniflar, a.id).toContain(a.sinif);
     expect(ATOLYELER).toHaveLength(siniflar.length * 3);

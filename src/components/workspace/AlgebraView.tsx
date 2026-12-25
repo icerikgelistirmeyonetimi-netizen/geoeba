@@ -27,6 +27,7 @@ import { surguKapsami } from '@/math/surguKapsami';
 import { MatematikMetni } from '@/components/workspace/MatematikMetni';
 import { PanelOlcusu } from '@/components/workspace/PanelOlcusu';
 import { executeTurkishCommand, normalizeCommand } from '@/math/turkishCommands';
+import { komutKapisi, ornekKapaliMi } from './komutKapisi';
 import { searchCommands, CommandSuggestion } from '@/math/commandSearch';
 import { interpretSemanticMatch } from '@/math/semanticCommands';
 import { useSemanticCommands } from '@/hooks/useSemanticCommands';
@@ -127,6 +128,8 @@ export function AlgebraView({
   // MATEMATİK EDİTÖRÜ (kullanıcı, 7 Aralık 2026: "cebirde formül yazma alanlarında math editörümüz olmalıydı"): Fonksiyon
   // penceresindeki tuş takımı girdi kutusunun üstünde açılır; tuşlar imlecin yerine ya da seçili bölüme uygulanır.
   const [kademe] = useKademeDuzeyi();
+  // Girdi satırı da komut motorunu çalıştırır: ilkokul ve ortaokulun komut kutusuyla aynı sınırı izler (komutKapisi.ts)
+  const kapi = komutKapisi(kademe);
   const [editorAcik, setEditorAcik] = useState(false);
   const secimRef = useRef({ bas: 0, son: 0 });
   const secimiKaydet = () => {
@@ -179,12 +182,14 @@ export function AlgebraView({
           'İzBırak[A, true]',
         ],
         labels: objects.map((o) => o.label),
+        kapali: (ornek) => ornekKapaliMi(kademe, ornek),
       }),
-    [inputVal, objects]
+    [inputVal, objects, kademe]
   );
   const interpretations = meaning.matches
     .filter((m) => m.score >= 0.55 && m.score >= meaning.matches[0].score - 0.1)
-    .map((match) => interpretSemanticMatch(inputVal, match, objects, selectedObjectIds));
+    .map((match) => interpretSemanticMatch(inputVal, match, objects, selectedObjectIds))
+    .filter((item) => !ornekKapaliMi(kademe, item.command ?? inputVal));
   const semanticSuggestions: CommandSuggestion[] = interpretations.flatMap((item) =>
     item.command ? [{ text: item.command, kind: 'semantic' as const }] : []
   );
@@ -201,7 +206,7 @@ export function AlgebraView({
     if (!raw) return;
 
     // Komut motoru bütün diziyi yeniden yazar: ilkokul görünümü (gizli adlar) değil GERÇEK nesneler üzerinde çalışır
-    const plan = executeTurkishCommand(raw, kaynakNesneler, selectedObjectIds, { viewport, styleSettings, showMeasurementsOnCreate: false });
+    const plan = executeTurkishCommand(raw, kaynakNesneler, selectedObjectIds, { viewport, styleSettings, showMeasurementsOnCreate: false, kapi });
     if (!plan.ok) {
       setCommandFeedback({ ok: false, message: plan.message });
       return;
@@ -375,7 +380,7 @@ export function AlgebraView({
       },
       {
         key: 'solids',
-        title: '3D Katı Cisimler',
+        title: '3B Katı Cisimler',
         icon: Box,
         items: solids.filter((s) => {
           if (!q) return true;
@@ -701,7 +706,7 @@ export function AlgebraView({
           <input
             ref={inputRef}
             type="text"
-            placeholder="Girdi: f(x)=x²+1, A=(3,4), x²+y²=25..."
+            placeholder={kapi ? 'Girdi: f(x)=2x+1, A=(3,4), a=3...' : 'Girdi: f(x)=x²+1, A=(3,4), x²+y²=25...'}
             value={inputVal}
             onChange={(e) => {
               setInputVal(e.target.value);

@@ -379,7 +379,7 @@ describe('16. dilim ve yay etiketleri: ölçtüğü şeyin yanında kısa, ayrı
     expect(etiketMetni(t, 'sct-1-x', 'arcLength')).toBe('≈ 3,14 br');
     expect(etiketMetni(t, 'sct-1-x', 'chordLength')).toBe('Kiriş ≈ 2,83 br');
     // Alan ve çevrenin kısa biçimi yok: çokgendeki gibi adıyla
-    expect(etiketMetni(t, 'sct-1-x', 'area')).toBe('A(BAC dilimi) ≈ 3,14 birimkare');
+    expect(etiketMetni(t, 'sct-1-x', 'area')).toBe('A(BAC dilimi) ≈ 3,14 birim kare');
     expect(t.oge((o) => o.props['data-angle-marker'] === 'right')).toBeTruthy();
     // Merkez açı rozeti merkezin yanında, dilimin içinde (sağ üst çeyrek)
     const yer = etiketYeri(t, 'sct-1-x', 'centralAngle');
@@ -399,7 +399,7 @@ describe('16. dilim ve yay etiketleri: ölçtüğü şeyin yanında kısa, ayrı
     expect(etiketMetni(t, 'sct-1-x', 'radius')).toBe('r = |AB| = 2 br');
     expect(etiketMetni(t, 'sct-1-x', 'arcLength')).toMatch(/^\|.*\| ≈ 3,14 br$/);
     expect(etiketMetni(t, 'sct-1-x', 'chordLength')).toBe('Kiriş ≈ 2,83 br');
-    expect(etiketMetni(t, 'sct-1-x', 'area')).toBe('A(BAC dilimi) ≈ 3,14 birimkare');
+    expect(etiketMetni(t, 'sct-1-x', 'area')).toBe('A(BAC dilimi) ≈ 3,14 birim kare');
   });
 
   it('yayda yarıçap: kenarı çiziliyse çizginin yanında, değilse listede; ikisinde de kısa', () => {
@@ -424,7 +424,7 @@ describe('16. dilim ve yay etiketleri: ölçtüğü şeyin yanında kısa, ayrı
     const t = tuvalKur();
     t.yap((d) => d.addObjects([M, T, cember, parca('seg-mt-1-x', M, T)], 'hazır'));
     expect(etiketMetni(t, 'circ-1-x', 'radius')).toBe('r = 2 br');
-    expect(etiketMetni(t, 'circ-1-x', 'area')).toBe('Alan ≈ 12,57 birimkare');
+    expect(etiketMetni(t, 'circ-1-x', 'area')).toBe('Alan ≈ 12,57 birim kare');
     let adet = 0;
     t.oge((o) => {
       if (o.props['data-label-object'] === 'circ-1-x' && o.props['data-label-kind'] === 'radius') adet++;

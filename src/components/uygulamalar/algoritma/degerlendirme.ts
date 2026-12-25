@@ -211,8 +211,15 @@ function eksikIletisiHam(e: Eksik, bitkiAdi: string, dunya?: DunyaTanimi): strin
         ? `${e.ad} değişkenine hiç değer verilmedi; ${sayiMetni(e.beklenen)} olmalıydı.`
         : `${e.ad} ${sayiMetni(e.beklenen)} olmalıydı; program bitince ${sayiMetni(e.olan)} oldu.`;
     case 'cikti':
-      return ciktiEksikIletisi(e);
+      return dunya?.tezgah?.adimListesi ? adimEksikIletisi(e) : ciktiEksikIletisi(e);
   }
+}
+
+/** Adım listesinde (5. sınıf) çıktı iletisi: eksik, fazla ya da yeri yanlış adım; sonuçlar söylenmez */
+function adimEksikIletisi(e: Extract<Eksik, { tur: 'cikti' }>): string {
+  if (e.olan.length < e.beklenen.length) return `Adımlar eksik: ${e.olan.length} adım var, ${e.beklenen.length} adım olmalı.`;
+  if (e.olan.length > e.beklenen.length) return `Fazla adım var: ${e.beklenen.length} adım yeter, ${e.olan.length} adım dizilmiş.`;
+  return `Adımların sırası doğru değil: ${e.ilkFark + 1}. adımı bir daha düşün.`;
 }
 
 /** Çıktı iletisi: beklenen açıksa ikisi yan yana; gizliyse (şifre çözme) yalnız ilk farkın yeri */

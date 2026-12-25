@@ -328,7 +328,7 @@ function ucgeninIcinde([A, B, C]: UcgenNoktalari, p: Point2D): boolean {
 function cevaNoktasi(scene: CommandScene, tri: Triangle, refs: Ref[], pts: UcgenNoktalari): { P: PointObject; not?: string } {
   // "P noktası için" denmiş ama sahnede P yoksa ayaklardan birine P adını vermek yerine açıklanır.
   const bilinmeyen = refs.find(r => r.noun === 'point' && isUnknownRef(scene, r));
-  if (bilinmeyen) fail(`${bilinmeyen.label!.text} adlı nokta yok. Ceva teoremi için önce üçgenin içine bir nokta koyun (ör. “(2; 1) noktasına ${bilinmeyen.label!.text} koy”) ya da nokta adı yazmayın; o zaman ağırlık merkezi alınır.`);
+  if (bilinmeyen) fail(`${bilinmeyen.label!.text} adlı nokta yok. Ceva teoremi için önce üçgenin içine bir nokta koyun (ör. “(2, 1) noktasına ${bilinmeyen.label!.text} koy”) ya da nokta adı yazmayın; o zaman ağırlık merkezi alınır.`);
   const adli = koseDisiNoktalar(scene, tri, refs);
   if (adli.length > 1) fail(`Ceva teoremi tek bir iç nokta için gösterilir; hangisi olduğunu yazın (ör. “${adli[0].label} noktası için Ceva teoremini uygula”).`);
   if (adli.length === 1) {
@@ -545,7 +545,7 @@ export const heron: CommandHandler = {
     if (!(carpim > 0) || alan < 1e-12) fail('Köşeler aynı doğru üzerinde; alanı sıfır olan şekil için Heron formülü uygulanmaz.');
     if (tri.polygon) scene.update(tri.polygon.id, { showArea: true });
     scene.say(`Heron formülü (${tri.name}): u = (${uz(A, B)} + ${uz(B, C)} + ${uz(C, A)}) / 2 = (${sayi(cc)} + ${sayi(a)} + ${sayi(b)}) / 2 = ${sayi(u)}; `
-      + `A(${tri.name}) = karekök(u × (u − ${uz(A, B)}) × (u − ${uz(B, C)}) × (u − ${uz(C, A)})) = karekök(${sayi(u)} × ${sayi(u - cc)} × ${sayi(u - a)} × ${sayi(u - b)}) = karekök(${sayi(carpim)}) ${esitIsareti(alan)} ${sayi(alan)} birimkare.`);
+      + `A(${tri.name}) = karekök(u × (u − ${uz(A, B)}) × (u − ${uz(B, C)}) × (u − ${uz(C, A)})) = karekök(${sayi(u)} × ${sayi(u - cc)} × ${sayi(u - a)} × ${sayi(u - b)}) = karekök(${sayi(carpim)}) ${esitIsareti(alan)} ${sayi(alan)} birim kare.`);
     cumleRengiUygula(c, scene);
     scene.setFocus(tri.polygon ? [tri.polygon.id] : tri.ids);
   },

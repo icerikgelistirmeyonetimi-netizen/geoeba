@@ -30,7 +30,8 @@
  * Örnekler: örnek galerisi (OrnekGalerisi) başlangıç penceresinin "Örnek veri" adımındadır (sınıf düzeyine göre gruplu).
  * Yüklenen örnek Tablom'a bağlanır:
  * açılış görünümü (rehber.ts: acilisYamasi), grafik sütununun ipucu yuvasında Keşif şeridi / kartı (KesifKarti:
- * araştırma sorusu, künye, dört adımlı rehber; adımın düğmesi durum.ts: rehberEylemiUygula), örneğin kategori sırası
+ * araştırma sorusu, künye, dört adımlı rehber; adımın düğmesi durum.ts: rehberEylemiUygula; kart ilk adımdayken grafiğin
+ * yerinde TahminAlani durur, tahmin yazılınca ya da geçilince grafik açılır), örneğin kategori sırası
  * ve çizgide yüzde ayarı. Tablonun başlık satırında örneğin adı ve kartı açıp kapatan "i" düğmesi durur. Sütun
  * eklenir / silinir / türü değişir, yapıştırma tabloyu yeniden kurar ya da Temizle yapılırsa bağ kopar.
  *
@@ -53,9 +54,10 @@
  *
  * Kademe (Çizim Stüdyosu'nun Kademe menüsü; hooks/useKademeDuzeyi): İlkokul seçiliyken uygulama 1. sınıf örneğiyle
  * açılır, galeride yalnız 1–4. sınıf örnekleri durur ve 1–4. sınıf örneğine bağlı olmayan her tablo ilkokulun ortak
- * kurallarını alır (sinifKurallari.ts: ölçü, yüzde ve açı yok; nesne / şekil / nokta grafiği, 4. sınıfta sütun grafiği,
- * çetele ve sıklık tablosu). Kademe değişince değiştirilmemiş örnek kademenin açılış örneğine döner (durum.ts:
- * kademeyeUyarla). Ortaokul, lise ve Tüm araçlar'da açılış ve kurallar değişmez (Tüm araçlar galeride 1–4'ü de gösterir).
+ * kurallarını alır (sinifKurallari.ts: ölçü, yüzde ve açı yok; nesne / şekil / nokta grafiği, 4. sınıfta nokta grafiği
+ * ile "Şekil grafiği" düğmesi, çetele ve sıklık tablosu). Kademe değişince değiştirilmemiş örnek kademenin açılış
+ * örneğine döner (durum.ts: kademeyeUyarla). Ortaokul, lise ve Tüm araçlar'da açılış ve kurallar değişmez (Tüm araçlar
+ * galeride 1–4'ü de gösterir).
  */
 import React, { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useOturum } from '@/state/OturumContext';
@@ -67,7 +69,8 @@ import { CizgiGrafigi, yuzdeAnlamli } from './CizgiGrafigi';
 import { GrupCizgiGrafikleri } from './GrupCizgiGrafikleri';
 import { KesifKarti } from './KesifKarti';
 import { BaslangicModali, type BaslangicAdimi } from './BaslangicModali';
-import { acilisYamasi } from './rehber';
+import { acilisYamasi, tahminIstenir } from './rehber';
+import { TahminAlani } from './TahminAlani';
 import { SacilimGrafigi } from './SacilimGrafigi';
 import { Histogram, KutuGrafigi, type LiseGrafikGrubu } from './LiseGrafikleri';
 import { korelasyon, sayiMetni as olcuMetni } from './istatistik';
@@ -160,6 +163,7 @@ import {
 } from './durum';
 import { Tost, type TostEylemi, type TostVerisi } from './Tost';
 import {
+  DOKUNMA_ALANI,
   DOLU_ZEMIN,
   DUGME,
   DUGME_BIRINCIL,
@@ -170,6 +174,7 @@ import {
   svgPngIndir,
   useAcilirMenu,
   useAzaltilmisHareket,
+  useBasikEkran,
   useBoyut,
   TurIsareti,
 } from './ortak';
@@ -233,7 +238,7 @@ const sekmeGerekceleri: Partial<Record<Sekme, string>> = {
 
 /** Göster / gizle seçeneği (basılı düğme; sekme düğmeleriyle aynı dil) */
 const SECENEK_DUGMESI = (aktif: boolean, dar = false) =>
-  `inline-flex h-11 basik:h-9 shrink-0 items-center justify-center gap-1.5 rounded-[calc(var(--radius)-8px)] ${dar ? 'w-11' : 'px-2.5'} text-[12px] font-semibold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 ${
+  `${DOKUNMA_ALANI} inline-flex h-11 basik:h-9 shrink-0 items-center justify-center gap-1.5 rounded-[calc(var(--radius)-8px)] ${dar ? 'w-11' : 'px-2.5'} text-[12px] font-semibold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 ${
     aktif ? DOLU_ZEMIN : 'text-foreground hover:bg-accent'
   }`;
 
@@ -352,7 +357,7 @@ export function aracDuzeyiBul(kokGenislik: number, sekmelerGenislik: number): 0 
   return 4;
 }
 
-type SecenekSimgesiAdi = 'ortalama' | 'ortanca' | 'oms' | 'standartSapma' | 'etiketler' | 'sutunlar' | 'degerler' | 'dilimSatir' | 'dilimSiklik' | 'birlesik';
+type SecenekSimgesiAdi = 'ortalama' | 'ortanca' | 'oms' | 'standartSapma' | 'etiketler' | 'sutunlar' | 'degerler' | 'dilimSatir' | 'dilimSiklik' | 'birlesik' | 'sekiller';
 
 /**
  * Seçenek şeridi simgeleri: ortalama çizgisi, ortanca (ortadaki veri), sapma bandı, değer etiketi, sıklık sütunları,
@@ -398,6 +403,13 @@ function SecenekSimgesi({ ad }: { ad: SecenekSimgesiAdi }) {
           <path d="M11.6 5.6 14.2 8l-2.6 2.4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           <circle cx="1.8" cy="3.2" r="1.3" fill="currentColor" />
           <circle cx="1.8" cy="12.8" r="1.3" fill="currentColor" />
+        </svg>
+      );
+    case 'sekiller':
+      // Eşit aralıkla dizilmiş kareler: şekil grafiği
+      return (
+        <svg {...ortak}>
+          <path d="M2.5 9.8h4v4h-4zM2.5 4.4h4v4h-4zM9.5 9.8h4v4h-4z" fill="currentColor" />
         </svg>
       );
     case 'dilimSiklik':
@@ -504,9 +516,11 @@ export const PANEL_GENISLIGI_CSS = 'clamp(320px, 30%, 420px)';
  * Gövde yerleşimi (§0 sadeleştirme kararı): Veri topla paneli kapalıyken tablo | grafik (720 px altında alt alta).
  * Panel açıkken gövde İKİ sütundur: panel | grafik sütunu; tablo, grafik sütununun altında katlanabilir banttır
  * (`bantli`). 760 px altında panel, grafik ve tablo alt alta dizilir ve gövde kayar (`dikey-kaydir`).
+ * Basık ekranda (yatay telefon, yükseklik ≤ 500 px) panel kapalıyken geniş pencerede de alt alta: grafik en az 240 px
+ * yüksektir ve gövde kayar.
  */
-export function yerlesimModu(genislik: number, toplamaAcik: boolean): YerlesimModu {
-  if (!toplamaAcik) return genislik < DIKEY_ESIGI ? 'dikey' : 'iki-sutun';
+export function yerlesimModu(genislik: number, toplamaAcik: boolean, basik = false): YerlesimModu {
+  if (!toplamaAcik) return basik || genislik < DIKEY_ESIGI ? 'dikey' : 'iki-sutun';
   return genislik < DIKEY_KAYDIR_ESIGI ? 'dikey-kaydir' : 'bantli';
 }
 
@@ -622,8 +636,9 @@ export default function VeriGrafikUygulamasi({ pencereGenisligi }: VeriGrafikUyg
   /**
    * Lise görünümleri (oturum içi; kayda girmez): Sütun'da histogram, Nokta'da kutu grafiği, kategorik Sütun'da grup içinde
    * yüzde (koşullu göreli sıklık), Saçılım'da ortalama çizgileri ve bölgelere göre sayım. Yalnız sınıf kuralı izin verince.
+   * `sekil`: 4. sınıfta Nokta'da kategorik değişkenin şekil grafiği; örnek yüklenince nokta grafiğine döner.
    */
-  const [liseGorunum, setLiseGorunum] = useState({ histogram: false, kutu: false, kosullu: false, bolgeler: false });
+  const [liseGorunum, setLiseGorunum] = useState({ histogram: false, kutu: false, kosullu: false, bolgeler: false, sekil: false });
   const liseDegistir = (k: keyof typeof liseGorunum) => setLiseGorunum((g) => ({ ...g, [k]: !g[k] }));
   const indirMenu = useAcilirMenu();
   const ayarMenu = useAcilirMenu();
@@ -650,6 +665,11 @@ export default function VeriGrafikUygulamasi({ pencereGenisligi }: VeriGrafikUyg
   const sekmelerRef = useRef<HTMLDivElement>(null);
   const sekmelerBoyut = useBoyut(sekmelerRef);
   const azaltilmisHareket = useAzaltilmisHareket();
+  const basik = useBasikEkran();
+  /** Basık ekranda Keşif kartı tek satır (şerit) başlar: yer grafiğe kalır; "Keşfet" ile açılır */
+  useEffect(() => {
+    if (basik) setDurum((d) => (d.ipucu === 'kart' ? { ...d, ipucu: 'serit' } : d));
+  }, [basik, setDurum]);
 
   /**
    * Tost tablo alanının altında, tablonun alt şeridinin (+ Sütun, Temizle) hemen üstünde durur: grafiğin eksen
@@ -749,7 +769,7 @@ export default function VeriGrafikUygulamasi({ pencereGenisligi }: VeriGrafikUyg
     () => SEKMELER.filter((s) => kurallar.sekmeler.includes(s.id)).map((s) => ({ ...s, ad: sekmeAdi(s.id, s.ad, kurallar) })),
     [kurallar],
   );
-  /** Sütun modu ("Sütunlara dönüştür"): sütun grafiği olmayan sınıfta (ilkokul 1–3) kayıtta açık olsa da kapalı çizilir */
+  /** Sütun modu ("Sütunlara dönüştür"): sütun grafiği olmayan sınıfta (ilkokul) kayıtta açık olsa da kapalı çizilir */
   const sutunModu = durum.sutunModu && kurallar.sutunaDonustur;
   /** Grafiklere giden seçenekler: sınıfta olmayan ölçü (ör. 6. sınıfta standart sapma) kayıtta açık olsa da çizilmez */
   const secenekler = useMemo(
@@ -1023,8 +1043,9 @@ export default function VeriGrafikUygulamasi({ pencereGenisligi }: VeriGrafikUyg
     const y = ornegiYukle({ ...durum, toplamaAcik: false }, id);
     if (!y) return;
     setYeniSatir(null);
-    setDurum(y.durum);
+    setDurum(basik && y.durum.ipucu === 'kart' ? { ...y.durum, ipucu: 'serit' } : y.durum);
     setSeciliSatir(null);
+    setLiseGorunum((g) => (g.sekil ? { ...g, sekil: false } : g));
     setOrnekYuklemeNo((n) => n + 1);
     const saklandi = y.durum.oncekiTablo !== onceki.oncekiTablo;
     geriAlTostu(`Örnek yüklendi: ${y.durum.tabloAdi ?? id}.${saklandi ? ' Önceki tablo saklandı.' : ''}`, onceki, y.durum.tablo);
@@ -1207,7 +1228,7 @@ export default function VeriGrafikUygulamasi({ pencereGenisligi }: VeriGrafikUyg
   const pngIndir = async () => {
     const svgler = Array.from(grafikRef.current?.querySelectorAll<SVGSVGElement>('svg[data-grafik]') ?? []);
     if (svgler.length === 0) {
-      tostGoster('Bu sekmede indirilecek grafik yok');
+      tostGoster(tahminBekliyor ? 'Grafik tahminden sonra açılır' : 'Bu sekmede indirilecek grafik yok');
       return;
     }
     try {
@@ -1244,7 +1265,7 @@ export default function VeriGrafikUygulamasi({ pencereGenisligi }: VeriGrafikUyg
   /** Tablonun doğal genişliği (başlıklar ve değerler yatay kaydırmadan) */
   const tabloDogal = tabloDogalGenisligi(tablo);
   // Panel açıkken panel | grafik sütunu (tablo grafiğin altında bant); darda alt alta
-  const modu = yerlesimModu(genislik, panelAcik);
+  const modu = yerlesimModu(genislik, panelAcik, basik);
   /** Panel | grafik sütunu; tablo grafik sütununun altında katlanabilir bant */
   const bantli = modu === 'bantli';
   const dikey = modu === 'dikey' || modu === 'dikey-kaydir';
@@ -1479,6 +1500,11 @@ export default function VeriGrafikUygulamasi({ pencereGenisligi }: VeriGrafikUyg
   const kosulluMumkun =
     sekme === 'sutun' && kurallar.kosulluGoreliSiklik === true && etkinKategorik && renkEslemi !== null && renkEslemi.sutun !== etkinSutun;
   const kosulluSutun = kosulluMumkun && liseGorunum.kosullu;
+  /** Nokta, 4. sınıf, kategorik değişken: "Şekil grafiği" basılıysa her veri bir şekil (1 şekil = 1 öğrenci) */
+  const sekilMumkun = sekme === 'nokta' && kurallar.sekilSecenegi === true && degiskenGecerli && kategorikSecili;
+  const sekilGrafigi = sekilMumkun && liseGorunum.sekil;
+  const noktaSekli = sekilGrafigi ? 'sekil' : kurallar.noktaSekli;
+  const sekilNotu = sekilGrafigi ? ornek?.sekilAnahtari ?? '1 şekil = 1 veri' : undefined;
   /** Saçılım (lise 11–12): korelasyon katsayısı r, iki ondalık */
   const sacilimR = useMemo(() => {
     if (sekme !== 'sacilim' || !sacilim) return null;
@@ -1536,7 +1562,7 @@ export default function VeriGrafikUygulamasi({ pencereGenisligi }: VeriGrafikUyg
           ] as [Exclude<NoktaSecenegi, 'etiketler'>, string][]
         ).filter(([olcu]) => olcuDugmesiVar(olcu, kurallar))),
     ['etiketler', kategorikSecili ? 'Sayılar' : 'Etiketler'],
-    // Sütun grafiği olmayan sınıfta (ilkokul 1–3) "Sütunlara dönüştür" yok
+    // Sütun grafiği olmayan sınıfta (ilkokul) "Sütunlara dönüştür" yok
     ...(kurallar.sutunaDonustur ? ([['sutunModu', 'Sütunlara dönüştür']] as [NoktaSecenegi | 'sutunModu', string][]) : []),
   ];
   const DAIRE_SECIMLERI: [DaireModu, string][] = [
@@ -1605,7 +1631,7 @@ export default function VeriGrafikUygulamasi({ pencereGenisligi }: VeriGrafikUyg
     return i >= 0 ? i : null;
   }, [ertelenenYeniSatir, etkinKume, tablo]);
 
-  /** Lise görünüm düğmesi (basılı / basılı değil); darda yalnız simge */
+  /** Görünüm düğmesi (lise görünümleri, 4. sınıfta Şekil grafiği; basılı / basılı değil); darda yalnız simge */
   const liseDugmesi = (k: keyof typeof liseGorunum, ad: string, simge: SecenekSimgesiAdi, ipucu: string) => (
     <button
       type="button"
@@ -1776,6 +1802,20 @@ export default function VeriGrafikUygulamasi({ pencereGenisligi }: VeriGrafikUyg
   /** Panel açıkken grafik sütununda şerit, not ya da kart yoktur (§0: yalnız sekmeler, grafik, tost, bant, şerit) */
   const kesifGorunur = kesifOrnegi !== undefined && ipucuAcik && !panelAcik;
   /**
+   * Keşif'in ilk adımı tahmindir: kart açıkken grafik, seçenek şeridi ve satır sayısı, tahmin yazılana ya da "Tahmin
+   * etmeden devam et" seçilene kadar gizlenir (yalnız bu oturumda; aynı yüklemede bir kez). Lisede gizlenmez.
+   */
+  const tahminAnahtari = kesifOrnegi ? `${kesifOrnegi.id}-${ornekYuklemeNo}` : '';
+  const [tahminDurumu, setTahminDurumu] = useState({ anahtar: '', metin: '' });
+  const tahminMetni = tahminDurumu.anahtar === tahminAnahtari ? tahminDurumu.metin : '';
+  const tahminBekliyor =
+    kesifGorunur && !!kesifOrnegi && durum.ipucu === 'kart' && !bos && tahminIstenir(kesifOrnegi) && tahminDurumu.anahtar !== tahminAnahtari;
+  /** Grafiği açar (tahminle ya da tahminsiz); odak kaybolmasın diye Keşif'in "Sonraki" düğmesine geçer */
+  const tahminiKapat = (metin: string) => {
+    setTahminDurumu({ anahtar: tahminAnahtari, metin });
+    kokRef.current?.querySelector<HTMLElement>('[data-sonraki-adim]')?.focus({ preventScroll: true });
+  };
+  /**
    * Soru şeridi (ipucu yuvası): araştırma Tablom'a bağlıyken panel kapalıysa görünür; panel açıkken soru panelin
    * başında olduğundan gizlidir (§0 S2). Gizlenince tablonun başlığındaki düğmeyle yeniden açılır.
    */
@@ -1825,6 +1865,7 @@ export default function VeriGrafikUygulamasi({ pencereGenisligi }: VeriGrafikUyg
       bantAcik={bantVar ? bantAcik : undefined}
       onBantAcik={bantVar ? bantAcikDegistir : undefined}
       kilitli={akis || undefined}
+      satirSayisiGizli={tahminBekliyor || undefined}
     />
   );
 
@@ -1861,7 +1902,7 @@ export default function VeriGrafikUygulamasi({ pencereGenisligi }: VeriGrafikUyg
     <div ref={kokRef} className="relative flex h-full w-full flex-col bg-background text-foreground" data-uygulama="veri-grafik">
       {/* Üst şerit: grafik türü sekmeleri + örnek veri, deney, indirme ve grafik ayarları */}
       <div className="relative flex flex-wrap items-center gap-2 border-b border-border bg-card px-2 py-1.5 basik:py-1" data-arac-cubugu>
-        <div ref={sekmelerRef} role="tablist" aria-label="Grafik türü" className="flex flex-wrap gap-1 rounded-[calc(var(--radius)-4px)] bg-muted p-1">
+        <div ref={sekmelerRef} role="tablist" aria-label="Grafik türü" className="flex flex-wrap gap-1 basik:gap-y-2 rounded-[calc(var(--radius)-4px)] bg-muted p-1">
           {gorunurSekmeler.map((s, i) => {
             const aktif = sekme === s.id;
             const kimlik = sekmeKimlikleri('veri', s.id);
@@ -1891,7 +1932,7 @@ export default function VeriGrafikUygulamasi({ pencereGenisligi }: VeriGrafikUyg
                   guncelle({ sekme: liste[hedef].id });
                   document.getElementById(sekmeKimlikleri('veri', liste[hedef].id).sekme)?.focus();
                 }}
-                className={`h-11 basik:h-9 min-w-[64px] rounded-[calc(var(--radius)-8px)] px-3 text-[13px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+                className={`${DOKUNMA_ALANI} h-11 basik:h-9 min-w-[64px] rounded-[calc(var(--radius)-8px)] px-3 text-[13px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
                   aktif
                     ? `${DOLU_ZEMIN} shadow-[0_8px_18px_-10px_rgba(6,40,45,.6)]`
                     : kullanilabilir
@@ -2162,7 +2203,7 @@ export default function VeriGrafikUygulamasi({ pencereGenisligi }: VeriGrafikUyg
         {!bantVar && (
         <aside
           className={`flex shrink-0 flex-col border-border bg-card ${dikeyKaydir ? '' : 'min-h-0'} ${
-            dikey ? `${dikeyKaydir ? '' : 'h-[42%]'} min-h-[180px] border-b` : 'min-w-[260px] border-r'
+            dikey ? `${dikeyKaydir ? '' : 'h-[42%]'} min-h-[180px] basik:min-h-[240px] border-b` : 'min-w-[260px] border-r'
           }`}
           // İki sütunlu düzende tablo alanı en az eskisi kadar (%38, en çok 520 px); sütunlar sığmıyorsa pencerenin
           // %48'ine kadar genişler (başlıklar ve değerler yatay kaydırmadan görünsün)
@@ -2192,7 +2233,7 @@ export default function VeriGrafikUygulamasi({ pencereGenisligi }: VeriGrafikUyg
                       ? 'Soru şeridini gizle'
                       : 'Soru şeridini göster: araştırma sorusu ve toplanan veri sayısı'
                 }
-                className={`grid h-11 w-11 basik:h-9 basik:w-9 shrink-0 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                className={`grid h-11 w-11 basik:h-9 basik:w-9 basik:[@media(pointer:coarse)]:h-11 basik:[@media(pointer:coarse)]:w-11 shrink-0 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   ipucuAcik ? 'bg-accent text-primary dark:text-[#9fe0d9]' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                 }`}
                 onClick={() => ipucuDegistir(ipucuAcik ? 'kapali' : kesifOrnegi ? 'kart' : 'serit')}
@@ -2217,7 +2258,7 @@ export default function VeriGrafikUygulamasi({ pencereGenisligi }: VeriGrafikUyg
         <main
           ref={anaRef}
           // Alt alta düzende grafik sütunu içeriği kadar uzar (grafik alanı en az 240 px) ve gövde kayar
-          className={`flex min-w-0 flex-col overflow-hidden bg-card ${dikeyKaydir ? (bantVar ? 'shrink-0' : 'h-[420px] shrink-0') : dikey ? 'min-h-fit flex-1' : 'min-h-0 flex-1'}`}
+          className={`flex min-w-0 flex-col overflow-hidden bg-card ${dikeyKaydir ? (bantVar ? 'shrink-0' : 'h-[420px] shrink-0') : dikey ? 'min-h-fit flex-1' : 'min-h-0 flex-1 basik:overflow-y-auto'}`}
           role="tabpanel"
           id={sekmeKimlikleri('veri', sekme).panel}
           aria-labelledby={sekmeKimlikleri('veri', sekme).sekme}
@@ -2259,7 +2300,7 @@ export default function VeriGrafikUygulamasi({ pencereGenisligi }: VeriGrafikUyg
                     onClick={() => {
                       if (!aktif) degiskenSec(s.id);
                     }}
-                    className={`relative inline-flex h-11 basik:h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-t-[calc(var(--radius)-4px)] border px-3.5 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
+                    className={`relative inline-flex h-11 basik:h-9 basik:[@media(pointer:coarse)]:h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-t-[calc(var(--radius)-4px)] border px-3.5 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
                       aktif
                         ? 'border-border border-b-card bg-card font-bold text-foreground shadow-[inset_0_3px_0_hsl(var(--primary))]'
                         : 'border-transparent font-semibold text-muted-foreground hover:bg-accent/70 hover:text-foreground'
@@ -2306,10 +2347,12 @@ export default function VeriGrafikUygulamasi({ pencereGenisligi }: VeriGrafikUyg
               onKapat={() => ipucuDegistir('kapali')}
               onEylem={rehberEylemi}
               yukseklikSiniri={kesifSiniri}
+              tahmin={{ metin: tahminMetni, bekliyor: tahminBekliyor }}
+              onTahminGec={() => setTahminDurumu({ anahtar: tahminAnahtari, metin: '' })}
             />
           )}
           {/* Çizgi, satırlar bir sıra değilken: kapatılabilir tek satırlık not (kapı değil; grafik yine çizilir) */}
-          {siraNotuGorunur && (
+          {siraNotuGorunur && !tahminBekliyor && (
             <div role="note" className="flex min-h-11 shrink-0 items-center gap-2 border-b border-border bg-muted/60 py-0.5 pl-3 pr-1 text-[13px] leading-5 text-foreground" data-cizgi-sira-notu>
               <svg viewBox="0 0 20 20" className="h-5 w-5 shrink-0 text-[#b9884a]" aria-hidden="true">
                 <circle cx="10" cy="10" r="7.6" fill="none" stroke="currentColor" strokeWidth="1.6" />
@@ -2331,8 +2374,9 @@ export default function VeriGrafikUygulamasi({ pencereGenisligi }: VeriGrafikUyg
           )}
           {/* Grafik alanı: alt alta düzende en az 240 px. Grafikler mutlak konumlu iç katmanda çizilir (ölçülen boyuta
               uyar, içerik boyuna katılmaz); iki karşılaştırma paneli sığmazsa yalnız bu katman kayar */}
-          <div ref={grafikRef} id="vg-grafik-alani" className={`relative overflow-hidden ${dikeyKaydir && bantVar ? 'h-[360px] shrink-0' : `flex-1 ${dikey && !dikeyKaydir ? 'min-h-[240px]' : 'min-h-0'}`}`}>
-          {grafikGenislik > 0 && grafikYukseklik > 0 && (
+          <div ref={grafikRef} id="vg-grafik-alani" className={`relative overflow-hidden ${dikeyKaydir && bantVar ? 'h-[360px] shrink-0' : `flex-1 ${dikey && !dikeyKaydir ? 'min-h-[240px]' : 'min-h-0 basik:min-h-[240px]'}`}`}>
+          {tahminBekliyor && <TahminAlani key={tahminAnahtari} onTahmin={tahminiKapat} onGec={() => tahminiKapat('')} />}
+          {!tahminBekliyor && grafikGenislik > 0 && grafikYukseklik > 0 && (
             <div className={`absolute inset-0 ${panelKayar ? 'overflow-y-auto overflow-x-hidden overscroll-contain' : ''}`} data-grafik-katmani>
               {bos && (
                 <BosDurum onTabloyaYaz={tabloyaYaz} onOrnekSec={() => setBaslangic('hazir')} />
@@ -2413,8 +2457,9 @@ export default function VeriGrafikUygulamasi({ pencereGenisligi }: VeriGrafikUyg
                     olcuKumesi={kurallar.olculer}
                     satirKarsiligi={yanYanaNokta.karsilik}
                     yuzdesiz={!kurallar.yuzdeVeAci}
-                    sekil={kurallar.noktaSekli}
+                    sekil={noktaSekli}
                     sekilAnahtari={ornek?.sekilAnahtari}
+                    sekilNotu={sekilNotu}
                   />
                 </div>
               )}
@@ -2451,8 +2496,9 @@ export default function VeriGrafikUygulamasi({ pencereGenisligi }: VeriGrafikUyg
                     olcuKumesi={kurallar.olculer}
                     yuzdesiz={!kurallar.yuzdeVeAci}
                     yanYanaParcalar={tekGrafik}
-                    sekil={kurallar.noktaSekli}
+                    sekil={noktaSekli}
                     sekilAnahtari={ornek?.sekilAnahtari}
+                    sekilNotu={sekilNotu}
                   />
                   {ikiPanel && <PanelAyraci />}
                   {ikiPanel && (
@@ -2786,10 +2832,10 @@ export default function VeriGrafikUygulamasi({ pencereGenisligi }: VeriGrafikUyg
             </div>
           )}
           {/* Seçenek şeridi: bu grafiğin seçenekleri grafiğin altında ince bir şerit (yalnız grafik sütununda; seçenek yoksa şerit yok) */}
-      {seritVar && (
+      {seritVar && !tahminBekliyor && (
       // Tek satır, en çok 52 px (üst çizgi gölgeyle); sığmayan içerik yatay kayar (çubuk gizli), darda etiketler gizlenir
       <div
-        className="flex shrink-0 flex-nowrap items-center gap-x-3 overflow-x-auto overflow-y-hidden bg-background px-2 py-0.5 text-[13px] shadow-[inset_0_1px_0_hsl(var(--border))] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex shrink-0 flex-nowrap items-center gap-x-3 overflow-x-auto overflow-y-hidden bg-background px-2 py-0.5 basik:[@media(pointer:coarse)]:py-1 text-[13px] shadow-[inset_0_1px_0_hsl(var(--border))] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         data-secenek-seridi
         data-serit-duzeyi={seritDuzeyi}
         data-dar={seritDar ? '' : undefined}
@@ -2823,6 +2869,7 @@ export default function VeriGrafikUygulamasi({ pencereGenisligi }: VeriGrafikUyg
             </div>
             {kurallar.histogramVeKutu && degiskenGecerli && !kategorikSecili &&
               liseDugmesi('kutu', 'Kutu grafiği', 'ortanca', 'Nokta grafiği yerine kutu grafiği: en küçük, 1. çeyrek, ortanca, 3. çeyrek, en büyük')}
+            {sekilMumkun && !bos && liseDugmesi('sekil', 'Şekil grafiği', 'sekiller', 'Her veri bir nokta yerine bir şekil')}
           </div>
         )}
 

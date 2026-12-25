@@ -2,8 +2,9 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { VARSAYILAN_GORUNUM_AYARLARI } from '@/state/WorkspaceContext';
-import { aracGorunurMu, aracSecilebilirMi } from '../kademeDuzeyleri';
-import { kapaliAracKaliplari, kapaliAraciOnerir } from '../CommandPanel';
+import { aracGorunurMu } from '../kademeDuzeyleri';
+import { searchCommands } from '@/math/commandSearch';
+import { ornekKapaliMi } from '../komutKapisi';
 
 /*
  * Atölye inceleme 4. tur S1 — denetçi düzeltmeleri (studyoAtolye4.test.tsx'in tamamlayıcısı).
@@ -43,24 +44,24 @@ describe('Ekle > Görsel görsel aracını seçer (proje dosyası seçicisini de
 });
 
 describe('[166] ortaokulda komut kutusu kapalı aracı seçen öneriyi göstermez', () => {
-  const ortaokul = kapaliAracKaliplari((arac) => aracSecilebilirMi('ortaokul', arac));
-
-  it('kapalı aracı seçen öneriler süzülür; açık araç ve şekil kurma önerileri kalır', () => {
-    expect(kapaliAraciOnerir('Elips aracını seç', ortaokul)).toBe(true);
-    expect(kapaliAraciOnerir('elips aracına geç ve eksenleri gizle', ortaokul)).toBe(true);
-    expect(kapaliAraciOnerir('Kalem aracını seç', ortaokul)).toBe(true);
+  it('kapalı aracı seçen ve kapalı aracın şeklini kuran öneriler süzülür; açık araç önerileri kalır', () => {
+    for (const oneri of ['Elips aracını seç', 'elips aracına geç ve eksenleri gizle', 'Kalem aracını seç', 'Merkezi (0;0) olan elips çiz']) {
+      expect(ornekKapaliMi('ortaokul', oneri), oneri).toBe(true);
+    }
     // Görsel Ekle ortaokulda açıldı (TEGM geri bildirimi, Kasım 2026)
-    expect(kapaliAraciOnerir('Görsel Ekle aracını seç', ortaokul)).toBe(false);
-    expect(kapaliAraciOnerir('Nokta aracını seç', ortaokul)).toBe(false);
-    expect(kapaliAraciOnerir('Açıölçer aracını seç', ortaokul)).toBe(false);
-    expect(kapaliAraciOnerir('Merkezi (0;0) olan elips çiz', ortaokul)).toBe(false);
+    for (const oneri of ['Görsel Ekle aracını seç', 'Nokta aracını seç', 'Açıölçer aracını seç', 'Yarıçapı 3 olan çember çiz']) {
+      expect(ornekKapaliMi('ortaokul', oneri), oneri).toBe(false);
+    }
+  });
+
+  it('kapalı örneğin yerine sıradaki açık örnek önerilir', () => {
+    const oneriler = searchCommands('çember çiz', { kapali: (ornek) => ornekKapaliMi('ilkokul', ornek) }).map((o) => o.text);
+    expect(oneriler.length).toBeGreaterThan(2);
+    for (const oneri of oneriler) expect(ornekKapaliMi('ilkokul', oneri), oneri).toBe(false);
+    expect(searchCommands('fonksiyon', { kapali: (ornek) => ornekKapaliMi('ilkokul', ornek) })).toEqual([]);
   });
 
   it('lise ve "Tüm araçlar"da hiçbir öneri süzülmez', () => {
-    for (const duzey of ['tum', 'lise'] as const) {
-      const kaliplar = kapaliAracKaliplari((arac) => aracSecilebilirMi(duzey, arac));
-      expect(kaliplar, duzey).toEqual([]);
-      expect(kapaliAraciOnerir('Elips aracını seç', kaliplar)).toBe(false);
-    }
+    for (const duzey of ['tum', 'lise'] as const) expect(ornekKapaliMi(duzey, 'Elips aracını seç'), duzey).toBe(false);
   });
 });

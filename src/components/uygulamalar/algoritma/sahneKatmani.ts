@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { cizgiUclari, hucreNo, koordinatlar, type DunyaDurumu, type DunyaTanimi, type Hata, type Izgara } from './dunya';
+import { sayiMetni } from './program';
 
 export const KUP = 0.72;
 /** Karo üstü (bahçe / inşaat taşları) */
@@ -239,18 +240,23 @@ export class DunyaKatmani {
   private eksenlerKur() {
     const { izg, grup, dokular, koyu, T } = this.k;
     const murekkep = new THREE.MeshStandardMaterial({ color: koyu ? '#e6efe9' : '#1d3b37', roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -1 });
-    const o = this.k.merkez(0, izg.boy - 1);
-    const xSon = this.k.merkez(izg.en - 1, izg.boy - 1);
-    const ySon = this.k.merkez(0, 0);
+    const { orijin } = izg;
+    const xOrijinSirasi = izg.boy - 1 - orijin.y;
+    const o = this.k.merkez(orijin.x, xOrijinSirasi);
+    const xSon = this.k.merkez(izg.en - 1, xOrijinSirasi);
+    const ySon = this.k.merkez(orijin.x, 0);
+    // Orijin sol alt köşedeyse eksenler ondan başlar, içerideyse eksi yönde de uzanır
+    const xBas = orijin.x ? this.k.merkez(0, xOrijinSirasi).x - 0.6 : o.x;
+    const yBas = orijin.y ? this.k.merkez(orijin.x, izg.boy - 1).z + 0.6 : o.z;
     const kalin = 0.05;
-    // x ekseni (en alt satır) ve y ekseni (en sol sütun), ok uçlarıyla
-    const xEks = new THREE.Mesh(new THREE.PlaneGeometry(xSon.x - o.x + 0.6, kalin), murekkep);
+    // x ekseni ve y ekseni, ok uçlarıyla
+    const xEks = new THREE.Mesh(new THREE.PlaneGeometry(xSon.x + 0.6 - xBas, kalin), murekkep);
     xEks.rotation.x = -Math.PI / 2;
-    xEks.position.set((o.x + xSon.x + 0.6) / 2, 0.011, o.z);
+    xEks.position.set((xBas + xSon.x + 0.6) / 2, 0.011, o.z);
     grup.add(xEks);
-    const yEks = new THREE.Mesh(new THREE.PlaneGeometry(kalin, o.z - ySon.z + 0.6), murekkep);
+    const yEks = new THREE.Mesh(new THREE.PlaneGeometry(kalin, yBas - ySon.z + 0.6), murekkep);
     yEks.rotation.x = -Math.PI / 2;
-    yEks.position.set(o.x, 0.011, (o.z + ySon.z - 0.6) / 2);
+    yEks.position.set(o.x, 0.011, (yBas + ySon.z - 0.6) / 2);
     grup.add(yEks);
     const okGeo = new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(0, 0.16), new THREE.Vector2(-0.1, -0.02), new THREE.Vector2(0.1, -0.02)]));
     const xOk = new THREE.Mesh(okGeo, murekkep);
@@ -262,7 +268,10 @@ export class DunyaKatmani {
     yOk.position.set(o.x, 0.012, ySon.z - 0.6);
     grup.add(yOk);
     // Sayılar kameraya bakan etiketler: yerde yatınca perspektifte eğri ve küçük görünüyordu
-    const yazi = (s: number | string, x: number, z: number, olcek = 0.5) => {
+    // Yüksek düzlem (9 × 9) kadraja küçülerek sığar; sayılar büyütülür ki okunsun
+    const buyut = izg.boy > 6 ? 1.6 : 1;
+    const yazi = (s: number | string, x: number, z: number, taban = 0.5) => {
+      const olcek = taban * buyut;
       const d = sayiDokusu(s);
       dokular.push(d);
       const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: d, transparent: true, depthWrite: false }));
@@ -272,15 +281,17 @@ export class DunyaKatmani {
       grup.add(m);
     };
     for (let x = 0; x < izg.en; x++) {
-      const c = this.k.merkez(x, izg.boy - 1);
-      yazi(x, c.x + (x === 0 ? -0.22 : 0), c.z + 0.42);
+      const c = this.k.merkez(x, xOrijinSirasi);
+      yazi(sayiMetni(x - orijin.x), c.x + (x === orijin.x ? -0.22 * buyut : 0), c.z + 0.42);
     }
-    for (let y = 1; y < izg.boy; y++) {
-      const c = this.k.merkez(0, izg.boy - 1 - y);
-      yazi(y, c.x - 0.44, c.z);
+    for (let y = 0; y < izg.boy; y++) {
+      if (y === orijin.y) continue;
+      const c = this.k.merkez(orijin.x, izg.boy - 1 - y);
+      yazi(sayiMetni(y - orijin.y), c.x - 0.44, c.z);
     }
     yazi('x', xSon.x + 0.66, o.z + 0.42, 0.52);
-    yazi('y', o.x - 0.44, ySon.z - 0.66, 0.52);
+    // Büyük yazıda y harfi en üstteki sayıya binmesin diye eksenin öbür yanına geçer
+    yazi('y', o.x + (buyut > 1 ? 0.5 : -0.44), ySon.z - 0.66, 0.52);
     void T;
   }
 
@@ -296,9 +307,11 @@ export class DunyaKatmani {
     const bas = (dikey ? p0.z : p0.x) - T * 0.55;
     const son = (dikey ? p1.z : p1.x) + T * 0.55;
     const yukseklik = izg.tur === 'cizim' ? 0.014 : KARO_UST + 0.006;
+    // Koordinat düzleminde ayna, eksenin kendisidir: Altındaki eksen çizgisinden kalın olur ki seçilsin
+    const en = dunya.koordinat ? 0.12 : 0.055;
     for (let u = bas; u < son; u += 0.3) {
       const uzun = Math.min(0.18, son - u);
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(dikey ? 0.055 : uzun, dikey ? uzun : 0.055), mat);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(dikey ? en : uzun, dikey ? uzun : en), mat);
       m.rotation.x = -Math.PI / 2;
       m.position.set(dikey ? sabit : u + uzun / 2, yukseklik, dikey ? u + uzun / 2 : sabit);
       m.renderOrder = 3;

@@ -672,7 +672,7 @@ export function groupPoint(scene: CommandScene, c: Clause, g: Group, o: { create
     const many = scene.pointsFromLabel(label.text);
     if (many && many.length > 1) fail(`${o.role} tek bir nokta olmalı; “${label.text}” birden fazla noktayı gösteriyor.`);
     if (coord) return { point: scene.addPoint(coord, { label: label.text, color: o.color }), created: true };
-    if (!o.create) fail(`${label.text} noktası bulunamadı. Önce noktayı oluşturun (ör. “${label.text} (3; 0) noktası oluştur”).`);
+    if (!o.create) fail(`${label.text} noktası bulunamadı. Önce noktayı oluşturun (ör. “${label.text} (3, 0) noktası oluştur”).`);
     return { point: scene.addPoint(o.create(), { label: label.text, color: o.color }), created: true };
   }
   if (coord) return pointAt(scene, coord, o.color);
@@ -690,7 +690,7 @@ export function groupPoints(scene: CommandScene, c: Clause, g: Group, color?: st
   if (pts) return pts;
   const shapes = scene.resolveLabel(label, ['segment', 'polygon']);
   if (shapes.length === 1) return scene.definingPointIds(shapes[0]).map(id => scene.point(id));
-  return fail(`${label.text} noktası bulunamadı. Önce noktayı oluşturun (ör. “${label.text} (3; 0) noktası oluştur”).`);
+  return fail(`${label.text} noktası bulunamadı. Önce noktayı oluşturun (ör. “${label.text} (3, 0) noktası oluştur”).`);
 }
 
 export function focusPoint(scene: CommandScene, c: Clause): PointObject {
@@ -718,7 +718,7 @@ export function resolveCenter(scene: CommandScene, c: Clause, spec: CenterSpec |
     if (existing && coord && !sameSpot(existing, coord)) fail(`${existing.label} noktası zaten ${formatCoordinate(existing)} konumunda. Başka bir ad yazın ya da koordinatı kaldırın.`);
     if (existing) return { point: existing, created: false };
     if (coord) return { point: scene.addPoint(coord, { label: spec.labelText, color }), created: true };
-    if (!place) fail(`${spec.labelText} noktası bulunamadı. Önce noktayı oluşturun (ör. “${spec.labelText} (0; 0) noktası oluştur”).`);
+    if (!place) fail(`${spec.labelText} noktası bulunamadı. Önce noktayı oluşturun (ör. “${spec.labelText} (0, 0) noktası oluştur”).`);
     return { point: scene.addPoint(place(), { label: spec.labelText, color }), created: true };
   }
   return groupPoint(scene, c, spec.group, { create: place, color, role: 'Merkez' });

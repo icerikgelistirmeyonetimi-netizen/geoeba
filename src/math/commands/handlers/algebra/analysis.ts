@@ -4,7 +4,7 @@ import { araligiCoz, aralikYazimi, kisitliFonksiyon } from '@/math/fonksiyonAral
 import { analizSatirlari, fonksiyonuAnalizEt, type AnalizSatiri } from '@/math/fonksiyonAnalizi';
 import type { CommandHandler } from '../../types';
 import { type Clause, fold } from '../../text';
-import { COLORS, type CommandScene, fail, skip, trNum } from '../../scene';
+import { COLORS, type CommandScene, fail, skip, trKoordinat, trNum } from '../../scene';
 import { evaluatorOf, functionTitle, namedFunctions } from '../constructions/functions';
 import { FUNCTION_NOUN, defineFunction } from './shared';
 
@@ -232,7 +232,7 @@ export const extremaHandler: CommandHandler = {
     const secilen = adaylar.sort((a, b2) => a.x - b2.x).slice(0, 20);
     const noktalar: PointObject[] = secilen.map((a) => scene.addPoint({ x: Number(a.x.toFixed(4)), y: Number(a.y.toFixed(4)) }, { color: COLORS.intersection ?? '#dc2626' }));
     scene.setFocus(noktalar.map((p) => p.id));
-    scene.say(`${functionTitle(fn)} fonksiyonunun uç değerleri: ${secilen.map((a, i) => `${a.ad} ${noktalar[i].label}(${trNum(noktalar[i].x)}; ${trNum(noktalar[i].y)})`).join(', ')}. Noktalar sabittir; fonksiyon değişirse yeniden işaretleyin.`);
+    scene.say(`${functionTitle(fn)} fonksiyonunun uç değerleri: ${secilen.map((a, i) => `${a.ad} ${noktalar[i].label}${trKoordinat(noktalar[i])}`).join(', ')}. Noktalar sabittir; fonksiyon değişirse yeniden işaretleyin.`);
   },
 };
 
@@ -345,7 +345,7 @@ export const pointOnFunctionHandler: CommandHandler = {
     const ad = c.labels.find((ref, i) => !labelIndexes.has(i) && /^[A-ZÇĞİÖŞÜ][0-9′']*$/u.test(ref.text) && !scene.findPoint(ref.text))?.text;
     const p = scene.addPoint({ x, y }, { ...(ad ? { label: ad } : {}), onObjectId: fn.id });
     scene.setFocus([p.id]);
-    scene.say(`${p.label}(${trNum(p.x)}; ${trNum(p.y)}) noktası ${functionTitle(fn)} grafiği üzerinde. Sürükleyince grafik üzerinde kayar.`);
+    scene.say(`${p.label}${trKoordinat(p)} noktası ${functionTitle(fn)} grafiği üzerinde. Sürükleyince grafik üzerinde kayar.`);
   },
 };
 

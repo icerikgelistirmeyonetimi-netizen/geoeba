@@ -126,7 +126,7 @@ const EXAMPLES: Record<string, ExampleCase> = {
   "B'nin adı K olsun": { scene: triangle, check: r => expect(byType(r.objects, 'polygon')[0].label).toBe('AKC') },
   'a sürgüsünün adını k yap': { scene: functionScene, check: r => { expect(byType(r.objects, 'slider')[0]).toMatchObject({ variableName: 'k', label: 'k Parametresi' }); expect(byType(r.objects, 'function')[0]).toMatchObject({ expression: 'k*x^2', label: 'f(x) = k*x^2' }); } },
   // taşıma
-  "A'yı (3;4)'e taşı": { scene: triangle, check: r => expect(point(r.objects, 'A')).toMatchObject({ x: 3, y: 4 }) },
+  "A'yı (3, 4)'e taşı": { scene: triangle, check: r => expect(point(r.objects, 'A')).toMatchObject({ x: 3, y: 4 }) },
   'A noktasını 2 birim sağa taşı': { scene: triangle, check: r => expect(point(r.objects, 'A')).toMatchObject({ x: 2, y: 0 }) },
   "ABC'yi (1,-2) kadar kaydır": { scene: triangle, check: r => { expect(point(r.objects, 'B')).toMatchObject({ x: 5, y: -2 }); expect(point(r.objects, 'C')).toMatchObject({ x: 1, y: 1 }); } },
   "c1'in merkezini (0,0)'a taşı": { scene: world, check: r => expect(point(r.objects, 'O')).toMatchObject({ x: 0, y: 0 }) },
@@ -157,7 +157,7 @@ const EXAMPLES: Record<string, ExampleCase> = {
   "ABC'yi kopyala": { scene: triangle, check: r => { expect(byType(r.objects, 'polygon').map(p => p.label)).toEqual(['ABC', 'DEF']); expect(r.selectedIds).toEqual([byType(r.objects, 'polygon')[1].id]); } },
   'çoğalt': { scene: triangle, selection: selectType('polygon'), check: r => expect(byType(r.objects, 'polygon')).toHaveLength(2) },
   'ABC üçgenini 5 birim sağa kopyala': { scene: triangle, check: r => expect(point(r.objects, 'D')).toMatchObject({ x: 5, y: 0 }) },
-  "c1'i (6;0) noktasına kopyala": { scene: circleWithP, check: r => { const copy = byType(r.objects, 'circle')[1]; expect(point(r.objects, get<PointObject>(r, copy.centerPointId).label)).toMatchObject({ x: 6, y: 0 }); } },
+  "c1'i (6, 0) noktasına kopyala": { scene: circleWithP, check: r => { const copy = byType(r.objects, 'circle')[1]; expect(point(r.objects, get<PointObject>(r, copy.centerPointId).label)).toMatchObject({ x: 6, y: 0 }); } },
   'A noktasını 3 kez çoğalt': { scene: triangle, check: r => expect(byType(r.objects, 'point')).toHaveLength(6) },
   // kilit
   'C noktasını AB doğrusuna kilitle': { scene: lineScene, check: r => expect(point(r.objects, 'C')).toMatchObject({ x: 1, y: 0, onObjectId: byType(r.objects, 'line')[0].id }) },

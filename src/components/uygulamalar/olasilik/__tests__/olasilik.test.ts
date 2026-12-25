@@ -77,11 +77,11 @@ describe('teorik olasılık', () => {
   it('para tura 1/2', () => {
     const p = teorikOlasilik(varsayilanSablon('para'));
     expect(p.kesir).toEqual({ pay: 1, payda: 2 });
-    expect(p.formul).toBe('İstenen / Tüm durumlar = 1 / 2 ≈ %50,0');
+    expect(p.formul).toBe('Olaya ait çıktı sayısı / Tüm olası çıktı sayısı = 1 / 2 ≈ %50,0');
   });
 
   it('sayı küpü çift sayı 3/6 = 1/2, ≥ 4 → 1/2, tek sayı 1/2', () => {
-    expect(teorikOlasilik({ tur: 'zar', ikiZar: false, istenen: { tip: 'cift' } }).formul).toBe('İstenen / Tüm durumlar = 3 / 6 = 1/2 ≈ %50,0');
+    expect(teorikOlasilik({ tur: 'zar', ikiZar: false, istenen: { tip: 'cift' } }).formul).toBe('Olaya ait çıktı sayısı / Tüm olası çıktı sayısı = 3 / 6 = 1/2 ≈ %50,0');
     expect(teorikOlasilik({ tur: 'zar', ikiZar: false, istenen: { tip: 'enAz', deger: 4 } }).kesir).toEqual({ pay: 1, payda: 2 });
     expect(teorikOlasilik({ tur: 'zar', ikiZar: false, istenen: { tip: 'tek' } }).deger).toBeCloseTo(0.5);
     expect(teorikOlasilik({ tur: 'zar', ikiZar: false, istenen: { tip: 'enFazla', deger: 2 } }).kesir).toEqual({ pay: 1, payda: 3 });
@@ -124,7 +124,7 @@ describe('teorik olasılık', () => {
   it('torba 3 kırmızı / 10 → 3/10', () => {
     const p = teorikOlasilik(varsayilanSablon('torba'));
     expect(p.kesir).toEqual({ pay: 3, payda: 10 });
-    expect(p.formul).toBe('İstenen / Tüm durumlar = 3 / 10 ≈ %30,0');
+    expect(p.formul).toBe('Olaya ait çıktı sayısı / Tüm olası çıktı sayısı = 3 / 10 ≈ %30,0');
   });
 
   it('kart: kupa 13/52 = 1/4, as 4/52 = 1/13, kırmızı 26/52 = 1/2', () => {

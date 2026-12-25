@@ -80,7 +80,7 @@ const donusumler: YardimKonusu = {
       gorsel: {
         dosya: 'kesfet-yansima.webp',
         aciklama: 'Yansıma: üstteki eksen düğmeleri ve görüntü',
-        cekim: 'Ortaokul oturumu; A(1; 1), B(4; 1), C(1; 3) üçgeni; Yansıma aracıyla üçgene tıkla, üstteki çubuktan «y ekseni»ni seç; üçgen, görüntüsü ve üstteki çubuk görünürken çek.',
+        cekim: 'Ortaokul oturumu; A(1, 1), B(4, 1), C(1, 3) üçgeni; Yansıma aracıyla üçgene tıkla, üstteki çubuktan «y ekseni»ni seç; üçgen, görüntüsü ve üstteki çubuk görünürken çek.',
         kademeler: ['ortaokul', 'lise'],
       },
     },
@@ -101,7 +101,7 @@ const donusumler: YardimKonusu = {
       gorsel: {
         dosya: 'kesfet-oteleme.webp',
         aciklama: 'Öteleme: şekil, vektör ve görüntü',
-        cekim: 'Ortaokul oturumu; A(0; 0), B(2; 0), C(0; 2) üçgeni ve D(1; -3), E(5; -1) noktaları; Öteleme aracıyla üçgene, sonra D ve E’ye tıkla; üçgen, vektör ve görüntü görünürken çek.',
+        cekim: 'Ortaokul oturumu; A(0, 0), B(2, 0), C(0, 2) üçgeni ve D(1, -3), E(5, -1) noktaları; Öteleme aracıyla üçgene, sonra D ve E’ye tıkla; üçgen, vektör ve görüntü görünürken çek.',
         kademeler: ['ortaokul', 'lise'],
       },
     },
@@ -117,7 +117,7 @@ const donusumler: YardimKonusu = {
       gorsel: {
         dosya: 'kesfet-dondurme.webp',
         aciklama: 'Döndürme paleti: merkez, tutamaç, hazır dereceler ve Açı yaz',
-        cekim: 'Lise oturumu; A(0; 0), B(3; 0), C(0; 2) üçgeni; Döndürme aracıyla üçgene tıkla; palet (merkez, tutamaç, hazır dereceler, «Açı yaz») görünürken üçgenin çevresini çek.',
+        cekim: 'Lise oturumu; A(0, 0), B(3, 0), C(0, 2) üçgeni; Döndürme aracıyla üçgene tıkla; palet (merkez, tutamaç, hazır dereceler, «Açı yaz») görünürken üçgenin çevresini çek.',
         kademeler: ['lise'],
       },
     },
@@ -253,7 +253,7 @@ const surguAnimasyon: YardimKonusu = {
       gorsel: {
         dosya: 'kesfet-iz-birakma.webp',
         aciklama: 'Çember üzerinde dolaşan noktanın izi',
-        cekim: 'Lise oturumu; merkezi O(0; 0), yarıçapı 3 çember ve üzerinde P noktası; P’ye sağ tıkla > «İzi Göster», sonra «Animasyonu Aç»; yarım tur dönünce iz ve nokta görünürken çek.',
+        cekim: 'Lise oturumu; merkezi O(0, 0), yarıçapı 3 çember ve üzerinde P noktası; P’ye sağ tıkla > «İzi Göster», sonra «Animasyonu Aç»; yarım tur dönünce iz ve nokta görünürken çek.',
       },
     },
     {

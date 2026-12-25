@@ -8,7 +8,7 @@
 // ---------------------------------------------------------------------------
 // Şablonlar
 // ---------------------------------------------------------------------------
-export type SablonTuru = 'para' | 'zar' | 'cark' | 'torba' | 'kart' | 'galton';
+export type SablonTuru = 'para' | 'zar' | 'cark' | 'torba' | 'kart' | 'galton' | 'kosullu';
 
 export type ParaYuzu = 'tura' | 'yazi';
 
@@ -60,7 +60,9 @@ export type Sablon =
   | { tur: 'torba'; bilyeler: TorbaBilyesi[]; iadeli: boolean; istenenRenk: string }
   | { tur: 'kart'; istenen: KartKosulu }
   /** satir: çivi satırı sayısı n (2–10) */
-  | { tur: 'galton'; satir: number; istenen: GaltonKosulu };
+  | { tur: 'galton'; satir: number; istenen: GaltonKosulu }
+  /** Koşullu olasılık (MAT.10.7.1): iki sayı küpünde toplamın KOSULLU_TOPLAM olduğu biliniyor; istenen iki sayının aynı gelmesi */
+  | { tur: 'kosullu' };
 
 // ---------------------------------------------------------------------------
 // Sonuçlar (tek denemenin çıktısı)
@@ -77,7 +79,9 @@ export type Sonuc =
   | { tur: 'torba'; renk: string }
   | { tur: 'kart'; kart: Kart }
   /** yol: her çivi satırında 0 = sol, 1 = sağ (uzunluk n); kutu = yol toplamı (0..n) */
-  | { tur: 'galton'; yol: number[]; kutu: number };
+  | { tur: 'galton'; yol: number[]; kutu: number }
+  /** İki küpün sayıları; toplamları hep KOSULLU_TOPLAM (koşulu sağlamayan atış sonuç sayılmaz) */
+  | { tur: 'kosullu'; zarlar: number[] };
 
 /** Örnek uzayın bir elemanı: ağırlık, eşit olasılıklı temel durum sayısıdır (çark genişliği, bilye adedi). */
 export interface TemelDurum {
@@ -104,7 +108,7 @@ export interface TeorikOlasilik {
   tum: number;
   kesir: Kesir;
   deger: number;
-  /** Ör. "İstenen / Tüm durumlar = 2 / 6 = 1/3 ≈ %33,3" */
+  /** Ör. "Olaya ait çıktı sayısı / Tüm olası çıktı sayısı = 2 / 6 = 1/3 ≈ %33,3" */
   formul: string;
 }
 
@@ -139,6 +143,8 @@ export const TORBA_EN_COK_ADET = 20;
 export const GALTON_EN_AZ_SATIR = 2;
 export const GALTON_EN_COK_SATIR = 10;
 export const GALTON_VARSAYILAN_SATIR = 6;
+/** Koşullu olasılık görevinde bilinen toplam */
+export const KOSULLU_TOPLAM = 6;
 
 export function varsayilanSablon(tur: SablonTuru): Sablon {
   switch (tur) {
@@ -167,6 +173,8 @@ export function varsayilanSablon(tur: SablonTuru): Sablon {
       return { tur: 'kart', istenen: { tip: 'tur', deger: 'kupa' } };
     case 'galton':
       return { tur: 'galton', satir: GALTON_VARSAYILAN_SATIR, istenen: { tip: 'orta' } };
+    case 'kosullu':
+      return { tur: 'kosullu' };
   }
 }
 
@@ -244,9 +252,30 @@ export function yuzdeMetni(deger: number, basamak = 1): string {
   return `%${s}`;
 }
 
+/** Tam sayı: dört basamağa kadar bitişik ("1000"), beş basamaktan sonra üçlü gruplar bölünmez boşlukla ("10 000") */
+export function sayiMetni(n: number): string {
+  const s = String(Math.round(n));
+  return s.length <= 4 ? s : s.replace(/\B(?=(\d{3})+$)/g, '\u00a0');
+}
+
+/** Sayının rakamla yazılışına gelen 3. tekil kişi iyelik eki: 3 → "3’ü", 6 → "6’sı", 10 → "10’u" */
+export function iyelikEkli(n: number): string {
+  const BIRLER = ['ı', 'i', 'si', 'ü', 'ü', 'i', 'sı', 'si', 'i', 'u'];
+  const ONLAR = ['', 'u', 'si', 'u', 'ı', 'si', 'ı', 'i', 'i', 'ı'];
+  const m = Math.abs(Math.trunc(n));
+  if (m % 10 !== 0 || m === 0) return `${m}’${BIRLER[m % 10]}`;
+  if (m % 100 !== 0) return `${m}’${ONLAR[(m % 100) / 10]}`;
+  return `${m}’${m % 1000 !== 0 ? 'ü' : 'i'}`;
+}
+
 // ---------------------------------------------------------------------------
 // Örnek uzay
 // ---------------------------------------------------------------------------
+/** Koşullu olasılık: iki küpün toplamı KOSULLU_TOPLAM olan çıktıları, (1, 5), (2, 4), (3, 3), (4, 2), (5, 1) */
+export const KOSULLU_CIKTILAR: readonly (readonly [number, number])[] = Array.from({ length: 6 }, (_, i) => [i + 1, KOSULLU_TOPLAM - i - 1] as const).filter(
+  ([, b]) => b >= 1 && b <= 6
+);
+
 export function ornekUzay(sablon: Sablon): OrnekUzay {
   const durumlar: TemelDurum[] = [];
   switch (sablon.tur) {
@@ -288,6 +317,10 @@ export function ornekUzay(sablon: Sablon): OrnekUzay {
           durumlar.push({ etiket: `${k + 1}. kutu`, agirlik: binom(n, k), sonuc: { tur: 'galton', yol: Array.from({ length: n }, (_, i) => (i < k ? 1 : 0)), kutu: k } });
       break;
     }
+    case 'kosullu':
+      // Koşul örnek uzayı daraltır: 36 çıktıdan yalnız toplamı KOSULLU_TOPLAM olanlar kalır
+      for (const [a, b] of KOSULLU_CIKTILAR) durumlar.push({ etiket: `(${a}, ${b})`, agirlik: 1, sonuc: { tur: 'kosullu', zarlar: [a, b] } });
+      break;
   }
   const toplam = durumlar.reduce((t, d) => t + d.agirlik, 0);
   return { durumlar, toplam };
@@ -342,6 +375,8 @@ export function istenenMi(sablon: Sablon, sonuc: Sonuc): boolean {
       return sonuc.tur === 'kart' && kartKosuluSaglar(sablon.istenen, sonuc.kart);
     case 'galton':
       return sonuc.tur === 'galton' && galtonKosuluSaglar(sablon.istenen, sablon.satir, sonuc.kutu);
+    case 'kosullu':
+      return sonuc.tur === 'kosullu' && sonuc.zarlar[0] === sonuc.zarlar[1];
   }
 }
 
@@ -357,7 +392,7 @@ export function teorikOlasilik(sablon: Sablon): TeorikOlasilik {
   // Sadeleşmiş kesir yalnız farklıysa yazılır; payda 1'e inerse tam sayı ("= 1"), "1/1" değil
   const sade = kesir.pay === istenen && kesir.payda === tum ? '' : kesir.payda === 1 ? ` = ${kesir.pay}` : ` = ${kesirMetni(kesir)}`;
   if (sablon.tur === 'galton') return { istenen, tum, kesir, deger, formul: galtonFormulu(sablon, istenen, tum, sade, deger) };
-  const formul = `İstenen / Tüm durumlar = ${istenen} / ${tum}${sade} ≈ ${yuzdeMetni(deger)}`;
+  const formul = `Olaya ait çıktı sayısı / Tüm olası çıktı sayısı = ${istenen} / ${tum}${sade} ≈ ${yuzdeMetni(deger)}`;
   return { istenen, tum, kesir, deger, formul };
 }
 
@@ -397,7 +432,8 @@ export function paraYuzuAdi(yuz: ParaYuzu): string {
   return yuz === 'tura' ? 'Tura' : 'Yazı';
 }
 
-export function zarKosuluAdi(kosul: ZarKosulu): string {
+/** `sozlu` (6. sınıf): karşılaştırma simgesi yerine sözcük ("En az 4") */
+export function zarKosuluAdi(kosul: ZarKosulu, sozlu = false): string {
   switch (kosul.tip) {
     case 'sayi':
       return String(kosul.deger);
@@ -406,9 +442,9 @@ export function zarKosuluAdi(kosul: ZarKosulu): string {
     case 'tek':
       return 'Tek sayı';
     case 'enAz':
-      return `≥ ${kosul.deger}`;
+      return `${sozlu ? 'En az' : '≥'} ${kosul.deger}`;
     case 'enFazla':
-      return `≤ ${kosul.deger}`;
+      return `${sozlu ? 'En fazla' : '≤'} ${kosul.deger}`;
   }
 }
 
@@ -428,12 +464,12 @@ export function kartAdi(kart: Kart): string {
 }
 
 /** Şablonun "istenen durum" metni (ör. "Tura", "≥ 4", "Kırmızı", "Kupa ♥"). */
-export function istenenAdi(sablon: Sablon): string {
+export function istenenAdi(sablon: Sablon, sozlu = false): string {
   switch (sablon.tur) {
     case 'para':
       return paraYuzuAdi(sablon.istenen);
     case 'zar':
-      return zarKosuluAdi(sablon.istenen);
+      return zarKosuluAdi(sablon.istenen, sozlu);
     case 'cark':
     case 'torba':
       return sablon.istenenRenk;
@@ -441,6 +477,8 @@ export function istenenAdi(sablon: Sablon): string {
       return kartKosuluAdi(sablon.istenen);
     case 'galton':
       return galtonKosuluAdi(sablon.istenen, sablon.satir);
+    case 'kosullu':
+      return 'İki sayı aynı';
   }
 }
 
@@ -473,7 +511,32 @@ export function sonucEtiketi(sablon: Sablon, sonuc: Sonuc): string {
       return kartAdi(sonuc.kart);
     case 'galton':
       return `${sonuc.kutu + 1}. kutu`;
+    case 'kosullu':
+      return `(${sonuc.zarlar.join(', ')})`;
   }
+}
+
+/**
+ * Renkli sonucun kendi rengi (çarkta dilimin, torbada bilyenin rengi): sonuç çipinde kullanılır. Rengi olmayan sonuçta
+ * (para, sayı küpü, Galton) undefined.
+ */
+export function sonucRengi(sablon: Sablon, sonuc: Sonuc): string | undefined {
+  if (sablon.tur === 'cark' && sonuc.tur === 'cark') return sablon.dilimler[sonuc.dilim]?.renk;
+  if (sablon.tur === 'torba' && sonuc.tur === 'torba') return sablon.bilyeler.find((b) => b.ad === sonuc.renk)?.renk;
+  return undefined;
+}
+
+/** Renkli zeminin üstünde okunan yazı rengi: açık zeminde (sarı, turuncu) mürekkep, koyu zeminde beyaz (karşıtlığı büyük olan) */
+export function ustYaziRengi(zemin: string): string {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(zemin);
+  if (!m) return '#ffffff';
+  const [r, g, b] = m.slice(1).map((x) => {
+    const v = parseInt(x, 16) / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  const parlaklik = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  // Mürekkebin (#15302d) parlaklığı ≈ 0,026
+  return (parlaklik + 0.05) / (0.026 + 0.05) > 1.05 / (parlaklik + 0.05) ? '#15302d' : '#ffffff';
 }
 
 /** Son 20 listesindeki kısa etiket (Galton'da "K4"; diğerlerinde sonucEtiketi). */
@@ -496,12 +559,16 @@ export function sonucAnahtari(sablon: Sablon, sonuc: Sonuc): string {
       return `k:${sonuc.kart.deger}${sonuc.kart.tur}`;
     case 'galton':
       return `g:${sonuc.kutu}`;
+    case 'kosullu':
+      return `c:${sonuc.zarlar.join('-')}`;
   }
 }
 
 /** Frekans tablosunun satır başlıkları (sıralı; örnek uzayla aynı düzen). Kart için tür bazında. */
 export function frekansSatirlari(sablon: Sablon): { anahtar: string; etiket: string; renk?: string; istenen: boolean }[] {
   switch (sablon.tur) {
+    case 'kosullu':
+      return KOSULLU_CIKTILAR.map(([a, b]) => ({ anahtar: `c:${a}-${b}`, etiket: `(${a}, ${b})`, istenen: a === b }));
     case 'galton': {
       const n = Math.max(0, Math.trunc(sablon.satir));
       return Array.from({ length: n + 1 }, (_, k) => ({ anahtar: `g:${k}`, etiket: `${k + 1}. kutu`, istenen: galtonKosuluSaglar(sablon.istenen, n, k) }));
@@ -559,26 +626,30 @@ export interface SablonUyarisi {
   mesaj: string;
 }
 
-/** Şablonun anlamlı olup olmadığını denetler; boş çark/torba ya da olanaksız koşullar uyarı verir. */
-export function sablonUyarilari(sablon: Sablon): SablonUyarisi[] {
+/**
+ * Şablonun anlamlı olup olmadığını denetler; boş çark/torba ya da olanaksız koşullar uyarı verir. `degerGizli`: teorik
+ * değer henüz ekranda değilken (7. ve 8. sınıf) uyarı olasılığın değerini söylemez.
+ */
+export function sablonUyarilari(sablon: Sablon, degerGizli = false): SablonUyarisi[] {
   const uyarilar: SablonUyarisi[] = [];
+  const deger = degerGizli ? '.' : '; olasılık 0.';
   switch (sablon.tur) {
     case 'cark': {
       if (sablon.dilimler.length < CARK_EN_AZ_DILIM) uyarilar.push({ mesaj: 'Çarkta en az 2 dilim olmalı.' });
       if (sablon.dilimler.some((d) => !(d.genislik >= 1))) uyarilar.push({ mesaj: 'Her dilimin genişliği en az 1 olmalı.' });
-      if (!sablon.dilimler.some((d) => d.ad === sablon.istenenRenk)) uyarilar.push({ mesaj: 'İstenen renk çarkta yok; olasılık 0.' });
+      if (!sablon.dilimler.some((d) => d.ad === sablon.istenenRenk)) uyarilar.push({ mesaj: `İstenen renk çarkta yok${deger}` });
       break;
     }
     case 'torba': {
       const toplam = sablon.bilyeler.reduce((t, b) => t + Math.max(0, b.adet), 0);
       if (toplam === 0) uyarilar.push({ mesaj: 'Torba boş; bilye ekleyin.' });
       const istenenAdet = sablon.bilyeler.find((b) => b.ad === sablon.istenenRenk)?.adet ?? 0;
-      if (toplam > 0 && istenenAdet <= 0) uyarilar.push({ mesaj: 'İstenen renkten torbada bilye yok; olasılık 0.' });
+      if (toplam > 0 && istenenAdet <= 0) uyarilar.push({ mesaj: `İstenen renkten torbada bilye yok${deger}` });
       break;
     }
     case 'zar': {
       const p = teorikOlasilik(sablon);
-      if (p.istenen === 0) uyarilar.push({ mesaj: 'Bu koşul hiç gerçekleşemez (olasılık 0).' });
+      if (p.istenen === 0) uyarilar.push({ mesaj: degerGizli ? 'Bu koşul hiç gerçekleşemez.' : 'Bu koşul hiç gerçekleşemez (olasılık 0).' });
       break;
     }
     case 'galton': {

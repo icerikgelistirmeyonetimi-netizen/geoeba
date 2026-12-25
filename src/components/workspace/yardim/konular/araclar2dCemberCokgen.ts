@@ -81,7 +81,7 @@ const yaricaplaCember: YardimKonusu = {
       gorsel: {
         dosya: 'yaricapla-cember-penceresi.webp',
         aciklama: 'Merkeze tıklanınca yarıçapın yazıldığı pencere açılır; hazır değer düğmeleri de vardır.',
-        cekim: 'Kademe: Lise. Eksenler açık. Yarıçapla Çember seçili; (0; 0) noktasına tıklanmış, «Çember Çiz (merkez + yarıçap)» penceresi açık, kutuda 1 yazıyor (birim çember).',
+        cekim: 'Kademe: Lise. Eksenler açık. Yarıçapla Çember seçili; (0, 0) noktasına tıklanmış, «Çember Çiz (merkez + yarıçap)» penceresi açık, kutuda 1 yazıyor (birim çember).',
       },
     },
     {
@@ -137,7 +137,7 @@ const ucNoktaliCember: YardimKonusu = {
       gorsel: {
         dosya: 'uc-noktali-cember-cevrel.webp',
         aciklama: 'Üçgenin üç köşesine tıklanınca çevrel çember çizilir.',
-        cekim: 'Kademe: Lise. Sahne: A(−3; −1), B(3; −1), C(1; 3) köşeli ABC üçgeni. 3 Noktalı Çember ile A, B, C’ye tıklanmış; çevrel çember çizili ve seçili.',
+        cekim: 'Kademe: Lise. Sahne: A(−3; −1), B(3; −1), C(1, 3) köşeli ABC üçgeni. 3 Noktalı Çember ile A, B, C’ye tıklanmış; çevrel çember çizili ve seçili.',
       },
     },
     {
@@ -186,7 +186,7 @@ const yay: YardimKonusu = {
       gorsel: {
         dosya: 'yay-uc-tiklama.webp',
         aciklama: 'Merkez, başlangıç ve bitiş yönüyle saat yönünün tersine yay çizilir.',
-        cekim: 'Kademe: Ortaokul. Yay aracıyla M(0; 0), B(3; 0) ve C(0; 3) yönüne tıklanmış; 90°’lik yay çizili. Yaya sağ tıklanmış; menüde «Açısını ölç (merkez açı)», «Yay uzunluğunu ölç», «Yarıçap uzunluğunu ölç», «Kiriş / çap uzunluğunu ölç» görünüyor.',
+        cekim: 'Kademe: Ortaokul. Yay aracıyla M(0, 0), B(3, 0) ve C(0, 3) yönüne tıklanmış; 90°’lik yay çizili. Yaya sağ tıklanmış; menüde «Açısını ölç (merkez açı)», «Yay uzunluğunu ölç», «Yarıçap uzunluğunu ölç», «Kiriş / çap uzunluğunu ölç» görünüyor.',
       },
     },
     {
@@ -256,7 +256,7 @@ const daireDilimi: YardimKonusu = {
       gorsel: {
         dosya: 'daire-dilimi-alan.webp',
         aciklama: 'Daire diliminin alanı, merkez açısı ve yay uzunluğu birlikte gösterilebilir.',
-        cekim: 'Kademe: Ortaokul. Daire Dilimi ile M(0; 0), B(4; 0) ve 120° yönündeki C noktasına tıklanmış. Sağ tık menüsünden «Alanını ölç» ve «Yay uzunluğunu ölç» seçilmiş; alan, merkez açı ve yay uzunluğu etiketleri görünsün.',
+        cekim: 'Kademe: Ortaokul. Daire Dilimi ile M(0, 0), B(4, 0) ve 120° yönündeki C noktasına tıklanmış. Sağ tık menüsünden «Alanını ölç» ve «Yay uzunluğunu ölç» seçilmiş; alan, merkez açı ve yay uzunluğu etiketleri görünsün.',
       },
     },
     {
@@ -319,7 +319,7 @@ const elips: YardimKonusu = {
       gorsel: {
         dosya: 'elips-kutu-surukleme.webp',
         aciklama: 'Sürüklenen kutuya içten teğet elips çizilir.',
-        cekim: 'Kademe: Tüm araçlar. Elips aracıyla (−4; −2)’den (4; 2)’ye kutu sürüklenirken (bırakılmadan) çek; kutu ve elips önizlemesi görünsün.',
+        cekim: 'Kademe: Tüm araçlar. Elips aracıyla (−4; −2)’den (4, 2)’ye kutu sürüklenirken (bırakılmadan) çek; kutu ve elips önizlemesi görünsün.',
       },
     },
     {
@@ -349,7 +349,7 @@ const elips: YardimKonusu = {
   komutlar: [
     { ornek: 'Elips çiz' },
     { ornek: 'Yarıçapları 4 ve 2 olan elips çiz' },
-    { ornek: '(2; 1) merkezli, yarıçapları 5 ve 3 olan elips çiz' },
+    { ornek: '(2, 1) merkezli, yarıçapları 5 ve 3 olan elips çiz' },
     { ornek: '30 derece eğik elips çiz' },
     { ornek: 'elipsin yarıçaplarını 4 ve 2 yap' },
     { ornek: 'x^2/16 + y^2/9 = 1 elipsini çiz' },
@@ -365,7 +365,7 @@ const duzgunCokgen: YardimKonusu = {
   arac: 'regular_polygon',
   kategori: GRUP.temel,
   baslik: 'Düzgün Çokgen',
-  ozet: 'Kenar sayısını ve büyüklüğünü seçtiğiniz düzgün çokgeni (eşkenar üçgen, kare, beşgen, altıgen …) tabanı yatay olarak çizer.',
+  ozet: 'Kenar sayısını ve kenar uzunluğunu seçtiğiniz düzgün çokgeni (eşkenar üçgen, kare, beşgen, altıgen …) tabanı yatay olarak çizer.',
   kademeler: panelKademeleri('regular_polygon'),
   anahtarSozcukler: ['düzgün çokgen', 'düzgün beşgen', 'düzgün altıgen', 'düzgün sekizgen', 'eşkenar üçgen', 'kare', 'kenar sayısı', 'eşit kenarlı çokgen'],
   kisayol: kisayolu('regular_polygon'),
@@ -375,15 +375,15 @@ const duzgunCokgen: YardimKonusu = {
       kademeler: ILK,
       adimlar: [
         'Araçlardan Düzgün Çokgen’i seç; «Düzgün Çokgen Çiz» penceresi açılır.',
-        '«Kenar Sayısı» kutusunu eksi ve artı düğmeleriyle ayarla ya da «Sık Kullanılan Çokgenler»den birine dokun (3 Gen, 4 Gen, 5 Gen, 6 Gen, 8 Gen).',
-        '«Büyüklük» çubuğuyla şeklin büyüklüğünü seç.',
+        '«Kenar sayısı» kutusunu eksi ve artı düğmeleriyle ayarla ya da «Sık Kullanılan Çokgenler»den birine dokun (Eşkenar üçgen, Kare, Düzgün beşgen, Düzgün altıgen, Düzgün sekizgen).',
+        '«Kenar uzunluğu» çubuğuyla bir kenarın kaç birim olacağını seç.',
         '«Çokgeni Çiz»e bas. İstersen tuvale dokun: Pencere yeniden açılır ve şekil dokunduğun yere çizilir.',
       ],
       maddeler: ['İlkokulda en çok sekizgen (8 kenar) çizilir.'],
       gorsel: {
         dosya: 'duzgun-cokgen-ilkokul-pencere.webp',
-        aciklama: 'İlkokulda pencerede kenar sayısı ve büyüklük seçilir; en çok sekizgen çizilir.',
-        cekim: 'Kademe: İlkokul. Düzgün Çokgen aracı seçilmiş, «Düzgün Çokgen Çiz» penceresi açık: Kenar Sayısı 6, «6 Gen» çipi seçili, Büyüklük 3. Pencerede «Matematiksel Özellikler» kartı yok.',
+        aciklama: 'İlkokulda pencerede kenar sayısı ve kenar uzunluğu seçilir; en çok sekizgen çizilir.',
+        cekim: 'Kademe: İlkokul. Düzgün Çokgen aracı seçilmiş, «Düzgün Çokgen Çiz» penceresi açık: Kenar sayısı 6, «Düzgün altıgen» çipi seçili, Kenar uzunluğu 3. Pencerede «Matematiksel Özellikler» kartı yok.',
         kademeler: ILK,
       },
     },
@@ -392,22 +392,22 @@ const duzgunCokgen: YardimKonusu = {
       kademeler: OL,
       adimlar: [
         'Araç panelinden Düzgün Çokgen’i seçin (kısayol Shift+P); «Düzgün Çokgen Çiz» penceresi açılır.',
-        '«Kenar Sayısı (N)» kutusuna 3 ile 30 arasında bir tam sayı yazın ya da −/+ düğmelerini ve «Sık Kullanılan Çokgenler» çiplerini (3 Gen … 12 Gen) kullanın.',
-        '«Büyüklük» kutusu ya da çubuğuyla merkezden köşeye uzaklığı seçin (0,5 ile 10 br).',
+        '«Kenar sayısı» kutusuna 3 ile 30 arasında bir tam sayı yazın ya da −/+ düğmelerini ve «Sık Kullanılan Çokgenler» çiplerini (Eşkenar üçgen … Düzgün onikigen) kullanın.',
+        '«Kenar uzunluğu» kutusuna ya da çubuğuna bir kenarın uzunluğunu girin (0,5 ile 10 br).',
         '«Matematiksel Özellikler» kartında bir iç açı, bir dış açı, iç açılar toplamı ve köşegen sayısı yazar.',
         '«Çokgeni Çiz»e basın. Tuvale tıklarsanız pencere tıkladığınız yeri merkez alarak yeniden açılır.',
       ],
       gorsel: {
         dosya: 'duzgun-cokgen-pencere-ozellikler.webp',
         aciklama: 'Pencere kenar sayısına göre iç açıyı, dış açıyı, iç açılar toplamını ve köşegen sayısını yazar.',
-        cekim: 'Kademe: Ortaokul. Düzgün Çokgen aracı seçilmiş; pencerede Kenar Sayısı 5, Büyüklük 3; «Matematiksel Özellikler» kartında «Bir İç Açı: 108°», «Bir Dış Açı: 72°», «İç Açılar Toplamı: 540°», «Köşegen Sayısı: 5» görünsün.',
+        cekim: 'Kademe: Ortaokul. Düzgün Çokgen aracı seçilmiş; pencerede Kenar sayısı 5, Kenar uzunluğu 3; «Matematiksel Özellikler» kartında «Bir İç Açı: 108°», «Bir Dış Açı: 72°», «İç Açılar Toplamı: 540°», «Köşegen Sayısı: 5» görünsün.',
         kademeler: OL,
       },
     },
     {
       baslik: 'Şekil nasıl çizilir',
       kademeler: OL,
-      metin: 'Düzgün çokgen ders kitabı düzeninde çizilir: tabanı yataydır, A köşesi sol alttadır, köşeler saat yönünün tersine adlandırılır. Köşe koordinatları yuvarlanmaz; bütün kenarlar eşit kalır.',
+      metin: 'Düzgün çokgen ders kitabı düzeninde çizilir: tabanı yataydır, A köşesi sol alttadır, köşeler saat yönünün tersine adlandırılır. Köşe koordinatları yuvarlanmaz; bütün kenarlar eşit kalır. Kenarı tam sayı olan karenin köşeleri kareli zemine oturur.',
     },
     {
       baslik: 'Sonra neler yapabilirsin',
@@ -428,13 +428,13 @@ const duzgunCokgen: YardimKonusu = {
       ],
     },
     { baslik: 'Döndürmek', kademeler: LISE, metin: 'Döndürme aracıyla çokgeni merkezi ya da seçtiğiniz bir nokta etrafında döndürün; düzgün n-genin 360°/n döndürülünce kendisiyle çakıştığını gösterin.' },
-    { baslik: 'İpuçları', kademeler: ILK, maddeler: ['Kare çizmek için «4 Gen»e dokun.', GERI_AL_MADDESI_ILK] },
+    { baslik: 'İpuçları', kademeler: ILK, maddeler: ['Kare çizmek için «Kare»ye dokun.', GERI_AL_MADDESI_ILK] },
     {
       baslik: 'İpuçları',
       kademeler: OL,
       maddeler: [
         'Kare için kenar sayısını 4 yapın.',
-        'Belli bir kenar uzunluğuyla çizmek için yazarak komut verin: «Kenar uzunluğu 2 olan düzgün sekizgen çiz».',
+        'Yazarak komutla da çizilir: «Kenar uzunluğu 2 olan düzgün sekizgen çiz».',
         'Bir kenarı verilen düzgün çokgen için: «AB kenarlı düzgün altıgen çiz».',
         GERI_AL_MADDESI,
       ],

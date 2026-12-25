@@ -1,6 +1,6 @@
 import type { MathObject, ObjectType, Point2D, PointObject } from '@/types/math';
 import { type Clause, type LabelRef, type VerbKind, fold } from '../../text';
-import { type CommandScene, colorIn, fail, tidy, trNum } from '../../scene';
+import { type CommandScene, colorIn, fail, tidy, trKoordinat, trNum } from '../../scene';
 
 /**
  * Nokta ve doğru ailesinin ortak yardımcıları: cümleyi nokta başvurularına ayırma, nokta bulma/oluşturma,
@@ -310,7 +310,7 @@ export function assertNumbersUsed(c: Clause, s: Scan, example: string, extra: Re
   const left = unusedNumbers(c, s, extra);
   if (!left.length) return;
   const list = listTr(left.map(n => trNum(n)));
-  fail(`${list} ${left.length > 1 ? 'sayılarını' : 'sayısını'} nasıl kullanacağımı anlayamadım. Koordinatları parantezle yazın (ör. “A(2; 3) noktası”), uzunluk ve açıyı birimiyle yazın (ör. ${example}).`);
+  fail(`${list} ${left.length > 1 ? 'sayılarını' : 'sayısını'} nasıl kullanacağımı anlayamadım. Koordinatları parantezle yazın (ör. “A(2, 3) noktası”), uzunluk ve açıyı birimiyle yazın (ör. ${example}).`);
 }
 
 /** "iki doğru çiz", "3 tane ışın": adsız oluşturma sayısı (yoksa 1). */
@@ -412,7 +412,7 @@ export const EPS = 1e-9;
 export function pointAt(scene: CommandScene, p: Point2D): PointObject | undefined {
   return scene.points().find(q => Math.abs(q.x - p.x) < EPS && Math.abs(q.y - p.y) < EPS);
 }
-export const coordText = (p: Point2D) => `(${trNum(p.x)}; ${trNum(p.y)})`;
+export const coordText = (p: Point2D) => trKoordinat(p);
 export const named = (p: PointObject) => `${p.label}${coordText(p)}`;
 export function listTr(items: string[]): string {
   if (items.length <= 1) return items.join('');
@@ -475,7 +475,7 @@ export function materialize(scene: CommandScene, spec: Spec, position?: () => Po
     fail(`${spec.label} tek bir nokta adı gibi görünmüyor. Noktaları ayrı yazın (ör. “A ve B noktaları”).`);
   }
   const at = spec.coord ?? position?.();
-  if (!at) fail(`${spec.label ?? 'Nokta'} noktası bulunamadı. Önce noktayı oluşturun (ör. “${spec.label ?? 'A'}(2; 3) noktası”).`);
+  if (!at) fail(`${spec.label ?? 'Nokta'} noktası bulunamadı. Önce noktayı oluşturun (ör. “${spec.label ?? 'A'}(2, 3) noktası”).`);
   return scene.addPoint(at, { label: spec.label, color });
 }
 

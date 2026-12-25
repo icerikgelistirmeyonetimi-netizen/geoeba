@@ -21,7 +21,7 @@ const KONU_YARDIMI = /\b(?:ciz|olustur|yap|ekle|koy|yaz|olc|kaydet|indir|paylas)
 
 /** Konu başlıkları: komut ailesi kimlikleri (handlers/index.ts) ve örnekleri. */
 const TOPICS: { id: string; title: string; re: RegExp; examples: string[] }[] = [
-  { id: 'basic', title: 'Nokta, doğru ve açı', re: /\bnokta\w*|\bdogru\w*|\bisin\w*|\baci(?!ortay)\w*/, examples: ['A(2;3) noktası oluştur', 'A ve B noktalarını birleştir', 'A noktasından geçen yatay doğru çiz', 'ABC açısını çiz'] },
+  { id: 'basic', title: 'Nokta, doğru ve açı', re: /\bnokta\w*|\bdogru\w*|\bisin\w*|\baci(?!ortay)\w*/, examples: ['A(2, 3) noktası oluştur', 'A ve B noktalarını birleştir', 'A noktasından geçen yatay doğru çiz', 'ABC açısını çiz'] },
   { id: 'circles', title: 'Çember, daire ve elips', re: /\bcember\w*|\bdaire\w*|\belips\w*|\byay\w*|\bdilim\w*/, examples: ['yarıçapı 3 olan çember çiz', 'A merkezli B’den geçen çember çiz', '(x-1)^2+(y-2)^2=9 çemberini çiz', 'yarıçapları 4 ve 2 olan elips çiz'] },
   { id: 'polygons', title: 'Üçgen ve çokgenler', re: /\bucgen\w*|\bkare\b|\bkareler\w*|\bdikdortgen\w*|\bcokgen\w*|\byamuk\w*|\bparalelkenar\w*|\bdeltoid\w*/, examples: ['kenarları 3, 4 ve 5 olan üçgen çiz', 'kenarı 4 olan kare çiz', 'düzgün altıgen çiz', 'tabanı 6 yüksekliği 4 olan üçgen çiz'] },
   // Teorem ve şekil adları (Öklid, Tales, kiriş…) başka konuların genel sözcüklerinden daha belirgindir; topicOf önce buna bakar.
@@ -29,7 +29,7 @@ const TOPICS: { id: string; title: string; re: RegExp; examples: string[] }[] = 
   { id: 'constructions', title: 'İnşalar', re: /\borta (?:nokta|dikme)\w*|\baciortay\w*|\bparalel\w*|\bdikme\w*|\bkesisim\w*|\bteget\w*|\byukseklik\w*|\bkenarortay\w*|\bmerkez\w*|\binsa\w*/, examples: ['AB’nin orta noktasını bul', 'A’dan BC’ye dikme indir', 'ABC üçgeninin çevrel çemberini çiz', 'AB ile CD’nin kesişim noktasını bul'] },
   { id: 'transforms', title: 'Dönüşümler', re: /\byansi\w*|\bsimetri\w*|\bdondur\w*|\bdonme\w*|\botele\w*|\bhomotete\w*|\bdonusum\w*/, examples: ['ABC’yi y eksenine göre yansıt', 'ABC’yi A etrafında 90 derece döndür', 'ABC’yi 3 birim sağa ötele', 'ABC’yi O merkezli 2 kat büyüt'] },
   { id: 'measure', title: 'Ölçme ve sorular', re: /\bolc\w*|\balan\w*|\bcevre\w*|\buzunluk\w*|\begim\w*|\btrig\w*|\bmesafe\w*/, examples: ['ABC’nin alanı kaç?', 'AB uzunluğunu göster', 'ABC üçgeninin açılarını ölç', 'A ile B arasındaki mesafe nedir'] },
-  { id: 'edit', title: 'Düzenleme', re: /\bsil\w*|\brenk\w*|\bboya\w*|\bgizle\w*|\btasi\w*|\bkopyala\w*|\badlandir\w*|\bduzenle\w*/, examples: ['A noktasını sil', 'ABC’yi kırmızı yap', 'A’yı (3;4)’e taşı', 'AB’nin uzunluğunu 5 yap'] },
+  { id: 'edit', title: 'Düzenleme', re: /\bsil\w*|\brenk\w*|\bboya\w*|\bgizle\w*|\btasi\w*|\bkopyala\w*|\badlandir\w*|\bduzenle\w*/, examples: ['A noktasını sil', 'ABC’yi kırmızı yap', 'A’yı (3, 4)’e taşı', 'AB’nin uzunluğunu 5 yap'] },
   { id: 'algebra', title: 'Cebir, sürgü ve etkileşim', re: /\bkaydirici\w*|\bfonksiyon\w*|\bgrafik\w*|\byazi\w*|\bkesir\w*|\bdugme\w*|\bkutu\w*|\bcebir\w*/, examples: ['f(x) = x^2 - 2x', 'a sürgüsü oluştur', '"Merhaba" yazısı ekle', '3/4 kesrini göster'] },
   { id: 'app', title: 'Görünüm, araçlar ve geçmiş', re: /\bgorunum\w*|\bizgara\w*|\beksen\w*|\byakinlas\w*|\barac\w*|\bgeri al\w*|\bstil\w*/, examples: ['geri al', 'ızgarayı gizle', '2 kat yakınlaştır', 'Elips aracını seç', 'yazıları büyüt'] },
 ];
@@ -37,8 +37,8 @@ const TOPICS: { id: string; title: string; re: RegExp; examples: string[] }[] = 
 const UNSUPPORTED: { re: RegExp; message: string }[] = [
   { re: /\bdisa aktar\w*|\b(?:png|pdf|svg|jpg|jpeg|docx)\b|\b(?:cizimi|tuvali|calismayi|sayfayi|dosyayi) (?:kaydet|indir|yazdir|disa aktar|paylas)\w*|^yazdir\w*$/,
     message: 'Dışa aktarma, kaydetme ve yazdırma yazılı komutla yapılamıyor. Dosya menüsünü kullanın: Dışa Aktar (Görsel PNG, Vektör SVG, Belge PDF), Kaydet (Ctrl+S) ve Yazdır (Ctrl+P); çizim bu tarayıcıda kendiliğinden saklanır.' },
-  { re: /\b3 ?d(?:ye|e|ya)?\b.*\b(?:gec|ac|don)\w*|\b(?:uc|3) ?boyut\w*.*\b(?:gec|ac|don)\w*/,
-    message: '3D stüdyoya yazılı komutla geçilemiyor. Tuvaldeki 3D geçiş düğmesini kullanın; yazılı komutlar 2D çizimde çalışır.' },
+  { re: /\b3 ?[db](?:ye|e|ya)?\b.*\b(?:gec|ac|don)\w*|\b(?:uc|3) ?boyut\w*.*\b(?:gec|ac|don)\w*/,
+    message: '3B stüdyoya yazılı komutla geçilemiyor. Tuvaldeki 3B geçiş düğmesini kullanın; yazılı komutlar 2B çizimde çalışır.' },
   { re: /\barac cubug\w*|\bmenuyu (?:gizle|kapat|ac)\w*/,
     message: 'Araç çubuğunu tuvalin solundaki aç/kapa düğmesiyle gizleyip gösterebilirsiniz. Araç açmak için örneğin “Elips aracını seç” yazın.' },
 ];

@@ -58,16 +58,18 @@ describe('uzman 4. tur: "dünya" yerine sahnenin adı (satır 117–119, 124–1
   });
 
   it('ölçütler ve iletiler sahnenin adıyla, doğru çekimle', () => {
-    expect(olcutMetinleri(atolye('a5-hasattan-tohuma')).map((o) => o.metin)).toEqual(['1. tarlada çalışsın', '4 tarlanın hepsinde çalışsın', 'En çok 13 blok olsun']);
-    expect(olcutMetinleri(atolye('a5-gokdelen'))[1].metin).toBe('4 caddenin hepsinde çalışsın');
+    expect(olcutMetinleri(atolye('a5-hasattan-tohuma')).map((o) => o.metin)).toEqual(['1. tarlada çalışsın', '4 tarlanın hepsinde çalışsın', 'Her tarlada en çok 10 blok']);
+    expect(olcutMetinleri(atolye('a5-gokdelen'))[1].metin).toBe('3 caddenin hepsinde çalışsın');
     expect(olcutMetinleri(atolye('a6-piramit')).map((o) => o.metin).slice(0, 2)).toEqual(['1. piramitte çalışsın', '3 piramidin hepsinde çalışsın']);
     expect(olcutMetinleri(atolye('a6-sarmal-pist'))[0].metin).toBe('1. pistte çalışsın');
     expect(olcutMetinleri(atolye('a6-gubre-takvimi'))[1].metin).toBe('4 seranın hepsinde çalışsın');
     expect(olcutMetinleri(atolye('a4-kule'))[1].metin).toBe('4 sokağın hepsinde çalışsın');
-    expect(calismaBasariMetni(atolye('a5-gokdelen'))).toBe('Bu caddede doğru çalıştı. Şimdi "Hepsini sına" ile öbür caddelerde dene.');
-    // Tek sahneli 1–2. sınıf ve dünya başına kodlu Ayna atölyesi eskisi gibi
+    expect(calismaBasariMetni(atolye('a5-gokdelen'))).toBe('Bu caddede doğru çalıştı. Her caddenin kodunu ayrı kur, sonra "Hepsini sına".');
+    expect(calismaBasariMetni(atolye('a6-piramit'))).toBe('Bu piramitte doğru çalıştı. Şimdi "Hepsini sına" ile öbür piramitlerde dene.');
+    // Tek sahneli 1–2. sınıf ve şekil tamamlatan Ayna atölyesi eskisi gibi
     expect(olcutMetinleri(atolye('a1-tur')).map((o) => o.metin)).toEqual(['Doğru çalışsın', 'En çok 13 kart olsun']);
     expect(olcutMetinleri(atolye('a3-ayna'))[0].metin).toBe('1. sahada şekli tamamla');
+    expect(calismaBasariMetni(atolye('a3-ayna'))).toBe('Bu sahada şekil tamam. Öbür sahalara geç: Her sahada eksik yarıyı çizen kodu kur, sonra "Hepsini sına".');
 
     const a = atolye('a5-merdiven-tarla');
     const cozum = sina(a.cozum, ayar(a), 1);
@@ -96,7 +98,7 @@ describe('uzman 4. tur: "dünya" yerine sahnenin adı (satır 117–119, 124–1
     // Kart rozeti sahnenin adını söyler: "4 tarla"
     const bes = renderToStaticMarkup(<SinifSayfasi sinif={5} kayit={kayit} koyu={false} onUnite={() => undefined} onAtolye={() => undefined} onGeri={() => undefined} />);
     expect(bes).toContain('4 tarla');
-    expect(bes).toContain('4 cadde');
+    expect(bes).toContain('3 cadde');
   });
 
   it('Hasattan tohuma: alttaki tarla yerine kahverengi kareler (satır 117)', () => {

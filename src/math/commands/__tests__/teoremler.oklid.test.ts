@@ -361,7 +361,7 @@ describe('teoremler.pisagorSekli', () => {
     expect(dist(A, C)).toBeCloseTo(4, 9);
     expect(dist(B, C)).toBeCloseTo(5, 9);
     expect(r.message).toContain('ABC dik üçgeni ve kenarları üzerine kareler çizildi.');
-    expect(r.message).toContain('|AB|² + |AC|² = |BC|²: 9 + 16 = 25 (karelerin alanları 9, 16 ve 25 birimkare)');
+    expect(r.message).toContain('|AB|² + |AC|² = |BC|²: 9 + 16 = 25 (karelerin alanları 9, 16 ve 25 birim kare)');
     expect(r.selectedIds).toHaveLength(4);
     seslendirmeTemiz(r.message);
   });

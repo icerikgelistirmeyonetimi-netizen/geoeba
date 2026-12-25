@@ -1,5 +1,6 @@
 'use client';
 import { AracYardimDugmesi } from './yardim/AracYardimDugmesi';
+import { DOKUNMA_BASLIK_DUGMESI, DOKUNMA_DAR_YAZI, DOKUNMA_SATIRI, DOKUNMA_YAN_PAYI } from './dokunmaAlani';
 import { NESNE_RENGI, NESNE_RENKLERI } from '@/utils/nesneRenkleri';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -19,11 +20,11 @@ import {
   calculateSlope,
   rightTriangleRatios,
 } from '@/math/geometry';
-import { formatTurkishNumber } from '@/math/coordinates';
+import { formatCoordinate, formatTurkishNumber } from '@/math/coordinates';
 import { metniCozumle, olcuDugumleri, yazimAyari } from '@/math/matematikYazimi';
 import { nesnedenNokta } from '@/math/olcuYazimlari';
 import { surguKapsami } from '@/math/surguKapsami';
-import { nesneSatirlari, panelYazimi } from '@/math/panelYazimlari';
+import { ilkokulPanelSatirlari, nesneSatirlari, panelYazimi } from '@/math/panelYazimlari';
 import { PanelOlcusu } from './PanelOlcusu';
 import { YazimKopyala } from './YazimKopyala';
 import { validateMathExpression, extractVariableNames, compileMathExpression } from '@/math/parser';
@@ -60,7 +61,7 @@ import {
 } from 'lucide-react';
 import { TOOL_GROUPS } from './toolDefinitions';
 import { TREE_TOOL_GROUPS, TreeToolItem } from './treeToolDefinitions';
-import { gruplariSuz, grupAcikliklari } from './kademeDuzeyleri';
+import { aracGorunurMu, gruplariSuz, grupAcikliklari } from './kademeDuzeyleri';
 import { gorunenKisayol } from './ilkokulKipi';
 import { KademeAramaBosNotu, KademeSuzgeciSeridi } from './KademeSuzgeci';
 import { useKademeDuzeyi } from '@/hooks/useKademeDuzeyi';
@@ -557,7 +558,11 @@ export function Toolbar({
   // Nesne listesindeki ölçüler tuvalle AYNI MEB yazımını kullanır (|AB| = 5 br, m(ABC^) = 60°,
   // A(ABC) = 6 br²); adlar yalnızca görünen nokta adlarından kurulur (panelYazimlari.ts).
   const nokta = useMemo(() => nesnedenNokta(objects), [objects]);
-  const yazim = useMemo(() => panelYazimi(styleSettings), [styleSettings]);
+  const ilkokul = kademeDuzeyi === 'ilkokul';
+  const yazim = useMemo(() => panelYazimi(styleSettings, ilkokul), [styleSettings, ilkokul]);
+  const olcuSatirlari = ilkokul ? ilkokulPanelSatirlari : nesneSatirlari;
+  /** Bağlamsal işlem ilkokulda yalnız aracı ilkokul panelindeyse sunulur; `null`: ilkokul konusu olmayan işlem */
+  const islemAcik = (arac: ToolMode | null) => !ilkokul || (arac !== null && aracGorunurMu(kademeDuzeyi, arac));
 
   const PRESET_COLORS = NESNE_RENKLERI;
 
@@ -578,7 +583,7 @@ export function Toolbar({
       showLabel: true,
       createdAt: Date.now(),
     });
-    setHintMessage(`${label} noktası (${formatTurkishNumber(-pt.x, 2)}; ${formatTurkishNumber(-pt.y, 2)}) orijine göre simetrik olarak eklendi.`);
+    setHintMessage(`${label} noktası ${formatCoordinate({ x: -pt.x, y: -pt.y })} orijine göre simetrik olarak eklendi.`);
   };
 
   const addPointReflectX = (pt: PointObject) => {
@@ -596,7 +601,7 @@ export function Toolbar({
       showLabel: true,
       createdAt: Date.now(),
     });
-    setHintMessage(`${label} noktası (${formatTurkishNumber(pt.x, 2)}; ${formatTurkishNumber(-pt.y, 2)}) x eksenine göre simetrik olarak eklendi.`);
+    setHintMessage(`${label} noktası ${formatCoordinate({ x: pt.x, y: -pt.y })} x eksenine göre simetrik olarak eklendi.`);
   };
 
   const addPointReflectY = (pt: PointObject) => {
@@ -614,7 +619,7 @@ export function Toolbar({
       showLabel: true,
       createdAt: Date.now(),
     });
-    setHintMessage(`${label} noktası (${formatTurkishNumber(-pt.x, 2)}; ${formatTurkishNumber(pt.y, 2)}) y eksenine göre simetrik olarak eklendi.`);
+    setHintMessage(`${label} noktası ${formatCoordinate({ x: -pt.x, y: pt.y })} y eksenine göre simetrik olarak eklendi.`);
   };
 
   const addSegmentMidpoint = (seg: SegmentObject) => {
@@ -661,7 +666,7 @@ export function Toolbar({
       showLabel: true,
       createdAt: Date.now(),
     });
-    setHintMessage(`${poly.label || 'Çokgenin'} ağırlık merkezi ${label} (${formatTurkishNumber(avgX, 2)}; ${formatTurkishNumber(avgY, 2)}) eklendi.`);
+    setHintMessage(`${poly.label || 'Çokgenin'} ağırlık merkezi ${label} ${formatCoordinate({ x: avgX, y: avgY })} eklendi.`);
   };
 
   const duplicateObject = (obj: MathObject) => {
@@ -803,7 +808,7 @@ export function Toolbar({
               setSidebarTab('gorunumler');
               setIsPanelCollapsed(false);
             }}
-            title="Görünümler (2D, 3D, Cebir ve Çoklu Bölmeler)"
+            title="Görünümler (2B, 3B, Cebir ve Çoklu Bölmeler)"
             className={`w-14 py-2 basik:py-1 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition-all cursor-pointer relative ${
               sidebarTab === 'gorunumler'
                 ? 'bg-primary text-primary-foreground shadow-md'
@@ -979,12 +984,12 @@ export function Toolbar({
 
                       {/* Ölçü & Konum Detayı: seçili nesnenin BÜTÜN ölçüleri, MEB yazımıyla, her biri kendi satırında */}
                       <div className="text-[13px] text-muted-foreground bg-background/80 p-2 rounded-xl border border-border/50 leading-[1.45] space-y-0.5">
-                        {nesneSatirlari(selectedObject, objects, nokta).map((s, i) => (
+                        {olcuSatirlari(selectedObject, objects, nokta).map((s, i) => (
                           <PanelOlcusu key={i} satir={s} ayar={yazim} as="div" metinSinifi="font-mono" className="text-foreground font-semibold" />
                         ))}
                         <YazimKopyala
                           className="pt-1"
-                          satirlar={nesneSatirlari(selectedObject, objects, nokta).map((s) =>
+                          satirlar={olcuSatirlari(selectedObject, objects, nokta).map((s) =>
                             s.tur === 'olcu' ? olcuDugumleri(s.olcu, yazim) : metniCozumle(s.metin, yazim)
                           )}
                         />
@@ -1021,7 +1026,7 @@ export function Toolbar({
 
                       <div className="grid grid-cols-1 gap-1.5">
                         {/* Noktaya Özel İşlemler */}
-                        {selectedObject.type === 'point' && (
+                        {selectedObject.type === 'point' && islemAcik(null) && (
                           <>
                             <button
                               type="button"
@@ -1055,23 +1060,27 @@ export function Toolbar({
                         {/* Doğru Parçasına Özel İşlemler */}
                         {selectedObject.type === 'segment' && (
                           <>
-                            <button
-                              type="button"
-                              onClick={() => addSegmentMidpoint(selectedObject as SegmentObject)}
-                              className="w-full flex items-center gap-2 px-3 py-2 rounded-xl bg-muted/50 hover:bg-muted text-[13px] font-semibold text-foreground text-left transition-colors cursor-pointer"
-                            >
-                              <Plus className="w-3.5 h-3.5 text-ada-deniz dark:text-ada-vurgu" />
-                              <span>Orta Noktayı Bul & Ekle</span>
-                            </button>
+                            {islemAcik('midpoint') && (
+                              <button
+                                type="button"
+                                onClick={() => addSegmentMidpoint(selectedObject as SegmentObject)}
+                                className="w-full flex items-center gap-2 px-3 py-2 rounded-xl bg-muted/50 hover:bg-muted text-[13px] font-semibold text-foreground text-left transition-colors cursor-pointer"
+                              >
+                                <Plus className="w-3.5 h-3.5 text-ada-deniz dark:text-ada-vurgu" />
+                                <span>Orta Noktayı Bul & Ekle</span>
+                              </button>
+                            )}
 
-                            <button
-                              type="button"
-                              onClick={() => setActiveTool('perp_bisector')}
-                              className="w-full flex items-center gap-2 px-3 py-2 rounded-xl bg-muted/50 hover:bg-muted text-[13px] font-semibold text-foreground text-left transition-colors cursor-pointer"
-                            >
-                              <Shapes className="w-3.5 h-3.5 text-ada-deniz dark:text-ada-vurgu" />
-                              <span>Orta Dikme Çizimini Başlat</span>
-                            </button>
+                            {islemAcik('perp_bisector') && (
+                              <button
+                                type="button"
+                                onClick={() => setActiveTool('perp_bisector')}
+                                className="w-full flex items-center gap-2 px-3 py-2 rounded-xl bg-muted/50 hover:bg-muted text-[13px] font-semibold text-foreground text-left transition-colors cursor-pointer"
+                              >
+                                <Shapes className="w-3.5 h-3.5 text-ada-deniz dark:text-ada-vurgu" />
+                                <span>Orta Dikme Çizimini Başlat</span>
+                              </button>
+                            )}
 
                             <button
                               type="button"
@@ -1087,23 +1096,27 @@ export function Toolbar({
                         {/* Çokgene Özel İşlemler */}
                         {selectedObject.type === 'polygon' && (
                           <>
-                            <button
-                              type="button"
-                              onClick={() => addPolygonCentroid(selectedObject as PolygonObject)}
-                              className="w-full flex items-center gap-2 px-3 py-2 rounded-xl bg-muted/50 hover:bg-muted text-[13px] font-semibold text-foreground text-left transition-colors cursor-pointer"
-                            >
-                              <Plus className="w-3.5 h-3.5 text-ada-deniz dark:text-ada-vurgu" />
-                              <span>Ağırlık Merkezini (G) Ekle</span>
-                            </button>
+                            {islemAcik(null) && (
+                              <button
+                                type="button"
+                                onClick={() => addPolygonCentroid(selectedObject as PolygonObject)}
+                                className="w-full flex items-center gap-2 px-3 py-2 rounded-xl bg-muted/50 hover:bg-muted text-[13px] font-semibold text-foreground text-left transition-colors cursor-pointer"
+                              >
+                                <Plus className="w-3.5 h-3.5 text-ada-deniz dark:text-ada-vurgu" />
+                                <span>Ağırlık Merkezini (G) Ekle</span>
+                              </button>
+                            )}
 
-                            <button
-                              type="button"
-                              onClick={() => setActiveTool('measure_area')}
-                              className="w-full flex items-center gap-2 px-3 py-2 rounded-xl bg-muted/50 hover:bg-muted text-[13px] font-semibold text-foreground text-left transition-colors cursor-pointer"
-                            >
-                              <Calculator className="w-3.5 h-3.5 text-ada-altin dark:text-ada-fener" />
-                              <span>Alanı Hesapla</span>
-                            </button>
+                            {islemAcik('measure_area') && (
+                              <button
+                                type="button"
+                                onClick={() => setActiveTool('measure_area')}
+                                className="w-full flex items-center gap-2 px-3 py-2 rounded-xl bg-muted/50 hover:bg-muted text-[13px] font-semibold text-foreground text-left transition-colors cursor-pointer"
+                              >
+                                <Calculator className="w-3.5 h-3.5 text-ada-altin dark:text-ada-fener" />
+                                <span>Alanı Hesapla</span>
+                              </button>
+                            )}
 
                             <button
                               type="button"
@@ -1117,7 +1130,7 @@ export function Toolbar({
                         )}
 
                         {/* Çembere Özel İşlemler */}
-                        {selectedObject.type === 'circle' && (
+                        {selectedObject.type === 'circle' && islemAcik(null) && (
                           <>
                             <button
                               type="button"
@@ -1140,7 +1153,7 @@ export function Toolbar({
                         )}
 
                         {/* Açıya Özel İşlemler */}
-                        {selectedObject.type === 'angle' && (
+                        {selectedObject.type === 'angle' && islemAcik('angle_bisector') && (
                           <button
                             type="button"
                             onClick={() => setActiveTool('angle_bisector')}
@@ -1220,7 +1233,7 @@ export function Toolbar({
                   <button
                     type="button"
                     onClick={toggleAllTreeGroups}
-                    className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                    className={`p-1.5 flex items-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer ${DOKUNMA_BASLIK_DUGMESI}`}
                     title="Tüm Grupları Aç / Kapat"
                     aria-label="Tüm Grupları Aç / Kapat"
                   >
@@ -1229,11 +1242,12 @@ export function Toolbar({
                   {objects.length > 0 && (
                     <button
                       onClick={() => requestClearAll('2D')}
-                      className="text-[11px] font-bold text-destructive hover:text-destructive flex items-center gap-1 hover:bg-destructive/10 px-2 py-1 rounded-lg transition-colors cursor-pointer"
+                      className={`text-[11px] font-bold text-destructive hover:text-destructive flex items-center gap-1 hover:bg-destructive/10 px-2 py-1 rounded-lg transition-colors cursor-pointer ${DOKUNMA_BASLIK_DUGMESI}`}
                       title="Tüm Çizimleri ve Şekilleri Temizle"
+                      aria-label="Tümünü Sil"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
-                      <span>Tümünü Sil</span>
+                      <span className={DOKUNMA_DAR_YAZI}>Tümünü Sil</span>
                     </button>
                   )}
                 </div>
@@ -1265,7 +1279,7 @@ export function Toolbar({
                       <button
                         type="button"
                         onClick={() => toggleTreeGroup(group.id)}
-                        className="w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-left transition-colors cursor-pointer hover:bg-muted/60 group select-none"
+                        className={`w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-left transition-colors cursor-pointer hover:bg-muted/60 group select-none ${DOKUNMA_SATIRI}`}
                         aria-expanded={isExpanded}
                       >
                         <div className="flex items-center gap-2">
@@ -1329,7 +1343,7 @@ export function Toolbar({
                                 </span>
                               </button>
                               <PaleteEkleDugmesi palet={acikPalet} anahtar={paletAnahtari('2D', tool.id)} ad={tool.name} className="mr-1" />
-                              {tool.id !== 'add_object' && !acikPalet?.duzenleme && <AracYardimDugmesi arac={tool.id} etkin={isActive} className="mr-1.5" />}
+                              {tool.id !== 'add_object' && !acikPalet?.duzenleme && <AracYardimDugmesi arac={tool.id} etkin={isActive} className={`mr-1.5 ${DOKUNMA_YAN_PAYI}`} />}
                               {shortcut && !acikPalet?.duzenleme ? (
                                 <kbd
                                   aria-hidden="true"
@@ -1442,7 +1456,7 @@ export function Toolbar({
                         </div>
                       </button>
                       <PaleteEkleDugmesi palet={acikPalet} anahtar={paletAnahtari('2D', tool.id)} ad={tool.name} className="mr-1" />
-                      {tool.id !== 'add_object' && !acikPalet?.duzenleme && <AracYardimDugmesi arac={tool.id} etkin={isActive} className="mr-1.5" />}
+                      {tool.id !== 'add_object' && !acikPalet?.duzenleme && <AracYardimDugmesi arac={tool.id} etkin={isActive} className={`mr-1.5 ${DOKUNMA_YAN_PAYI}`} />}
                       {shortcut && !acikPalet?.duzenleme ? (
                         <kbd
                           aria-hidden="true"

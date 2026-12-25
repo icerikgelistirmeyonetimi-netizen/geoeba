@@ -1,4 +1,4 @@
-import { NESNE_RENGI } from '@/utils/nesneRenkleri';
+import { DOLGU_YOK, NESNE_RENGI } from '@/utils/nesneRenkleri';
 import { yeniSurguYerleri } from '@/components/workspace/surguYerlesimi';
 import type {
   AngleObject, ArcObject, ButtonObject, CheckboxObject, CircleObject, EllipseObject, FractionObject, FunctionObject, InputBoxObject,
@@ -10,7 +10,7 @@ import { applyDeletionPlan, collectDependentIds, planDeletion, type DeletionOpti
 import { commandCircleGeometry, resolveCommandBindings } from '../commandBindings';
 import { cozumUyarilari } from '../canliIliski';
 import { generateNextPointLabel } from '../geometry';
-import { formatTurkishNumber, getVisibleWorldBounds } from '../coordinates';
+import { formatTurkishNumber, getVisibleWorldBounds, koordinatMetni } from '../coordinates';
 import { extractVariableNames, validateMathExpression } from '../parser';
 import { functionLabel, functionNameOf, nextFunctionColor, nextFunctionName, syncUserFunctions } from '../functionNames';
 import { uydurmalariGuncelle } from '../polinomUydurma';
@@ -84,6 +84,8 @@ export function tidy(n: number): number {
   return Math.abs(n - r) < 1e-9 ? r : Number(n.toFixed(9));
 }
 export const trNum = (n: number, digits = 2) => formatTurkishNumber(tidy(n), digits);
+/** Yanıtlardaki koordinat: "(3, 2)", "(2,5; -3)" */
+export const trKoordinat = (p: Point2D) => koordinatMetni(trNum(p.x), trNum(p.y));
 
 export function polygonName(n: number): string {
   const names: Record<number, string> = { 3: 'Eşkenar Üçgen', 4: 'Kare (Düzgün Dörtgen)', 5: 'Düzgün Beşgen', 6: 'Düzgün Altıgen (Petek)', 7: 'Düzgün Yedigen', 8: 'Düzgün Sekizgen', 9: 'Düzgün Dokuzgen', 10: 'Düzgün Ongen', 12: 'Düzgün Onikigen' };
@@ -547,19 +549,21 @@ export class CommandScene {
   }
   addCircle(spec: { centerId: string; radius: number } | { centerId: string; radiusPointId: string } | { throughIds: [string, string, string] }, o: { label?: string; color?: string; fillOpacity?: number; showArea?: boolean; showPerimeter?: boolean } = {}): CircleObject {
     const base = { id: createId('circ'), type: 'circle' as const, showLabel: true, color: o.color ?? COLORS.circle, visible: true, createdAt: Date.now(),
+      // Çember içi boş çizilir (tuvaldeki çember araçlarıyla aynı); daire ve bölge komutları dolguyu kendisi verir
+      fillOpacity: o.fillOpacity || DOLGU_YOK,
       ...(o.showArea !== undefined ? { showArea: o.showArea } : {}), ...(o.showPerimeter !== undefined ? { showPerimeter: o.showPerimeter } : {}) };
     if ('throughIds' in spec) {
       const labels = spec.throughIds.map(id => this.point(id).label).join('');
-      return this.add({ ...base, label: o.label ?? `${labels} Çemberi`, centerPointId: '', throughPointIds: [...spec.throughIds], fillOpacity: o.fillOpacity ?? 0 } as CircleObject);
+      return this.add({ ...base, label: o.label ?? `${labels} Çemberi`, centerPointId: '', throughPointIds: [...spec.throughIds] } as CircleObject);
     }
     const center = this.point(spec.centerId);
     if ('radius' in spec) {
       if (!(spec.radius > 0 && spec.radius <= 10000 && Number.isFinite(spec.radius))) fail('Yarıçap 0’dan büyük ve 10000’den küçük olmalı.');
-      return this.add({ ...base, label: o.label ?? `${center.label} Çemberi (r = ${trNum(spec.radius)})`, centerPointId: center.id, fixedRadius: tidy(spec.radius), fillOpacity: o.fillOpacity ?? 0 } as CircleObject);
+      return this.add({ ...base, label: o.label ?? `${center.label} Çemberi (r = ${trNum(spec.radius)})`, centerPointId: center.id, fixedRadius: tidy(spec.radius) } as CircleObject);
     }
     if (spec.radiusPointId === spec.centerId) fail('Merkez ve çember üzerindeki nokta farklı olmalı.');
     // Ölçüler istenmedikçe açılmaz (tuvaldeki çember aracıyla aynı): "alanını göster" komutu ayrıca açar.
-    return this.add({ ...base, label: o.label ?? `${center.label} Merkezli Çember`, centerPointId: center.id, radiusPointId: spec.radiusPointId, fillOpacity: o.fillOpacity ?? 0.1 } as CircleObject);
+    return this.add({ ...base, label: o.label ?? `${center.label} Merkezli Çember`, centerPointId: center.id, radiusPointId: spec.radiusPointId } as CircleObject);
   }
   addEllipse(centerId: string, radiusX: number, radiusY: number, o: { label?: string; color?: string; rotation?: number; showArea?: boolean; showPerimeter?: boolean } = {}): EllipseObject {
     if (!(radiusX > 0 && radiusY > 0)) fail('Elipsin iki yarıçapı da 0’dan büyük olmalı.');

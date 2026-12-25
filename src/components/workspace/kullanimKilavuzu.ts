@@ -78,7 +78,7 @@ function solPanelBolumu(): KilavuzBolumu {
       'Araçlar: çizim, ölçme, inşa ve dönüşüm araçları gruplar hâlinde.',
       'Nesneler: tuvaldeki bütün şekiller, adları ve konumları.',
       'Bağlamlar: seçili nesneye özel işlemler ve ayarlar.',
-      'Görünümler: 2D, 3D, Cebir ve çoklu yerleşimler.',
+      'Görünümler: 2B, 3B, Cebir ve çoklu yerleşimler.',
       'Ara: araç ve komut arama.',
     ],
   };
@@ -95,8 +95,8 @@ export function kilavuzBolumleri(kademe: KademeDuzeyi): KilavuzBolumu[] {
         ],
       },
       {
-        baslik: '2. 2D ve 3D Görünümler',
-        metin: ['Üstteki Görünüm menüsünden veya sol taraftaki Görünümler sekmesinden 2D, 3D veya yan yana çoklu görünümleri seçebilirsiniz.'],
+        baslik: '2. 2B ve 3B Görünümler',
+        metin: ['Üstteki Görünüm menüsünden veya sol taraftaki Görünümler sekmesinden 2B, 3B veya yan yana çoklu görünümleri seçebilirsiniz.'],
       },
       {
         baslik: '3. Çalışma Alanı ve Düzlem Ayarları',

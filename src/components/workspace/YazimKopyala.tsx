@@ -3,13 +3,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Sigma } from 'lucide-react';
 import { type Dugum, type YazimAyari, duzMetin, latex, metniCozumle } from '@/math/matematikYazimi';
+import { useIlkokulKipi } from '@/hooks/useKademeDuzeyi';
 
 /**
  * Bir ölçü yazımını panoya alan iki küçük düğme: "Metni kopyala" (düz MEB yazımı) ve
  * "LaTeX olarak kopyala" (aynı yazımın LaTeX karşılığı, ödev/soru hazırlarken yapıştırılsın diye).
  *
  * Seçip Ctrl+C ile kopyalamak da doğru düz metni verir (MatematikMetni gizli kopya harfleri koyar);
- * bu düğmeler tek tıkla aynı sonucu ve ek olarak LaTeX'i sunar.
+ * bu düğmeler tek tıkla aynı sonucu ve ek olarak LaTeX'i sunar. İlkokulda LaTeX düğmesi yoktur (TEGM, Aralık 2026).
  *
  * navigator.clipboard olmayan / izin vermeyen ortamda (eski tarayıcı, güvensiz köken) yazı seçilip
  * kopyalanabilsin diye kullanıcıya ipucu gösterilir; hiçbir durumda hata fırlatılmaz.
@@ -41,6 +42,7 @@ export async function panoyaYaz(deger: string): Promise<boolean> {
 }
 
 export function YazimKopyala({ metin, dugumler, satirlar, ayar, className = '', boyut = 'kucuk' }: YazimKopyalaProps) {
+  const ilkokul = useIlkokulKipi();
   const [durum, setDurum] = useState<Durum>({ tur: 'bos' });
   const zamanlayici = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -69,10 +71,12 @@ export function YazimKopyala({ metin, dugumler, satirlar, ayar, className = '', 
         {durum.tur === 'oldu' && durum.hangi === 'metin' ? <Check className={simge} aria-hidden="true" /> : <Copy className={simge} aria-hidden="true" />}
         <span>Metin</span>
       </button>
-      <button type="button" onClick={() => void kopyala('latex')} className={dugme} title="LaTeX olarak kopyala" aria-label="LaTeX olarak kopyala">
-        {durum.tur === 'oldu' && durum.hangi === 'latex' ? <Check className={simge} aria-hidden="true" /> : <Sigma className={simge} aria-hidden="true" />}
-        <span>LaTeX</span>
-      </button>
+      {!ilkokul && (
+        <button type="button" onClick={() => void kopyala('latex')} className={dugme} title="LaTeX olarak kopyala" aria-label="LaTeX olarak kopyala">
+          {durum.tur === 'oldu' && durum.hangi === 'latex' ? <Check className={simge} aria-hidden="true" /> : <Sigma className={simge} aria-hidden="true" />}
+          <span>LaTeX</span>
+        </button>
+      )}
       <span role="status" aria-live="polite" className="text-[10px] text-muted-foreground">
         {durum.tur === 'oldu' ? 'Kopyalandı.' : durum.tur === 'olmadi' ? 'Kopyalanamadı; yazıyı seçip Ctrl+C ile kopyalayın.' : ''}
       </span>

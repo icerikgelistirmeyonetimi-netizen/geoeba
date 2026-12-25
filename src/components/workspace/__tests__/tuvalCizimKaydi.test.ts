@@ -331,7 +331,7 @@ const ONIZLEMELER: Record<string, { kur: (t: Tuval) => void; iz: (x: { type: unk
       t.birak();
       t.tasi({ x: 1.5, y: 1 });
     },
-    iz: (x) => x.props.stroke === '#8b5cf6' && x.props.fillOpacity === 0.08,
+    iz: (x) => x.type === 'circle' && x.props.stroke === '#8b5cf6' && x.props.fill === 'none',
   },
   'tıkla-tıkla: çokgenin ilk köşesi': {
     kur: (t) => {

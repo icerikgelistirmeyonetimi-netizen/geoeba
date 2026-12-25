@@ -155,7 +155,7 @@ const ORUNTU_GOREVLERI: Gorev[] = [
     cozum: k([['ata', 'terim', 0], ['her', 'n', 1, 5, [['ata', 'terim', ['terim', '+', 'n']], ['yaz', ['terim']]]]], 'sho4-'),
     degiskenler: ['terim', 'n'],
     ipuclari: ['Farkları yaz: 3 − 1, 6 − 3, 10 − 6, 15 − 10. Fark sabit mi?', 'Farklar 2, 3, 4, 5: n. turda n ekleniyor. 2 yerine n’yi seç: terim ← terim + n.'],
-    basari: () => 'Buldun! Farklar 1, 2, 3, 4, 5 diye artıyor: n. terim 1 + 2 + … + n. Fark sabit değilse farkların örüntüsüne bakılır.',
+    basari: () => 'Buldun! Farklar 2, 3, 4, 5 diye artıyor: n. terim 1 + 2 + … + n. Fark sabit değilse farkların örüntüsüne bakılır.',
     kazanimlar: ['MAT.H.3.1'],
   },
   {
@@ -1039,7 +1039,7 @@ export const SINIF_H: readonly Unite[] = [
         { ad: 'Kuralı tek çiftten çıkarmak', metin: '2. görevde yalnız A → 2’ye bakıp "1 ekle" demek. K → 28 ve E → 12 de denenince kuralın "2 katı" olduğu görülür.' },
         { ad: 'Tek ve çift sırayı karıştırmak', metin: 'Asıl harflerin yerini örnekten okumadan koşul yazmak. 3. görev bunu hedefler: Kod süs harfleri yazar (PHJC).' },
         { ad: 'Anahtar bilinmeden çözülemez sanmak', metin: 'Kaydırmada yalnız 28 anahtar vardır. 4. görevde 6 anahtarın hepsi denenir; anlamlı aday tektir.' },
-        { ad: 'İleri ve geri kaydırmayı ayrı işlemler sanmak', metin: '5. görevde 23 ileri kaydırmak 6 geri kaydırmayla aynı sonucu verir: Alfabe bir çemberdir.' },
+        { ad: 'İleri ve geri kaydırmayı ayrı işlemler sanmak', metin: '5. görevde 25 ileri kaydırmak 4 geri kaydırmayla aynı sonucu verir: Alfabe bir çemberdir.' },
       ],
       sorular: [
         'Bir kuralı bulmak için kaç örnek çift yeterlidir? Tek çift neden yetmeyebilir?',

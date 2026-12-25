@@ -3,7 +3,7 @@ import { CommandError, CommandScene, NotApplicable } from './scene';
 import { type Clause, fold, parseClause, splitClauses } from './text';
 import { HANDLERS } from './handlers';
 import { calledUserFunctions, evaluateNumericInput, extractVariableNames, getUserFunctions, setUserFunctions } from '../parser';
-import type { CommandHandler, CommandResult, EngineOptions } from './types';
+import type { CommandHandler, CommandResult, EngineOptions, KomutKapisi } from './types';
 
 export const MAX_COMMAND_LENGTH = 2000;
 const MAX_CLAUSES = 40;
@@ -21,26 +21,65 @@ export function rankHandlers(clause: Clause, scene: CommandScene, handlers: Comm
     .map(({ handler, score }) => ({ handler, score }));
 }
 
-/** Tanınmayan cümle için, sözcük örtüşmesine göre en yakın örnek komutlar. */
-export function suggestExamples(text: string, limit = 5, handlers: CommandHandler[] = HANDLERS): string[] {
+/** Tanınmayan cümle için, sözcük örtüşmesine göre en yakın örnek komutlar. `acik` verilirse kapalı örnekler atlanır. */
+export function suggestExamples(text: string, limit = 5, handlers: CommandHandler[] = HANDLERS, acik?: (example: string) => boolean): string[] {
   const words = new Set(fold(text).replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length >= 3));
   const scored = handlers.flatMap(h => h.examples).map(example => {
     const exampleWords = fold(example).replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length >= 3);
     const score = exampleWords.filter(w => [...words].some(q => q.startsWith(w.slice(0, 4)) || w.startsWith(q.slice(0, 4)))).length;
     return { example, score };
   }).filter(s => s.score > 0).sort((a, b) => b.score - a.score);
-  return [...new Set(scored.map(s => s.example))].slice(0, limit);
+  const examples = [...new Set(scored.map(s => s.example))];
+  if (!acik) return examples.slice(0, limit);
+  const kept: string[] = [];
+  for (const example of examples) {
+    if (kept.length === limit) break;
+    if (acik(example)) kept.push(example);
+  }
+  return kept;
 }
+
+/**
+ * Komut (öneri, örnek, yardım satırı) kapıya takılır mı? Çalışan ya da kapıda duran komutta motorun kendi yanıtı geçerlidir.
+ * Sahnede hedefi olmadığı için çalışmayan örnekte ("ABC'yi döndür", tuval boş) her cümlenin en güçlü işleyicisine sorulur.
+ */
+export function komutKapaliMi(raw: string, scene: MathObject[], selection: string[], options: EngineOptions, handlers: CommandHandler[] = HANDLERS): boolean {
+  const { kapi } = options;
+  if (!kapi) return false;
+  const sonuc = korumali(raw, scene, selection, options, handlers, false);
+  if (sonuc.ok || sonuc.kapali) return !sonuc.ok;
+  const state = new CommandScene(scene, selection, options);
+  return splitClauses(raw).some(metin => {
+    const clause = parseClause(metin, state.known());
+    const [ilk] = rankHandlers(clause, state, handlers);
+    return !!ilk && kapi.cumle(ilk.handler.id, clause, state) !== null;
+  });
+}
+
+/** Cümleyle eklenen arayüz işlemlerinden ilk kapalı olanın iletisi. */
+const kapaliEylem = (kapi: KomutKapisi | undefined, state: CommandScene, once: number): string | null => {
+  if (!kapi) return null;
+  for (const action of state.actions.slice(once)) {
+    const ileti = kapi.eylem(action);
+    if (ileti !== null) return ileti;
+  }
+  return null;
+};
 
 /**
  * Türkçe metin komutunu çalıştırır. Saf fonksiyondur: verilen sahneyi değiştirmez, yeni sahneyi döndürür.
  * Birden fazla işlem ("üçgen çiz ve alanını göster") sırayla uygulanır; herhangi biri başarısız olursa hiçbiri uygulanmaz.
  */
 export function runCommand(raw: string, scene: MathObject[], selection: string[] = [], options: EngineOptions = {}, handlers: CommandHandler[] = HANDLERS): CommandResult {
+  return korumali(raw, scene, selection, options, handlers, true);
+}
+
+/** `oneriSun` kapalıyken anlaşılmayan komuta örnek aranmaz (komutKapaliMi önerileri kendisi süzer; yeniden aramaya girmesin). */
+function korumali(raw: string, scene: MathObject[], selection: string[], options: EngineOptions, handlers: CommandHandler[], oneriSun: boolean): CommandResult {
   // Sahne adlı fonksiyonları (f, g …) ayrıştırıcıya geçici olarak bildirir; deneme çalıştırmaları ekrandaki tabloyu değiştirmesin.
   const previousFunctions = getUserFunctions();
   try {
-    return runOnScene(raw, scene, selection, options, handlers);
+    return runOnScene(raw, scene, selection, options, handlers, oneriSun);
   } finally {
     setUserFunctions(previousFunctions);
   }
@@ -79,13 +118,15 @@ function ifadeliKoordinatlar(text: string, state: CommandScene): { x: string; y:
   return sonuc;
 }
 
-function runOnScene(raw: string, scene: MathObject[], selection: string[], options: EngineOptions, handlers: CommandHandler[]): CommandResult {
+function runOnScene(raw: string, scene: MathObject[], selection: string[], options: EngineOptions, handlers: CommandHandler[], oneriSun: boolean): CommandResult {
   const input = (raw ?? '').trim();
   if (!input || input.length > MAX_COMMAND_LENGTH) return { ok: false, message: `1–${MAX_COMMAND_LENGTH} karakterlik bir komut yazın.` };
   const clauses = splitClauses(input);
   if (!clauses.length) return { ok: false, message: 'Bir komut yazın.' };
   if (clauses.length > MAX_CLAUSES) return { ok: false, message: `Tek seferde en fazla ${MAX_CLAUSES} işlem yazın.` };
 
+  const { kapi } = options;
+  const oneriler = (metin: string) => oneriSun ? suggestExamples(metin, 5, handlers, kapi && (ornek => !komutKapaliMi(ornek, scene, selection, options, handlers))) : [];
   const state = new CommandScene(scene, selection, options);
   for (let i = 0; i < clauses.length; i++) {
     const prefix = clauses.length > 1 ? `${i + 1}. işlem (“${clauses[i]}”): ` : '';
@@ -100,7 +141,7 @@ function runOnScene(raw: string, scene: MathObject[], selection: string[], optio
       return {
         ok: false,
         message: `${prefix}Bu ifadeyi anlayamadım. Şekli, ölçüyü ve yapılacak işi yazın; örneğin “yarıçapı 3 olan çember çiz”.`,
-        suggestions: suggestExamples(clauses[i], 5, handlers),
+        suggestions: oneriler(clauses[i]),
         unrecognized: true,
       };
     }
@@ -109,8 +150,13 @@ function runOnScene(raw: string, scene: MathObject[], selection: string[], optio
     let lastSkip = '';
     for (const { handler } of ranked) {
       const snapshot = state.snapshot();
+      // Kapalı işleyici yalnız cümle gerçekten onunsa durdurur: atladığı cümle (NotApplicable) sıradaki işleyiciye geçer
+      const kapali = kapi?.cumle(handler.id, clause, state) ?? null;
+      const eylemSayisi = state.actions.length;
       try {
         handler.run(clause, state);
+        const ileti = kapali ?? kapaliEylem(kapi, state, eylemSayisi);
+        if (ileti !== null) return { ok: false, message: ileti, kapali: true };
         // Bu cümleyle oluşan ve koordinatı ifadeli yazılan nokta ifadesiyle canlı kalır
         if (oncekiKimlikler) {
           for (const o of state.objects) {
@@ -126,12 +172,13 @@ function runOnScene(raw: string, scene: MathObject[], selection: string[], optio
       } catch (error) {
         state.restore(snapshot);
         if (error instanceof NotApplicable) { lastSkip = error.message; continue; }
+        if (kapali !== null) return { ok: false, message: kapali, kapali: true };
         if (error instanceof CommandError) return { ok: false, message: prefix + error.message };
         return { ok: false, message: `${prefix}Komut uygulanamadı: ${error instanceof Error ? error.message : String(error)}` };
       }
     }
     if (!applied) {
-      return { ok: false, message: prefix + (lastSkip || 'Bu ifadeyi uygulayabileceğim bir işlem bulamadım.'), suggestions: suggestExamples(clauses[i], 5, handlers) };
+      return { ok: false, message: prefix + (lastSkip || 'Bu ifadeyi uygulayabileceğim bir işlem bulamadım.'), suggestions: oneriler(clauses[i]) };
     }
   }
 

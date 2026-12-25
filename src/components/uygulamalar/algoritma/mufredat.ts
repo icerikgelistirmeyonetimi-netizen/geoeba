@@ -36,7 +36,7 @@ export function sinifGruplari(): { sinif: number; uniteler: Unite[] }[] {
 export const KADEMELER = [
   { siniflar: [1, 2], ad: 'Keşif adası', renk: '#2a9d94', aciklama: 'Robotla ilk adımlar: sıra, yön, tekrar.' },
   { siniflar: [3, 4], ad: 'Mucit adası', renk: '#b8863c', aciklama: 'Karar, döngü, şekil ve simetri.' },
-  { siniflar: [5, 6], ad: 'Mühendis adası', renk: '#d9805f', aciklama: 'Değişken, sayaç, formül ve örüntü.' },
+  { siniflar: [5, 6], ad: 'Mühendis adası', renk: '#d9805f', aciklama: 'İşlem adımları, sayaç, formül ve örüntü.' },
   { siniflar: [7, 8], ad: 'Araştırma adası', renk: '#7f88c4', aciklama: 'Akış şeması, denklem, fonksiyon ve dönüşüm.' },
   { siniflar: [HAZIRLIK, 9, 10, 11, 12], ad: 'Mantık adası', renk: '#3f7fa6', aciklama: 'Sözde kod ve Python: şifre, mantık, sayma ve fonksiyon.' },
 ] as const;
@@ -50,8 +50,8 @@ const SINIF_ACIKLAMASI: Record<number, string> = {
   2: 'Tekrarla, en kısa yolu bul, dronla küp kuleler kur.',
   3: 'Yönergeyi izle, simetriyi tamamla, bak ve karar ver.',
   4: 'Açıyı dönüşle ölç, şekil çiz, döngü içinde döngü kur.',
-  5: 'Sayaç ve toplayıcı değişkenler, tarla ve örüntü kuralı.',
-  6: 'Formüllü algoritma, bölünebilme, genel terim, en büyük.',
+  5: 'İşlem adımlarını sıraya diz, tarlayı sıra sıra ek.',
+  6: 'Sayaç ve toplayıcı, formüllü algoritma, bölünebilme, genel terim.',
   7: 'Algoritmayı akış şemasıyla ifade et, prizma kur, yansıt.',
   8: 'Koordinat, doğrusal fonksiyon, öteleme ve üslü artış.',
 };

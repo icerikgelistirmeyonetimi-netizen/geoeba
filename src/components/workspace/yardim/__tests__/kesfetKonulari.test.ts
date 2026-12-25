@@ -64,9 +64,9 @@ const CEMBERLI = 'M(0; 0) ve P(6; 0) noktalarını oluştur, M merkezli yarıça
 
 /** Temel sahne dışında hazırlık isteyen örnekler (boş dize: boş tuval) */
 const HAZIRLIK: Record<string, string> = {
-  'A(2; 3) noktası oluştur': '',
+  'A(2, 3) noktası oluştur': '',
   'A(0,0), B(4,0) ve C(2,3) noktalarını oluştur': '',
-  'A(0; 0), B(4; 0) ve C(1; 3) noktalarını oluştur, ABC üçgenini çiz': '',
+  'A(0, 0), B(4, 0) ve C(1, 3) noktalarını oluştur, ABC üçgenini çiz': '',
   'Pisagor şekli çiz': '',
   'dik kenarları 6 ve 8 olan Öklid üçgeni çiz': '',
   'fonksiyonun tepe noktasını bul': 'f(x) = x^2 - 4x + 3',
@@ -118,7 +118,7 @@ const METINDEKI_KOMUTLAR = [
   'cosinüs teoremini canlı göster', 'sürgülü sinüs fonksiyonu çiz',
   'kenar uzunluğu 4 olan kare çiz', 'yarıçapı 3 olan çember çiz', 'üçgenin alanını göster', 'ABC’nin alanı kaç?',
   'A ile B arasındaki mesafe nedir', 'üçgen çizip alanını göster',
-  'A(0; 0), B(4; 0) ve C(1; 3) noktalarını oluştur, ABC üçgenini çiz',
+  'A(0, 0), B(4, 0) ve C(1, 3) noktalarını oluştur, ABC üçgenini çiz',
   'dörtte üç kesrini çiz', '2/5’i şerit modeliyle göster', '4 x 3 alan modeli oluştur', 'yakınlaştır', 'ızgarayı gizle',
   'kalemle çiz', 'cetveli getir', 'resim ekle',
   'yarıçapı üç olan çember çiz', 'kenarları üç dört ve beş olan üçgen çiz', 'A noktasını sil', 'y eşittir iki x artı bir',
@@ -390,7 +390,7 @@ describe('Keşfet konuları: komut örnekleri motorda çalışır', () => {
   it('komut gibi görünen «…» kalmadı (fiille biten çok sözcüklü tırnaklar arayüz adıdır)', () => {
     // Fiille biten «…» ifadeleri yalnız bilinen arayüz adları olabilir; komut cümlesi “…” ile yazılır
     const ARAYUZ_ADLARI = new Set([
-      'Lise oturumu aç', 'Oturumu değiştir', 'Yazarak komut ver', 'Tüm Nesneleri Göster', 'Seçili N nesneyi sil',
+      'Düzeyi değiştir', 'Yazarak komut ver', 'Tüm Nesneleri Göster', 'Seçili N nesneyi sil',
       'Tümünü Sil', 'Orta Noktayı Bul & Ekle', 'Ağırlık Merkezini (G) Ekle', 'Tüm kenarları ölç', 'Açı değerini gizle',
       'Köklü gösterimi aç', 'Fonksiyon Grafiği Ekle', 'Grafiği Çiz', 'Doğrusal fonksiyon uydur', 'Eğriyi Çiz',
       'Nitel özellikleri göster', 'Hepsini göster', 'Orijine Göre Simetriğini Ekle', 'X Eksenine Göre Yansıt',
@@ -402,7 +402,7 @@ describe('Keşfet konuları: komut örnekleri motorda çalışır', () => {
       'Etiket kutularını kaldır', 'Ölçüleri tam sayı yaz', 'Varsayılana Sıfırla', 'Söyleyince hemen uygula', 'Tümünü temizle',
       '[AB] kenarını ölç (5 br)', 'uzunluk ölç', 'Animasyonu Aç', 'İzi Göster', '… noktasının izini sil', 'Tuvale Ekle',
       'Örneklerde ara', 'Tıkla Ekle', 'Zeminde Çiz', 'Cismi Sil', 'Denklemi göster', 'Denklemi gizle', 'Dolguları kaldır',
-      'Palet oluştur', 'Araç ekle',
+      'Palet oluştur', 'Araç ekle', 'Bu kenarı ölç',
     ]);
     const KOMUT_SONU = /\s(?:çiz|oluştur|ekle|göster|gizle|yap|bul|ölç|hesapla|uydur|uygula|ötele|yansıt|döndür|büyüt|küçült|sil|oynat|durdur|aç|kapat|kaç\??|nedir|mı|mi|getir|olsun|al|koy|ver|kısıtla|kaldır|değiştir|incele|işaretle|bağla|temizle|dön|ara)$/i;
     const kuskulu: string[] = [];

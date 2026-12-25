@@ -1,5 +1,5 @@
 /**
- * Koordinat eksenlerindeki sayıların (çentik değerlerinin), çentiklerin ve +x / +y / -y yön rozetlerinin
+ * Koordinat eksenlerindeki sayıların (çentik değerlerinin), çentiklerin ve x / y yön rozetlerinin
  * tuvaldeki yerleşimi.
  *
  * Saf hesap: DOM okumaz, React'e bağlı değildir (vitest node ortamında sınanır). Canvas.tsx yalnız bu
@@ -24,8 +24,8 @@
  *   adımın katlarıyla seyreltilir (çentikler ve ızgara aralığı değişmez; kaydırırken hangi sayının kaldığı
  *   değişmez).
  * - Yön rozetleri yalnız ekseni ekrandayken görünür ve araç düğmeleri, alt bilgi, yakınlaştırma düğmeleri,
- *   komut hapı ve orijin rozetiyle çakışmayan ilk konuma oturur; hep kendi yarı ekseninin yanında kalır ("+x"
- *   orijinin sağında, "+y" üstünde, "-y" altında), yer yoksa gizlenir. Sayılar rozetlere yol verir.
+ *   komut hapı ve orijin rozetiyle çakışmayan ilk konuma oturur; hep kendi yarı ekseninin yanında kalır ("x"
+ *   orijinin sağında, "y" üstünde), yer yoksa gizlenir. Sayılar rozetlere yol verir.
  * - Genişlik, karakter sayısı x yazı boyuyla kestirilir (her karede DOM ölçümü yapılmaz).
  */
 
@@ -37,7 +37,7 @@ export interface Dikdortgen {
 }
 
 export interface EksenCentigi {
-  /** Dünya değeri. 0 etiketlenmez: orijinde "(0; 0)" rozeti vardır. */
+  /** Dünya değeri. 0 etiketlenmez: orijinde "(0, 0)" rozeti vardır. */
   deger: number;
   /** Ekran konumu (px): x ekseninde yatay, y ekseninde dikey konum */
   ekran: number;
@@ -65,7 +65,7 @@ export interface EksenSayilariGirdisi {
   solPay?: number;
   /** Alt kenarda alt bilgi satırının kapladığı bant (px) */
   altBosluk?: number;
-  /** Belgede (Word / PDF): ±x / ±y ve "(0; 0)" rozetleri çizilmez, sayılar onlara yer ayırmaz */
+  /** Belgede (Word / PDF): x / y ve "(0, 0)" rozetleri çizilmez, sayılar onlara yer ayırmaz */
   rozetsiz?: boolean;
 }
 
@@ -127,8 +127,9 @@ export interface EksenSayilariSonucu {
     sayiYonu: 'sol' | 'sag';
     ogeler: EksenOgesi[];
   };
-  rozetler: { artiX: RozetYerlesimi; eksiX: RozetYerlesimi; artiY: RozetYerlesimi; eksiY: RozetYerlesimi };
-  /** Canvas'ın çizdiği "(0; 0)" rozetinin kutusu (görünürse) */
+  /** Eksen adları: yalnız artı yön uçlarında "x" ve "y" */
+  rozetler: { artiX: RozetYerlesimi; artiY: RozetYerlesimi };
+  /** Canvas'ın çizdiği "(0, 0)" rozetinin kutusu (görünürse) */
   orijinRozeti: Dikdortgen | null;
 }
 
@@ -157,8 +158,8 @@ const ROZET_KENAR = 4;
 /** Rozetin sayılarla ve öteki rozetlerle arasında kalacak boşluk */
 const ROZET_ARASI = 2;
 /**
- * Yön rozeti kendi yarı ekseninin yanında kalır: "+x" orijinin sağında, "+y" üstünde, "-y" altında (en az bu
- * kadar px). Uygun yer yoksa rozet gizlenir: "+y" kümesinde duran "-y" yazısı öğrenciyi yanıltır.
+ * Yön rozeti kendi yarı ekseninin yanında kalır: "x" orijinin sağında, "y" üstünde (en az bu kadar px).
+ * Uygun yer yoksa rozet gizlenir: eksi yönün yanında duran ad öğrenciyi yanıltır.
  */
 const ROZET_TARAF_PAYI = 4;
 /** x ve y sayıları arasında kalacak boşluk (köşede çapraz değip okunmayı zorlaştırmasın) */
@@ -231,7 +232,7 @@ export function tuvalEngelleri(genislik: number, yukseklik: number, secenek: { c
 }
 
 /**
- * Canvas'ın "(0; 0)" rozeti: orijin tuvalin 30 px yakınındaysa çizilir; kutu origin + (8, 8), 48 x 20, 1,5 px
+ * Canvas'ın "(0, 0)" rozeti: orijin tuvalin 30 px yakınındaysa çizilir; kutu origin + (8, 8), 48 x 20, 1,5 px
  * çerçeve. Metni (Roboto Mono, fs(11, 'axis'), ortası origin + 32, tabanı origin + 22) büyük eksen yazısında
  * kutudan taşar (axisScale 2'de 72 px): engel kutusu ikisinin birleşimidir.
  */
@@ -311,7 +312,7 @@ export function eksenSayilariniYerlestir(g: EksenSayilariGirdisi): EksenSayilari
   const bos: EksenSayilariSonucu = {
     x: { durum: xDurum, cizgiY: 0, sayiYonu: 'alt', ogeler: [] },
     y: { durum: yDurum, cizgiX: 0, sayiYonu: 'sol', ogeler: [] },
-    rozetler: { artiX: { ...GIZLI_ROZET }, eksiX: { ...GIZLI_ROZET }, artiY: { ...GIZLI_ROZET }, eksiY: { ...GIZLI_ROZET } },
+    rozetler: { artiX: { ...GIZLI_ROZET }, artiY: { ...GIZLI_ROZET } },
     orijinRozeti,
   };
   if (!(W > 0 && H > 0 && fs > 0) || !Number.isFinite(ox) || !Number.isFinite(oy)) return bos;
@@ -371,33 +372,23 @@ export function eksenSayilariniYerlestir(g: EksenSayilariGirdisi): EksenSayilari
   };
 
   let artiX: RozetYerlesimi = { ...GIZLI_ROZET };
-  let eksiX: RozetYerlesimi = { ...GIZLI_ROZET };
   if (xDurum === 'ekranda') {
     // Eksenin sağ ucunda, sayıların OLMADIĞI yanda; düğmeler engelse sola kayar
     const satirlar = xYonu === 'alt' ? [oy - 24, oy + 4] : [oy + 4, oy - 24];
     const adaylar: Array<{ x: number; y: number }> = [];
     for (const y of satirlar) for (let k = 0; k <= 60; k++) adaylar.push({ x: W - 46 - k * 4, y });
     artiX = rozetYerlestir(adaylar, (r) => r.x >= ox + ROZET_TARAF_PAYI);
-    const solAdaylar: Array<{ x: number; y: number }> = [];
-    for (const y of satirlar) for (let k = 0; k <= 60; k++) solAdaylar.push({ x: solPay + k * 4, y });
-    eksiX = rozetYerlestir(solAdaylar, (r) => r.x + r.w <= ox - ROZET_TARAF_PAYI);
   }
   let artiY: RozetYerlesimi = { ...GIZLI_ROZET };
-  let eksiY: RozetYerlesimi = { ...GIZLI_ROZET };
   if (yDurum === 'ekranda') {
     const sutunlar = yYonu === 'sol' ? [ox + 10, ox - 46] : [ox - 46, ox + 10];
     const ustAdaylar: Array<{ x: number; y: number }> = [];
-    const altAdaylar: Array<{ x: number; y: number }> = [];
     for (let k = 0; k <= 40; k++) {
-      for (const x of sutunlar) {
-        ustAdaylar.push({ x, y: 10 + k * 4 });
-        altAdaylar.push({ x, y: H - 30 - k * 4 });
-      }
+      for (const x of sutunlar) ustAdaylar.push({ x, y: 10 + k * 4 });
     }
     artiY = rozetYerlestir(ustAdaylar, (r) => r.y + r.h <= oy - ROZET_TARAF_PAYI);
-    eksiY = rozetYerlestir(altAdaylar, (r) => r.y >= oy + ROZET_TARAF_PAYI);
   }
-  const gorunenRozetler = [artiX, eksiX, artiY, eksiY].filter((r) => r.gorunur);
+  const gorunenRozetler = [artiX, artiY].filter((r) => r.gorunur);
 
   // ---- sayılar
   const sayiEngelleri: Dikdortgen[] = rozetEngelleri;
@@ -501,7 +492,7 @@ export function eksenSayilariniYerlestir(g: EksenSayilariGirdisi): EksenSayilari
   return {
     x: { durum: xDurum, cizgiY, sayiYonu: xYonu, ogeler: xOgeleri },
     y: { durum: yDurum, cizgiX, sayiYonu: yYonu, ogeler: yOgeleri },
-    rozetler: { artiX, eksiX, artiY, eksiY },
+    rozetler: { artiX, artiY },
     orijinRozeti,
   };
 }

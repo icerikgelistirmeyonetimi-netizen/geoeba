@@ -11,7 +11,7 @@
  * Yazılı / sesli komutların kurduğu şekiller (math/commands/scene.ts) bu modülü kullanmaz: komut motorunun kendi
  * varsayılanları vardır (ör. çokgenin adı "ABC", parçanın uzunluğu açık).
  */
-import { NESNE_RENGI } from '@/utils/nesneRenkleri';
+import { DOLGU_YOK, NESNE_RENGI } from '@/utils/nesneRenkleri';
 import { createId } from '@/state/ids';
 import { regularPolygonVertices } from '@/math/regularPolygon';
 import { calculateDistance } from '@/math/geometry';
@@ -174,7 +174,8 @@ export function parcaNesnesi(startPointId: string, endPointId: string, label: st
 
 /**
  * Çember aracının çemberi: yarıçap ya bir noktayla (tıkla-tıkla) ya da sabit sayıyla (sürükleyerek) verilir.
- * Ölçüler (yarıçap, alan, çevre) hazır gelmez; sağ tık menüsü ya da komutla açılır (8 Ekim 2026).
+ * Ölçüler (yarıçap, alan, çevre) hazır gelmez; sağ tık menüsü ya da komutla açılır (8 Ekim 2026). İçi boştur: çember bir
+ * çizgidir, dolgu Nesne Ayarları'ndan ayrıca verilir (TEGM, Aralık 2026).
  */
 export function cemberNesnesi(
   centerPointId: string,
@@ -190,7 +191,7 @@ export function cemberNesnesi(
     ...yaricap,
     color: NESNE_RENGI.mor,
     visible: true,
-    fillOpacity: 0.1,
+    fillOpacity: DOLGU_YOK,
     createdAt: Date.now(),
   };
 }
@@ -319,19 +320,34 @@ export const ALAN_MODELI_GORUNUMU: CokgenGorunumu = {
 };
 
 /**
+ * Düzgün Çokgen penceresinin karesi. Tam sayı kenarlı karenin köşeleri kareli zemine oturur (TEGM, Aralık 2026: 4 kenar,
+ * 3 br): kenar tek sayıysa merkez, dokunulan ızgara noktasından yarım birim sağa ve yukarı kayar. Izgara noktası dışındaki
+ * merkezde ve ondalıklı kenarda kare tam dokunulan yere ortalanır.
+ */
+function pencereKaresi(kenarUzunlugu: number, merkez: Point2D): Point2D[] {
+  const otur = [kenarUzunlugu, merkez.x, merkez.y].every(Number.isInteger);
+  const pay = otur ? Math.floor(kenarUzunlugu / 2) : kenarUzunlugu / 2;
+  const x = merkez.x - pay, y = merkez.y - pay;
+  return dikdortgenKoseleri(x, y, x + kenarUzunlugu, y + kenarUzunlugu);
+}
+
+/**
  * Düzgün Çokgen diyaloğunun köşeleri ve çokgeni. Ders kitabı düzeni: yatay tabana oturur, ilk köşe sol altta,
- * köşeler saat yönünün tersine (regularPolygonVertices). Köşeler yuvarlanmaz: eşit kenarlar eşit kalır.
+ * köşeler saat yönünün tersine (regularPolygonVertices). Çevrel çemberin yarıçapı kenar uzunluğundan bulunur:
+ * R = a / (2 · sin(π/n)). Köşeler yuvarlanmaz: eşit kenarlar eşit kalır.
  * `adlar` köşe adlarıdır (en az `kenar` tane); zaman damgaları `base`, `base + 1`, … diye sıralanır.
  */
 export function duzgunCokgenNesneleri(
   kenar: number,
-  yaricap: number,
+  kenarUzunlugu: number,
   merkez: Point2D,
   adlar: readonly string[],
   label: string,
   base: number
 ): { koseler: PointObject[]; cokgen: PolygonObject } {
-  const corners = regularPolygonVertices(kenar, yaricap, merkez);
+  const corners = kenar === 4
+    ? pencereKaresi(kenarUzunlugu, merkez)
+    : regularPolygonVertices(kenar, kenarUzunlugu / (2 * Math.sin(Math.PI / kenar)), merkez);
   const koseler: PointObject[] = [];
   for (let i = 0; i < kenar; i++) {
     koseler.push(yeniNokta(adlar[i], corners[i].x, corners[i].y, NESNE_RENGI.zumrut, base + i));
@@ -438,7 +454,7 @@ export function sabitYaricapliCemberNesnesi(centerPointId: string, label: string
     centerPointId,
     fixedRadius,
     color: NESNE_RENGI.mor,
-    fillOpacity: 0,
+    fillOpacity: DOLGU_YOK,
     visible: true,
     createdAt: Date.now(),
   };
@@ -500,7 +516,7 @@ export function ucNoktaliCemberNesnesi(a: PointObject, b: PointObject, c: PointO
     centerPointId: '',
     throughPointIds: [a.id, b.id, c.id],
     color: NESNE_RENGI.mor,
-    fillOpacity: 0,
+    fillOpacity: DOLGU_YOK,
     visible: true,
     createdAt: Date.now(),
   };

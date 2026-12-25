@@ -336,7 +336,7 @@ function dayanakNoktasi(c: Clause, scene: CommandScene, cem: Cember, refs: Ref[]
   }
   if (p.id === cem.nesne.centerPointId) fail(`${p.label} çemberin merkezi; ${aciklama} bir nokta yazın.`);
   if (!kosul(p)) {
-    if (uzerinde(cem, p)) fail(`${p.label} noktası çemberin üzerinde; ${aciklama} bir nokta gerekir (ör. “P (5; 0) noktası oluştur”).`);
+    if (uzerinde(cem, p)) fail(`${p.label} noktası çemberin üzerinde; ${aciklama} bir nokta gerekir (ör. “P (5, 0) noktası oluştur”).`);
     fail(disinda(cem, p)
       ? `${p.label} noktası çemberin dışında. Kirişler teoremi için çemberin içinde bir nokta gerekir; dış nokta için “kesen teoremini göster” yazın.`
       : `${p.label} noktası çemberin içinde. Kesen için çemberin dışında bir nokta gerekir; iç nokta için “kiriş teoremini göster” yazın.`);

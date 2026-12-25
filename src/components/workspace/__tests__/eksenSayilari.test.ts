@@ -70,7 +70,7 @@ function kuralHatalari(g: EksenSayilariGirdisi, s: EksenSayilariSonucu): string[
   const W = g.genislik;
   const H = g.yukseklik;
   const engeller = g.engeller ?? [];
-  const rozetler = [s.rozetler.artiX, s.rozetler.artiY, s.rozetler.eksiY].filter((r) => r.gorunur);
+  const rozetler = [s.rozetler.artiX, s.rozetler.artiY].filter((r) => r.gorunur);
   const hepsi = gorunenler(s);
   const h: string[] = [];
   const e = 1e-6;
@@ -83,7 +83,7 @@ function kuralHatalari(g: EksenSayilariGirdisi, s: EksenSayilariSonucu): string[
     if (alt(n.kutu) > H - 4 + e) h.push(`${ad} alttan kesik`);
     for (const k of engeller) if (kesisir(n.kutu, k)) h.push(`${ad} x engel ${JSON.stringify(k)}`);
     for (const r of rozetler) if (kesisir(n.kutu, r)) h.push(`${ad} x rozet`);
-    if (s.orijinRozeti && kesisir(n.kutu, s.orijinRozeti)) h.push(`${ad} x (0; 0)`);
+    if (s.orijinRozeti && kesisir(n.kutu, s.orijinRozeti)) h.push(`${ad} x (0, 0)`);
     if (n.deger === 0) h.push('0 etiketlendi');
   }
   for (let i = 0; i < hepsi.length; i++)
@@ -93,16 +93,15 @@ function kuralHatalari(g: EksenSayilariGirdisi, s: EksenSayilariSonucu): string[
     const ad = `rozet@(${r.x},${r.y})`;
     if (r.x < 4 || r.y < 4 || sag(r) > W - 4 || alt(r) > H - 4) h.push(`${ad} kenar dışında`);
     for (const k of engeller) if (kesisir(r, k)) h.push(`${ad} x engel ${JSON.stringify(k)}`);
-    if (s.orijinRozeti && kesisir(r, s.orijinRozeti)) h.push(`${ad} x (0; 0)`);
+    if (s.orijinRozeti && kesisir(r, s.orijinRozeti)) h.push(`${ad} x (0, 0)`);
   }
   for (let i = 0; i < rozetler.length; i++)
     for (let j = i + 1; j < rozetler.length; j++) if (kesisir(rozetler[i], rozetler[j])) h.push('rozet x rozet');
-  // Rozet kendi yarı ekseninin yanında: +x orijinin sağında, +y üstünde, -y altında
+  // Rozet kendi yarı ekseninin yanında: x orijinin sağında, y üstünde
   const { x: ox, y: oy } = g.orijin;
-  const { artiX, artiY, eksiY } = s.rozetler;
+  const { artiX, artiY } = s.rozetler;
   if (artiX.gorunur && artiX.x < ox + 4 - e) h.push(`+x@(${artiX.x},${artiX.y}) orijinin solunda`);
   if (artiY.gorunur && alt(artiY) > oy - 4 + e) h.push(`+y@(${artiY.x},${artiY.y}) orijinin altında`);
-  if (eksiY.gorunur && eksiY.y < oy + 4 - e) h.push(`-y@(${eksiY.x},${eksiY.y}) orijinin üstünde`);
   return h;
 }
 
@@ -401,7 +400,7 @@ describe('köşeler ve çakışmalar (T3)', () => {
     }
   });
 
-  it('(0; 0) rozetinin altında kalan sayı çizilmez (eskiden rozetin arkasında gizli kalıyordu)', () => {
+  it('(0, 0) rozetinin altında kalan sayı çizilmez (eskiden rozetin arkasında gizli kalıyordu)', () => {
     const { s } = kur({ ox: 460, oy: 309, zoom: 44 });
     const bir = s.x.ogeler.find((o) => o.deger === 1)!;
     expect(bir.sayi.gorunur).toBe(false);
@@ -417,21 +416,17 @@ describe('yön rozetleri (T4)', () => {
     const a = kur({ ox: -300, oy: H + 300 }).s;
     expect(a.rozetler.artiX.gorunur).toBe(false);
     expect(a.rozetler.artiY.gorunur).toBe(false);
-    expect(a.rozetler.eksiY.gorunur).toBe(false);
     const b = kur({ ox: -300, oy: 309 }).s; // yalnız y ekseni dışarıda
     expect(b.rozetler.artiX.gorunur).toBe(true);
     expect(b.rozetler.artiY.gorunur).toBe(false);
-    expect(b.rozetler.eksiY.gorunur).toBe(false);
     const c = kur({ ox: 460, oy: -300 }).s; // yalnız x ekseni dışarıda (üstte)
     expect(c.rozetler.artiX.gorunur).toBe(false);
-    // görünen y ekseninin hepsi eksi yarı: "+y" gizli, "-y" altta
+    // görünen y ekseninin hepsi eksi yarı: "y" gizli (eksen adı yalnız artı uçta, TEGM, Aralık 2026)
     expect(c.rozetler.artiY.gorunur).toBe(false);
-    expect(c.rozetler.eksiY.gorunur).toBe(true);
     const c2 = kur({ ox: 460, oy: 618 + 300 }).s; // x ekseni altta dışarıda: hepsi artı yarı
     expect(c2.rozetler.artiY.gorunur).toBe(true);
-    expect(c2.rozetler.eksiY.gorunur).toBe(false);
     const d = kur({ ox: W + 300, oy: H + 300 }).s;
-    expect([d.rozetler.artiX, d.rozetler.artiY, d.rozetler.eksiY].some((r) => r.gorunur)).toBe(false);
+    expect([d.rozetler.artiX, d.rozetler.artiY].some((r) => r.gorunur)).toBe(false);
   });
 
   it('varsayılan görünümde rozetler eski yerlerinde', () => {
@@ -440,7 +435,6 @@ describe('yön rozetleri (T4)', () => {
     const { g, s } = kur({ ox: 460.5, oy: 309 });
     expect(s.rozetler.artiX).toMatchObject({ gorunur: true, x: W - 46, y: 309 - 24 });
     expect(s.rozetler.artiY).toMatchObject({ gorunur: true, x: 470.5, y: 10 });
-    expect(s.rozetler.eksiY).toMatchObject({ gorunur: true, x: 470.5, y: H - 30 });
     degismezler(g, s);
   });
 
@@ -448,14 +442,6 @@ describe('yön rozetleri (T4)', () => {
     const { g, s } = kur({ ox: 100, oy: 309 });
     expect(s.rozetler.artiY.gorunur).toBe(true);
     expect(s.rozetler.artiY.y).toBeGreaterThanOrEqual(52);
-    degismezler(g, s);
-  });
-
-  it('y ekseni alt bilginin üstündeyse -y rozeti alt bilginin üstüne çıkar', () => {
-    const H = 618;
-    const { g, s } = kur({ ox: 100, oy: 309 });
-    expect(s.rozetler.eksiY.gorunur).toBe(true);
-    expect(alt(s.rozetler.eksiY)).toBeLessThanOrEqual(H - 29);
     degismezler(g, s);
   });
 
@@ -468,12 +454,12 @@ describe('yön rozetleri (T4)', () => {
     }
   });
 
-  it('orijin alt kenara yakınken -y rozeti orijin halkasına ve (0; 0) rozetine binmez', () => {
+  it('orijin alt kenara yakınken rozetler orijin halkasına ve (0, 0) rozetine binmez', () => {
     const H = 618;
     for (const d of [4, 10, 15, 20, 28]) {
       const { g, s } = kur({ ox: 460, oy: H - d });
       const halka = { x: 460 - 15, y: H - d - 15, w: 30, h: 30 };
-      for (const r of [s.rozetler.artiX, s.rozetler.artiY, s.rozetler.eksiY].filter((q) => q.gorunur)) {
+      for (const r of [s.rozetler.artiX, s.rozetler.artiY].filter((q) => q.gorunur)) {
         expect(kesisir(r, halka)).toBe(false);
       }
       degismezler(g, s);
@@ -599,25 +585,22 @@ describe('genel', () => {
   });
 });
 
-describe('onarım: rozet yanı, dar tuvalde 3B seçici, büyük "(0; 0)" yazısı, sütun yanı, yapışık çentikler', () => {
+describe('onarım: rozet yanı, dar tuvalde 3B seçici, büyük "(0, 0)" yazısı, sütun yanı, yapışık çentikler', () => {
   const W = 1241;
   const H = 898;
 
   it('yön rozeti öbür yarı eksene geçmez; yer yoksa gizlenir', () => {
-    // Orijin sol-alt köşeye yakın (60, H-60): "-y" eskiden x ekseninin ÜSTÜNE, "1" çentiğinin yanına kayıyordu
+    // Orijin sol-alt köşeye yakın (60, H-60)
     const a = kur({ W, H, ox: 60, oy: H - 60 });
-    expect(a.s.rozetler.eksiY.gorunur).toBe(false);
     expect(a.s.rozetler.artiY.gorunur).toBe(true);
     expect(alt(a.s.rozetler.artiY)).toBeLessThanOrEqual(H - 64);
     degismezler(a.g, a.s);
-    // x ekseni üstten 6 px: "+y" (eskiden orijinin altına iniyordu) gizli, "-y" altta
+    // x ekseni üstten 6 px: "+y" (eskiden orijinin altına iniyordu) gizli
     const b = kur({ W, H, ox: W / 2, oy: 6 });
     expect(b.s.rozetler.artiY.gorunur).toBe(false);
-    expect(b.s.rozetler.eksiY.gorunur).toBe(true);
     degismezler(b.g, b.s);
-    // x ekseni alttan 6 px: "-y" gizli, "+y" üstte
+    // x ekseni alttan 6 px: "+y" üstte
     const c = kur({ W, H, ox: W / 2, oy: H - 6 });
-    expect(c.s.rozetler.eksiY.gorunur).toBe(false);
     expect(c.s.rozetler.artiY.gorunur).toBe(true);
     degismezler(c.g, c.s);
     // y ekseni sağdan 20 px: "+x" (eskiden orijinin soluna kayıyordu) gizli
@@ -636,11 +619,10 @@ describe('onarım: rozet yanı, dar tuvalde 3B seçici, büyük "(0; 0)" yazıs�
     const { s } = kur({ W, H, ox: W / 2, oy: H / 2 });
     expect(s.rozetler.artiX).toMatchObject({ gorunur: true, x: W - 46, y: H / 2 - 24 });
     expect(s.rozetler.artiY).toMatchObject({ gorunur: true, x: W / 2 + 10, y: 10 });
-    expect(s.rozetler.eksiY).toMatchObject({ gorunur: true, x: W / 2 + 10, y: H - 30 });
   });
 
-  it('3B seçici: geniş tuvalde sağ üstte, dar tuvalde (2D + 3D, üç sütun) araçların altına sarılır', () => {
-    // Uzman 4. tur [175]: sağ üst grup "3B cisimler N" anahtarı + 2D / 3D anahtarı (ölçülen 269 x 38 px, y 13..51)
+  it('3B seçici: geniş tuvalde sağ üstte, dar tuvalde (2B + 3B, üç sütun) araçların altına sarılır', () => {
+    // Uzman 4. tur [175]: sağ üst grup "3B cisimler N" anahtarı + 2B / 3B anahtarı (ölçülen 269 x 38 px, y 13..51)
     const kapsar = (e: Dikdortgen[], d: Dikdortgen) => e.some((k) => k.x <= d.x && k.y <= d.y && sag(k) >= sag(d) && alt(k) >= alt(d));
     const genis = tuvalEngelleri(921, 618, { cisimSecici: true });
     expect(kapsar(genis, { x: 921 - 16 - 269, y: 13, w: 269, h: 38 })).toBe(true);
@@ -674,7 +656,7 @@ describe('onarım: rozet yanı, dar tuvalde 3B seçici, büyük "(0; 0)" yazıs�
     for (const [ad, ox, oy, zoom] of vakalar) {
       const { g, s } = kur({ W: DW, H: DH, ox, oy, zoom, cisimSecici: true });
       for (const n of gorunenler(s)) expect(kesisir(n.kutu, secici), `${ad} ${n.metin}`).toBe(false);
-      for (const r of [s.rozetler.artiX, s.rozetler.artiY, s.rozetler.eksiY].filter((q) => q.gorunur))
+      for (const r of [s.rozetler.artiX, s.rozetler.artiY].filter((q) => q.gorunur))
         expect(kesisir(r, secici), `${ad} rozet`).toBe(false);
       degismezler(g, s);
     }
@@ -684,7 +666,7 @@ describe('onarım: rozet yanı, dar tuvalde 3B seçici, büyük "(0; 0)" yazıs�
     expect(gorunenler(s, 'y').length).toBeGreaterThan(5);
   });
 
-  it('büyük eksen yazısında "(0; 0)" metninin taşan kısmı da engeldir', () => {
+  it('büyük eksen yazısında "(0, 0)" metninin taşan kısmı da engeldir', () => {
     for (const [fs, zoom] of [
       [20, 36],
       [20, 44],

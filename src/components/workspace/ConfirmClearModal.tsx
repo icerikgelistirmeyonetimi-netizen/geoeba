@@ -62,7 +62,7 @@ export function ConfirmClearModal({
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-destructive/10 text-destructive border border-destructive/20 flex items-center gap-1">
               {is2D ? <Shapes className="w-3 h-3" /> : <Box className="w-3 h-3" />}
-              {is2D ? '2D Çizim Alanı' : '3D Katı Cisim Alanı'}
+              {is2D ? '2B Çizim Alanı' : '3B Katı Cisim Alanı'}
             </span>
           </div>
           <h2 id="confirm-clear-title" className="text-lg font-black text-foreground tracking-tight">
@@ -75,11 +75,11 @@ export function ConfirmClearModal({
       <div className="text-sm text-muted-foreground leading-relaxed">
         {is2D ? (
           <p>
-            Çalışma alanındaki <span className="font-bold text-foreground">tüm 2D şekiller, noktalar ve çizimler</span> silinecektir. Ekrandaki tüm nesneleri temizlemek istediğinize emin misiniz?
+            Çalışma alanındaki <span className="font-bold text-foreground">tüm 2B şekiller, noktalar ve çizimler</span> silinecektir. Ekrandaki tüm nesneleri temizlemek istediğinize emin misiniz?
           </p>
         ) : (
           <p>
-            3D stüdyodaki <span className="font-bold text-foreground">tüm 3 boyutlu katı cisimler ve modeller</span> silinecektir. Ekrandaki tüm cisimleri temizlemek istediğinize emin misiniz?
+            3B stüdyodaki <span className="font-bold text-foreground">tüm 3 boyutlu katı cisimler ve modeller</span> silinecektir. Ekrandaki tüm cisimleri temizlemek istediğinize emin misiniz?
           </p>
         )}
       </div>

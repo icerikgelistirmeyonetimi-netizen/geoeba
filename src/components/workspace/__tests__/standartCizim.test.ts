@@ -41,8 +41,7 @@ describe('belgede standart çizgi ve nokta', () => {
     };
     const yazilar = ciz({ x: 397, y: 561 });
     expect(yazilar).toEqual(expect.arrayContaining(['x', 'y', '0', '1', '-1', '3']));
-    expect(yazilar).not.toContain('+x');
-    expect(yazilar).not.toContain('(0; 0)');
+    expect(yazilar).not.toContain('(0, 0)');
     expect(yazilar.filter((t) => t === '1')).toHaveLength(2);
     expect(ciz({ x: -200, y: 2000 })).toEqual([]);
   });

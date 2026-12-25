@@ -1,5 +1,6 @@
 import type { MathObject } from '@/types/math';
 import { executeTurkishCommand, type EngineOptions } from '@/math/turkishCommands';
+import { DOLGU_YOK } from '@/utils/nesneRenkleri';
 import { adTaslagi } from './nesneListesi';
 
 /**
@@ -46,8 +47,7 @@ export const KALINLIK_VARSAYILANLARI: Readonly<Partial<Record<MathObject['type']
 export const DOLGU_VARSAYILANLARI: Readonly<Partial<Record<MathObject['type'], number>>> = {
   polygon: 0.15, circle: 0.08, ellipse: 0.12, sector: 0.4,
 };
-/** "Dolgu yok": tam 0 Canvas'ta varsayılana döner (fillOpacity || …) */
-export const DOLGU_YOK = 0.001;
+export { DOLGU_YOK };
 
 const ALAN_CEVRE: readonly OlcuSecenegi[] = [
   { anahtar: 'showArea', etiket: 'Alanı göster', ad: 'Alan' },

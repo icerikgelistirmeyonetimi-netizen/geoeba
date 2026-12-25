@@ -70,7 +70,7 @@ describe('legacy measure behaviour', () => {
     expect(poly(r.objects).showArea).toBe(true);
     expect((byLabel(r.objects, 'DEF') as PolygonObject).showArea).toBe(false);
     expect(r.selectedIds).toEqual([first.id]);
-    expect(r.message).toContain('6 birimkare');
+    expect(r.message).toContain('6 birim kare');
   });
 
   it('shows one polygon-corner angle even when asked twice', () => {
@@ -133,7 +133,7 @@ describe('area and perimeter', () => {
     const scene = triangle();
     const r = expectOk(handlers, text, scene);
     expect(poly(r.objects).showArea).toBe(true);
-    expect(r.message).toContain('A(ABC) = 6 birimkare');
+    expect(r.message).toContain('A(ABC) = 6 birim kare');
     expect(r.selectedIds).toEqual([poly(scene).id]);
   });
 
@@ -141,23 +141,23 @@ describe('area and perimeter', () => {
     const once = expectOk(handlers, "ABC'nin alanı kaç?", triangle());
     const twice = expectOk(handlers, "ABC'nin alanı kaç?", once.objects);
     expect(twice.sceneChanged).toBe(false);
-    expect(twice.message).toContain('6 birimkare');
+    expect(twice.message).toContain('6 birim kare');
   });
 
   it('handles circles, ellipses, sectors and several clauses', () => {
     const c = expectOk(handlers, 'çemberin alanını hesapla', circle());
     expect(byType(c.objects, 'circle')[0].showArea).toBe(true);
-    expect(c.message).toContain('≈ 28,27 birimkare');
+    expect(c.message).toContain('≈ 28,27 birim kare');
     const byName = expectOk(handlers, "c1'in alanı nedir", circle());
-    expect(byName.message).toContain('c1: alan = πr² ≈ 28,27 birimkare');
+    expect(byName.message).toContain('c1: alan = πr² ≈ 28,27 birim kare');
     const centre = expectOk(handlers, "M merkezli çemberin çevresi ne kadar", circle());
     expect(centre.message).toContain('≈ 18,85 br');
     const e = expectOk(handlers, 'Elipsin alanını göster', ellipse());
     expect(byType(e.objects, 'ellipse')[0].showArea).toBe(true);
-    expect(e.message).toContain(`≈ ${(Math.PI * 6).toFixed(2).replace('.', ',')} birimkare`);
+    expect(e.message).toContain(`≈ ${(Math.PI * 6).toFixed(2).replace('.', ',')} birim kare`);
     const s = expectOk(handlers, 'Daire diliminin alanı nedir', arc('sector'));
     expect(byType(s.objects, 'sector')[0].showArea).toBe(true);
-    expect(s.message).toContain('≈ 3,14 birimkare');
+    expect(s.message).toContain('≈ 3,14 birim kare');
     const sp = expectOk(handlers, 'daire diliminin çevresini hesapla', arc('sector'));
     expect(sp.message).toContain(`≈ ${(Math.PI + 4).toFixed(2).replace('.', ',')} br`);
     const both = expectOk(handlers, 'ABC üçgeninin alanını ve çevresini hesapla', triangle());
@@ -169,7 +169,7 @@ describe('area and perimeter', () => {
 
   it('answers for bare points without a polygon', () => {
     const r = unchanged(pointsOnly(), "ABC'nin alanı kaç?");
-    expect(r.message).toContain('A(ABC) = 6 birimkare');
+    expect(r.message).toContain('A(ABC) = 6 birim kare');
     expect(r.message).toContain('çizili çokgen yok');
   });
 
@@ -547,24 +547,24 @@ describe('trigonometric ratios', () => {
 
 describe('coordinates', () => {
   it('answers and shows point coordinates', () => {
-    expect(unchanged(triangle(), "A'nın koordinatları nedir").message).toBe('A(0; 0).');
+    expect(unchanged(triangle(), "A'nın koordinatları nedir").message).toBe('A(0, 0).');
     const p = build(s => { s.addPoint({ x: 2.5, y: -3 }, { label: 'P', showLabel: false }); });
     const r = expectOk(handlers, 'P noktasının koordinatlarını göster', p);
     expect(point(r.objects, 'P').showLabel).toBe(true);
     expect(r.message).toContain('P(2,5; -3)');
-    expect(unchanged(triangle(), 'A nerede?').message).toContain('A(0; 0)');
-    expect(unchanged(triangle(), 'B ve C noktalarının koordinatları').message).toBe('B(4; 0), C(0; 3).');
+    expect(unchanged(triangle(), 'A nerede?').message).toContain('A(0, 0)');
+    expect(unchanged(triangle(), 'B ve C noktalarının koordinatları').message).toBe('B(4, 0), C(0, 3).');
     const tri = triangle();
-    expect(unchanged(tri, 'seçili noktanın koordinatları nedir', [point(tri, 'C').id]).message).toContain('C(0; 3)');
+    expect(unchanged(tri, 'seçili noktanın koordinatları nedir', [point(tri, 'C').id]).message).toContain('C(0, 3)');
   });
 
   it('gives centres of round shapes', () => {
-    expect(unchanged(circle(), 'Çemberin merkezinin koordinatları nedir').message).toContain('(1; -2)');
+    expect(unchanged(circle(), 'Çemberin merkezinin koordinatları nedir').message).toContain('(1, -2)');
     const through = build(s => {
       const [A, B, C] = ([[1, 0], [-1, 0], [0, 1]] as const).map(([x, y], i) => s.addPoint({ x, y }, { label: 'ABC'[i] }));
       s.addCircle({ throughIds: [A.id, B.id, C.id] });
     });
-    expect(unchanged(through, 'çemberin merkezinin koordinatları').message).toContain('(0; 0)');
+    expect(unchanged(through, 'çemberin merkezinin koordinatları').message).toContain('(0, 0)');
   });
 });
 
@@ -574,7 +574,7 @@ describe('show and hide an object’s measurements', () => {
   it('shows every measurement of a named, selected or described object', () => {
     const r = expectOk(handlers, "ABC'nin ölçülerini göster", triangle());
     expect(poly(r.objects)).toMatchObject({ showArea: true, showPerimeter: true, edgeLabels: [0, 1, 2] });
-    expect(r.message).toContain('A(ABC) = 6 birimkare');
+    expect(r.message).toContain('A(ABC) = 6 birim kare');
     const a = expectOk(handlers, 'Yayın tüm ölçülerini göster', arc());
     expect(byType(a.objects, 'arc')[0] as ArcObject).toMatchObject({ showArcLength: true, showRadius: true, showChordLength: true, showCentralAngle: true });
     const scene = triangle();

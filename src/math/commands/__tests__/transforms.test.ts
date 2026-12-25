@@ -310,7 +310,7 @@ describe('yansıma', () => {
     const r1 = expectOk(handlers, "A'nın B'ye göre simetriği", triangle());
     close(point(r1.objects, "A'"), 7, 1);
     const r2 = expectOk(handlers, "A'nın x eksenine göre simetriği nedir?", triangle());
-    expect(r2.message).toContain("A'(1; -1)");
+    expect(r2.message).toContain("A'(1, -1)");
     expect(r2.selectedIds).toEqual([point(r2.objects, "A'").id]);
   });
 
@@ -775,7 +775,7 @@ describe('homotete', () => {
       const H = s.addPoint({ x: -6, y: 6 }, { label: 'H' }); s.addEllipse(H.id, 3, 1.5);
     });
     const c = expectOk(handlers, 'çemberi (-2; 1) kadar ötele', scene);
-    expect(c.message).toBe("G Çemberi (r = 2), (-2; 1) vektörüyle ötelendi: G' Çemberi (r = 2).");
+    expect(c.message).toBe("G Çemberi (r = 2), (-2, 1) vektörüyle ötelendi: G' Çemberi (r = 2).");
     const e = expectOk(handlers, 'elipsi merkezi etrafında 30 derece döndür', scene);
     expect(e.message).toBe("H Merkezli Elips H noktası etrafında saat yönünün tersine 30° döndürüldü: H' Merkezli Elips.");
   });

@@ -38,8 +38,21 @@ export type CommandFailure = {
   suggestions?: string[];
   /** true: hiçbir işleyici cümleyi tanımadı (anlaşılan ama uygulanamayan komuttan ayırt etmek için). */
   unrecognized?: boolean;
+  /** true: komut anlaşıldı ama KomutKapisi izin vermedi; hiçbir parçası uygulanmaz. */
+  kapali?: boolean;
 };
 export type CommandResult = CommandSuccess | CommandFailure;
+
+/**
+ * Komut çizime dökülmeden önce sorulan denetim: ileti dönerse komut kapalıdır. Motor yalnız sorar; neyin kapalı olduğunu
+ * uygulama bilir (components/workspace/komutKapisi.ts: ilkokul ve ortaokulun araç listeleri).
+ */
+export interface KomutKapisi {
+  /** İşleyici bu cümleyi uygulayabilir mi? */
+  cumle(isleyici: string, clause: Clause, scene: CommandScene): string | null;
+  /** Komutun istediği arayüz işlemi (araç seçme, pencere açma) yapılabilir mi? */
+  eylem(action: AppAction): string | null;
+}
 
 export interface EngineOptions {
   /** Yeni çizimdeki ölçüm etiketleri; açık ölçme komutları bu varsayımdan bağımsızdır. */
@@ -50,6 +63,8 @@ export interface EngineOptions {
   styleSettings?: StyleSettings;
   /** Yarım kalmış bir araç işleminin (çokgen, doğru parçası…) tıklanmış noktaları: tuvaldeki gibi KULLANIMDA sayılır. */
   pendingPointIds?: string[];
+  /** Verilmezse bütün komutlar açıktır. */
+  kapi?: KomutKapisi;
 }
 
 /**

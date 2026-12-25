@@ -1,6 +1,6 @@
 import { NESNE_RENGI } from '@/utils/nesneRenkleri';
 import type { Point2D, PointObject, PolygonObject } from '@/types/math';
-import { type CommandScene, fail, trNum } from '../../scene';
+import { type CommandScene, fail, trKoordinat, trNum } from '../../scene';
 import { signedArea } from './analyze';
 
 export type PolyKind = 'polygon' | 'triangle' | 'square' | 'rectangle' | 'regular';
@@ -225,7 +225,7 @@ export function fromCoordinates(scene: CommandScene, vertices: VertexSpec[], pla
       const same = scene.findPoint(v.name);
       if (same) {
         if (Math.hypot(same.x - v.at.x, same.y - v.at.y) > 1e-9) {
-          fail(`${same.label} noktası zaten (${trNum(same.x)}; ${trNum(same.y)}) konumunda. Başka bir ad kullanın ya da önce ${same.label} noktasını taşıyın.`);
+          fail(`${same.label} noktası zaten ${trKoordinat(same)} konumunda. Başka bir ad kullanın ya da önce ${same.label} noktasını taşıyın.`);
         }
         points.push(same); reused.push(same); continue;
       }

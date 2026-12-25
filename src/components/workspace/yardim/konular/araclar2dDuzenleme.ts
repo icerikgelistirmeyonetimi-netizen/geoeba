@@ -66,7 +66,7 @@ const secTasi: YardimKonusu = {
       gorsel: {
         dosya: 'sec-tasi-kutu-secimi.webp',
         aciklama: 'Boş alanda sürükleyerek çizilen kutu, içine düşen nesneleri seçer; seçili nesne sayısı kutunun yanında yazar.',
-        cekim: 'Kademe: Ortaokul. Sahne: ABC üçgeni (A(0; 0), B(4; 0), C(1; 3)), D(6; 1) noktası ve (−4; 2) merkezli, yarıçapı 1 olan çember. Seç ve Taşı ile (−1; −1) noktasından (7; 4) noktasına doğru kutu sürüklenirken (bırakılmadan) çek.',
+        cekim: 'Kademe: Ortaokul. Sahne: ABC üçgeni (A(0, 0), B(4, 0), C(1, 3)), D(6, 1) noktası ve (−4; 2) merkezli, yarıçapı 1 olan çember. Seç ve Taşı ile (−1; −1) noktasından (7, 4) noktasına doğru kutu sürüklenirken (bırakılmadan) çek.',
         kademeler: OL,
       },
     },
@@ -193,7 +193,7 @@ const secTasi: YardimKonusu = {
     { ornek: 'ABC seç', kademeler: OL },
     { ornek: 'A ve B\'yi seç', kademeler: OL },
     { ornek: 'tüm noktaları seç', kademeler: OL },
-    { ornek: "A'yı (3;4)'e taşı", kademeler: OL },
+    { ornek: "A'yı (3, 4)'e taşı", kademeler: OL },
     { ornek: "ABC'yi 3 birim yukarı kaydır", kademeler: OL },
     { ornek: "ABC'yi kopyala", kademeler: OL },
     { ornek: 'Seç ve Taşı aracını seç' },
@@ -236,7 +236,7 @@ const sil: YardimKonusu = {
       gorsel: {
         dosya: 'sil-yalnizca-sekil.webp',
         aciklama: 'Sağ tık menüsündeki «Yalnızca şekli sil (noktalar kalsın)» şekli siler, köşeleri bırakır.',
-        cekim: 'Kademe: Ortaokul. Sahne: A(0; 0), B(4; 0), C(1; 3) köşeli ABC çokgeni. Çokgenin içine sağ tıklanmış; menünün sonunda kırmızı «Sil» ve «Yalnızca şekli sil (noktalar kalsın)» maddeleri görünüyor, fare ikincisinin üstünde.',
+        cekim: 'Kademe: Ortaokul. Sahne: A(0, 0), B(4, 0), C(1, 3) köşeli ABC çokgeni. Çokgenin içine sağ tıklanmış; menünün sonunda kırmızı «Sil» ve «Yalnızca şekli sil (noktalar kalsın)» maddeleri görünüyor, fare ikincisinin üstünde.',
         kademeler: OL,
       },
     },

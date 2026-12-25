@@ -43,7 +43,7 @@ function sablonVarMi(kutu: BlokSablonu[], b: Blok): boolean {
     case 'icin':
       return kutu.some((s) => s.tur === 'icin' && !!s.liste === !!b.liste && (!b.liste || s.liste === b.liste));
     case 'yaz':
-      return kutu.some((s) => s.tur === 'yaz' && s.ifadeler.length === b.ifadeler.length);
+      return kutu.some((s) => s.tur === 'yaz' && s.etiket === b.etiket && s.ifadeler.length === b.ifadeler.length);
   }
 }
 
@@ -141,7 +141,8 @@ function gorevDenetle(u: Unite, g: Gorev, onceki: Gorev | undefined) {
   if (z.tur === 'sera') expect(g.dunya.bitkiler.length, `${ad} sıra uzunluğu`).toBeLessThanOrEqual(12);
   else {
     expect(z.en, `${ad} ızgara eni`).toBeLessThanOrEqual(10);
-    expect(z.boy, `${ad} ızgara boyu`).toBeLessThanOrEqual(8);
+    // Orijini ortada olan düzlem iki eksende de −4 … 4’ü gösterir: 9 × 9
+    expect(z.boy, `${ad} ızgara boyu`).toBeLessThanOrEqual(g.dunya.orijin ? 9 : 8);
   }
   if (z.cizgiHedef.size) expect(g.hedef.cizimiTamamla, `${ad}: çizim hedefi`).toBe(true);
   if (z.boyaHedef.some(Boolean)) expect(g.hedef.boyamayiTamamla, `${ad}: boya hedefi`).toBe(true);

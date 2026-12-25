@@ -5,8 +5,11 @@
  * (kaydırıcı), TEORİK (formül), DENEYSEL (canlı sayaç). Sınıf ayarı (sinifAyarlari.ts) hangi kartların görüneceğini
  * söyler (TEGM: 6. sınıf yalnız deneysel, 7. sınıf teorik ve tümleyen, 8. sınıf üçü birlikte); ortaokulda iki sayı küpü
  * seçeneği yoktur, 8. sınıfın çark ayarında gerçek yaşam durumları (hazır çarklar) vardır.
+ *
+ * Teorik kart 7. ve 8. sınıfta ve koşullu olasılıkta kapalı açılır (`teorikAcik`; karar durum.ts: teorikGorunur): 7. sınıfta
+ * öğrenci çıktıları sayıp yazar, 8. sınıfta önce tahminini kilitler, koşullu olasılıkta yanıtı girer.
  */
-import React from 'react';
+import React, { useState } from 'react';
 import { sekmeOkTusu } from '../sekmeler';
 import { useKapGenisligi } from './useKapGenisligi';
 import { HAZIR_CARKLAR, hazirCarkBul, hazirCarkSablonu, olayAdi, type SinifAyari } from './sinifAyarlari';
@@ -16,6 +19,7 @@ import {
   CARK_EN_COK_GENISLIK,
   GALTON_EN_AZ_SATIR,
   GALTON_EN_COK_SATIR,
+  KOSULLU_TOPLAM,
   KART_DEGERLERI,
   KART_TURLERI,
   KART_TURU_ADI,
@@ -24,6 +28,7 @@ import {
   TORBA_EN_COK_ADET,
   galtonKosuluSaglar,
   istenenAdi,
+  iyelikEkli,
   pascalSatiri,
   ussuMetni,
   kesirMetni,
@@ -39,6 +44,7 @@ import {
   type TorbaBilyesi,
   type ZarKosulu,
 } from './olasilik';
+import { BOS_SAYIM_GIRISI, KOSULLU_IPUCLARI, SAYIM_IPUCLARI, kosulluKontrol, sayimKontrol, type SayimKutusu } from './teorikSayim';
 
 export interface OlayPaneliProps {
   sablon: Sablon;
@@ -58,12 +64,30 @@ export interface OlayPaneliProps {
   bolum?: 'hepsi' | 'ayarlar' | 'kartlar';
   /** Sınıf ayarı; verilmezse üç kart ve bütün seçenekler */
   ayar?: SinifAyari;
+  /** Teorik değer görünsün mü (durum.ts: teorikGorunur) */
+  teorikAcik?: boolean;
+  /** Öğrenci teorik değeri doğru buldu (7. sınıfın sayma kutuları, koşullu olasılığın yanıtı) */
+  onTeorikBul?: () => void;
 }
 
-/** Ortaokul teorik formülü (yaklaşık sembolü yok; MAT.7.7.1 terimleri): "İstenen durum / Örnek uzay = 3 / 10" */
+/** Ortaokul teorik formülü (yaklaşık sembolü yok; ders kitabı terimleri): "Olaya ait çıktı sayısı / Tüm olası çıktı sayısı = 3 / 10" */
 export function ortaokulTeorikFormulu(t: TeorikOlasilik): string {
   const sade = t.kesir.pay === t.istenen && t.kesir.payda === t.tum ? '' : t.kesir.payda === 1 ? ` = ${t.kesir.pay}` : ` = ${kesirMetni(t.kesir)}`;
-  return `İstenen durum / Örnek uzay = ${t.istenen} / ${t.tum}${sade}`;
+  return `Olaya ait çıktı sayısı / Tüm olası çıktı sayısı = ${t.istenen} / ${t.tum}${sade}`;
+}
+
+/** Formül satırı yalnız eşitliklerin önünde kırılır: kesir satır sonunda ikiye bölünmez (uzun Galton toplamları kırılabilir) */
+function FormulMetni({ metin }: { metin: string }) {
+  return (
+    <>
+      {metin.split(' = ').map((p, i) => (
+        <React.Fragment key={i}>
+          {i > 0 && ' '}
+          <span className={p.length <= 24 ? 'whitespace-nowrap' : undefined}>{i > 0 ? `= ${p}` : p}</span>
+        </React.Fragment>
+      ))}
+    </>
+  );
 }
 
 /** Olayın tümleyeninin adı: "tura gelme" → "tura gelmeme", "okun mavi dilimde durma" → "okun mavi dilimde durmama" */
@@ -104,12 +128,13 @@ function radyoOzellikleri(i: number, adet: number, secili: boolean, sec: (j: num
   };
 }
 
-export function OlayPaneli({ sablon, onSablon, oznel, oznelKilitli, onOznel, onKilit, deneme, gerceklesen, kilitli, bolum = 'hepsi', ayar }: OlayPaneliProps) {
+export function OlayPaneli({ sablon, onSablon, oznel, oznelKilitli, onOznel, onKilit, deneme, gerceklesen, kilitli, bolum = 'hepsi', ayar, teorikAcik = true, onTeorikBul }: OlayPaneliProps) {
   const teorik = teorikOlasilik(sablon);
   const deneysel = kesirSadelestir(gerceklesen, deneme);
   const deneyselOran = deneme > 0 ? gerceklesen / deneme : 0;
-  const uyarilar = sablonUyarilari(sablon);
   const kartlar = ayar?.kartlar ?? { oznel: true, deneysel: true, teorik: true };
+  const uyarilar = sablonUyarilari(sablon, kartlar.teorik && !teorikAcik);
+  const model = ayar?.hazirCarklar ? hazirCarkBul(sablon)?.model : undefined;
   const ortaokul = ayar?.kademe === 'ortaokul';
   const tumleyen = teorik.tum > 0 ? kesirSadelestir(teorik.tum - teorik.istenen, teorik.tum) : null;
 
@@ -117,14 +142,15 @@ export function OlayPaneli({ sablon, onSablon, oznel, oznelKilitli, onOznel, onK
     <div className="flex flex-col gap-4">
       {bolum !== 'kartlar' && (
         <section className="rounded-[var(--radius)] border border-border bg-card p-4 shadow-[0_18px_40px_-18px_rgba(6,40,45,.35)]" aria-label="Olay ayarları">
-          <Baslik>Rastgele olay</Baslik>
+          <Baslik>{sablon.tur === 'kosullu' ? 'Koşullu olasılık · MAT.10.7.1' : 'Rastgele olay'}</Baslik>
           <div className="mt-3 flex flex-col gap-3">
             {sablon.tur === 'para' && <ParaAyari sablon={sablon} onSablon={onSablon} kilitli={kilitli} />}
-            {sablon.tur === 'zar' && <ZarAyari sablon={sablon} onSablon={onSablon} kilitli={kilitli} ikiZarAcik={ayar?.ikiZar ?? true} />}
+            {sablon.tur === 'zar' && <ZarAyari sablon={sablon} onSablon={onSablon} kilitli={kilitli} ikiZarAcik={ayar?.ikiZar ?? true} sozlu={ayar?.sozluKosul ?? false} />}
             {sablon.tur === 'cark' && <CarkAyari sablon={sablon} onSablon={onSablon} kilitli={kilitli} hazirlar={ayar?.hazirCarklar ?? false} />}
             {sablon.tur === 'torba' && <TorbaAyari sablon={sablon} onSablon={onSablon} kilitli={kilitli} />}
             {sablon.tur === 'kart' && <KartAyari sablon={sablon} onSablon={onSablon} kilitli={kilitli} />}
             {sablon.tur === 'galton' && <GaltonAyari sablon={sablon} onSablon={onSablon} kilitli={kilitli} />}
+            {sablon.tur === 'kosullu' && <KosulluTablo cozuldu={teorikAcik} />}
           </div>
           {uyarilar.length > 0 && (
             <ul className="mt-3 flex flex-col gap-1" role="alert">
@@ -136,7 +162,7 @@ export function OlayPaneli({ sablon, onSablon, oznel, oznelKilitli, onOznel, onK
             </ul>
           )}
           <p className="mt-3 text-sm text-muted-foreground">
-            İstenen durum: <strong className="text-foreground">{istenenAdi(sablon)}</strong>
+            İstenen durum: <strong className="text-foreground">{istenenAdi(sablon, ayar?.sozluKosul)}</strong>
           </p>
         </section>
       )}
@@ -183,15 +209,37 @@ export function OlayPaneli({ sablon, onSablon, oznel, oznelKilitli, onOznel, onK
 
           {/* TEORİK */}
           {kartlar.teorik && (
-          <div className="rounded-[var(--radius)] border border-border bg-card p-4" style={{ borderTop: '4px solid #2a9d94' }} data-olasilik-karti="teorik">
-            <Baslik>Teorik olasılık</Baslik>
+          <div
+            className="rounded-[var(--radius)] border border-border bg-card p-4 focus:outline-none"
+            style={{ borderTop: '4px solid #2a9d94' }}
+            tabIndex={-1}
+            aria-live={ayar?.teorikKapisi || sablon.tur === 'kosullu' ? 'polite' : undefined}
+            data-olasilik-karti="teorik"
+            data-teorik-durumu={teorikAcik ? 'acik' : 'gizli'}
+          >
+            <Baslik>{model?.baslik ?? 'Teorik olasılık'}</Baslik>
+            {model && <p className="mt-1 text-[13px] text-muted-foreground">{model.not}</p>}
+            {!teorikAcik && sablon.tur === 'kosullu' && <KosulluYanit sablon={sablon} onBul={onTeorikBul} />}
+            {!teorikAcik && sablon.tur !== 'kosullu' && ayar?.teorikKapisi === 'sayim' && <SayimKutulari key={JSON.stringify(sablon)} sablon={sablon} onBul={onTeorikBul} />}
+            {!teorikAcik && sablon.tur !== 'kosullu' && ayar?.teorikKapisi !== 'sayim' && (
+              <p className="mt-2 text-base font-semibold text-foreground" data-teorik-kilitli>
+                Önce tahminini kilitle.
+              </p>
+            )}
+            {teorikAcik && (
+            <>
             <p className="mt-2 text-lg font-bold text-foreground">
               <span className="text-[#1f7a72] dark:text-[#5cc4bb]">{yuzdeMetni(teorik.deger)}</span>{' '}
               <span className="text-sm font-semibold text-muted-foreground">({kesirMetni(teorik.kesir)})</span>
             </p>
-            <p className="mt-1 break-words font-mono text-[13px] text-muted-foreground" data-teorik-formul>
-              {ortaokul && sablon.tur !== 'galton' ? ortaokulTeorikFormulu(teorik) : teorik.formul}
+            <p className="mt-1 break-words text-[13px] tabular-nums text-muted-foreground" data-teorik-formul>
+              <FormulMetni metin={ortaokul && sablon.tur !== 'galton' ? ortaokulTeorikFormulu(teorik) : teorik.formul} />
             </p>
+            {ayar?.esParca && sablon.tur === 'cark' && (
+              <p className="mt-1 text-[13px] text-foreground" data-es-parca-metni>
+                {`${teorik.tum} eş parçanın ${iyelikEkli(teorik.istenen)} ${hazirCarkBul(sablon) ? `“${sablon.istenenRenk}”` : 'istenen renkte'}.`}
+              </p>
+            )}
             {ayar?.tumleyen && tumleyen && (
               // MAT.7.7.1: olay ve tümleyeninin olasılıkları toplamı 1
               <div className="mt-2 border-t border-border pt-2 text-[13px] text-foreground" data-tumleyen>
@@ -199,10 +247,14 @@ export function OlayPaneli({ sablon, onSablon, oznel, oznelKilitli, onOznel, onK
                   <span className="font-semibold">Tümleyeni ({tumleyenAdi(sablon)}):</span>{' '}
                   <span className="font-bold tabular-nums">{kesirMetni(tumleyen)}</span>
                 </p>
-                <p className="mt-0.5 font-mono tabular-nums text-muted-foreground">
-                  {kesirMetni(teorik.kesir)} + {kesirMetni(tumleyen)} = 1
+                <p className="mt-0.5 tabular-nums text-muted-foreground">
+                  <span className="whitespace-nowrap">
+                    {kesirMetni(teorik.kesir)} + {kesirMetni(tumleyen)} = 1
+                  </span>
                 </p>
               </div>
+            )}
+            </>
             )}
           </div>
           )}
@@ -232,6 +284,177 @@ export function OlayPaneli({ sablon, onSablon, oznel, oznelKilitli, onOznel, onK
 }
 
 // ---------------------------------------------------------------------------
+// Teorik değeri öğrencinin bulması
+// ---------------------------------------------------------------------------
+const kontrolDugmesi =
+  'min-h-[44px] rounded-[calc(var(--radius)-4px)] bg-primary px-4 text-sm font-bold text-primary-foreground transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+
+/** Form kapanınca odak sayfa başına düşmesin: açılan karta geçer */
+function kartaOdaklan(form: HTMLFormElement) {
+  form.closest<HTMLElement>('[data-olasilik-karti]')?.focus();
+}
+
+const SAYIM_KUTULARI: readonly { id: SayimKutusu; ad: string }[] = [
+  { id: 'olay', ad: 'Olaya ait çıktı sayısı' },
+  { id: 'tum', ad: 'Tüm olası çıktı sayısı' },
+  { id: 'tumleyen', ad: 'Tümleyenin olasılığı' },
+];
+
+/** 7. sınıf: öğrenci çıktıları kendisi sayar; üç kutu da doğruysa teorik değer açılır (MAT.7.7.1) */
+function SayimKutulari({ sablon, onBul }: { sablon: Sablon; onBul?: () => void }) {
+  const [giris, setGiris] = useState(BOS_SAYIM_GIRISI);
+  const [yanlis, setYanlis] = useState<readonly SayimKutusu[]>([]);
+  const dolu = SAYIM_KUTULARI.every((k) => giris[k.id].trim() !== '');
+  return (
+    <form
+      className="mt-2 flex flex-col gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!dolu) return;
+        const y = sayimKontrol(sablon, giris);
+        setYanlis(y);
+        if (y.length) return;
+        kartaOdaklan(e.currentTarget);
+        onBul?.();
+      }}
+      data-sayim-kutulari
+    >
+      {SAYIM_KUTULARI.map((k) => {
+        const hatali = yanlis.includes(k.id);
+        return (
+          <div key={k.id}>
+            <label className="flex items-center justify-between gap-2 text-sm font-semibold text-foreground">
+              <span>
+                {k.ad}
+                {k.id === 'tumleyen' && <span className="block text-[13px] font-normal text-muted-foreground">{tumleyenAdi(sablon)}</span>}
+              </span>
+              <input
+                type="text"
+                inputMode={k.id === 'tumleyen' ? undefined : 'numeric'}
+                autoComplete="off"
+                maxLength={10}
+                value={giris[k.id]}
+                onChange={(e) => {
+                  setGiris({ ...giris, [k.id]: e.target.value });
+                  setYanlis(yanlis.filter((x) => x !== k.id));
+                }}
+                aria-invalid={hatali || undefined}
+                aria-describedby={hatali ? `sayim-ipucu-${k.id}` : undefined}
+                className={`${girisSinifi} w-20 shrink-0 text-center font-bold tabular-nums ${hatali ? 'border-destructive' : ''}`}
+                data-sayim={k.id}
+              />
+            </label>
+            {hatali && (
+              <p id={`sayim-ipucu-${k.id}`} className="mt-1 text-[13px] font-medium text-destructive" data-sayim-ipucu={k.id}>
+                {SAYIM_IPUCLARI[k.id]}
+              </p>
+            )}
+          </div>
+        );
+      })}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="min-w-[14rem] flex-1 text-[13px] text-muted-foreground">Olasılığı kesir, ondalık sayı ya da yüzde olarak yazabilirsin.</p>
+        <button type="submit" disabled={!dolu} className={kontrolDugmesi} data-sayim-kontrol>
+          Kontrol et
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** Koşullu olasılığın yanıt kutusu: doğru yanıt (1/5) teorik değeri açar; 1/36 yazana koşulun örnek uzayı daralttığı söylenir */
+function KosulluYanit({ sablon, onBul }: { sablon: Sablon; onBul?: () => void }) {
+  const [yanit, setYanit] = useState('');
+  const [ipucu, setIpucu] = useState<keyof typeof KOSULLU_IPUCLARI | null>(null);
+  return (
+    <form
+      className="mt-2 flex flex-col gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (yanit.trim() === '') return;
+        const s = kosulluKontrol(sablon, yanit);
+        setIpucu(s === 'dogru' ? null : s);
+        if (s !== 'dogru') return;
+        kartaOdaklan(e.currentTarget);
+        onBul?.();
+      }}
+      data-kosullu-yanit
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          Yanıtın
+          <input
+            type="text"
+            autoComplete="off"
+            maxLength={10}
+            value={yanit}
+            onChange={(e) => {
+              setYanit(e.target.value);
+              setIpucu(null);
+            }}
+            aria-invalid={ipucu !== null || undefined}
+            className={`${girisSinifi} w-24 text-center font-bold tabular-nums ${ipucu ? 'border-destructive' : ''}`}
+          />
+        </label>
+        <button type="submit" disabled={yanit.trim() === ''} className={kontrolDugmesi}>
+          Kontrol et
+        </button>
+      </div>
+      {ipucu && (
+        <p className="text-[13px] font-medium text-destructive" data-kosullu-ipucu={ipucu}>
+          {KOSULLU_IPUCLARI[ipucu]}
+        </p>
+      )}
+    </form>
+  );
+}
+
+/** İki sayı küpünün örnek uzayı (36 çıktı): koşulu sağlayan beş hücre öne çıkar; yanıt bulununca istenen hücre (3, 3) çerçevelenir */
+function KosulluTablo({ cozuldu }: { cozuldu: boolean }) {
+  const yuzler = [1, 2, 3, 4, 5, 6];
+  return (
+    <div data-kosullu-tablo>
+      <p className="text-[13px] font-semibold text-muted-foreground">Örnek uzay · toplamı {KOSULLU_TOPLAM} olan çıktılar koyu</p>
+      <table className="mt-1.5 w-full table-fixed border-separate border-spacing-[2px] text-center text-[13px] tabular-nums">
+        <caption className="sr-only">İki sayı küpünün çıktıları: satırlar birinci küp, sütunlar ikinci küp</caption>
+        <thead>
+          <tr>
+            <td />
+            {yuzler.map((b) => (
+              <th key={b} scope="col" className="py-1 font-semibold text-muted-foreground">
+                {b}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {yuzler.map((a) => (
+            <tr key={a}>
+              <th scope="row" className="py-1 font-semibold text-muted-foreground">
+                {a}
+              </th>
+              {yuzler.map((b) => {
+                const kosul = a + b === KOSULLU_TOPLAM;
+                return (
+                  <td
+                    key={b}
+                    className={`whitespace-nowrap rounded-[4px] py-1 leading-5 ${kosul ? 'bg-[#216a78] font-bold text-white' : 'bg-muted/60 text-muted-foreground'} ${cozuldu && kosul && a === b ? 'outline outline-[3px] outline-[#e0b64a]' : ''}`}
+                    data-kosul={kosul || undefined}
+                  >
+                    {a}, {b}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-1.5 text-[13px] text-muted-foreground">Deneyde yalnız toplamı {KOSULLU_TOPLAM} olan atışlar sayılır.</p>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Şablon ayarları
 // ---------------------------------------------------------------------------
 function ParaAyari({ sablon, onSablon, kilitli }: { sablon: Extract<Sablon, { tur: 'para' }>; onSablon: (s: Sablon) => void; kilitli: boolean }) {
@@ -253,7 +476,7 @@ function ParaAyari({ sablon, onSablon, kilitli }: { sablon: Extract<Sablon, { tu
   );
 }
 
-function ZarAyari({ sablon, onSablon, kilitli, ikiZarAcik }: { sablon: Extract<Sablon, { tur: 'zar' }>; onSablon: (s: Sablon) => void; kilitli: boolean; ikiZarAcik: boolean }) {
+function ZarAyari({ sablon, onSablon, kilitli, ikiZarAcik, sozlu }: { sablon: Extract<Sablon, { tur: 'zar' }>; onSablon: (s: Sablon) => void; kilitli: boolean; ikiZarAcik: boolean; sozlu: boolean }) {
   const enAz = sablon.ikiZar ? 2 : 1;
   const enCok = sablon.ikiZar ? 12 : 6;
   const kosul = sablon.istenen;
@@ -286,8 +509,8 @@ function ZarAyari({ sablon, onSablon, kilitli, ikiZarAcik }: { sablon: Extract<S
             ['sayi', 'Belirli sayı'],
             ['cift', 'Çift'],
             ['tek', 'Tek'],
-            ['enAz', '≥ (en az)'],
-            ['enFazla', '≤ (en fazla)'],
+            ['enAz', sozlu ? 'En az' : '≥ (en az)'],
+            ['enFazla', sozlu ? 'En fazla' : '≤ (en fazla)'],
           ] as const
         ).map(([tip, ad], i, dizi) => (
           <button
@@ -399,7 +622,7 @@ function CarkAyari({ sablon, onSablon, kilitli, hazirlar }: { sablon: Extract<Sa
               <RenkNoktasi renk={d.renk} />
               <span className="font-semibold">{d.ad}</span>
               <span className="text-muted-foreground">
-                {d.genislik} / {sablon.dilimler.reduce((t, x) => t + x.genislik, 0)} genişlik
+                {`${sablon.dilimler.reduce((t, x) => t + x.genislik, 0)} eş parçanın ${iyelikEkli(d.genislik)}`}
               </span>
             </li>
           ))}

@@ -1,6 +1,7 @@
 'use client';
 
 import { AracYardimDugmesi } from './yardim/AracYardimDugmesi';
+import { DOKUNMA_BASLIK_DUGMESI, DOKUNMA_DAR_YAZI, DOKUNMA_SATIRI } from './dokunmaAlani';
 import { createPortal } from 'react-dom';
 import { PaletPaneli } from './PaletPaneli';
 import { PaleteEkleDugmesi, paletSurukleme, useAcikPalet } from './PaleteEkle';
@@ -150,6 +151,10 @@ const UCGEN_TABANI_ACIKLAMALARI: Record<UcgenTabani, string> = {
   dik: 'Bir açısı 90° olan üçgen taban (dik açı solda)',
   eskenar: 'Üç kenarı eşit üçgen taban (yükseklik = a · √3 / 2)',
 };
+
+/** Bağlamlar'daki «Saydamlık» (%): %0 tam dolu, %95 çok saydam. Cisimde opaklık (`opacity`, 0–1) saklanır (TEGM, Aralık 2026). */
+export const opakliktanSaydamlik = (opaklik: number): number => Math.round(100 * (1 - opaklik));
+export const saydamliktanOpaklik = (saydamlik: number): number => Number((1 - saydamlik / 100).toFixed(2));
 
 /** Nesneler sekmesindeki göz: gizli cisim = opacity 0; yüz, köşe ve telkafes de kapanır (Canvas3D çizmez). */
 export const GIZLEME_GUNCELLEMESI: Readonly<GizliGorunum> = { opacity: 0, showFaces: false, showVertices: false, showWireframe: false };
@@ -678,7 +683,7 @@ export function Toolbar3D({
             <Sparkles className="w-5 h-5 shrink-0" aria-hidden="true" />,
             selectedSolid ? <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-ada-vurgu ring-2 ring-background animate-pulse" /> : undefined
           )}
-          {sekmeDugmesi('gorunumler', 'Görünümler (2D, 3D, Cebir ve Çoklu Bölmeler)', 'Görünümler', <LayoutGrid className="w-5 h-5 shrink-0" aria-hidden="true" />)}
+          {sekmeDugmesi('gorunumler', 'Görünümler (2B, 3B, Cebir ve Çoklu Bölmeler)', 'Görünümler', <LayoutGrid className="w-5 h-5 shrink-0" aria-hidden="true" />)}
           {/* Paletlerim: sekme değil, tuvalin altındaki paneli açar / kapatır (PaletPaneli.tsx) */}
           <button
             type="button"
@@ -729,7 +734,7 @@ export function Toolbar3D({
                 <button
                   type="button"
                   onClick={toggleAllGroups}
-                  className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                  className={`p-1.5 flex items-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer ${DOKUNMA_BASLIK_DUGMESI}`}
                   title="Tüm Grupları Aç / Kapat"
                   aria-label="Tüm Grupları Aç / Kapat"
                 >
@@ -739,12 +744,12 @@ export function Toolbar3D({
                   <button
                     type="button"
                     onClick={onClearAll}
-                    className="text-[11px] font-bold text-destructive hover:text-destructive flex items-center gap-1 hover:bg-destructive/10 px-2 py-1 rounded-lg transition-colors cursor-pointer"
+                    className={`text-[11px] font-bold text-destructive hover:text-destructive flex items-center gap-1 hover:bg-destructive/10 px-2 py-1 rounded-lg transition-colors cursor-pointer ${DOKUNMA_BASLIK_DUGMESI}`}
                     title="Sahnedeki Bütün Cisimleri Sil"
                     aria-label="Tümünü Sil"
                   >
                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Tümünü Sil</span>
+                    <span className={DOKUNMA_DAR_YAZI}>Tümünü Sil</span>
                   </button>
                 )}
               </div>
@@ -761,7 +766,7 @@ export function Toolbar3D({
                     <button
                       type="button"
                       onClick={() => toggleGroup(group.id)}
-                      className="w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-left transition-colors cursor-pointer hover:bg-muted/60 group select-none"
+                      className={`w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-left transition-colors cursor-pointer hover:bg-muted/60 group select-none ${DOKUNMA_SATIRI}`}
                       aria-expanded={isExpanded}
                       title={`${group.name} grubunu ${isExpanded ? 'kapat' : 'aç'}`}
                     >
@@ -825,7 +830,7 @@ export function Toolbar3D({
                                 <span className="text-[11px] text-muted-foreground/60 shrink-0">{creationMethod === 'draw' ? 'Çiz' : 'Ekle'}</span>
                               )}
                             </button>
-                            <PaleteEkleDugmesi palet={acikPalet} anahtar={paletAnahtari('3D', tool.id)} ad={tool.name} className={`absolute top-1/2 -translate-y-1/2 ${acikPalet?.duzenleme ? 'right-1.5' : 'right-9 bg-card'}`} />
+                            <PaleteEkleDugmesi palet={acikPalet} anahtar={paletAnahtari('3D', tool.id)} ad={tool.name} className={`absolute top-1/2 -translate-y-1/2 ${acikPalet?.duzenleme ? 'right-1.5' : 'right-9 [@media(pointer:coarse)]:right-[42px] bg-card'}`} />
                             {!acikPalet?.duzenleme && <AracYardimDugmesi arac={tool.id} boyut="3D" etkin={isActive} className="absolute right-2 top-1/2 -translate-y-1/2" />}
                             </div>
                           );
@@ -881,12 +886,12 @@ export function Toolbar3D({
                 <button
                   type="button"
                   onClick={onClearAll}
-                  className="text-[11px] font-bold text-destructive hover:text-destructive flex items-center gap-1 hover:bg-destructive/10 px-2 py-1 rounded-lg transition-colors cursor-pointer"
+                  className={`text-[11px] font-bold text-destructive hover:text-destructive flex items-center gap-1 hover:bg-destructive/10 px-2 py-1 rounded-lg transition-colors cursor-pointer ${DOKUNMA_BASLIK_DUGMESI}`}
                   title="Sahnedeki Bütün Cisimleri Sil"
                   aria-label="Tümünü Sil"
                 >
                   <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Tümünü Sil</span>
+                  <span className={DOKUNMA_DAR_YAZI}>Tümünü Sil</span>
                 </button>
               )}
             </div>
@@ -1146,7 +1151,7 @@ export function Toolbar3D({
                       </div>
                       <div className="p-2 rounded-xl bg-card border border-border/80 text-center">
                         <span className="text-[11px] font-semibold text-muted-foreground block">Yüzey Alanı</span>
-                        <span className="font-mono font-bold text-ada-deniz-koyu dark:text-ada-lavanta text-[13px] break-words">A = {formatTurkishNumber(olcumler.alan, 2)} <span className="block">birimkare</span></span>
+                        <span className="font-mono font-bold text-ada-deniz-koyu dark:text-ada-lavanta text-[13px] break-words">A = {formatTurkishNumber(olcumler.alan, 2)} <span className="block">birim kare</span></span>
                       </div>
                     </div>
                     {olcumler.sayilar.eulerValid && (
@@ -1173,7 +1178,7 @@ export function Toolbar3D({
                     <BaglamKarti
                       baslik={`Seçili Yüz: ${yuz.label}`}
                       simge={<Paintbrush className="w-3.5 h-3.5 text-ada-altin dark:text-ada-fener" aria-hidden="true" />}
-                      sag={ilkokul ? undefined : <span className="font-mono text-[12px] text-muted-foreground">A = {formatTurkishNumber(yuz.area, 2)} birimkare</span>}
+                      sag={ilkokul ? undefined : <span className="font-mono text-[12px] text-muted-foreground">A = {formatTurkishNumber(yuz.area, 2)} birim kare</span>}
                     >
                       <div className="flex flex-wrap gap-1.5 items-center" role="group" aria-label="Yüz rengi">
                         {CISIM_RENKLERI.map((c) => (
@@ -1503,16 +1508,17 @@ export function Toolbar3D({
                     <div className="space-y-1 pt-1">
                       <div className="flex justify-between text-[12px] font-semibold text-foreground/90">
                         <span>Saydamlık</span>
-                        <span className="font-mono">%{Math.round(selectedSolid.opacity * 100)}</span>
+                        <span className="font-mono">%{opakliktanSaydamlik(selectedSolid.opacity)}</span>
                       </div>
                       <input
                         type="range"
-                        min={0.1}
-                        max={1}
-                        step={0.05}
-                        value={selectedSolid.opacity}
+                        min={0}
+                        max={95}
+                        step={5}
+                        value={opakliktanSaydamlik(selectedSolid.opacity)}
                         aria-label="Saydamlık"
-                        onChange={(e) => onUpdateSolid?.({ opacity: parseFloat(e.target.value) })}
+                        aria-valuetext={`%${opakliktanSaydamlik(selectedSolid.opacity)}`}
+                        onChange={(e) => onUpdateSolid?.({ opacity: saydamliktanOpaklik(Number(e.target.value)) })}
                         className="w-full accent-primary cursor-pointer"
                       />
                     </div>

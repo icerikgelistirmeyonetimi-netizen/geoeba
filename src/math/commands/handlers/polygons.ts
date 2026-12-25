@@ -5,7 +5,7 @@ import type { CommandHandler } from '../types';
 import type { Clause } from '../text';
 import { areaModel } from './areaModel';
 import { surguluSekil } from './polygons/surgulu';
-import { type CommandScene, colorIn, fail, skip, tidy, trNum } from '../scene';
+import { type CommandScene, colorIn, fail, skip, tidy, trKoordinat, trNum } from '../scene';
 import { type Analysis, type ShapeKind, Reader, analyze, isTriangle, ngonWord } from './polygons/analyze';
 import { type TriangleFlags, readTriangle, triangleFlags, triangleLocal, validateType } from './polygons/triangle';
 import { type Realized, type ShapePlan, type VertexSpec, fromCoordinates, fromPoints, names as joinNames, realize, vertexNote } from './polygons/place';
@@ -69,7 +69,7 @@ function readRoles(r: Reader, scene: CommandScene, c: Clause, a: Analysis): Role
   if ((m = r.take(/\bmerkez\w* (@\d+)|(@\d+) (?:noktasi )?merkezli/))) roles.origin = coord(m[1] ?? m[2]);
   else if ((m = r.take(/\$(\d+)(?!\d)[a-z]* (?:noktasi )?merkezli|\bmerkez\w* (?:noktasi )?\$(\d+)(?!\d)[a-z]*/))) {
     const label = c.labels[Number(m[1] ?? m[2])];
-    const p = scene.findPoint(label.text) ?? fail(`${label.text} noktası bulunamadı. Merkezi koordinatla da yazabilirsiniz: “merkezi (2; 3) olan kare”.`);
+    const p = scene.findPoint(label.text) ?? fail(`${label.text} noktası bulunamadı. Merkezi koordinatla da yazabilirsiniz: “merkezi (2, 3) olan kare”.`);
     roles.origin = { x: p.x, y: p.y };
   }
   if ((m = r.take(/\b(?:(sol|sag) (alt|ust) )?kosesi (@\d+)|(@\d+) (?:noktasindan|konumundan) basla\w*|\bbaslangic\w* (?:noktasi )?(@\d+)/))) {
@@ -80,7 +80,7 @@ function readRoles(r: Reader, scene: CommandScene, c: Clause, a: Analysis): Role
     let name: string | undefined;
     if (labelIndex !== undefined) {
       const parts = splitLabel(scene, c.labels[Number(labelIndex)].text);
-      if (parts.length !== 1) fail(`Her koordinatın önüne tek bir köşe adı yazın (ör. “A(0;0) B(4;0) C(1;3) üçgeni”).`);
+      if (parts.length !== 1) fail(`Her koordinatın önüne tek bir köşe adı yazın (ör. “A(0, 0) B(4, 0) C(1, 3) üçgeni”).`);
       name = parts[0];
     }
     roles.vertices.push({ at: c.coords[Number(coordIndex)], name });
@@ -138,7 +138,7 @@ function compound(noun: string): string {
 const dist = (a: Point2D, b: Point2D) => Math.hypot(a.x - b.x, a.y - b.y);
 type Named = Point2D & { label: string };
 const edgeText = (points: Named[]) => points.map((p, i) => `|${p.label}${points[(i + 1) % points.length].label}| = ${trNum(dist(p, points[(i + 1) % points.length]))}`).join(', ');
-const coordText = (points: PointObject[]) => points.map(p => `${p.label}(${trNum(p.x)}; ${trNum(p.y)})`).join(', ');
+const coordText = (points: PointObject[]) => points.map(p => `${p.label}${trKoordinat(p)}`).join(', ');
 const notesText = (notes: string[]) => notes.length ? ` ${notes.join(' ')}` : '';
 
 function announce(scene: CommandScene, result: Realized, noun: string, detail: string, notes: string[] = []) {
@@ -313,7 +313,7 @@ const triangle: CommandHandler = {
     'İki kenarı 5 ve 7, arasındaki açı 60 derece olan üçgen çiz',
     'Açıları 30, 60 ve 90 derece olan üçgen çiz',
     'Tabanı 6 yüksekliği 4 olan üçgen çiz',
-    'Köşeleri (0; 0), (4; 0), (1; 3) olan üçgen çiz',
+    'Köşeleri (0, 0), (4, 0), (1, 3) olan üçgen çiz',
     'ABC üçgenini çiz',
     'Geniş açılı üçgen çiz',
     'ABC üçgeninin kenarları 5, 6 ve 7 olsun',
@@ -337,7 +337,7 @@ const triangle: CommandHandler = {
     }
 
     if (roles.vertices.length) {
-      if (roles.vertices.length !== 3) fail('Üçgen için üç köşe koordinatı yazın. Örneğin: “köşeleri (0; 0), (4; 0), (1; 3) olan üçgen çiz”.');
+      if (roles.vertices.length !== 3) fail('Üçgen için üç köşe koordinatı yazın. Örneğin: “köşeleri (0, 0), (4, 0), (1, 3) olan üçgen çiz”.');
       noNumbers(r, 'Koordinatlar üçgeni zaten belirler; ayrıca ölçü yazmayın.');
       const given = roles.names ?? [];
       let next = 0;
@@ -406,7 +406,7 @@ const square: CommandHandler = {
     'Köşegeni 6 olan kare çiz',
     'AB kenarlı kare çiz',
     'ABCD karesini çiz',
-    'Merkezi (2; 3) olan kare çiz',
+    'Merkezi (2, 3) olan kare çiz',
   ],
   match: (c, scene) => score(c, scene, ['square']),
   run(c, scene) {
@@ -594,8 +594,8 @@ const general: CommandHandler = {
   id: 'polygons.general',
   examples: [
     'ABCDE çokgenini çiz',
-    '(0; 0), (4; 0), (4; 3), (0; 3) köşeli çokgen çiz',
-    'A(0; 0), B(5; 0), C(4; 3), D(1; 3) dörtgenini çiz',
+    '(0, 0), (4, 0), (4, 3), (0, 3) köşeli çokgen çiz',
+    'A(0, 0), B(5, 0), C(4, 3), D(1, 3) dörtgenini çiz',
     'A, B, C ve D noktalarından dörtgen oluştur',
     'Seçili noktalardan çokgen oluştur',
   ],
@@ -636,7 +636,7 @@ const general: CommandHandler = {
       if (found.every(Boolean)) return joinPoints(scene, found as PointObject[], noun, color);
       if (found.some(Boolean)) {
         const missing = roles.names.filter((_, i) => !found[i]);
-        fail(`${missing.join(', ')} ${missing.length > 1 ? 'noktaları' : 'noktası'} yok. Önce bu noktaları oluşturun ya da köşeleri koordinatlarıyla yazın (ör. “A(0; 0), B(4; 0), C(2; 3) köşeli çokgen”).`);
+        fail(`${missing.join(', ')} ${missing.length > 1 ? 'noktaları' : 'noktası'} yok. Önce bu noktaları oluşturun ya da köşeleri koordinatlarıyla yazın (ör. “A(0, 0), B(4, 0), C(2, 3) köşeli çokgen”).`);
       }
       const shape = quad ? defaultQuad(r) : namedPolygonLayout(roles.names.length);
       const result = realize(scene, planFrom(shape, roles, color));
@@ -645,9 +645,9 @@ const general: CommandHandler = {
     if (quad) skip();
     const implicit = implicitPoints(scene, roles, r, count => count >= 3 && count <= 60);
     if (implicit) return joinPoints(scene, implicit, noun, color);
-    noNumbers(r, 'Kaç köşeli olduğunu yazın: “5 köşeli çokgen çiz” düzgün çokgen çizer; köşeleri vermek için “(0; 0), (4; 0), (2; 3) köşeli çokgen çiz” yazın.');
+    noNumbers(r, 'Kaç köşeli olduğunu yazın: “5 köşeli çokgen çiz” düzgün çokgen çizer; köşeleri vermek için “(0, 0), (4, 0), (2, 3) köşeli çokgen çiz” yazın.');
     scene.act({ kind: 'selectTool', tool: 'polygon' });
-    scene.say('Çokgen aracı seçildi: köşelere sırayla tıklayın ve ilk noktaya tıklayarak kapatın. Yazarak çizmek için “(0; 0), (4; 0), (2; 3) köşeli çokgen çiz” ya da “5 kenarlı düzgün çokgen çiz” yazabilirsiniz.');
+    scene.say('Çokgen aracı seçildi: köşelere sırayla tıklayın ve ilk noktaya tıklayarak kapatın. Yazarak çizmek için “(0, 0), (4, 0), (2, 3) köşeli çokgen çiz” ya da “5 kenarlı düzgün çokgen çiz” yazabilirsiniz.');
   },
 };
 

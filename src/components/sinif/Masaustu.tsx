@@ -267,7 +267,7 @@ export function Masaustu({
                 <span className={s['kullanici-rozet']} aria-hidden="true">
                   Ö
                 </span>
-                {oturum.kademe ? `${OTURUM_ADLARI[oturum.kademe]} oturumu` : 'Öğretmen'}
+                {oturum.kademe ? OTURUM_ADLARI[oturum.kademe] : 'Öğretmen'}
               </span>
             </div>
             <p className={s['baslat-menu-baslik']}>Uygulamalar</p>
@@ -301,7 +301,7 @@ export function Masaustu({
                 <span>Adalara dön</span>
               </button>
               {oturum.kademe && <button type="button" className={s['adalara-don']} onClick={oturum.oturumuKapat}>
-                <span>Oturumu değiştir</span>
+                <span>Düzeyi değiştir</span>
               </button>}
             </div>
           </div>

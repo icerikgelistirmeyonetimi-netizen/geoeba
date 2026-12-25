@@ -3,7 +3,7 @@
  *
  * Kod paneli bütün sınıflardaki sırayla gösterimler sunar: Sözde kod · Akış şeması · Bloklar · Doğal dil (düzenleme
  * sözde kodda ve bloklarda, ötekiler canlı ayna). Görevler sözde kodla açılır; 1. görev akış şemasıyla. Değişkenler ve
- * karşılaştırmalar 5–6. sınıftan bilinir; bu sınıfta algoritma denklem, eşitsizlik, hacim ve yansıma
+ * karşılaştırmalar 6. sınıftan bilinir; bu sınıfta algoritma denklem, eşitsizlik, hacim ve yansıma
  * düşüncesine bağlanır. Başarı cümlelerindeki sayılar izden hesaplanır. Kazanımlar TYMM listesindendir.
  *
  *   1. Algoritmayı ifade et   aynı algoritma: adım adım yazı, sözde kod, akış şeması   MAT.7.2.4
@@ -644,7 +644,7 @@ export const SINIF7: readonly Unite[] = [
     ad: 'Algoritmayı ifade et',
     tema: 'Sera',
     yeniKavram: 'Algoritma ifade yöntemleri: adım adım yazı, sözde kod, akış şeması',
-    oncedenBilinen: 'Döngü, "eğer … değilse", sayaç değişkeni (5–6. sınıf)',
+    oncedenBilinen: 'Döngü, "eğer … değilse", sayaç değişkeni (6. sınıf)',
     kalip: 'ifade-yontemleri',
     kazanimlar: ['MAT.7.2.4'],
     sure: '2 ders saati',
@@ -723,7 +723,7 @@ export const SINIF7: readonly Unite[] = [
     ad: 'Denklem ve eşitsizlik',
     tema: 'Sera',
     yeniKavram: 'Eşitsizlikle sınırlanan döngü: Kaynak yettiği sürece tekrarla',
-    oncedenBilinen: 'Karşılaştırma koşulu, sayaç değişkeni (5–6. sınıf); algoritma gösterimleri (1. ünite)',
+    oncedenBilinen: 'Karşılaştırma koşulu, sayaç değişkeni (6. sınıf); algoritma gösterimleri (1. ünite)',
     kalip: 'sinir',
     kazanimlar: ['MAT.7.2.2', 'MAT.7.2.4'],
     sure: '2 ders saati',

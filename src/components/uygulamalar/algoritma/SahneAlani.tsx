@@ -11,6 +11,7 @@ import { baglamKaybiniIzle } from '@/components/sinif/baglamKaybi';
 import { izgara, type DunyaDurumu, type DunyaTanimi, type Hata } from './dunya';
 import type { Adim } from './yorumlayici';
 import { DunyaSemasi, YapiGorunumleri } from './DunyaSemasi';
+import { DOKUNMA_44 } from './ortak';
 import { SIMGE } from './simgeler';
 
 export interface SahneTutamaci {
@@ -143,7 +144,7 @@ export const SahneAlani = forwardRef<SahneTutamaci, SahneAlaniProps>(function Sa
             type="button"
             onClick={() => setUstten((u) => !u)}
             aria-pressed={ustten}
-            className="pointer-events-auto inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-card/95 px-3 text-[13px] font-bold text-foreground shadow-sm ring-1 ring-border backdrop-blur hover:bg-card focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className={`pointer-events-auto inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-card/95 px-3 text-[13px] font-bold text-foreground shadow-sm ring-1 ring-border backdrop-blur hover:bg-card focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${DOKUNMA_44}`}
             data-ustten
           >
             {ustten ? <SIMGE.yandan className="h-[18px] w-[18px]" /> : <SIMGE.ustten className="h-[18px] w-[18px]" />}

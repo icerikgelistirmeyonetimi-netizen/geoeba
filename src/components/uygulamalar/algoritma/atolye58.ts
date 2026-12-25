@@ -1,5 +1,5 @@
 /**
- * Algoritma Laboratuvarı — Atölye projeleri, 5–8. sınıf (her sınıfta üç açık uçlu proje).
+ * Algoritma Laboratuvarı — Atölye projeleri, 5–8. sınıf (açık uçlu projeler).
  *
  * Atölye adım adım görev değildir: yönerge amacı söyler, yöntemi söylemez. Kod birkaç dünyada sınanır:
  * ★ ilk dünyada doğru · ★★ bütün dünyalarda doğru · ★★★ ayrıca en çok `enCokBlok` blok. Her projenin
@@ -8,10 +8,13 @@
  * sonuç dünyanın kendisinde denetlenir (bütün olgunlar toplandı, bütün tarla ekildi, yapı kuruldu,
  * çizgiler çizildi, noktalar kondu). Her proje sınıfın bildiği bloklarla kurulur.
  *
- *   5. sınıf  a5-hasattan-tohuma   bahçe    sayaç + "sayaç kez tekrarla" + bitene kadar + eğer
- *             a5-gokdelen          inşaat   kat değişkeniyle büyüyen kuleler, çıkışa kadar
- *             a5-merdiven-tarla    tarla    sıraları 1, 3, 5 … kare olan tarla (kat ← kat + 2)
- *   6. sınıf  a6-gubre-takvimi     sera     her k. saksı (sıra mod k), kuru toprağa su
+ * 5. sınıfta değişken ve atama yoktur (Aralık 2026); sayılar tarladan tarlaya değiştiği için iki projede de her
+ * sahnenin kodu ayrı kurulur (`dunyaBasinaKod`). Merdiven tarla 6. sınıfa geçti; kimliği (a5-…) kayıt için aynı kaldı.
+ *
+ *   5. sınıf  a5-hasattan-tohuma   bahçe    bitene kadar + eğer; toplanan domates sayısı kez ek
+ *             a5-gokdelen          inşaat   1, 2, 3 … katlı kuleler: her binada kat sayısı kez küp koy
+ *   6. sınıf  a5-merdiven-tarla    tarla    sıraları 1, 3, 5 … kare olan tarla (kat ← kat + 2)
+ *             a6-gubre-takvimi     sera     her k. saksı (sıra ÷ k işleminde kalan 0), kuru toprağa su
  *             a6-piramit           inşaat   1, 3, … 2n − 1, … 3, 1 kuleler (genel terim, n)
  *             a6-sarmal-pist       saha     1, 2, … n birimlik parçalardan sarmal (genel terim)
  *   7. sınıf  a7-sera-bloklari     bahçe    en × boy bitkilik blok: iç içe tarama, iki karar
@@ -93,10 +96,10 @@ function ag(en: number, boy: number, bas: Nokta, o: { hazir?: Nokta[][]; cizilec
 }
 
 // ===========================================================================
-// 5. sınıf (blok): sayaç, toplayıcı, tarla, örüntünün kuralı
+// 5. sınıf (blok): değişkensiz; her sahnenin kodu ayrı
 // ===========================================================================
 
-// --- Hasattan tohuma: olgunları topla ve say, sonra o kadar tohum ek --------
+// --- Hasattan tohuma: olgunları topla, sonra o kadar tohum ek ----------------
 
 /** Üst sıra domatesler (B … H), alt sıra tarla; tohumlar H'nin altından batıya doğru */
 const HASAT = { boyaTuru: 'ek' as const, adimIzi: false };
@@ -105,63 +108,70 @@ const HASAT_2 = bahce('a5-hasat-d2', 'Uzun sıra', ['BYRRYRRYRH', '....ooooo.'],
 const HASAT_3 = bahce('a5-hasat-d3', 'Hepsi olgun', ['BRRRRH', '.oooo.'], { ...HASAT, sinar: '4 domates, hepsi olgun' });
 const HASAT_4 = bahce('a5-hasat-d4', 'Tek olgun', ['BYYRYYYH', '......o.'], { ...HASAT, sinar: '6 domates, 1 olgun' });
 
+/** Olgunları topla; alt sıraya dön; `olgun` kez ek (1 olgun domateste tekrar gerekmez) */
+const hasatKodu = (olgun: number, onek: string) => {
+  const ekim: KisaBlok[] = olgun > 1 ? [['kez', olgun, ['ileri', 'ek']]] : ['ileri', 'ek'];
+  return k([['kadar', 'cikistayim', ['ileri', ['eger', 'domatesKirmizi', ['topla']]]], 'sagaDon', 'ileri', 'sagaDon', ...ekim], onek);
+};
+const HASAT_COZUMLERI = [hasatKodu(3, 'a51c-'), hasatKodu(5, 'a51d-'), hasatKodu(4, 'a51e-'), hasatKodu(1, 'a51f-')];
+
 const A5_HASAT: Atolye = {
   id: 'a5-hasattan-tohuma',
   sinif: 5,
   ad: 'Hasattan tohuma',
-  aciklama: 'Olgun domatesleri topla ve say; kahverengi karelere topladığın kadar tohum ek.',
+  aciklama: 'Olgun domatesleri topla; kahverengi karelere topladığın kadar tohum ek. Her tarlanın kodunu sen kur.',
   // Uzman (4. tur, satır 117): "alttaki tarla" net değil → "kahverengi kareler"; dünya → tarla
-  yonerge: 'Robot sıradaki bütün olgun domatesleri toplasın. Sonra alttaki kahverengi karelere, topladığı her domates için bir tohum eksin. Sıralar farklı uzunlukta; kodun her tarlada çalışmalı.',
+  yonerge: 'Robot sıradaki bütün olgun domatesleri toplasın. Sonra alttaki kahverengi karelere, topladığı her domates için bir tohum eksin. Olgun domates sayısı her tarlada farklı: Her tarlanın kodunu ayrı kur.',
   dunyalar: [HASAT_1, HASAT_2, HASAT_3, HASAT_4],
   sahne: SAHNE.tarla,
+  dunyaBasinaKod: true,
   hedef: { kirmizilariTopla: true, boyamayiTamamla: true, cikistaBitir: false },
   bitkiAdi: 'bitki',
-  aracKutusu: [ILERI, SAGA, SOLA, TOPLA, EK, CIKISA_KADAR, EGER_KIRMIZI, ata('sayaç', 0), ata('sayaç', ['sayaç', '+', 1]), kez(4), kezIfade('sayaç')],
-  enCokBlok: 13,
-  cozum: k(
-    [
-      ['ata', 'sayaç', 0],
-      ['kadar', 'cikistayim', ['ileri', ['eger', 'domatesKirmizi', ['topla', ['ata', 'sayaç', ['sayaç', '+', 1]]]]]],
-      'sagaDon',
-      'ileri',
-      'sagaDon',
-      ['kez', 'sayaç', ['ileri', 'ek']],
-    ],
-    'a51c-'
-  ),
-  degiskenler: ['sayaç'],
+  aracKutusu: [ILERI, SAGA, SOLA, TOPLA, EK, CIKISA_KADAR, EGER_KIRMIZI, kez(4)],
+  enCokBlok: 10,
+  cozum: HASAT_COZUMLERI[0],
+  cozumler: HASAT_COZUMLERI,
   kazanimlar: ['MAT.5.2.4'],
-  kalip: 'sayac',
-  ipucu: 'Toplarken say; ekerken saydığın sayı kadar tekrarla.',
+  kalip: 'bitene-kadar',
+  ipucu: 'Önce tarladaki olgun domatesleri say. Robot sıranın sonuna kadar toplasın; ekerken saydığın sayı kadar tekrarla.',
   gorunum: 'blok',
 };
 
 // --- Gökdelen caddesi: 1, 2, 3 … katlı binalar, sarı çıkışa kadar ---------
 
 const GOKDELEN_1 = insaatAlani('a5-gokdelen-d1', 'Dört bina', ['B1234H'], { sinar: '1, 2, 3, 4' });
-const GOKDELEN_2 = insaatAlani('a5-gokdelen-d2', 'Altı bina', ['B123456H'], { sinar: 'Cadde uzun' });
-const GOKDELEN_3 = insaatAlani('a5-gokdelen-d3', 'Üç bina', ['B123H'], { sinar: 'Cadde kısa' });
-const GOKDELEN_4 = insaatAlani('a5-gokdelen-d4', 'Beş bina', ['B12345H'], { sinar: 'Beş bina' });
+const GOKDELEN_3 = insaatAlani('a5-gokdelen-d3', 'Üç bina', ['B123H'], { sinar: '1, 2, 3' });
+const GOKDELEN_4 = insaatAlani('a5-gokdelen-d4', 'Beş bina', ['B12345H'], { sinar: '1, 2, 3, 4, 5' });
+
+/** Bina başına: ileri, kat sayısı kez küp koy; sonda çıkışa bir adım */
+const gokdelenKodu = (bina: number, onek: string) =>
+  k([...Array.from({ length: bina }, (_, i): KisaBlok[] => ['ileri', i ? ['kez', i + 1, ['koy']] : 'koy']).flat(), 'ileri'], onek);
+const GOKDELEN_COZUMLERI = [gokdelenKodu(4, 'a52c-'), gokdelenKodu(3, 'a52d-'), gokdelenKodu(5, 'a52e-')];
 
 const A5_GOKDELEN: Atolye = {
   id: 'a5-gokdelen',
   sinif: 5,
   ad: 'Gökdelen caddesi',
-  aciklama: 'Her bina bir öncekinden bir kat yüksek. Cadde uzasa da kodun çalışsın.',
-  yonerge: 'Dron caddeye binaları kursun: İlk bina 1 katlı, her bina bir öncekinden 1 kat yüksek. Dron sarı çıkış karesine varınca iş biter. Caddeler farklı uzunlukta.',
-  dunyalar: [GOKDELEN_1, GOKDELEN_2, GOKDELEN_3, GOKDELEN_4],
+  aciklama: 'Her bina bir öncekinden bir kat yüksek. Her caddenin kodunu sen kur.',
+  yonerge: 'Dron caddeye binaları kursun: İlk bina 1 katlı, her bina bir öncekinden 1 kat yüksek. Dron sarı çıkış karesine varınca iş biter. Caddeler farklı uzunlukta: Her caddenin kodunu ayrı kur.',
+  dunyalar: [GOKDELEN_1, GOKDELEN_3, GOKDELEN_4],
   sahne: SAHNE.cadde,
+  dunyaBasinaKod: true,
   hedef: { yapiyiKur: true, cikistaBitir: true },
   bitkiAdi: 'bitki',
-  aracKutusu: [ILERI, KOY, CIKISA_KADAR, kez(4), kezIfade('kat'), ata('kat', 1), ata('kat', ['kat', '+', 1])],
-  enCokBlok: 8,
-  cozum: k([['ata', 'kat', 1], 'ileri', ['kadar', 'cikistayim', [['kez', 'kat', ['koy']], ['ata', 'kat', ['kat', '+', 1]], 'ileri']]], 'a52c-'),
-  degiskenler: ['kat'],
+  aracKutusu: [ILERI, KOY, kez(2)],
+  enCokBlok: 15,
+  cozum: GOKDELEN_COZUMLERI[0],
+  cozumler: GOKDELEN_COZUMLERI,
   kazanimlar: ['MAT.5.2.3', 'MAT.5.2.4'],
-  kalip: 'kural',
-  ipucu: 'Kat sayısına her binadan sonra 1 ekle.',
+  kalip: 'katman',
+  ipucu: 'Binaların kat sayılarını sırayla yaz. Her binada bir kare ilerle, kat sayısı kadar küp koy.',
   gorunum: 'blok',
 };
+
+// ===========================================================================
+// 6. sınıf (blok): örüntünün kuralı, formüllü algoritma, katlar, genel terim, en büyük
+// ===========================================================================
 
 // --- Merdiven tarla: sıralar 1, 3, 5 … kare; robot sarı çıkışta biter -------
 
@@ -178,7 +188,7 @@ const MERDIVEN_4 = merdivenTarla('a5-merdiven-d4', 'İki sıra', 2);
 
 const A5_MERDIVEN: Atolye = {
   id: 'a5-merdiven-tarla',
-  sinif: 5,
+  sinif: 6,
   ad: 'Merdiven tarla',
   aciklama: 'Sıraları 1, 3, 5 … kare olan tarlayı ek. Kaç kare ekeceğini tahmin edebilir misin?',
   yonerge: 'Merdiven biçimli tarlanın her kahverengi karesine tohum ek. İlk sırada 1 kare var; her sıra bir öncekinden 2 kare uzun. Robot sarı çıkışa varınca iş biter. Tarlaların sıra sayısı farklı.',
@@ -186,7 +196,8 @@ const A5_MERDIVEN: Atolye = {
   sahne: SAHNE.tarla,
   hedef: { boyamayiTamamla: true, cikistaBitir: true },
   bitkiAdi: 'bitki',
-  // Uzman (4. tur, satır 119): "5. sınıf seviyesine uygun değil, ipuçları yetersiz". Görev korunur; ön adım olarak
+  // Uzman (4. tur, satır 119): "5. sınıf seviyesine uygun değil, ipuçları yetersiz". Görev korunur (Aralık 2026'da 6. sınıfa
+  // taşındı); ön adım olarak
   // "kat ← kat + 2" araç kutusunda hazır gelir (eskiden "+ 1" verilip sayının 2 yapılması bekleniyordu) ve
   // ipuçları adım adım yönlendirir.
   aracKutusu: [ILERI, SAGA, SOLA, EK, CIKISA_KADAR, kez(4), kezIfade('kat'), ata('kat', 1), ata('kat', ['kat', '+', 2])],
@@ -199,7 +210,7 @@ const A5_MERDIVEN: Atolye = {
     'a53c-'
   ),
   degiskenler: ['kat'],
-  kazanimlar: ['MAT.5.4.2', 'MAT.5.2.3'],
+  kazanimlar: ['MAT.6.2.2', 'MAT.6.2.3'],
   kalip: 'yilan',
   ipucu: 'Bütün tarlayı birden düşünme, önce tek bir sırayı ek. Her sırada robot aynı işleri yapar; yalnız sıranın uzunluğu değişir.',
   ipuclari: [
@@ -209,10 +220,6 @@ const A5_MERDIVEN: Atolye = {
   ],
   gorunum: 'blok',
 };
-
-// ===========================================================================
-// 6. sınıf (blok): formüllü algoritma, katlar, genel terim, en büyük
-// ===========================================================================
 
 // --- Gübre takvimi: her k. saksı sarı (k dünyadan), kuru toprak sulanır -----
 
@@ -231,13 +238,13 @@ const A6_TAKVIM: Atolye = {
   sahne: SAHNE.sera,
   hedef: { kurulariSula: true, sarilariGubrele: true, cikistaBitir: true },
   bitkiAdi: 'saksı',
-  aracKutusu: [ILERI, SULA, GUBRE, CIKISA_KADAR, EGER_KURU, { tur: 'eger', kosul: kosulKur([['sıra', 'mod', 3], '=', 0]) }, ata('sıra', 0), ata('sıra', ['sıra', '+', 1]), kez(5)],
+  aracKutusu: [ILERI, SULA, GUBRE, CIKISA_KADAR, EGER_KURU, { tur: 'eger', kosul: kosulKur([['sıra', 'kalan', 3], '=', 0]) }, ata('sıra', 0), ata('sıra', ['sıra', '+', 1]), kez(5)],
   enCokBlok: 10,
   cozum: k(
     [
       ['ata', 'sıra', 0],
       'ileri',
-      ['kadar', 'cikistayim', [['ata', 'sıra', ['sıra', '+', 1]], ['eger', [['sıra', 'mod', 'k'], '=', 0], ['gubreVer']], ['eger', 'toprakKuru', ['sula']], 'ileri']],
+      ['kadar', 'cikistayim', [['ata', 'sıra', ['sıra', '+', 1]], ['eger', [['sıra', 'kalan', 'k'], '=', 0], ['gubreVer']], ['eger', 'toprakKuru', ['sula']], 'ileri']],
     ],
     'a61c-'
   ),

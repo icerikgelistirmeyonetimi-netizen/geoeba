@@ -6,7 +6,7 @@
  * Önceki sürümün (v2: yalnız 3. sınıf ünitesi) kaydı bir kez okunup aktarılır.
  */
 import { programGecerli, type Program } from './program';
-import type { Gorev, Unite } from './gorev';
+import { liseMi, type Gorev, type Unite } from './gorev';
 import { UNITELER, VARSAYILAN_UNITE } from './mufredat';
 import { ATOLYELER } from './atolyeler';
 
@@ -88,6 +88,17 @@ export function gorevKodu(k: LabKaydi, u: Unite, g: Gorev): Program {
 const GOREV_KIMLIKLERI = new Set(UNITELER.flatMap((u) => u.gorevler.map((g) => g.id)));
 const UNITE_KIMLIKLERI = new Set(UNITELER.map((u) => u.id));
 const ATOLYE_KIMLIKLERI = new Set(ATOLYELER.map((a) => a.id));
+/** 1–8. sınıf görevleri ve atölyeleri */
+const LISE_DISI = new Set([
+  ...UNITELER.filter((u) => !liseMi(u.sinif)).flatMap((u) => u.gorevler.map((g) => g.id)),
+  ...ATOLYELER.filter((a) => !liseMi(a.sinif)).map((a) => a.id),
+]);
+
+/** Kayıtlı kod; ortaokulda eski "mod" yazımı "… işleminde kalan" olarak okunur (işlem aynıdır) */
+function programiCoz(p: unknown, id: string): Program | undefined {
+  if (!programGecerli(p)) return undefined;
+  return LISE_DISI.has(id) ? (JSON.parse(JSON.stringify(p).replace(/"op":"mod"/g, '"op":"kalan"')) as Program) : p;
+}
 
 function atolyeleriCoz(ham: unknown): Record<string, AtolyeKaydi> {
   const sonuc: Record<string, AtolyeKaydi> = {};
@@ -98,10 +109,13 @@ function atolyeleriCoz(ham: unknown): Record<string, AtolyeKaydi> {
     const dunyaKimlikleri = new Set(ATOLYELER.find((t) => t.id === id)?.dunyalar.map((d) => d.id) ?? []);
     const programlar: Record<string, Program> = {};
     if (x.programlar && typeof x.programlar === 'object') {
-      for (const [d, p] of Object.entries(x.programlar)) if (dunyaKimlikleri.has(d) && programGecerli(p)) programlar[d] = p;
+      for (const [d, p] of Object.entries(x.programlar)) {
+        const program = dunyaKimlikleri.has(d) ? programiCoz(p, id) : undefined;
+        if (program) programlar[d] = program;
+      }
     }
     sonuc[id] = {
-      program: programGecerli(x.program) ? x.program : undefined,
+      program: programiCoz(x.program, id),
       ...(Object.keys(programlar).length ? { programlar } : {}),
       yildiz: typeof x.yildiz === 'number' ? Math.max(0, Math.min(3, Math.round(x.yildiz))) : 0,
     };
@@ -117,7 +131,7 @@ function gorevleriCoz(ham: unknown): LabKaydi['gorevler'] {
     const x = g as GorevKaydi;
     gorevler[id] = {
       tamam: !!x.tamam,
-      program: programGecerli(x.program) ? x.program : undefined,
+      program: programiCoz(x.program, id),
       ipucu: typeof x.ipucu === 'number' ? Math.max(0, Math.min(5, Math.round(x.ipucu))) : 0,
       cevap: typeof x.cevap === 'number' && Number.isFinite(x.cevap) ? x.cevap : undefined,
       tahmin: typeof x.tahmin === 'number' && Number.isFinite(x.tahmin) ? x.tahmin : undefined,

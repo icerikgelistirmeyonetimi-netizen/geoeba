@@ -199,10 +199,10 @@ describe('app phrases: style and help', () => {
     const r = ok('yazı boyutunu 24 yap', { scene });
     expect(r.sceneChanged).toBe(true);
   });
-  it.each(['3 boyuta geç', 'üç boyutlu görünüme geç'])('%s explains the 3D button', text => {
+  it.each(['3 boyuta geç', 'üç boyutlu görünüme geç'])('%s explains the 3B button', text => {
     const r = run(text);
     expect(r.ok).toBe(false);
-    expect(r.message).toContain('3D');
+    expect(r.message).toContain('3B');
   });
   it.each(['yardım eder misin', 'ne yapabilirim', 'hangi komutları söyleyebilirim', 'neler yapabiliyorsun'])('%s opens help', text => {
     expect(ok(text).actions[0].kind).toBe('help');

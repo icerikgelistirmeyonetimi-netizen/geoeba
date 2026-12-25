@@ -6,7 +6,7 @@
  * Tıklama süren animasyonu hızlandırır (atla). Görünmezken render döngüsü durur.
  */
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
-import { DeneySahnesi, GALTON_YIGIN_KAPASITE, temsilMetni, webglDestekli, yiginOlcegi } from './deneySahnesi';
+import { DeneySahnesi, GALTON_YIGIN_KAPASITE, esParcaAcilari, temsilMetni, webglDestekli, yiginOlcegi } from './deneySahnesi';
 import { baglamKaybiniIzle } from '@/components/sinif/baglamKaybi';
 import { KART_TURU_SEMBOLU, galtonKosuluSaglar, galtonKutuSayimlari, kartRengi, sonucEtiketi, type Sablon, type Sonuc } from './olasilik';
 import { MadeniParaSvg } from './MadeniPara2B';
@@ -38,6 +38,8 @@ export interface DeneyAlaniProps {
   torbaKalan?: readonly number[];
   /** Geniş yerleşimde sütunun kalan yüksekliğini doldurur (olağan yükseklik en az değer olur) */
   doldur?: boolean;
+  /** Çark dilimleri genişliği kadar eş parçaya ince çizgiyle bölünür (7. ve 8. sınıf); 3B ve 2B çizimde aynı */
+  esParca?: boolean;
 }
 
 /** Şablon nesnelerini yeniden kurmayı gerektiren alanlar (istenen durum değişimi kurmaz). */
@@ -59,7 +61,7 @@ function kurulumAnahtari(s: Sablon): string {
 }
 
 export const DeneyAlani = forwardRef<DeneyAlaniTutamaci, DeneyAlaniProps>(function DeneyAlani(
-  { sablon, koyu, azHareket, gizli = false, onBitti, sonSonuc, animasyonda, toplu = false, sayimlar = BOS_SAYIM, torbaKalan, doldur = false },
+  { sablon, koyu, azHareket, gizli = false, onBitti, sonSonuc, animasyonda, toplu = false, sayimlar = BOS_SAYIM, torbaKalan, doldur = false, esParca = false },
   ref
 ) {
   const kapRef = useRef<HTMLDivElement>(null);
@@ -104,6 +106,7 @@ export const DeneyAlani = forwardRef<DeneyAlaniTutamaci, DeneyAlaniProps>(functi
         azHareket,
         koyu,
         rastgele: Math.random,
+        esParca,
       });
     } catch {
       setWebgl(false);
@@ -128,7 +131,7 @@ export const DeneyAlani = forwardRef<DeneyAlaniTutamaci, DeneyAlaniProps>(functi
       sahne?.removeEventListener('bitti', dinleyici);
       sahneRef.current = null;
     };
-  }, [webgl, koyu, azHareket, nesil]);
+  }, [webgl, koyu, azHareket, esParca, nesil]);
 
   // Klavye: animasyon sürerken Enter / Boşluk / Escape atlar (odak nerede olursa olsun; giriş alanları hariç)
   useEffect(() => {
@@ -157,7 +160,7 @@ export const DeneyAlani = forwardRef<DeneyAlaniTutamaci, DeneyAlaniProps>(functi
     const son = sonSonucRef.current;
     if (son && son.tur === sablon.tur && !sahne.animasyonda) sahne.yerlestir(son);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [anahtar, webgl, koyu, azHareket, nesil]);
+  }, [anahtar, webgl, koyu, azHareket, esParca, nesil]);
 
   // Galton koşulu değişti: tahta yeniden kurulmaz, yalnız istenen kutuların vurgusu yenilenir
   useEffect(() => {
@@ -277,7 +280,7 @@ export const DeneyAlani = forwardRef<DeneyAlaniTutamaci, DeneyAlaniProps>(functi
       data-deney-alani
     >
       {webgl === false ? (
-        <SvgDeney sablon={sablon} sonuc={gosterilen} azHareket={azHareket} birikim={birikim} torbaKalan={torbaKalan} />
+        <SvgDeney sablon={sablon} sonuc={gosterilen} azHareket={azHareket} birikim={birikim} torbaKalan={torbaKalan} esParca={esParca} />
       ) : (
         <div ref={kapRef} className="absolute inset-0" />
       )}
@@ -352,7 +355,16 @@ export function gosterilenSonuc(webgl: boolean | null, sablon: Sablon, sonSonuc:
 // ---------------------------------------------------------------------------
 // WebGL yoksa: sade SVG sürümü
 // ---------------------------------------------------------------------------
-export function SvgDeney({ sablon, sonuc, azHareket, birikim, torbaKalan }: { sablon: Sablon; sonuc: Sonuc | null; azHareket: boolean; birikim: number[] | null; torbaKalan?: readonly number[] }) {
+export interface SvgDeneyProps {
+  sablon: Sablon;
+  sonuc: Sonuc | null;
+  azHareket: boolean;
+  birikim: number[] | null;
+  torbaKalan?: readonly number[];
+  esParca?: boolean;
+}
+
+export function SvgDeney({ sablon, sonuc, azHareket, birikim, torbaKalan, esParca = false }: SvgDeneyProps) {
   const sure = azHareket ? '0.25s' : '0.7s';
   const anim = { transition: `transform ${sure} cubic-bezier(0.2,0.8,0.2,1)` };
   const anahtar = sonuc ? JSON.stringify(sonuc) : 'yok';
@@ -369,7 +381,7 @@ export function SvgDeney({ sablon, sonuc, azHareket, birikim, torbaKalan }: { sa
             <MadeniParaSvg yuz={sonuc?.tur === 'para' ? sonuc.yuz : 'tura'} r={70} />
           </g>
         )}
-        {sablon.tur === 'zar' &&
+        {(sablon.tur === 'zar' || sablon.tur === 'kosullu') &&
           // Sonuç yokken 3B'deki açılış duruşu (üstte 1; iki küpte 1 ve 3); «?» kutusu görsel yerine geçmiyordu
           svgZarlari(sablon, sonuc).map((z, i, dizi) => <SvgSayiKupu key={i} ust={z} cx={200 + (i - (dizi.length - 1) / 2) * 135} cy={124} />)}
         {sablon.tur === 'cark' && (
@@ -388,6 +400,11 @@ export function SvgDeney({ sablon, sonuc, azHareket, birikim, torbaKalan }: { sa
                 return <path key={i} d={yol} fill={d.renk} stroke={secili ? '#15302d' : '#fbf7ee'} strokeWidth={secili ? 5 : 2} />;
               });
             })()}
+            {esParca &&
+              // Dilimin içindeki eş parçalar: renk sınırından ince çizgi (3B sahneyle aynı açılar)
+              esParcaAcilari(sablon.dilimler).map((a) => (
+                <line key={a} x1={0} y1={0} x2={Math.sin(a) * 85} y2={-Math.cos(a) * 85} stroke="#fbf7ee" strokeWidth={1} data-es-parca />
+              ))}
             <circle r="10" fill="#c99a52" />
             <path d="M-10 -100 L10 -100 L0 -80 Z" fill="#15302d" />
           </g>

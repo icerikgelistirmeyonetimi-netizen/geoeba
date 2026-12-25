@@ -1772,13 +1772,13 @@ export function WorkspaceMenuBar(props: WorkspaceMenuBarProps = {}) {
             {infoModalType === 'about' && (
               <div className="space-y-3 text-xs text-muted-foreground leading-relaxed">
                 <p>
-                  <strong className="text-foreground">EBA Matematik</strong>, Millî Eğitim Bakanlığı müfredatına tam uyumlu; ilkokul, ortaokul ve lise kademelerinde geometri, matematik ve 3D uzamsal düşünme becerilerini geliştirmek amacıyla tasarlanmış yeni nesil etkileşimli çalışma ortamıdır.
+                  <strong className="text-foreground">EBA Matematik</strong>, Millî Eğitim Bakanlığı müfredatına tam uyumlu; ilkokul, ortaokul ve lise kademelerinde geometri, matematik ve 3B uzamsal düşünme becerilerini geliştirmek amacıyla tasarlanmış yeni nesil etkileşimli çalışma ortamıdır.
                 </p>
                 <div className="p-3 rounded-xl bg-primary/10 border border-primary/20 text-foreground font-medium">
-                  Sürüm: 1.0.0 (Etkileşimli 2D + 3D Hibrit Çizim Stüdyosu)
+                  Sürüm: 1.0.0 (Etkileşimli 2B + 3B Hibrit Çizim Stüdyosu)
                 </div>
                 <p>
-                  Tüm çizim araçları, dinamik fonksiyon grafikleyicisi, çokgen ağırlık merkezleri, 3D katı cisim açınımları ve EBA ders içerikleriyle entegre çalışır.
+                  Tüm çizim araçları, dinamik fonksiyon grafikleyicisi, çokgen ağırlık merkezleri, 3B katı cisim açınımları ve EBA ders içerikleriyle entegre çalışır.
                 </p>
               </div>
             )}

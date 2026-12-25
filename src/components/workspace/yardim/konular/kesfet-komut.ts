@@ -49,12 +49,12 @@ const yazarakKomut: YardimKonusu = {
         'Cümleyi yazın ve Enter’a basın (ya da yukarı oklu düğmeye). Shift+Enter yeni satır açar.',
         'Yazarken altta öneriler çıkar: ↑ ve ↓ ile gezip Enter ya da Tab ile seçin. Kutu boşken ↑ son komutu geri getirir.',
         'Yanıt kutunun altında MEB yazımıyla yazar (ör. m(∠ABC) ≈ 71,57°); yanındaki düğmeyle yanıtı kopyalayabilirsiniz.',
-        'Kutuyu × düğmesiyle ya da Esc ile kapatın. Komutlar 2D tuvalde çalışır.',
+        'Kutuyu × düğmesiyle ya da Esc ile kapatın. Komutlar 2B tuvalde çalışır.',
       ],
       gorsel: {
         dosya: 'kesfet-komut-kutusu.webp',
         aciklama: 'Yazarak komut ver kutusu, öneriler ve yanıt',
-        cekim: 'Lise oturumu; A(0; 0), B(4; 0), C(1; 3) üçgeni; Ctrl+K ile kutuyu aç, “ABC üçgeninin alanını hesapla” yazıp Enter’a bas; yanıt satırı görünürken tuvalin sağ alt çeyreğini çek.',
+        cekim: 'Lise oturumu; A(0, 0), B(4, 0), C(1, 3) üçgeni; Ctrl+K ile kutuyu aç, “ABC üçgeninin alanını hesapla” yazıp Enter’a bas; yanıt satırı görünürken tuvalin sağ alt çeyreğini çek.',
         kademeler: ['ortaokul', 'lise'],
       },
     },
@@ -73,7 +73,7 @@ const yazarakKomut: YardimKonusu = {
         'Nesneleri adlarıyla anın: A noktası, AB doğru parçası, ABC üçgeni, c1 çemberi, f fonksiyonu. Sahnede tek üçgen varsa “üçgenin alanını göster” de yeter.',
         'Sorular da sorulur: “ABC’nin alanı kaç?”, “A ile B arasındaki mesafe nedir”, “f(5) kaç”.',
         'Seçili nesnelere «seçili» diyerek başvurun: “seçili şekli y eksenine göre yansıt”.',
-        'Sayılarda ondalık virgül kullanın (2,5); koordinatlar A(2; 3) ya da A(2, 3) biçiminde yazılır.',
+        'Sayılarda ondalık virgül kullanın (2,5); koordinatlar A(2, 3) ya da A(2, 3) biçiminde yazılır.',
       ],
     },
     {
@@ -96,8 +96,8 @@ const yazarakKomut: YardimKonusu = {
       baslik: 'Kademe ve sınırlar',
       kademeler: ['ortaokul', 'lise'],
       maddeler: [
-        'Ortaokulda araç panelinde olmayan bir araç komutla da seçilmez («… aracı ortaokulda kapalı»); komutla şekil kurmak ise serbesttir.',
-        'Kaydetme, dışa aktarma, yazdırma ve 3D’ye geçiş yazılı komutla yapılmaz; dosya seçtiren araçlar (Görsel Ekle) yalnız seçilir.',
+        'Ortaokulda araç panelinde olmayan iş komutla da yapılmaz. Komut kutusu «Bu kurulum lise araçlarında.» ya da «… aracı ortaokulda kapalı» yazar, çizim değişmez.',
+        'Kaydetme, dışa aktarma, yazdırma ve 3B’ye geçiş yazılı komutla yapılmaz; dosya seçtiren araçlar (Görsel Ekle) yalnız seçilir.',
         'Cebir panelindeki «Girdi» kutusu da aynı komutları anlar.',
       ],
     },
@@ -148,7 +148,7 @@ const komutOrnekleri: YardimKonusu = {
       baslik: 'Konu konu komutlar',
       kademeler: ['ortaokul', 'lise'],
       metin:
-        'Aşağıdaki örneklerin hepsi komut kutusunda çalışır. Adı geçen noktalar ve şekiller (A, B, C, ABC üçgeni, f fonksiyonu) tuvalde yoksa önce onları oluşturun; ya da birden çok işlemi tek cümlede yazın: “A(0; 0), B(4; 0) ve C(1; 3) noktalarını oluştur, ABC üçgenini çiz”.',
+        'Aşağıdaki örneklerin hepsi komut kutusunda çalışır. Adı geçen noktalar ve şekiller (A, B, C, ABC üçgeni, f fonksiyonu) tuvalde yoksa önce onları oluşturun; ya da birden çok işlemi tek cümlede yazın: “A(0, 0), B(4, 0) ve C(1, 3) noktalarını oluştur, ABC üçgenini çiz”.',
     },
     {
       baslik: 'Nokta, doğru ve açı',
@@ -195,7 +195,7 @@ const komutOrnekleri: YardimKonusu = {
     { ornek: 'cetveli getir', kademeler: ['ilkokul', 'ortaokul'] },
     { ornek: 'resim ekle', kademeler: ['ilkokul'] },
     // Nokta, doğru, açı
-    { ornek: 'A(2; 3) noktası oluştur', kademeler: ['ortaokul', 'lise'] },
+    { ornek: 'A(2, 3) noktası oluştur', kademeler: ['ortaokul', 'lise'] },
     { ornek: 'A(0,0), B(4,0) ve C(2,3) noktalarını oluştur', kademeler: ['ortaokul', 'lise'] },
     { ornek: 'AB doğru parçası çiz', kademeler: ['ortaokul', 'lise'] },
     { ornek: 'A ve B noktalarını birleştir', kademeler: ['ortaokul', 'lise'] },
@@ -223,7 +223,7 @@ const komutOrnekleri: YardimKonusu = {
     { ornek: 'Tabanları 6 ve 4, yüksekliği 3 olan yamuk çiz', kademeler: ['ortaokul', 'lise'] },
     { ornek: 'Kenarları 5 ve 3, açısı 60 derece olan paralelkenar çiz', kademeler: ['ortaokul', 'lise'] },
     { ornek: 'Düzgün altıgen çiz', kademeler: ['ortaokul', 'lise'] },
-    { ornek: '(0; 0), (4; 0), (4; 3), (0; 3) köşeli çokgen çiz', kademeler: ['ortaokul', 'lise'] },
+    { ornek: '(0, 0), (4, 0), (4, 3), (0, 3) köşeli çokgen çiz', kademeler: ['ortaokul', 'lise'] },
     // İnşalar
     { ornek: "AB'nin orta noktasını bul", kademeler: ['ortaokul', 'lise'] },
     { ornek: "AB'nin orta dikmesini çiz", kademeler: ['ortaokul', 'lise'] },

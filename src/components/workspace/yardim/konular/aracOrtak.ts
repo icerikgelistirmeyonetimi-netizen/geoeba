@@ -141,7 +141,7 @@ export function cokgenSagTik(ad: string): YardimSagTik[] {
       nesne: ad,
       kademeler: ILK,
       maddeler: [
-        '… kenarını ölç: Dokunduğun kenarın uzunluğunu yazar; açıksa madde «… kenar uzunluğunu gizle» olur.',
+        'Bu kenarı ölç: Menü açılınca kalın görünen kenarın uzunluğunu yazar; açıksa madde «Bu kenarın uzunluğunu gizle» olur.',
         'Tüm kenarları ölç / Kenar uzunluklarını gizle: Bütün kenarların uzunluğunu yazar ya da kaldırır.',
         'Çevresini ölç: Şeklin çevre uzunluğunu yazar.',
         ESITLIK_MADDESI_ILK,

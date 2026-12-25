@@ -151,7 +151,8 @@ export interface Unite {
   kademe: string;
   tema: string;
   yeniKavram: string;
-  oncedenBilinen: string;
+  /** Yoksa öğretmen notunda satırı yazılmaz */
+  oncedenBilinen?: string;
   kalip: string;
   kazanimlar: string[];
   sure: string;

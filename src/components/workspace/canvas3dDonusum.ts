@@ -263,7 +263,7 @@ export function hacimAlanMetni(solid: Solid3DObject, istenen: { hacim?: boolean;
   const sonuclar: string[] = [];
   // Bağlamlar sekmesiyle aynı basamak (2 ondalık)
   if (istenen.hacim) sonuclar.push(`V = ${formatTurkishNumber(calculate3DVolume(solid), 2)} br³`);
-  if (istenen.alan) sonuclar.push(`A = ${formatTurkishNumber(calculate3DSurfaceArea(solid), 2)} birimkare`);
+  if (istenen.alan) sonuclar.push(`A = ${formatTurkishNumber(calculate3DSurfaceArea(solid), 2)} birim kare`);
   return sonuclar.join(' · ');
 }
 

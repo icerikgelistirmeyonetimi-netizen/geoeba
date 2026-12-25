@@ -342,7 +342,7 @@ function interpretFamilyIntent(raw: string, intent: string, scene: SceneReader, 
       const coord = scene.clause?.coords[0];
       const newName = scene.refs.find(r => !r.points.length && !r.objects.length && /^[A-ZÇĞİÖŞÜ](?:_?\d+)?'*$/.test(r.ref.text))?.ref.text;
       const position = coord ?? (nums.length === 2 ? { x: nums[0], y: nums[1] } : /orijin|baslangic noktas/.test(folded) ? { x: 0, y: 0 } : undefined);
-      if (!position) return nums.length ? { clarification: 'Noktanın iki koordinatını yazın; örneğin (2; 3).' } : { command: 'nokta oluştur' };
+      if (!position) return nums.length ? { clarification: 'Noktanın iki koordinatını yazın; örneğin (2, 3).' } : { command: 'nokta oluştur' };
       return { command: `${newName ? newName + ' ' : ''}(${fmt(position.x)}; ${fmt(position.y)}) noktası oluştur` };
     }
     case 'parallel': case 'perpendicular': {
@@ -491,7 +491,7 @@ function interpretFamilyIntent(raw: string, intent: string, scene: SceneReader, 
       if (!target) return { clarification: 'Neyi taşıyalım? Adını yazın (ör. A noktası) veya nesneyi seçin.' };
       if (coord) return { command: `${accusative(target)} (${fmt(coord.x)}; ${fmt(coord.y)}) konumuna taşı` };
       if (step) return { command: `${accusative(target)} ${fmt(numberAt(step[1])!)} birim ${DIRECTIONS[step[2]]} kaydır` };
-      return { clarification: 'Nereye taşıyalım? Koordinat yazın (ör. (3; 4)) ya da “2 birim sağa” gibi yön verin.' };
+      return { clarification: 'Nereye taşıyalım? Koordinat yazın (ör. (3, 4)) ya da “2 birim sağa” gibi yön verin.' };
     }
     case 'rename': {
       const existing = scene.resolved()[0];

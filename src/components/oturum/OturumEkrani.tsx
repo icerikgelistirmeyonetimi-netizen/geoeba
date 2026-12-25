@@ -40,7 +40,7 @@ export function OturumEkrani({ onOturumAc, onAdalaraDon, kapaniyor, secilen }: O
       aria-label="Oturum aç"
     >
       <div className={s.govde}>
-        <p className={s.ipucu}>Oturum açmak için hesabını seç</p>
+        <p className={s.ipucu}>Başlamak için düzeyini seç</p>
         <div className={s.hesaplar} role="group" aria-label="Kademe hesapları">
           {HESAPLAR.map(({ id, ad, siniflar, renk, Simge }, sira) => {
             const aciliyor = !!kapaniyor && secilen === id;

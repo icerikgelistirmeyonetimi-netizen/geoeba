@@ -9,14 +9,14 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { calistir } from '../yorumlayici';
+import { calistir, type Iz } from '../yorumlayici';
 import { sonucIletisi } from '../degerlendirme';
 import { pythonKodu } from '../python';
-import { programKur, sozdeKod, type Program } from '../program';
+import { programKur, sayiMetni, sozdeKod, type Program } from '../program';
 import { KALIPLAR, kalipBul } from '../kaliplar';
 import { KALIPLAR_LISE_10 } from '../kaliplar10';
 import { UNITELER } from '../mufredat';
-import { SINIF10, fibonacci } from '../sinif10';
+import { SINIF10 } from '../sinif10';
 import { KalipKarti } from '../KalipKarti';
 import { TezgahAlani } from '../TezgahAlani';
 import { uniteleriDenetle } from './uniteDenetimi';
@@ -35,6 +35,9 @@ const hazirIleti = (id: string) => {
   const g = gorev(id);
   return sonucIletisi(calistir(g.baslangic as Program, g.dunya, g.hedef).sonuc, g.dunya, g.bitkiAdi);
 };
+
+/** Programın yazdırdıkları */
+const yazdiklari = (iz: Iz) => iz.son.cikti.map((o) => o.parcalar.join(''));
 
 describe('10. sınıf ek üniteleri', () => {
   it('dört ünite: her yeni ünite kardeşinin hemen ardında, no 1–4', () => {
@@ -118,10 +121,10 @@ describe('10. sınıf ek üniteleri', () => {
     expect(hazirIleti('s10-secim-2')).toBe('sayac 15 olmalıydı; program bitince 30 oldu.');
     expect(hazirIleti('s10-secim-5')).toBe('sayac 14 olmalıydı; program bitince 16 oldu.');
     expect(hazirIleti('s10-cebir-2')).toBe('Çıktının 1. öğesi yanlış: (20, −11) yazıldı. O turu adım adım izle.');
-    expect(hazirIleti('s10-cebir-6')).toBe('Çıktı 1, 1, 2, 3, 5, 8, 13, 21 olmalıydı; program 1, 1, 2, 4, 8, 16, 32, 64 yazdırdı.');
+    expect(hazirIleti('s10-cebir-6')).toBe('basamak 4 olmalıydı; program bitince 3 oldu.');
   });
 
-  it('sayılar ve başarı cümleleri: tokalaşma 10, kilit 27, en az bir 3 → 19, kurul 20, Horner 7', () => {
+  it('sayılar ve başarı cümleleri: tokalaşma 10, kilit 27, en az bir 3 → 19, kurul 20, f(2) = 6', () => {
     const son = (id: string, ad: string) => {
       const g = gorev(id);
       return calistir(g.cozum, g.dunya, g.hedef).son.degiskenler[ad];
@@ -130,13 +133,11 @@ describe('10. sınıf ek üniteleri', () => {
     expect(son('s10-secim-3', 'sayac')).toBe(27);
     expect(son('s10-secim-4', 'sonuc')).toBe(19);
     expect(son('s10-secim-6', 'sayac')).toBe(20);
-    expect(son('s10-cebir-1', 's')).toBe(7);
-    const h = gorev('s10-cebir-1');
-    expect(h.basari(calistir(h.cozum, h.dunya, h.hedef))).toContain('Ara değerler 2, 1, 6, 7');
+    expect(son('s10-cebir-1', 'y')).toBe(6);
     // Tahmin görevlerinin hazır kodu doğrudur ve tahmin cevabı ondan hesaplanır
     for (const id of ['s10-secim-1', 's10-cebir-1']) {
       const g = gorev(id);
-      expect(g.tahmin!.cevap(calistir(g.baslangic as Program, g.dunya, g.hedef)), id).toBe(id === 's10-secim-1' ? 10 : 7);
+      expect(g.tahmin!.cevap(calistir(g.baslangic as Program, g.dunya, g.hedef)), id).toBe(id === 's10-secim-1' ? 10 : 6);
     }
   });
 
@@ -148,31 +149,59 @@ describe('10. sınıf ek üniteleri', () => {
     expect(cikti).toHaveLength(16);
   });
 
-  it('gizli sınamalar yakalar: Δ = 0 durumunu unutan kod, sonucu ezbere yazan kod', () => {
+  it('gizli sınamalar yakalar: sonucu ezbere yazan kod', () => {
     const g = gorev('s10-cebir-3');
-    const eksik = programKur([['ata', 'delta', [['b', '×', 'b'], '-', [[4, '×', 'a'], '×', 'c']]], ['eger', ['delta', '>', 0], [['ata', 'kok', 2]], [['ata', 'kok', 0]]]]);
-    expect(calistir(eksik, g.dunya, g.hedef).sonuc.basarili).toBe(true);
-    expect(g.ekSinamalar!.some((s) => !calistir(eksik, s.dunya, s.hedef).sonuc.basarili)).toBe(true);
+    const sabit = programKur([['yaz', [3]]]);
+    expect(calistir(sabit, g.dunya, g.hedef).sonuc.basarili).toBe(true);
+    expect(g.ekSinamalar!.some((s) => !calistir(sabit, s.dunya, s.hedef).sonuc.basarili)).toBe(true);
     const b = gorev('s10-secim-5');
     const ezber = programKur([['ata', 'sayac', 14]]);
     expect(calistir(ezber, b.dunya, b.hedef).sonuc.basarili).toBe(true);
     expect(b.ekSinamalar!.some((s) => !calistir(ezber, s.dunya, s.hedef).sonuc.basarili)).toBe(true);
   });
 
-  it('Python görünümü: iç döngü range(i + 1, …), Horner for a in K', () => {
-    const t = gorev('s10-secim-1');
-    expect(pythonKodu(t.cozum, t.dunya)).toContain('for j in range(i + 1, 6):');
-    const h = gorev('s10-cebir-1');
-    const py = pythonKodu(h.cozum, h.dunya);
-    expect(py).toContain('K = [2, -3, 4, -5]');
-    expect(py).toContain('for a in K:');
-    expect(py).toContain('s = s * x + a');
+  it('doğrusal fonksiyonun sıfırı: −b ÷ a; a = 2, b = −6 → 3 ve a = −4, b = 2 → 0,5', () => {
+    const g = gorev('s10-cebir-3');
+    const [ek] = g.ekSinamalar!;
+    expect(sozdeKod(g.cozum)).toContain('x0 ← (0 − b) ÷ a');
+    expect(yazdiklari(calistir(g.cozum, g.dunya, g.hedef))).toEqual(['3']);
+    expect(ek.dunya.degiskenler).toEqual({ a: -4, b: 2 });
+    expect(yazdiklari(calistir(g.cozum, ek.dunya, ek.hedef))).toEqual(['0,5']);
   });
 
-  it('yardımcı: fibonacci', () => {
-    expect(fibonacci(10)).toEqual([1, 1, 2, 3, 5, 8, 13, 21, 34, 55]);
-    expect(fibonacci(1)).toEqual([1]);
-    expect(fibonacci(0)).toEqual([]);
+  it('ortalama alarak yaklaşma: 1 ile 2 arasında beş yarılama 1,40625 verir; her değer tam yazılır', () => {
+    const g = gorev('s10-cebir-4');
+    const iz = calistir(g.cozum, g.dunya, g.hedef);
+    expect(yazdiklari(iz)).toEqual(['1,5', '1,25', '1,375', '1,4375', '1,40625']);
+    expect(g.basari(iz)).toContain('1,5 · 1,25 · 1,375 · 1,4375 · 1,40625');
+    // Bitmeyen ondalık kısaltılır
+    expect([1 / 3, 2 / 3, 0.125, -1.5, 12].map(sayiMetni)).toEqual(['0,33', '0,67', '0,125', '−1,5', '12']);
+  });
+
+  it('basamak sayma: 1000 → 4, 10 → 2, 7 → 1; tam bölüm n − n mod 10 ile', () => {
+    const g = gorev('s10-cebir-6');
+    const basamak = (p: Program, d = g.dunya) => calistir(p, d, g.hedef).son.degiskenler.basamak;
+    expect(basamak(g.cozum)).toBe(4);
+    expect(g.ekSinamalar!.map((s) => [s.dunya.degiskenler!.n, basamak(g.cozum, s.dunya)])).toEqual([[10, 2], [7, 1]]);
+    expect(sozdeKod(g.cozum)).toContain('n < 10 OLANA KADAR TEKRARLA');
+    expect(sozdeKod(g.cozum)).toContain('n ← (n − n mod 10) ÷ 10');
+  });
+
+  it('10. sınıf programının dışındaki konular geçmez: Horner, diskriminant, bileşke, Fibonacci', () => {
+    const metin = JSON.stringify([SINIF10.map((u) => ({ ...u, gorevler: u.gorevler.map((g) => ({ ...g, basari: g.basari(calistir(g.cozum, g.dunya, g.hedef)) })) })), KALIPLAR_LISE_10, kalipBul('fonksiyon')]);
+    expect(metin).not.toMatch(/Horner|Fibonacci|diskriminant|delta|Δ|bileşke|∘/i);
+  });
+
+  it('Python görünümü: iç döngü range(i + 1, …), yarılama ve while', () => {
+    const t = gorev('s10-secim-1');
+    expect(pythonKodu(t.cozum, t.dunya)).toContain('for j in range(i + 1, 6):');
+    const py = (id: string) => pythonKodu(gorev(id).cozum, gorev(id).dunya);
+    expect(py('s10-cebir-1')).toContain('y = 2 * x * x - 3 * x + 4');
+    expect(py('s10-cebir-3')).toContain('x0 = (0 - b) / a');
+    expect(py('s10-cebir-4')).toContain('orta = (sol + sağ) / 2');
+    expect(py('s10-cebir-4')).toContain('if orta * orta > 2:');
+    expect(py('s10-cebir-6')).toContain('while n >= 10:');
+    expect(py('s10-cebir-6')).toContain('n = (n - n % 10) / 10');
   });
 
   it('emoji yok; kurgusal veri; yalnız 10. sınıf kodları', () => {

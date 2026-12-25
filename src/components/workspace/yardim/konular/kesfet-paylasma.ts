@@ -41,7 +41,7 @@ const paylasma: YardimKonusu = {
       gorsel: {
         dosya: 'kesfet-adres-cubugu.webp',
         aciklama: 'Adres çubuğunda çizimi taşıyan bağlantı',
-        cekim: 'Lise oturumu; sahnede A(0; 0), B(4; 0), C(1; 3) üçgeni olsun; tarayıcı penceresinin üst kısmını, «#/studyo/paylas/lise/…» adresi ve stüdyonun menü çubuğu birlikte görünecek biçimde çek.',
+        cekim: 'Lise oturumu; sahnede A(0, 0), B(4, 0), C(1, 3) üçgeni olsun; tarayıcı penceresinin üst kısmını, «#/studyo/paylas/lise/…» adresi ve stüdyonun menü çubuğu birlikte görünecek biçimde çek.',
         kademeler: ['ortaokul', 'lise'],
       },
     },
@@ -55,7 +55,7 @@ const paylasma: YardimKonusu = {
         'Bağlantıyı bir iletiye, e-postaya ya da ders sayfasına yapıştırın.',
       ],
       metin:
-        'Pencere, bağlantıyı açan kişinin stüdyoyu hangi oturumda ve hangi görünümde (2B ya da 3B) göreceğini söyler. Bağlantıda 2D nesneler, 3D cisimler, açık olan görünüm, yakınlaştırma ve kaydırma, ızgara ve stil ayarları bulunur.',
+        'Pencere, bağlantıyı açan kişinin stüdyoyu hangi oturumda ve hangi görünümde (2B ya da 3B) göreceğini söyler. Bağlantıda 2B nesneler, 3B cisimler, açık olan görünüm, yakınlaştırma ve kaydırma, ızgara ve stil ayarları bulunur.',
       gorsel: {
         dosya: 'kesfet-baglantiyla-paylas.webp',
         aciklama: 'Bağlantıyla paylaş penceresi',
@@ -69,7 +69,7 @@ const paylasma: YardimKonusu = {
       metin:
         'Paylaşım bağlantısı «…#/studyo/paylas/<kademe>/<çizim>» biçimindedir: <kademe> stüdyonun hangi oturumda açılacağını (ilkokul, ortaokul, lise) söyler, sondaki uzun kısım da sıkıştırılmış çizimin kendisidir. Çizim bir sunucuda saklanmaz; bağlantı onu taşır. Bu yüzden paylaştıktan sonra yaptığınız değişiklikler eski bağlantıda görünmez: değişiklikten sonra yeniden paylaşın.',
       maddeler: [
-        'Bağlantıda olanlar: noktalar, şekiller, fonksiyonlar, sürgüler ve değerleri, sürgü bağları, yazılar ve formüller (genişlikleriyle), görseller, 3D cisimler.',
+        'Bağlantıda olanlar: noktalar, şekiller, fonksiyonlar, sürgüler ve değerleri, sürgü bağları, yazılar ve formüller (genişlikleriyle), görseller, 3B cisimler.',
         'Görünüm de taşınır: yakınlaştırma ve kaydırma, ızgara, eksenler, ölçüler, stil ayarları ve açıksa A4 sayfa düzeni.',
         'Bağlantıyı açan herkes çizimi görebilir; kişisel bilgi taşımaz ama paylaşmak istemediğiniz bir şey eklemeyin.',
       ],
@@ -154,7 +154,7 @@ const kaydetmeIndirme: YardimKonusu = {
       baslik: 'Çalışmayı dosyaya kaydetme ve açma',
       kademeler: ['ortaokul', 'lise'],
       maddeler: [
-        'Dosya > Kaydet (Ctrl+S) ya da «Farklı Kaydet...»: çalışmanın adını yazın, dosya türünü seçin ve Kaydet’e basın. Dosyada 2D nesneler, 3D cisimler, görünüm ve stil ayarları bulunur.',
+        'Dosya > Kaydet (Ctrl+S) ya da «Farklı Kaydet...»: çalışmanın adını yazın, dosya türünü seçin ve Kaydet’e basın. Dosyada 2B nesneler, 3B cisimler, görünüm ve stil ayarları bulunur.',
         'Çift tıklayınca açılan dosya (.html): dosyaya çift tıklayınca çizim tarayıcıda açılır. Başka öğretmenlere göndermeye uygundur.',
         'Çalışma dosyası (.geoeba): yalnız Çizim Stüdyosu’nda, Dosya > Aç ile açılır.',
         'Kaydedilen yeri seçtiyseniz sonraki Kaydet (Ctrl+S) aynı dosyaya yazar.',
@@ -225,10 +225,10 @@ const kaydetmeIndirme: YardimKonusu = {
         'Dosya > «Bağlantıyla paylaş» çizimi taşıyan bir bağlantı (URL) hazırlar ve panoya kopyalar: «…#/studyo/paylas/<kademe>/<çizim>». Bağlantıyı açan kişi aynı çizimi, aynı kademe oturumunda görür; dosya indirmesi gerekmez. Çizim büyüdükçe bağlantı uzar; görseller bağlantıyı en çok uzatandır. Ayrıntılar «Çizimi bağlantıyla paylaşma» konusundadır.',
     },
     {
-      baslik: '2D tuvali dışa aktarın',
+      baslik: '2B tuvali dışa aktarın',
       kademeler: ['ortaokul', 'lise'],
       metin:
-        'Dışa aktarma ve yazdırma 2D çizim düzlemini alır. 3D uzay etkinken «Dışa aktarılacak çizim alanı bulunamadı» uyarısı çıkar: önce 2D düğmesiyle (ya da yan yana düzende 2D tuvale tıklayarak) 2D’ye geçin.',
+        'Dışa aktarma ve yazdırma 2B çizim düzlemini alır. 3B uzay etkinken «Dışa aktarılacak çizim alanı bulunamadı» uyarısı çıkar: önce 2B düğmesiyle (ya da yan yana düzende 2B tuvale tıklayarak) 2B’ye geçin.',
     },
     {
       baslik: 'Yazarak kaydedilmez',

@@ -7,11 +7,12 @@
  */
 import React from 'react';
 import { zarGorunenYuzler, zarYuzuYazisi } from './deneySahnesi';
-import type { Sablon, Sonuc } from './olasilik';
+import { KOSULLU_CIKTILAR, type Sablon, type Sonuc } from './olasilik';
 
-/** 2B sayı küplerinin üst yüzleri: sonuç varsa sonuç, yoksa 3B sahnenin açılış duruşu (1; ikinci küp 3). */
+/** 2B sayı küplerinin üst yüzleri: sonuç varsa sonuç, yoksa 3B sahnenin açılış duruşu (1; ikinci küp 3, koşullu olasılıkta 5). */
 export function svgZarlari(sablon: Sablon, sonuc: Sonuc | null): number[] {
-  if (sonuc?.tur === 'zar' && sonuc.zarlar.length) return [...sonuc.zarlar];
+  if ((sonuc?.tur === 'zar' || sonuc?.tur === 'kosullu') && sonuc.zarlar.length) return [...sonuc.zarlar];
+  if (sablon.tur === 'kosullu') return [...KOSULLU_CIKTILAR[0]];
   return sablon.tur === 'zar' && sablon.ikiZar ? [1, 3] : [1];
 }
 

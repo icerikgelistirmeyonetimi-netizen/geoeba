@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { Laboratuvar } from '../index';
 import { SinifSecici } from '../SinifSecici';
 import { SpektrumGorunumu } from '../SpektrumGorunumu';
-import { bosDurum, durumuCoz, durumuSerilestir, sablonuGuncelle, sinifSec, sablonTuruSec, type LabDurumu } from '../durum';
+import { bosDurum, durumuCoz, durumuSerilestir, oznelKilidiDegistir, sablonuGuncelle, sinifSec, sablonTuruSec, teorikBul, type LabDurumu } from '../durum';
 import { varsayilanSablon } from '../olasilik';
 import { ortaokulTeorikFormulu, tumleyenAdi } from '../OlayPaneli';
 import { teorikOlasilik } from '../olasilik';
@@ -156,7 +156,7 @@ describe('arayüz: sınıf seçimi ve sınıfların laboratuvarı', () => {
     expect(m).not.toContain('Gerçekleşen / toplam deneme');
     expect(topluDugmeleri(html)).toEqual([10, 20, 30]);
     expect(m).toContain('Tekrar: 0 / 30');
-    expect(m).not.toMatch(/Teorik|Öznel|Deneme sayısı arttıkça|yakınsama|Log ölçek|Büyük Sayılar|Galton/);
+    expect(m).not.toMatch(/Teorik|Öznel|Deneme sayısı arttıkça|yakınsama|Logaritmik|Büyük sayılar|Galton/);
     expect(m).toContain('Sıklık tablosu');
     expect(m).toContain('Göreli sıklık');
     expect(html).toContain('data-sinif-rozeti="6"');
@@ -171,26 +171,26 @@ describe('arayüz: sınıf seçimi ve sınıfların laboratuvarı', () => {
     for (const n of [10, 20, 30]) expect(html).toMatch(new RegExp(`<button[^>]*disabled=""[^>]*data-toplu="${n}"`));
   });
 
-  it('7. sınıf: teorik kart (örnek uzay, yaklaşık sembolü yok) ve tümleyen; göreli sıklık grafiği; öznel ve deneysel kart yok', () => {
-    const html = lab(7);
+  it('7. sınıf: teorik kart (yaklaşık sembolü yok) ve tümleyen; göreli sıklık grafiği; öznel ve deneysel kart yok', () => {
+    const html = lab(7, teorikBul(sinifSec(bosDurum(), 7)));
     const m = metin(html);
     expect(kartlar(html)).toEqual(['teorik']);
-    expect(m).toContain('İstenen durum / Örnek uzay = 1 / 2');
+    expect(m).toContain('Olaya ait çıktı sayısı / Tüm olası çıktı sayısı = 1 / 2');
     expect(m).toContain('Tümleyeni (tura gelmeme): 1/2');
     expect(m).toContain('1/2 + 1/2 = 1');
     expect(m).toContain('Deneme sayısı arttıkça göreli sıklık');
-    expect(m).not.toMatch(/≈|Log ölçek|Büyük Sayılar|Öznel|Deneysel olasılık/);
+    expect(m).not.toMatch(/≈|Logaritmik|Büyük sayılar|Öznel|Deneysel olasılık/);
     expect(topluDugmeleri(html)).toEqual([10, 100, 1000]);
     expect(m).not.toContain('Tekrar:');
   });
 
-  it('8. sınıf: üç kart, karşılaştırma ve deneme sayısı grafiği; log ölçek ve "Büyük Sayılar Kanunu" yok', () => {
+  it('8. sınıf: üç kart, karşılaştırma ve deneme sayısı grafiği; logaritmik ölçek ve "Büyük sayılar yasası" yok', () => {
     const html = lab(8);
     const m = metin(html);
     expect(kartlar(html)).toEqual(['oznel', 'teorik', 'deneysel']);
     expect(m).toContain('Öznel · Deneysel · Teorik');
     expect(m).toContain('Deneme sayısı arttıkça deneysel olasılık');
-    expect(m).not.toMatch(/Log ölçek|Büyük Sayılar|Galton/);
+    expect(m).not.toMatch(/Logaritmik|Büyük sayılar|Galton/);
   });
 
   it('8. sınıf çarkı: gerçek yaşam durumları seçilebilir; hazır durumda görev durumun cümlesi', () => {
@@ -207,13 +207,128 @@ describe('arayüz: sınıf seçimi ve sınıfların laboratuvarı', () => {
     expect(metin(lab(9, sablonTuruSec(sinifSec(bosDurum(), 9), 'zar')))).toContain('İki sayı küpü (toplam)');
   });
 
-  it('Galton sekmesi yalnız 10. sınıfta; lise grafiklerinde log ölçek ve Büyük Sayılar Kanunu durur', () => {
-    for (const s of [6, 7, 8, 9] as const) expect(metin(lab(s))).not.toContain('Galton Tahtası');
+  it('Galton ve koşullu olasılık sekmeleri yalnız 10. sınıfta; lisede "Büyük sayılar yasası" var, logaritmik ölçek yok (11. sınıf konusu)', () => {
+    for (const s of [6, 7, 8, 9] as const) expect(metin(lab(s))).not.toMatch(/Galton Tahtası|Koşullu/);
     const on = metin(lab(10));
     expect(on).toContain('Galton Tahtası');
-    expect(on).toContain('Log ölçek');
-    expect(on).toContain('Büyük Sayılar Kanunu');
+    expect(on).toContain('Koşullu Olasılık');
+    for (const s of [9, 10] as const) {
+      expect(metin(lab(s))).toContain('Büyük sayılar yasası');
+      expect(metin(lab(s))).not.toMatch(/Logaritmik|Log ölçek|Büyük Sayılar Kanunu/);
+      // Kayıtta açık kalmış ölçek tercihi de ekseni değiştirmez
+      const d = sinifSec(bosDurum(), s);
+      expect(lab(s, { ...d, logOlcek: true })).toBe(lab(s, d));
+    }
     expect(kartlar(lab(10))).toEqual(['teorik', 'deneysel']);
+  });
+});
+
+describe('teorik değer 7. ve 8. sınıfta öğrenci bulmadan görünmez (Atölye raporu No 8, 12, 13)', () => {
+  /** Ekranda teorik değerin izi: kart, karşılaştırma sütunu, yakınsama çizgisi ve anahtarı, ekran okuyucu metinleri */
+  const izler = (html: string) => ({
+    kart: html.includes('data-teorik-formul'),
+    cizgi: html.includes('data-teorik-cizgi'),
+    seslendirme: /aria-label="[^"]*[Tt]eorik %/.test(html),
+  });
+  const acik = { kart: true, cizgi: true, seslendirme: true };
+  const kapali = { kart: false, cizgi: false, seslendirme: false };
+
+  it('7. sınıf: üç kutu ve "Kontrol et"; bulununca hepsi birlikte açılır; şablon ya da olay değişince yeniden kapanır', () => {
+    const d = sinifSec(bosDurum(), 7);
+    const html = lab(7, d);
+    expect(izler(html)).toEqual(kapali);
+    const m = metin(html);
+    for (const y of ['Olaya ait çıktı sayısı', 'Tüm olası çıktı sayısı', 'Tümleyenin olasılığı', 'Kontrol et']) expect(m).toContain(y);
+    expect(html.match(/data-sayim="/g)).toHaveLength(3);
+    expect(m).not.toMatch(/1\/2|%50,0/);
+    const bulundu = teorikBul(d);
+    expect(izler(lab(7, bulundu))).toEqual(acik);
+    expect(izler(lab(7, sablonuGuncelle(bulundu, { tur: 'para', istenen: 'yazi' })))).toEqual(kapali);
+    expect(izler(lab(7, sablonTuruSec(bulundu, 'zar')))).toEqual(kapali);
+  });
+
+  it('8. sınıf: tahmin kilitlenene kadar "Önce tahminini kilitle."; kilit açılınca yeniden gizlenir', () => {
+    const d = sinifSec(bosDurum(), 8);
+    const html = lab(8, d);
+    expect(izler(html)).toEqual(kapali);
+    expect(metin(html)).toContain('Önce tahminini kilitle.');
+    expect(html).toMatch(/aria-label="Öznel [^"]*Teorik gizli"/);
+    const kilitli = oznelKilidiDegistir(d);
+    expect(izler(lab(8, kilitli))).toEqual(acik);
+    expect(metin(lab(8, kilitli))).not.toContain('Önce tahminini kilitle.');
+    expect(izler(lab(8, oznelKilidiDegistir(kilitli)))).toEqual(kapali);
+  });
+
+  it('9. ve 10. sınıfta değer hep görünür; 6. sınıfta teorik hiç yok', () => {
+    for (const s of [9, 10] as const) expect(izler(lab(s))).toEqual(acik);
+    expect(izler(lab(6))).toEqual(kapali);
+  });
+
+  it('penaltı çarkı: kartın adı ve kaynağı, üç yaklaşım düğmesi; öteki çarklarda yok', () => {
+    const cark = sablonTuruSec(sinifSec(bosDurum(), 8), 'cark');
+    const penalti = sablonuGuncelle(cark, hazirCarkSablonu(HAZIR_CARKLAR.find((h) => h.id === 'penalti')!));
+    const html = lab(8, penalti);
+    const m = metin(html);
+    expect(m).toContain('Çark modelinin olasılığı');
+    expect(m).toContain('Bu değer oyuncunun geçmiş atışlarından alındı.');
+    expect(Array.from(html.matchAll(/data-yaklasim="([a-z]+)"/g), (x) => x[1])).toEqual(['oznel', 'deneysel', 'teorik']);
+    expect(m).not.toContain('Teorik olasılık');
+    // Tahmin kilitlenince değer çark modelinin adıyla görünür
+    const acikHtml = lab(8, oznelKilidiDegistir(penalti));
+    expect(acikHtml).toMatch(/aria-label="Öznel [^"]*Çark modeli %70,0"/);
+    expect(metin(acikHtml)).toContain('10 eş parçanın 7’si “Gol”.');
+    for (const h of [cark, sablonuGuncelle(cark, hazirCarkSablonu(HAZIR_CARKLAR[0]))]) {
+      expect(lab(8, h)).not.toContain('data-yaklasim-sorusu');
+      expect(metin(lab(8, h))).toContain('Teorik olasılık');
+    }
+  });
+});
+
+describe('arayüz düzeltmeleri (Atölye raporu)', () => {
+  it('No 11: Görevler sekmesi yalnız 7. sınıfta', () => {
+    for (const s of [6, 7, 8, 9, 10] as const) expect(metin(lab(s)).includes('Görevler'), String(s)).toBe(s === 7);
+  });
+
+  it('No 16: koşullu olasılık şablonu: tabloda beş çıktı öne çıkar, yanıt girilmeden değer görünmez, bulununca 1/5', () => {
+    const d = sablonTuruSec(sinifSec(bosDurum(), 10), 'kosullu');
+    const html = lab(10, d);
+    const m = metin(html);
+    expect(m).toContain('Koşullu olasılık · MAT.10.7.1');
+    expect(m).toContain('Toplamın 6 olduğu biliniyor. İki sayının aynı gelme olasılığı kaçtır?');
+    expect(Array.from(html.matchAll(/data-kosul="true"[^>]*>(\d), (\d)</g), (x) => [Number(x[1]), Number(x[2])])).toEqual([[1, 5], [2, 4], [3, 3], [4, 2], [5, 1]]);
+    expect(html).toContain('data-kosullu-yanit');
+    expect(html).not.toContain('data-teorik-formul');
+    expect(html).not.toContain('data-teorik-cizgi');
+    const bulundu = metin(lab(10, teorikBul(d)));
+    expect(bulundu).toContain('Olaya ait çıktı sayısı / Tüm olası çıktı sayısı = 1 / 5');
+    expect(bulundu).toContain('%20,0');
+  });
+
+  it('No 31: 6. sınıfta karşılaştırma yalnız sözle; 7. sınıftan sonra simgeyle', () => {
+    const zar = (s: OlasilikSinifi) => lab(s, sablonuGuncelle(sablonTuruSec(sinifSec(bosDurum(), s), 'zar'), { tur: 'zar', ikiZar: false, istenen: { tip: 'enAz', deger: 4 } }));
+    expect(metin(zar(6))).toContain('En az');
+    expect(metin(zar(6))).toContain('En fazla');
+    expect(metin(zar(6))).not.toMatch(/[≥≤]/);
+    expect(metin(zar(7))).toContain('≥ (en az)');
+  });
+
+  it('No 34: Galton tablosunun çubuk sütunu dar laboratuvarda yok; öteki tablolarda var', () => {
+    const cubuk = (html: string) => metin(html).includes('Çubuk');
+    expect(cubuk(lab(10, sablonTuruSec(sinifSec(bosDurum(), 10), 'galton')))).toBe(false);
+    expect(cubuk(lab(10))).toBe(true);
+  });
+
+  it('No 35: 11 ve 12. sınıf notu lise sınıfları görünürken yazılır', () => {
+    const not = '11 ve 12. sınıflar 9 ve 10. sınıf deneylerini kullanabilir.';
+    expect(metin(renderToStaticMarkup(<SinifSecici siniflar={[9, 10]} onSec={bos} />))).toContain(not);
+    expect(metin(renderToStaticMarkup(<SinifSecici siniflar={[5, 6, 7, 8]} onSec={bos} />))).not.toContain(not);
+  });
+
+  it('No 40: toplu düğmeler "1000" ve "10 000" (bölünmez boşluk); ad "Madenî Para"', () => {
+    const html = lab(10);
+    expect(html).toMatch(/data-toplu="1000"[^>]*>1000</);
+    expect(html).toMatch(/data-toplu="10000"[^>]*>10\u00a0000</);
+    expect(metin(html)).toContain('Madenî Para');
   });
 });
 
@@ -256,7 +371,7 @@ describe('tümleyen ve ortaokul formülü', () => {
   it('tümleyenin adı olumsuz eylemle; formülde yaklaşık sembolü yok', () => {
     expect(tumleyenAdi(varsayilanSablon('cark'))).toBe('okun kırmızı dilimde durmama');
     expect(tumleyenAdi(varsayilanSablon('torba'))).toBe('kırmızı bilye çekmeme');
-    expect(ortaokulTeorikFormulu(teorikOlasilik(varsayilanSablon('torba')))).toBe('İstenen durum / Örnek uzay = 3 / 10');
-    expect(ortaokulTeorikFormulu(teorikOlasilik(varsayilanSablon('zar')))).toBe('İstenen durum / Örnek uzay = 1 / 6');
+    expect(ortaokulTeorikFormulu(teorikOlasilik(varsayilanSablon('torba')))).toBe('Olaya ait çıktı sayısı / Tüm olası çıktı sayısı = 3 / 10');
+    expect(ortaokulTeorikFormulu(teorikOlasilik(varsayilanSablon('zar')))).toBe('Olaya ait çıktı sayısı / Tüm olası çıktı sayısı = 1 / 6');
   });
 });

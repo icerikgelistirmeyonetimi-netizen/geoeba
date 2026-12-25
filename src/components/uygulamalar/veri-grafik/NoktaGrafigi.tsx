@@ -147,6 +147,8 @@ export interface NoktaGrafigiProps {
   sekil?: NoktaSekli;
   /** Nesne / şekil grafiğinin anahtarı ("Her resim 1 öğrenciyi gösterir."): üst satırda; yalnız şekil ya da nesneyle */
   sekilAnahtari?: string;
+  /** Şekil grafiğinin eksenin altındaki notu ("1 şekil = 1 öğrenci"; 4. sınıf); verilince üst satıra anahtar yazılmaz */
+  sekilNotu?: string;
   /**
    * Sayısal yatay eksen sayı doğrusu gibi iki ucu oklu çizilir (TEGM, ortaokul ve lise, 21.10.2026); düşey eksen
    * yoktur. Verilmezse eksen düz çizgidir (ilkokul).
@@ -473,6 +475,7 @@ export function NoktaGrafigi({
   yanYanaParcalar = false,
   sekil = 'nokta',
   sekilAnahtari,
+  sekilNotu,
   eksenOklari = false,
 }: NoktaGrafigiProps) {
   /** Türetilmiş satırın asıl tablodaki satırı (karşılık yoksa kendisi) */
@@ -501,7 +504,10 @@ export function NoktaGrafigi({
   /** Veri işareti: şekil ve nesne yalnız kategorik değişkende (sayısal eksende hep nokta) */
   const isaret: NoktaSekli = kategorik ? sekil : 'nokta';
   /** Şekil / nesne grafiğinin anahtar yazısı (üst satır) */
-  const anahtarYazisi = isaret === 'sekil' ? 'Her bir veri bir şekle karşılık gelmektedir.' : isaret === 'nesne' ? sekilAnahtari ?? 'Her bir resim bir veriyi gösterir.' : null;
+  const anahtarYazisi =
+    isaret === 'sekil' ? (sekilNotu ? null : 'Her bir veri bir şekle karşılık gelmektedir.') : isaret === 'nesne' ? sekilAnahtari ?? 'Her bir resim bir veriyi gösterir.' : null;
+  /** Şekil grafiğinin alt satırdaki notu */
+  const altNot = isaret === 'sekil' && sekilNotu ? sekilNotu : '';
   const sutunAdi = atanmis ? tablo.sutunlar[sutun].ad : '';
   /** Renk anahtarı bu grafiğin değişkeninden farklıysa noktalar onun renklerini alır ve lejant çizilir */
   const anahtar = renkEslemi && atanmis && renkEslemi.sutun !== sutun && renkEslemi.sutun >= 0 && renkEslemi.sutun < tablo.sutunlar.length ? renkEslemi : null;
@@ -714,7 +720,7 @@ export function NoktaGrafigi({
     const grupNotu = gruplu ? `grup genişliği ${sayiMetni(aralik, gosterimOndaligi([aralik]))}` : '';
     // Eksen adının yanında veri sayısı yazılmaz (uzman incelemesi, 4. tur); panel başlığı varken sayısal eksende yalnız grup notu
     const adMetni = kategorik ? sutunAdi : baslik ? grupNotu : `${sutunAdi}${grupNotu ? `  (${grupNotu})` : ''}`;
-    const eksikMetni = eksik > 0 && dolu > 0 ? `${eksik} satırda değer yok` : '';
+    const eksikMetni = [altNot, eksik > 0 && dolu > 0 ? `${eksik} satırda değer yok` : ''].filter(Boolean).join(' · ');
     const ortancaMetni = ortancaDeger !== null ? olcuMetni('Ortanca', ortancaDeger, ondalik) : '';
     const ortancaG = ortancaMetni.length * HARF + 18;
     const ortancaX = ortancaMumkun && olcek && ortancaDeger !== null ? sinirla(olcek.ileri(ortancaDeger) - ortancaG / 2, 4, W - 4 - ortancaG) : 0;
@@ -1223,6 +1229,7 @@ export function NoktaGrafigi({
     yuzdesiz,
     yanYanaParcalar,
     anahtarYazisi,
+    altNot,
   ]);
 
   const { SOL, UST, taban, alanG, alanY, eksen, olcek, konumlar, ondalik } = c;
@@ -1629,7 +1636,15 @@ export function NoktaGrafigi({
         </text>
       )}
       {c.eksikMetni && konumlar.length > 0 && (
-        <text x={SOL} y={taban + c.adY + 14} fontSize={13} fontWeight={600} fill={RENK.solukMetin} data-eksik-satir>
+        <text
+          x={SOL}
+          y={taban + c.adY + 14}
+          fontSize={13}
+          fontWeight={600}
+          fill={RENK.solukMetin}
+          data-eksik-satir={c.eksikMetni !== altNot || undefined}
+          data-sekil-notu={altNot !== '' || undefined}
+        >
           {c.eksikMetni}
         </text>
       )}

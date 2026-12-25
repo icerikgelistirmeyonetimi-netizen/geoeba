@@ -19,10 +19,11 @@
  * kararı: kullanıcı, 20.10). Nokta grafiğindeki sütun dönüşümü yerine ayrı Sütun sekmesi kullanılır.
  * Örneğe bağlı olmayan tabloda bütün sayısal ölçüler kullanılabilir.
  *
- * İlkokul (alan uzmanı incelemesi, 4. tur, satır 181; TYMM MAT.1.4.1, MAT.2.4.1, MAT.3.4.1, MAT.4.4.2): kategorik veri,
- * en çok iki veri grubu; merkezi eğilim ve yayılım ölçüsü, yüzde ve açı yok; daire, çizgi, kök-yaprak ve saçılım yok.
+ * İlkokul (alan uzmanı incelemesi, 4. tur, satır 181; TYMM MAT.1.4.1, MAT.2.4.1, MAT.3.4.1, MAT.4.4.2): kategorik veri
+ * (3. ve 4. sınıfta sayarak elde edilen veri de), en çok iki veri grubu; merkezi eğilim ve yayılım ölçüsü, yüzde ve açı
+ * yok; sütun, daire, çizgi, kök-yaprak ve saçılım yok (sütun grafiği 5. sınıfta başlar).
  * Programın temsilleri: çetele ve sıklık tablosu (İstatistik sekmesi "Çetele ve sıklık tablosu" adını alır, ayrı çizgili tablolar) ve sınıfın grafiği — 1. sınıf nesne grafiği (her veri bir resim), 2. sınıf şekil grafiği (her veri bir kare),
- * 3. sınıf nokta grafiği, 4. sınıf nokta grafiği ve ayrı sütun grafiği sekmesi.
+ * 3. sınıf nokta grafiği, 4. sınıf nokta grafiği ve kategorik değişkende "Şekil grafiği" görünümü (1 şekil = 1 öğrenci).
  * Kademe menüsünde İlkokul seçiliyken 1–4. sınıf örneğine bağlı olmayan her tablo (kendi tablonuz, veri toplama, 5–8.
  * sınıf örneği) ilkokulun ortak kurallarıyla (ILKOKUL_KURALLARI: şekil grafiği ve tablolar) çalışır.
  */
@@ -59,6 +60,8 @@ export interface SinifKurallari {
   sekmeAdlari: Partial<Record<GrafikTuru, string>>;
   /** Nokta sekmesinde her veri: nokta, şekil (kare) ya da nesne (resim) */
   noktaSekli: NoktaSekli;
+  /** Nokta sekmesinde, kategorik değişkende "Şekil grafiği" düğmesi (4. sınıf); verilmezse yok */
+  sekilSecenegi?: boolean;
   /** Sıklık tablosunda çetele (ilkokul: çetele ve sıklık tablosu birlikte) */
   cetele: boolean;
   /** Eski kayıt uyumluluğu: dönüşüm kapalı; sütun grafiği ayrı sekmede. */
@@ -126,9 +129,10 @@ const KURALLAR: Record<SinifDuzeyi, Omit<SinifKurallari, 'sinif'>> = {
   },
   4: {
     ...ILKOKUL_ORTAK,
-    sekmeler: ['nokta', 'sutun', 'istatistik'],
-    sekmeAdlari: { nokta: 'Nokta grafiği', sutun: 'Sütun grafiği', istatistik: SIKLIK_TABLOSU },
+    sekmeler: ['nokta', 'istatistik'],
+    sekmeAdlari: { nokta: 'Nokta grafiği', istatistik: SIKLIK_TABLOSU },
     noktaSekli: 'nokta',
+    sekilSecenegi: true,
     sutunaDonustur: false,
   },
   5: {
@@ -189,7 +193,7 @@ export const ZENGINLESTIRME_KURALLARI: SinifKurallari = { ...SERBEST_KURALLAR, s
 
 /**
  * İlkokul kademesinde 1–4. sınıf örneğine bağlı olmayan tablo (kendi tablonuz, veri toplama, 5–8. sınıf örneği):
- * ilkokulun en geniş temsilleri (4. sınıf) — nokta grafiği, sütun grafiği, çetele ve sıklık tablosu; ölçü, yüzde, açı yok
+ * 2. sınıfın temsilleri — şekil grafiği, çetele ve sıklık tablosu; ölçü, yüzde, açı yok
  */
 export const ILKOKUL_KURALLARI: SinifKurallari = { ...KURALLAR[2], sinif: null };
 

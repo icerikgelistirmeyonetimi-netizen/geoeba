@@ -130,7 +130,11 @@ function isKnownWord(word: string, vocabularies: Map<string, string>[], extra: S
 }
 
 /** Öneriler kullanıcı seçmeden çalıştırılmaz; sayılar, nokta adları ve formüller korunur. */
-export function searchCommands(raw: string, options: { examples?: string[]; history?: string[]; labels?: string[] } = {}): CommandSuggestion[] {
+export function searchCommands(raw: string, options: {
+  examples?: string[]; history?: string[]; labels?: string[];
+  /** Bu kademede kapalı komut (workspace/komutKapisi.ts): önerilmez, yerine sıradaki açık örnek gelir */
+  kapali?: (example: string) => boolean;
+} = {}): CommandSuggestion[] {
   const normalized = normalizeCommand(raw);
   if (normalized.length < 2 || normalized.length > 500 || /[=\n]/.test(raw) || NEGATIVE.test(normalized)) return [];
   const base = lexicon();
@@ -221,19 +225,20 @@ export function searchCommands(raw: string, options: { examples?: string[]; hist
       score: score / query.length - tokens.length * 0.03 + (startsWith ? 2 : 0) + bonus }];
   }).sort((a, b) => b.score - a.score || a.order - b.order);
 
-  const suggestions: CommandSuggestion[] = changed && typo && correctedKey !== normalized ? [{ text: corrected, kind: 'correction' }] : [];
+  const kapali = (text: string) => options.kapali?.(text) ?? false;
+  const suggestions: CommandSuggestion[] = changed && typo && correctedKey !== normalized && !kapali(corrected) ? [{ text: corrected, kind: 'correction' }] : [];
   const has = (text: string) => suggestions.some(s => normalizeCommand(s.text) === normalizeCommand(text));
   // Çeşitlilik: önce her eşleşen sözcük biçiminden ("kaydır", "kaydırıcı", "kaydırıcıya"…) en iyi öneri, sonra kalanlar.
   const groups = new Set<string>();
   for (const item of ranked) {
     if (suggestions.length >= MAX_SUGGESTIONS) break;
-    if (item.kind !== 'history' && groups.has(item.group)) continue;
+    if ((item.kind !== 'history' && groups.has(item.group)) || kapali(item.text)) continue;
     groups.add(item.group);
     if (!has(item.text)) suggestions.push({ text: item.text, kind: item.kind });
   }
   for (const item of ranked) {
     if (suggestions.length >= MAX_SUGGESTIONS) break;
-    if (!has(item.text)) suggestions.push({ text: item.text, kind: item.kind });
+    if (!has(item.text) && !kapali(item.text)) suggestions.push({ text: item.text, kind: item.kind });
   }
   return suggestions;
 }

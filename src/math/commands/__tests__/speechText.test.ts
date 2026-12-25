@@ -180,11 +180,11 @@ describe('konuşma metni komut motorunda uygulanır', () => {
   });
 
   it('fe/ge/ha parantez aç iki virgül üç: adlı nokta oluşturur', () => {
-    expect(say('fe parantez aç iki virgül üç parantez kapat noktasını oluştur').message).toBe('F(2; 3) noktası oluşturuldu.');
-    expect(say('ha parantez aç sıfır virgül beş parantez kapat noktasını koy').message).toBe('H(0; 5) noktası oluşturuldu.');
-    expect(say('fe parantez aç iki virgül üç parantez kapat').message).toBe('F(2; 3) noktası oluşturuldu.');
-    expect(say('F(2,3) noktasını oluştur').message).toBe('F(2; 3) noktası oluşturuldu.');
-    expect(say('ge parantez aç iki virgül üç parantez kapat noktası', chain('f(x) = x^2 + 1')).message).toBe('G(2; 3) noktası oluşturuldu.');
+    expect(say('fe parantez aç iki virgül üç parantez kapat noktasını oluştur').message).toBe('F(2, 3) noktası oluşturuldu.');
+    expect(say('ha parantez aç sıfır virgül beş parantez kapat noktasını koy').message).toBe('H(0, 5) noktası oluşturuldu.');
+    expect(say('fe parantez aç iki virgül üç parantez kapat').message).toBe('F(2, 3) noktası oluşturuldu.');
+    expect(say('F(2,3) noktasını oluştur').message).toBe('F(2, 3) noktası oluşturuldu.');
+    expect(say('ge parantez aç iki virgül üç parantez kapat noktası', chain('f(x) = x^2 + 1')).message).toBe('G(2, 3) noktası oluşturuldu.');
   });
 
   it('yamuk ve sıfatlı üçgen adları', () => {

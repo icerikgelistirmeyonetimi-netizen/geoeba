@@ -6,9 +6,9 @@
  * Varsayılan "Tüm araçlar"dır: hiçbir şey gizlenmez. Sınıf sınıf ayrım yapılmaz: 1-4, 5-8 ve 9-12. sınıflar
  * birer bütündür.
  *
- * Yalnız PANEL süzülür. Yazılı / sesli komutlar ("Yazarak komut ver") ve klavye kısayolları her kademede
- * bütün araçlarla çalışmaya devam eder; bu modül yalnızca görünürlüğü söyler. TEK AYRIK DURUM: ortaokulda
- * kısayolla ve komutla araç SEÇİMİ de süzülür (ARAC_SECIMI_SUZULEN_KADEMELER, aracSecilebilirMi; alan uzmanı, 4. tur).
+ * İlkokulda ve ortaokulda klavye kısayolları ile yazılı / sesli komutlar da aynı sınırı izler: kısayolla araç seçimi
+ * aracSecilebilirMi'den (ARAC_SECIMI_SUZULEN_KADEMELER; alan uzmanı, 4. tur), komutlar bu listelerden türeyen
+ * komutKapisi.ts'ten geçer (TEGM, Aralık 2026). Lisede ve "Tüm araçlar"da yalnız panel süzülür.
  *
  * Kaynaklar:
  *  - İlkokul: "Dinamik Matematik Yazılımı İlkokul Raporu" (23.07.2026). Geometri ve Ölçüm Araçları ekranındaki
@@ -319,8 +319,8 @@ export function gorunenAracSayisi(gruplar: readonly { tools: readonly { id: stri
 /**
  * Klavye kısayoluyla ve yazılı / sesli komutla ARAÇ SEÇİMİ de süzgeçten geçen kademeler (alan uzmanı, atölye inceleme
  * 4. tur, ortaokul: "Ortaokulda panelde olmayan araçlar klavye kısayoluyla hâlâ açılıyor; E tuşu Elips aracını
- * etkinleştiriyor, panelde seçili araç görünmüyor"). Yalnız ortaokulda: ilkokul ve lisenin kısayolları değişmez.
- * Komutla şekil KURMAK (ör. "merkezi A olan elips çiz") bu süzgece girmez; yalnız araç seçimi süzülür.
+ * etkinleştiriyor, panelde seçili araç görünmüyor"). Lisenin kısayolları ve komutları değişmez.
+ * Komutla şekil KURMAK (ör. "merkezi A olan elips çiz") aynı listeden komutKapisi.ts ile süzülür.
  */
 export const ARAC_SECIMI_SUZULEN_KADEMELER: readonly KademeId[] = ['ilkokul', 'ortaokul'];
 

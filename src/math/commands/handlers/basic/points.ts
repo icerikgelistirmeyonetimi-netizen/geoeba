@@ -31,7 +31,7 @@ export function movePoint(scene: CommandScene, p: PointObject, to: Point2D): Poi
 
 export const pointAssign: CommandHandler = {
   id: 'basic.pointAssign',
-  examples: ['A = (1; 2)', 'B=(3,5; -1)', 'C = (0; 0)', 'P = (-2; 4)', 'K=(1,5; 2,5)', 'T = (6; -3)'],
+  examples: ['A = (1, 2)', 'B=(3,5; -1)', 'C = (0, 0)', 'P = (-2, 4)', 'K=(1,5; 2,5)', 'T = (6, -3)'],
   match(c) {
     const s = scan(c);
     if (s.refs.length === 1 && s.refs[0].kind === 'coord' && !s.refs[0].origin && !s.refs[0].bare && /^[a-z] = %0$/.test(s.text) && !/^[xyz] /.test(s.text)) return 97;
@@ -128,7 +128,7 @@ function pointItems(c: Clause, s: Scan, scene: CommandScene): Item[] {
     return [{ at: ref.at, text }];
   });
   if (labelTexts.length && coords.length && labelTexts.length !== coords.length) {
-    fail('Hangi koordinatın hangi noktaya ait olduğunu anlayamadım. Her noktayı koordinatıyla yazın: “A(2; 3) ve B(4; 1) noktalarını oluştur”.');
+    fail('Hangi koordinatın hangi noktaya ait olduğunu anlayamadım. Her noktayı koordinatıyla yazın: “A(2, 3) ve B(4, 1) noktalarını oluştur”.');
   }
   if (labelTexts.length && coords.length) labelTexts.forEach((l, i) => done.push({ at: l.at, item: { label: l.text, coord: coords[i].coord } }));
   else {
@@ -145,7 +145,7 @@ function pointItems(c: Clause, s: Scan, scene: CommandScene): Item[] {
   if (!items.some(i => i.coord)) {
     const xy = numericCoordinate(c, s);
     if (xy) {
-      if (items.length > 1) fail('Koordinatları her nokta için ayrı yazın: “A(2; 3) ve B(4; 1) noktalarını oluştur”.');
+      if (items.length > 1) fail('Koordinatları her nokta için ayrı yazın: “A(2, 3) ve B(4, 1) noktalarını oluştur”.');
       if (items.length) items[0].coord = xy; else items.push({ coord: xy });
     }
   }
@@ -162,7 +162,7 @@ function pointItems(c: Clause, s: Scan, scene: CommandScene): Item[] {
 export const pointCreate: CommandHandler = {
   id: 'basic.point',
   examples: [
-    'A(2; 3) noktası oluştur', 'P (2,5; -3,2) noktası oluştur', 'A(0,0), B(4,0) ve C(2,3) noktalarını oluştur', 'A noktası (2,3)',
+    'A(2, 3) noktası oluştur', 'P (2,5; -3,2) noktası oluştur', 'A(0,0), B(4,0) ve C(2,3) noktalarını oluştur', 'A noktası (2,3)',
     'koordinatları 2 ve 3 olan A noktası', 'orijine O noktası koy', 'rastgele bir nokta koy', '3 nokta koy', 'K noktası ekle', '(2,3) noktası',
   ],
   match(c, scene) {

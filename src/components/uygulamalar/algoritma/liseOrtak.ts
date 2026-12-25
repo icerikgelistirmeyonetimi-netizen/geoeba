@@ -55,7 +55,7 @@ export function kutusu(p: Program): BlokSablonu[] {
         s = b.liste ? { tur: 'icin', degisken: b.degisken, liste: b.liste } : { tur: 'icin', degisken: b.degisken, bas: b.bas, son: b.son };
         break;
       case 'yaz':
-        s = { tur: 'yaz', ifadeler: b.ifadeler };
+        s = { tur: 'yaz', ifadeler: b.ifadeler, ...(b.etiket ? { etiket: b.etiket } : {}) };
         break;
       case 'tanim':
         s = { tur: 'tanim', ad: b.ad };

@@ -23,7 +23,7 @@ vi.mock('@/hooks/useKademeDuzeyi', () => ({
   useIlkokulKipi: () => kademe.duzey === 'ilkokul',
 }));
 
-import { Toolbar3D, GIZLEME_GUNCELLEMESI, turkceSayiyiCoz } from '../Toolbar3D';
+import { Toolbar3D, GIZLEME_GUNCELLEMESI, opakliktanSaydamlik, saydamliktanOpaklik, turkceSayiyiCoz } from '../Toolbar3D';
 
 /** Tool3DMode birliğinin tamamı: derleyici eksik bir kimliği burada yakalar. */
 const TOOL3D_KIMLIKLERI: Record<Tool3DMode, true> = {
@@ -242,7 +242,7 @@ describe('Toolbar3D çizimi (2B tasarım sistemi)', () => {
     const dolu = ciz({ initialTab: 'baglamlar', solids: [kup], selectedSolidId: kup.id, selectedSolidIds: [kup.id], onUpdateSolid: vi.fn(), onClearAll: vi.fn() });
     expect(dolu).toContain('animate-pulse');
     expect(dolu).toContain('V = 27 br³');
-    expect(dolu.replace(/<[^>]*>/g, '')).toContain('A = 54 birimkare');
+    expect(dolu.replace(/<[^>]*>/g, '')).toContain('A = 54 birim kare');
     expect(dolu).toContain('K - E + Y = 2');
     expect(dolu).toContain('Küp 1');
     for (const r of CISIM_RENKLERI) expect(dolu).toContain(`aria-label="Renk: ${r.name}"`);
@@ -260,7 +260,17 @@ describe('Toolbar3D çizimi (2B tasarım sistemi)', () => {
     expect(yuzlu).toContain('aria-label="Yüzü Mavi yap"');
     // Türkçe ondalık: 2,5³ = 15,625 → 15,63; yüz alanı 6,25
     expect(yuzlu).toContain('V = 15,63 br³');
-    expect(yuzlu).toContain('6,25 birimkare');
+    expect(yuzlu).toContain('6,25 birim kare');
+  });
+
+  it('Saydamlık: dolu cisim %0, en saydam cisim %95; kayıttaki opaklık değeri değişmez (TEGM, Aralık 2026)', () => {
+    expect([1, 0.85, 0.05].map(opakliktanSaydamlik)).toEqual([0, 15, 95]);
+    for (const opaklik of [1, 0.85, 0.5, 0.05]) expect(saydamliktanOpaklik(opakliktanSaydamlik(opaklik))).toBe(opaklik);
+    const html = ciz({ initialTab: 'baglamlar', solids: [{ ...kup, opacity: 0.85 }], selectedSolidId: kup.id, onUpdateSolid: vi.fn() });
+    const surgu = html.match(/<input[^>]*aria-label="Saydamlık[^>]*>/)?.[0] ?? '';
+    expect(surgu).toContain('min="0"');
+    expect(surgu).toContain('max="95"');
+    expect(surgu).toContain('value="15"');
   });
 
   it('Nesneler: göz simgesiyle göster/gizle, renk noktası, bağlam ve sil düğmeleri; Tümünü Sil', () => {
@@ -284,14 +294,14 @@ describe('Toolbar3D çizimi (2B tasarım sistemi)', () => {
   it('Bağlamlar: küre ve silindirde V, A doğru ve Euler satırı yok; döndürülmüş küpte yüz alanı değişmez', () => {
     const kure = ciz({ initialTab: 'baglamlar', solids: [{ ...kup, id: 'k', type: 'sphere', dimensions: { width: 4, height: 4, depth: 4, radius: 2 } }], selectedSolidId: 'k' });
     expect(kure).toContain('V = 33,51 br³');
-    expect(kure.replace(/<[^>]*>/g, '')).toContain('A = 50,27 birimkare');
+    expect(kure.replace(/<[^>]*>/g, '')).toContain('A = 50,27 birim kare');
     expect(kure).not.toContain('K - E + Y');
     expect(kure).toContain('aria-label="Yarıçap (r)"');
     expect(kure).not.toContain('aria-label="Açınım oranı"');
 
     const silindir = ciz({ initialTab: 'baglamlar', solids: [{ ...kup, id: 's', type: 'cylinder', dimensions: { width: 2, height: 2, depth: 2, radius: 1 } }], selectedSolidId: 's' });
     expect(silindir).toContain('V = 6,28 br³');
-    expect(silindir.replace(/<[^>]*>/g, '')).toContain('A = 18,85 birimkare');
+    expect(silindir.replace(/<[^>]*>/g, '')).toContain('A = 18,85 birim kare');
     expect(silindir).toContain('aria-label="Yükseklik (h)"');
 
     // Yüz alanı Newell formülüyle, döndürme ve ötelemeden bağımsız; palet seçili yüzün rengini basılı gösterir
@@ -300,7 +310,7 @@ describe('Toolbar3D çizimi (2B tasarım sistemi)', () => {
       solids: [{ ...kup, rotation: { x: 30, y: 45, z: 60 }, position: { x: 2.5, y: -1, z: 0 }, selectedFaceIndex: 2, faceColors: { 2: NESNE_RENGI.pembe } }],
       selectedSolidId: kup.id,
     });
-    expect(donmus).toContain('A = 9 birimkare');
+    expect(donmus).toContain('A = 9 birim kare');
     expect(donmus).toMatch(/aria-label="Yüzü Pembe yap" aria-pressed="true"/);
     // Geçersiz yüz dizini: yüz kartı çizilmez, panel çökmez
     expect(ciz({ initialTab: 'baglamlar', solids: [{ ...kup, selectedFaceIndex: 99 }], selectedSolidId: kup.id })).not.toContain('Seçili Yüz');
@@ -336,13 +346,13 @@ describe('Toolbar3D çizimi (2B tasarım sistemi)', () => {
     expect(ciz({ initialTab: 'baglamlar', solids: [kup], selectedSolidId: kup.id })).not.toContain('Açınımı sürgüye bağla');
   });
 
-  it('ilkokul Bağlamlar (SIL [180]): yüz, köşe, ayrıt ve yüz biçimleri; V, A, birimkare, br³, harfle kenar, konum ve derece yok', () => {
+  it('ilkokul Bağlamlar (SIL [180]): yüz, köşe, ayrıt ve yüz biçimleri; V, A, birim kare, br³, harfle kenar, konum ve derece yok', () => {
     kademe.duzey = 'ilkokul';
     const html = ciz({ initialTab: 'baglamlar', solids: [{ ...kup, selectedFaceIndex: 0 }], selectedSolidId: kup.id, selectedSolidIds: [kup.id], onUpdateSolid: vi.fn() });
     expect(html).toContain('data-ilkokul-cisim-ozellikleri');
     expect(html).toContain('Cismin Özellikleri');
     expect(html).toContain('6 kare');
-    for (const yok of ['br³', 'birimkare', 'V =', 'A =', 'K - E + Y', 'aria-label="Kenar (a)"', 'aria-label="Konum X"', 'aria-label="X ekseni"', '°']) {
+    for (const yok of ['br³', 'birim kare', 'V =', 'A =', 'K - E + Y', 'aria-label="Kenar (a)"', 'aria-label="Konum X"', 'aria-label="X ekseni"', '°']) {
       expect(html, yok).not.toContain(yok);
     }
     expect(html).toContain('aria-label="Kenar uzunluğu"');

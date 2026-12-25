@@ -26,7 +26,7 @@
  */
 import type { CircleObject, MathObject, Point2D, PointObject, PolygonObject, SegmentObject, ViewportTransform } from '@/types/math';
 import type { ToolMode } from '@/types/workspace';
-import type { KademeDuzeyi } from './kademeDuzeyleri';
+import { aracGorunurMu, type KademeDuzeyi } from './kademeDuzeyleri';
 import { TOOL_SHORTCUTS } from './toolShortcuts';
 import { useSyncExternalStore } from 'react';
 import { kademeDuzeyineAbone, kademeDuzeyiniOku } from '@/hooks/useKademeDuzeyi';
@@ -35,7 +35,7 @@ export const ilkokulMu = (duzey: KademeDuzeyi): boolean => duzey === 'ilkokul';
 
 /**
  * İlkokul kipi şu an açık mı (React dışı okuma: WorkspaceContext'in commit'i ve araç işleyicileri). Yalnız GÖRÜNÜM ve
- * araç davranışı kurallarını seçer; araç süzgecine (kademeDuzeyleri) ve yazılı / sesli komutlara karışmaz.
+ * araç davranışı kurallarını seçer; araç süzgeci kademeDuzeyleri.ts'te, yazılı / sesli komutların sınırı komutKapisi.ts'tedir.
  */
 export const ilkokulKipindeMi = (): boolean => ilkokulMu(kademeDuzeyiniOku());
 
@@ -55,6 +55,31 @@ export function useIlkokulKipindeMi(): boolean {
 export function gorunenKisayol(arac: string, duzey: KademeDuzeyi): string | undefined {
   return ilkokulMu(duzey) ? undefined : TOOL_SHORTCUTS[arac as ToolMode];
 }
+
+/**
+ * Çevre Hesapla ilkokulda yalnız çokgeni ölçer: çemberin çevresi π ister (TEGM, Aralık 2026: "Çevre = 2πr yazıyor").
+ * Araç, yazılı ve sesli komut aynı iletiyi gösterir.
+ */
+export const ILKOKUL_CEVRE_ILETISI = 'Bu araç üçgen, kare ve dikdörtgen gibi kenarlı şekillerin çevresini ölçer.';
+
+/**
+ * Sağ tık menüsünde bir maddenin gerektirdiği araç: araç ilkokul panelinde yoksa madde de sunulmaz (TEGM, Aralık 2026:
+ * "çember menüsü araç paneliyle aynı kademe süzgecinden geçsin").
+ */
+const MADDE_ARACLARI: readonly [RegExp, ToolMode][] = [
+  [/^olc-alan$/, 'measure_area'],
+  [/^(?:olc-aci(?!-deger)|olc-merkez-aci|ic-dis-aci)/, 'angle'],
+  [/^(?:olc-yaricap|ayarla-yaricap)$/, 'circle_radius'],
+  [/^(?:olc-yay|yay-olc|olc-kiris|cemberi-ayir|yayi-ayir)/, 'measure_arc'],
+  [/^elips-/, 'ellipse'],
+];
+
+/** İlkokul sağ tık menüsü: panelde olmayan araçların işleri, iz ve (kenarsız şekilde) çevre çıkarılır */
+export const ilkokulMenuMaddeleri = <T extends { id: string }>(maddeler: readonly T[], hedefTuru: string): T[] =>
+  maddeler.filter(({ id }) =>
+    id !== 'iz-birak'
+    && (id !== 'olc-cevre' || hedefTuru === 'polygon')
+    && MADDE_ARACLARI.every(([kalip, arac]) => !kalip.test(id) || aracGorunurMu('ilkokul', arac)));
 
 /** İlkokulda çokgen ve düzgün çokgenin en çok kenar (köşe) sayısı: sekizgen */
 export const ILKOKUL_EN_COK_KENAR = 8;
@@ -142,7 +167,8 @@ export const ilkokulAlanOkumasi = (sutun: number, satir: number): string => `${s
  *  - nokta harf adı göstermez (showLabel: false);
  *  - açıkça istenen ölçümleri ve hazır örneklerin ölçüm bayraklarını korur;
  *  - çemberde istenmemiş yarıçap yazısı yok; merkezi ve yarıçap noktası (başka nesne kullanmıyorsa)
- *    gizlenir ve adsızdır: merkez / yarıçap bilgisi görünmez, çember gövdesinden sürüklenir;
+ *    gizlenir ve adsızdır: merkez / yarıçap bilgisi görünmez, çember gövdesinden sürüklenir. Adı da merkezi
+ *    söylemez: "A Merkezli Çember" yerine "Çember";
  *  - doğru parçası santimetre değil birim (br) yazar (4. tur [177]).
  * Kural eskiden yalnız YENİ eklenen nesneye oluşturma anında yazılıyordu; kademe değişince adlar ve ölçüler geri
  * gelmiyordu (kullanıcı, 9 Ekim 2026: "|AB| = 2 br liseye geçtiğimde geri gelmiyor"). Değişiklik yoksa dizinin kendisi döner.
@@ -168,10 +194,12 @@ export function ilkokulGorunumu(nesneler: readonly MathObject[]): MathObject[] {
       degisti = true;
       return { ...o, showLabel: false, ...(gizle ? { visible: false } : {}) } as MathObject;
     }
-    if (o.type === 'circle' && o.showRadius === undefined) {
+    if (o.type === 'circle') {
+      const merkezAdli = / Merkezli Çember$/.test(o.label ?? '');
+      if (o.showRadius !== undefined && !merkezAdli) return o;
       // Alanı/çevreyi ölçmek ayrıca yarıçap istemek değildir; açık yarıçap isteği korunur.
       degisti = true;
-      return { ...o, showRadius: false } as MathObject;
+      return { ...o, showRadius: o.showRadius ?? false, ...(merkezAdli ? { label: 'Çember' } : {}) } as MathObject;
     }
     if (o.type === 'segment') {
       // Ekranda "cm" yok (uzman 4. tur [177]): eski / başka kademede ölçülmüş cm parçası da br yazılır

@@ -2,10 +2,10 @@ import type { FunctionObject, MathObject, Point2D, PointObject } from '@/types/m
 import { type HostShape, projectOntoHost } from '@/math/geometry';
 import { commandCircleGeometry } from '@/math/commandBindings';
 import { validateMathExpression } from '@/math/parser';
-import { type CommandScene, fail, tidy, trNum } from '../../scene';
+import { type CommandScene, fail, tidy, trKoordinat } from '../../scene';
 import { describe } from './targets';
 
-export const fmtPoint = (p: Point2D) => `(${trNum(p.x)}; ${trNum(p.y)})`;
+export const fmtPoint = (p: Point2D) => trKoordinat(p);
 
 /** Fonksiyon grafiğini d kadar kaydırır: x → (x − dx), ifade + dy. Düzenleme (taşıma) ve dönüşüm (öteleme) aileleri birlikte kullanır. */
 export function shiftFunction(s: CommandScene, fn: FunctionObject, d: Point2D) {

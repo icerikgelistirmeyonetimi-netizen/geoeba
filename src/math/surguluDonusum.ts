@@ -1,5 +1,6 @@
 import type { MathObject, Point2D, SliderObject, ViewportTransform } from '@/types/math';
-import { COLORS, CommandScene, fail, trNum } from './commands/scene';
+import { COLORS, CommandScene, fail, trKoordinat, trNum } from './commands/scene';
+import { koordinatMetni } from './coordinates';
 import {
   type Anchor, type PointMap, createImages, describeAll, dilateSliderMap, imageNames, rotateSliderMap, translateSliderMap,
 } from './commands/handlers/transforms/core';
@@ -81,7 +82,7 @@ export function surguluDonusumGoruntusu(
   const merkez = (merkezId?: string, konum?: Point2D): Anchor => {
     if (merkezId) { const p = scene.point(merkezId); return { id: p.id, at: { x: p.x, y: p.y }, phrase: `${p.label} noktası` }; }
     const at = konum ?? { x: 0, y: 0 };
-    return { at: { x: at.x, y: at.y }, phrase: konum ? `(${trNum(at.x)}; ${trNum(at.y)}) noktası` : 'orijin' };
+    return { at: { x: at.x, y: at.y }, phrase: konum ? `${trKoordinat(at)} noktası` : 'orijin' };
   };
 
   let map: PointMap, nasil: string;
@@ -108,7 +109,7 @@ export function surguluDonusumGoruntusu(
         ...(typeof y === 'number' ? {} : { ySliderId: y.id }),
       });
       const yaz = (b: SliderObject | number) => typeof b === 'number' ? trNum(b) : b.variableName;
-      nasil = `(${yaz(x)}; ${yaz(y)}) vektörüyle ötelendi`;
+      nasil = `${koordinatMetni(yaz(x), yaz(y))} vektörüyle ötelendi`;
       break;
     }
     case 'oteleDogrultu': {

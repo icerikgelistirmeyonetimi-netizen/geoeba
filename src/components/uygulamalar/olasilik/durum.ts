@@ -10,6 +10,7 @@ import {
   GALTON_EN_COK_SATIR,
   KART_DEGERLERI,
   KART_TURLERI,
+  KOSULLU_CIKTILAR,
   frekansAnahtari,
   frekansSatirlari,
   istenenMi,
@@ -21,21 +22,22 @@ import {
   type Sonuc,
 } from './olasilik';
 import { YakinsamaBirikeci, mulberry32, topluDeneme, yeniDeneyDurumu, type DeneyDurumu, type YakinsamaNoktasi } from './simulasyon';
-import { sablonuSinifaUydur, sinifAyari, sinifCoz, type OlasilikSinifi } from './sinifAyarlari';
+import { sablonuSinifaUydur, sinifAyari, sinifCoz, type OlasilikSinifi, type SinifAyari } from './sinifAyarlari';
 
 export const DEPO_ANAHTARI = 'geoeba_olasilik_v1';
 export const SON_LISTE_BOYU = 20;
-export const SABLON_TURLERI: SablonTuru[] = ['para', 'zar', 'cark', 'torba', 'galton', 'kart'];
+export const SABLON_TURLERI: SablonTuru[] = ['para', 'zar', 'cark', 'torba', 'galton', 'kart', 'kosullu'];
 /** Sekmelerde görünen şablonlar. Kart destesi şimdilik gizli (kayıt ve doğrulama için SABLON_TURLERI'nde kalır). */
-export const GORUNEN_SABLON_TURLERI: SablonTuru[] = ['para', 'zar', 'cark', 'torba', 'galton'];
+export const GORUNEN_SABLON_TURLERI: SablonTuru[] = ['para', 'zar', 'cark', 'torba', 'galton', 'kosullu'];
 
 export const SABLON_ADLARI: Record<SablonTuru, string> = {
-  para: 'Madeni Para',
+  para: 'Madenî Para',
   zar: 'Sayı Küpü',
   cark: 'Renkli Çark',
   torba: 'Torba',
   kart: 'Kart Destesi',
   galton: 'Galton Tahtası',
+  kosullu: 'Koşullu Olasılık',
 };
 
 export interface LabDurumu {
@@ -56,6 +58,8 @@ export interface LabDurumu {
   /** İadesiz torba gibi taşınan deney durumu */
   deneyDurumu: DeneyDurumu;
   logOlcek: boolean;
+  /** Aktif olayın teorik değerini öğrenci buldu (7. sınıfın sayma kutuları, koşullu olasılığın yanıtı); olay değişince silinir */
+  teorikBulundu: boolean;
 }
 
 export function bosDurum(tur: SablonTuru = 'para'): LabDurumu {
@@ -73,10 +77,11 @@ export function bosDurum(tur: SablonTuru = 'para'): LabDurumu {
     yakinsama: [],
     deneyDurumu: yeniDeneyDurumu(sablonlar[tur]),
     logOlcek: false,
+    teorikBulundu: false,
   };
 }
 
-/** İlk açılış: madeni para şablonunda 24 deterministik atış (grafikler boş gelmesin). */
+/** İlk açılış: madenî para şablonunda 24 deterministik atış (grafikler boş gelmesin). */
 export function ornekDurum(): LabDurumu {
   const d = bosDurum('para');
   const sonuclar = topluDeneme(d.sablonlar.para, 24, mulberry32(7));
@@ -87,9 +92,29 @@ export function aktifSablon(d: LabDurumu): Sablon {
   return d.sablonlar[d.sablonTuru];
 }
 
-/** Sonuçları sayaçlara, son listesine ve yakınsama serisine işler. */
+/**
+ * Teorik değer ekranda mı? Kart, karşılaştırma sütunu, yakınsama çizgisi, uyarılar ve ekran okuyucu metinleri aynı
+ * karara uyar. 7. sınıfta öğrenci çıktıları doğru sayınca, 8. sınıfta tahminini kilitleyince, koşullu olasılıkta doğru
+ * yanıtı girince açılır; öteki sınıflarda baştan açıktır.
+ */
+export function teorikGorunur(d: Pick<LabDurumu, 'sablonTuru' | 'oznelKilitli' | 'teorikBulundu'>, ayar: SinifAyari): boolean {
+  if (!ayar.kartlar.teorik) return false;
+  if (d.sablonTuru === 'kosullu' || ayar.teorikKapisi === 'sayim') return d.teorikBulundu;
+  return ayar.teorikKapisi === 'kilit' ? d.oznelKilitli : true;
+}
+
+/** Öğrenci aktif olayın teorik değerini doğru buldu: değer açılır */
+export function teorikBul(d: LabDurumu): LabDurumu {
+  return d.teorikBulundu ? d : { ...d, teorikBulundu: true };
+}
+
+/**
+ * Sonuçları sayaçlara, son listesine ve yakınsama serisine işler. Deney başlayınca öznel tahmin kilitlenir; 8. sınıfta
+ * kilit teorik değeri de açtığından yalnız öğrencinin "Kilitle" düğmesiyle kapanır.
+ */
 export function sonuclariEkle(d: LabDurumu, sonuclar: Sonuc[]): LabDurumu {
   if (!sonuclar.length) return d;
+  const kilitOgrencide = d.sinif !== null && sinifAyari(d.sinif).teorikKapisi === 'kilit';
   const sablon = aktifSablon(d);
   const sayimlar = { ...d.sayimlar };
   const birikec = new YakinsamaBirikeci({ n: d.deneme, basari: d.gerceklesen, noktalar: d.yakinsama });
@@ -106,11 +131,11 @@ export function sonuclariEkle(d: LabDurumu, sonuclar: Sonuc[]): LabDurumu {
     gerceklesen: birikec.gerceklesen,
     son,
     yakinsama: birikec.hamNoktalar(),
-    oznelKilitli: true,
+    oznelKilitli: kilitOgrencide ? d.oznelKilitli : true,
   };
 }
 
-/** Sayaçları sıfırlar; şablon ve öznel tahmin korunur, kilit açılır. */
+/** Sayaçları sıfırlar; şablon, öznel tahmin ve bulunan teorik değer korunur, kilit açılır. */
 export function sifirla(d: LabDurumu): LabDurumu {
   return { ...d, deneme: 0, gerceklesen: 0, sayimlar: {}, son: [], yakinsama: [], deneyDurumu: yeniDeneyDurumu(aktifSablon(d)), oznelKilitli: false };
 }
@@ -118,7 +143,7 @@ export function sifirla(d: LabDurumu): LabDurumu {
 /** Sekme değişimi: o şablonun kayıtlı ayarı açılır, sonuçlar sıfırlanır. */
 export function sablonTuruSec(d: LabDurumu, tur: SablonTuru): LabDurumu {
   if (tur === d.sablonTuru) return d;
-  return sifirla({ ...d, sablonTuru: tur });
+  return sifirla({ ...d, sablonTuru: tur, teorikBulundu: false });
 }
 
 /**
@@ -131,12 +156,12 @@ export function sinifSec(d: LabDurumu, sinif: OlasilikSinifi | null): LabDurumu 
   if (!ayar.sablonlar.length) return { ...d, sinif };
   const sablonlar = Object.fromEntries(SABLON_TURLERI.map((t) => [t, sablonuSinifaUydur(d.sablonlar[t], ayar)])) as Record<SablonTuru, Sablon>;
   const sablonTuru = ayar.sablonlar.includes(d.sablonTuru) ? d.sablonTuru : ayar.sablonlar[0];
-  return sifirla({ ...d, sinif, sablonlar, sablonTuru });
+  return sifirla({ ...d, sinif, sablonlar, sablonTuru, teorikBulundu: false });
 }
 
 /** Aktif şablonun ayarını değiştirir (istenen durum, dilimler, adetler…); sonuçlar sıfırlanır. */
 export function sablonuGuncelle(d: LabDurumu, sablon: Sablon): LabDurumu {
-  const yeni = { ...d, sablonlar: { ...d.sablonlar, [sablon.tur]: sablon }, sablonTuru: sablon.tur };
+  const yeni = { ...d, sablonlar: { ...d.sablonlar, [sablon.tur]: sablon }, sablonTuru: sablon.tur, teorikBulundu: false };
   return sifirla(yeni);
 }
 
@@ -225,6 +250,8 @@ export function sablonuDogrula(v: unknown, t: SablonTuru): Sablon | null {
       if (!Number.isInteger(k.kutu) || (k.kutu as number) < 0 || (k.kutu as number) > (n as number)) return null;
       return { tur: 'galton', satir: n as number, istenen: { tip: k.tip, kutu: k.kutu as number } };
     }
+    case 'kosullu':
+      return { tur: 'kosullu' };
     default:
       return null;
   }
@@ -250,6 +277,10 @@ export function sonucuDogrula(v: unknown, sablon?: Sablon): Sonuc | null {
       return v.yuz === 'tura' || v.yuz === 'yazi' ? { tur: 'para', yuz: v.yuz } : null;
     case 'zar':
       return Array.isArray(v.zarlar) && v.zarlar.length > 0 && v.zarlar.every((z) => sonluSayiMi(z)) ? { tur: 'zar', zarlar: v.zarlar as number[] } : null;
+    case 'kosullu': {
+      const cift = KOSULLU_CIKTILAR.find(([a, b]) => Array.isArray(v.zarlar) && v.zarlar.length === 2 && v.zarlar[0] === a && v.zarlar[1] === b);
+      return cift ? { tur: 'kosullu', zarlar: [...cift] } : null;
+    }
     case 'cark':
       return sonluSayiMi(v.dilim) && v.dilim >= 0 ? { tur: 'cark', dilim: v.dilim } : null;
     case 'torba':
@@ -342,6 +373,7 @@ export function durumuCoz(metin: string | null | undefined): LabDurumu | null {
     yakinsama,
     deneyDurumu,
     logOlcek: ham.logOlcek === true,
+    teorikBulundu: !aktifSablonBozuk && ham.teorikBulundu === true,
   };
   // Sınıf: kayıtlı şablon sınıfa uymuyorsa (ör. ortaokulda Galton ya da iki sayı küpü) sınıf seçimi uygulanır (sıfırlar)
   const sinif = sinifCoz(ham.sinif);

@@ -65,7 +65,7 @@ const uzunlukOlc: YardimKonusu = {
       gorsel: {
         dosya: 'uzunluk-olc-ilkokul-kenar.webp',
         aciklama: 'İlkokulda uzunluk birim (br) ile ve tam sayı olarak yazılır; tam değilse «yaklaşık» denir.',
-        cekim: 'Kademe: İlkokul. Sahne: kareli zeminde (0; 0), (5; 0), (5; 3), (0; 3) köşeli dikdörtgen (Dikdörtgen aracı). Uzunluk Ölç seçili; alt kenara dokunulmuş, kenarın yanında «5 br» yazıyor ve ipucu çubuğu «Uzunluk ölçümü: 5 br» diyor.',
+        cekim: 'Kademe: İlkokul. Sahne: kareli zeminde (0, 0), (5, 0), (5, 3), (0, 3) köşeli dikdörtgen (Dikdörtgen aracı). Uzunluk Ölç seçili; alt kenara dokunulmuş, kenarın yanında «5 br» yazıyor ve ipucu çubuğu «Uzunluk ölçümü: 5 br» diyor.',
         kademeler: ILK,
       },
     },
@@ -81,7 +81,7 @@ const uzunlukOlc: YardimKonusu = {
       gorsel: {
         dosya: 'uzunluk-olc-iki-nokta.webp',
         aciklama: 'İki noktaya tıklanınca aralarındaki uzunluk ölçüm parçası olarak tuvalde kalır.',
-        cekim: 'Kademe: Ortaokul. Sahne: A(−2; −1) ve B(3; 2) noktaları. Uzunluk Ölç seçili; A’ya tıklanmış, imleç B’nin üstünde: canlı uzunluk önizlemesi (≈ 5,83 br) görünsün.',
+        cekim: 'Kademe: Ortaokul. Sahne: A(−2; −1) ve B(3, 2) noktaları. Uzunluk Ölç seçili; A’ya tıklanmış, imleç B’nin üstünde: canlı uzunluk önizlemesi (≈ 5,83 br) görünsün.',
         kademeler: OL,
       },
     },
@@ -162,7 +162,7 @@ const birimleOlc: YardimKonusu = {
       gorsel: {
         dosya: 'birimle-olc-ilkokul-kare-say.webp',
         aciklama: 'Birimle Ölç, kenarın kaç kare kenarı uzunluğunda olduğunu yazar.',
-        cekim: 'Kademe: İlkokul. Sahne: kareli zeminde (0; 0)–(4; 0) arasında bir kenarı olan kare (Kare aracı, kenar 4). Birimle Ölç seçili; alt kenara dokunulmuş, «4 br» etiketi ve ipucu çubuğu «Birim ölçümü: 4 br» görünsün.',
+        cekim: 'Kademe: İlkokul. Sahne: kareli zeminde (0, 0)–(4, 0) arasında bir kenarı olan kare (Kare aracı, kenar 4). Birimle Ölç seçili; alt kenara dokunulmuş, «4 br» etiketi ve ipucu çubuğu «Birim ölçümü: 4 br» görünsün.',
         kademeler: ILK,
       },
     },
@@ -244,7 +244,7 @@ const aciolcer: YardimKonusu = {
       gorsel: {
         dosya: 'aciolcer-kol-okuma.webp',
         aciklama: 'Açıölçerin merkezi açının köşesinde, tabanı bir kolda; kol sürüklenince açı derece olarak okunur.',
-        cekim: 'Kademe: Ortaokul. Sahne: köşesi B(0; 0) olan, kolları B’den A(4; 0) ve C(2; 3,46) yönünde iki doğru parçası (60° açı). Açıölçer seçili; merkezi B’de, tabanı [AB] boyunca, kol [BC] boyunca sürüklenirken «60°» okuması görünsün.',
+        cekim: 'Kademe: Ortaokul. Sahne: köşesi B(0, 0) olan, kolları B’den A(4, 0) ve C(2; 3,46) yönünde iki doğru parçası (60° açı). Açıölçer seçili; merkezi B’de, tabanı [AB] boyunca, kol [BC] boyunca sürüklenirken «60°» okuması görünsün.',
         kademeler: OL,
       },
     },
@@ -343,7 +343,7 @@ const aciOlustur: YardimKonusu = {
       gorsel: {
         dosya: 'aci-olustur-sag-tik.webp',
         aciklama: 'Açıya sağ tıklayınca ölçüsünü ayarlama, sürgüyle canlandırma ve iç / dış açı seçenekleri çıkar.',
-        cekim: 'Kademe: Lise. Sahne: Açı Oluştur ile A(4; 0), B(0; 0), C(2; 3) noktalarından kurulmuş ∠ABC. Açı yayına sağ tıklanmış; menüde «Açıyı ayarla…», «Canlandır (Sürgüye Bağla)…», «İç açı / dış açı», «Açı değerini gizle», «Eşitlik işareti», «Sürgüye bağla» görünüyor.',
+        cekim: 'Kademe: Lise. Sahne: Açı Oluştur ile A(4, 0), B(0, 0), C(2, 3) noktalarından kurulmuş ∠ABC. Açı yayına sağ tıklanmış; menüde «Açıyı ayarla…», «Canlandır (Sürgüye Bağla)…», «İç açı / dış açı», «Açı değerini gizle», «Eşitlik işareti», «Sürgüye bağla» görünüyor.',
       },
     },
     {
@@ -418,7 +418,7 @@ const alaniBul: YardimKonusu = {
       gorsel: {
         dosya: 'alani-bul-bolge.webp',
         aciklama: 'Doğru parçalarıyla kapanan bölgenin içine tıklanınca bölgenin alanı yazılır.',
-        cekim: 'Kademe: Ortaokul. Sahne: A(0; 0), B(5; 0), C(4; 3), D(1; 3) noktalarını sırayla birleştiren dört doğru parçası — çokgen değil, dört ayrı parça. Alanı Bul seçili; bölgenin içine tıklanmış, alan etiketi ve ipucu çubuğu «Kapalı bölgenin ölçüsü tuvale yazıldı…» görünsün.',
+        cekim: 'Kademe: Ortaokul. Sahne: A(0, 0), B(5, 0), C(4, 3), D(1, 3) noktalarını sırayla birleştiren dört doğru parçası — çokgen değil, dört ayrı parça. Alanı Bul seçili; bölgenin içine tıklanmış, alan etiketi ve ipucu çubuğu «Kapalı bölgenin ölçüsü tuvale yazıldı…» görünsün.',
       },
     },
     {
@@ -482,10 +482,11 @@ const cevreHesapla: YardimKonusu = {
         'Çevresini ölçmek istediğimiz şekle dokunalım.',
         'Sonucu birim (br) olarak görelim: Şeklin bütün kenarlarının toplamı yazılır. Sonuç tam sayı değilse «yaklaşık» denir.',
       ],
+      maddeler: ['Bu araç üçgen, kare ve dikdörtgen gibi kenarlı şekillerin çevresini ölçer; çemberi ölçmez.'],
       gorsel: {
         dosya: 'cevre-hesapla-ilkokul.webp',
         aciklama: 'Şekle dokununca çevresi birim (br) olarak yazılır.',
-        cekim: 'Kademe: İlkokul. Sahne: kareli zeminde 4 × 3 dikdörtgen (Dikdörtgen aracı, (0; 0)’dan (4; 3)’e sürüklenmiş). Çevre Hesapla seçili; dikdörtgene dokunulmuş, çevre etiketi «14 br» ve ipucu çubuğu görünsün.',
+        cekim: 'Kademe: İlkokul. Sahne: kareli zeminde 4 × 3 dikdörtgen (Dikdörtgen aracı, (0, 0)’dan (4, 3)’e sürüklenmiş). Çevre Hesapla seçili; dikdörtgene dokunulmuş, çevre etiketi «14 br» ve ipucu çubuğu görünsün.',
         kademeler: ILK,
       },
     },
@@ -500,7 +501,7 @@ const cevreHesapla: YardimKonusu = {
       gorsel: {
         dosya: 'cevre-hesapla-cokgen.webp',
         aciklama: 'Çokgene tıklanınca çevre etiketi şeklin yanında görünür ve köşeler taşındıkça güncellenir.',
-        cekim: 'Kademe: Ortaokul. Sahne: A(0; 0), B(5; 0), C(4; 3), D(1; 3) köşeli ABCD çokgeni. Çevre Hesapla ile çokgene tıklanmış; çevre etiketi ve ipucu çubuğu «… — etiketi sürükleyerek taşıyabilirsiniz» görünsün.',
+        cekim: 'Kademe: Ortaokul. Sahne: A(0, 0), B(5, 0), C(4, 3), D(1, 3) köşeli ABCD çokgeni. Çevre Hesapla ile çokgene tıklanmış; çevre etiketi ve ipucu çubuğu «… — etiketi sürükleyerek taşıyabilirsiniz» görünsün.',
         kademeler: OL,
       },
     },
@@ -558,7 +559,7 @@ const egimOlc: YardimKonusu = {
       gorsel: {
         dosya: 'egim-olc-etiket.webp',
         aciklama: 'İki noktadan geçen doğrunun eğimi canlı bir etiketle gösterilir.',
-        cekim: 'Kademe: Ortaokul. Sahne: A(−2; −1) ve B(2; 1) noktalarından geçen AB doğrusu, eksenler ve kareli zemin açık. Eğim Ölç ile A ve B’ye tıklanmış; eğim etiketi ve ipucu çubuğu «AB eğimi = 0,5» görünsün.',
+        cekim: 'Kademe: Ortaokul. Sahne: A(−2; −1) ve B(2, 1) noktalarından geçen AB doğrusu, eksenler ve kareli zemin açık. Eğim Ölç ile A ve B’ye tıklanmış; eğim etiketi ve ipucu çubuğu «AB eğimi = 0,5» görünsün.',
       },
     },
     {
@@ -616,7 +617,7 @@ const trigOranlar: YardimKonusu = {
       gorsel: {
         dosya: 'trig-oranlar-dik-ucgen.webp',
         aciklama: 'Dik üçgende açının sin, cos, tan değerleri ve kenar oranları birlikte yazılır.',
-        cekim: 'Kademe: Lise. Sahne: A(0; 0), B(4; 0), C(4; 3) köşeli dik üçgen. Trig. Oranlar ile C, A, B noktalarına sırayla tıklanmış (köşe A); oran etiketleri ve ipucu çubuğu «… dik üçgen: kenar oranları da gösteriliyor» görünsün.',
+        cekim: 'Kademe: Lise. Sahne: A(0, 0), B(4, 0), C(4, 3) köşeli dik üçgen. Trig. Oranlar ile C, A, B noktalarına sırayla tıklanmış (köşe A); oran etiketleri ve ipucu çubuğu «… dik üçgen: kenar oranları da gösteriliyor» görünsün.',
       },
     },
     {
@@ -672,7 +673,7 @@ const yayOlc: YardimKonusu = {
       gorsel: {
         dosya: 'yay-olc-rozet.webp',
         aciklama: 'İki nokta arasındaki yay rozetle ölçülür; rozete sağ tıklayınca büyük yaya geçilir.',
-        cekim: 'Kademe: Ortaokul. Sahne: M(0; 0) merkezli, yarıçapı 3 olan çember; üzerinde B(3; 0) ve D(0; 3) noktaları. Yay Ölç ile B ve D’ye tıklanmış; BD yay rozeti (yay uzunluğu ve 90°) görünüyor, rozete sağ tıklanmış ve «Büyük yayı ölç» maddesi seçili.',
+        cekim: 'Kademe: Ortaokul. Sahne: M(0, 0) merkezli, yarıçapı 3 olan çember; üzerinde B(3, 0) ve D(0, 3) noktaları. Yay Ölç ile B ve D’ye tıklanmış; BD yay rozeti (yay uzunluğu ve 90°) görünüyor, rozete sağ tıklanmış ve «Büyük yayı ölç» maddesi seçili.',
       },
     },
     {
@@ -748,7 +749,7 @@ const alaniModelle: YardimKonusu = {
       adimlar: [
         'Araç panelinden Alanı Modelle’yi seçin (kısayol Shift+Q); tuvale 4 × 3 birim karelik bir model gelir.',
         'Gövdeyi sürükleyerek taşıyın.',
-        'Sağ üst köşedeki tutamaçla sütun ve satır sayısını değiştirin (en çok 15 × 15); okuma «4 × 3 = 12 birimkare» biçimindedir.',
+        'Sağ üst köşedeki tutamaçla sütun ve satır sayısını değiştirin (en çok 15 × 15); okuma «4 × 3 = 12 birim kare» biçimindedir.',
         'Modeli kalıcı bir dikdörtgene çevirmek için sağ tıklayıp «Çokgen olarak ekle»yi seçin.',
       ],
       gorsel: {
@@ -825,7 +826,7 @@ const cetvel: YardimKonusu = {
       gorsel: {
         dosya: 'cetvel-ilkokul-olcme.webp',
         aciklama: 'Cetvelin sıfır çizgisi kenarın başına konur, kenarın bittiği çentik okunur.',
-        cekim: 'Kademe: İlkokul. Sahne: kareli zeminde (0; 0)–(6; 0) kenarlı bir dikdörtgen (6 × 2). Cetvel seçili, sıfırı (0; 0) köşesinde ve alt kenar boyunca yerleştirilmiş; cetvelin 6 çentiği kenarın ucunda görünsün.',
+        cekim: 'Kademe: İlkokul. Sahne: kareli zeminde (0, 0)–(6, 0) kenarlı bir dikdörtgen (6 × 2). Cetvel seçili, sıfırı (0, 0) köşesinde ve alt kenar boyunca yerleştirilmiş; cetvelin 6 çentiği kenarın ucunda görünsün.',
         kademeler: ILK,
       },
     },
@@ -918,7 +919,7 @@ const gonye: YardimKonusu = {
       gorsel: {
         dosya: 'gonye-ilkokul-dik-aci.webp',
         aciklama: 'Gönyenin dik köşesi dikdörtgenin köşesine tam uyar: Bu köşe dik açıdır.',
-        cekim: 'Kademe: İlkokul. Sahne: kareli zeminde 5 × 3 dikdörtgen, sol alt köşesi (0; 0). Gönye seçili, dik köşesi dikdörtgenin (0; 0) köşesine oturtulmuş.',
+        cekim: 'Kademe: İlkokul. Sahne: kareli zeminde 5 × 3 dikdörtgen, sol alt köşesi (0, 0). Gönye seçili, dik köşesi dikdörtgenin (0, 0) köşesine oturtulmuş.',
         kademeler: ILK,
       },
     },
@@ -934,7 +935,7 @@ const gonye: YardimKonusu = {
       gorsel: {
         dosya: 'gonye-yukseklik.webp',
         aciklama: 'Gönyenin bir kenarı tabana oturtulunca diğer kenarı yükseklik doğrultusunu gösterir.',
-        cekim: 'Kademe: Ortaokul. Sahne: A(0; 0), B(6; 0), C(2; 4) köşeli ABC üçgeni. Gönye seçili; dik köşesi (2; 0)’da, bir kenarı [AB] üzerinde, diğer kenarı C’ye doğru dik duruyor.',
+        cekim: 'Kademe: Ortaokul. Sahne: A(0, 0), B(6, 0), C(2, 4) köşeli ABC üçgeni. Gönye seçili; dik köşesi (2, 0)’da, bir kenarı [AB] üzerinde, diğer kenarı C’ye doğru dik duruyor.',
         kademeler: OL,
       },
     },

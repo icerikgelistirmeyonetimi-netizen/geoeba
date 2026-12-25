@@ -50,7 +50,7 @@ const dondurme: YardimKonusu = {
       gorsel: {
         dosya: 'dondurme-ilkokul-ceyrek-donus.webp',
         aciklama: 'İlkokulda şekil çeyrek, yarım ya da tam dönüşle ve seçilen yönde döndürülür.',
-        cekim: 'Kademe: İlkokul. Sahne: kareli zeminde L biçimli altıgen (Çokgen aracı: (0; 0), (3; 0), (3; 1), (1; 1), (1; 3), (0; 3)). Şekli Döndür seçili, şekle dokunulmuş; altta «↻ Saat yönünde» seçili, «Çeyrek dönüş», «Yarım dönüş», «Tam dönüş» düğmeleri görünüyor.',
+        cekim: 'Kademe: İlkokul. Sahne: kareli zeminde L biçimli altıgen (Çokgen aracı: (0, 0), (3, 0), (3, 1), (1, 1), (1, 3), (0, 3)). Şekli Döndür seçili, şekle dokunulmuş; altta «↻ Saat yönünde» seçili, «Çeyrek dönüş», «Yarım dönüş», «Tam dönüş» düğmeleri görünüyor.',
         kademeler: ILK,
       },
     },
@@ -66,7 +66,7 @@ const dondurme: YardimKonusu = {
       gorsel: {
         dosya: 'dondurme-palet-aci-yaz.webp',
         aciklama: 'Döndürme paleti: merkez, döndürme kolu, hazır açılar ve «Açı yaz» düğmesi.',
-        cekim: 'Kademe: Lise. Sahne: A(1; 1), B(4; 1), C(2; 3) köşeli ABC çokgeni. Döndürme seçili, çokgene tıklanmış: palet (merkez, kol, 30°…270°, ↷ 90°, Açı yaz) görünüyor; «Açı yaz»a basılmış ve «Döndürme açısı» penceresinde 75 yazıyor.',
+        cekim: 'Kademe: Lise. Sahne: A(1, 1), B(4, 1), C(2, 3) köşeli ABC çokgeni. Döndürme seçili, çokgene tıklanmış: palet (merkez, kol, 30°…270°, ↷ 90°, Açı yaz) görünüyor; «Açı yaz»a basılmış ve «Döndürme açısı» penceresinde 75 yazıyor.',
         kademeler: LISE,
       },
     },
@@ -84,7 +84,7 @@ const dondurme: YardimKonusu = {
       gorsel: {
         dosya: 'dondurme-merkezi-noktaya.webp',
         aciklama: 'Merkez bir noktaya taşınınca şekil o nokta etrafında döner.',
-        cekim: 'Kademe: Lise. Sahne: ABC çokgeni (A(1; 1), B(4; 1), C(2; 3)) ve O(0; 0) noktası. Döndürme seçili, çokgen seçili; merkez O’ya sürüklenmiş (kesikli halka O’da), 90° düğmesine basılmış ve şekil O etrafında dönmüş. İpucu çubuğu görünsün.',
+        cekim: 'Kademe: Lise. Sahne: ABC çokgeni (A(1, 1), B(4, 1), C(2, 3)) ve O(0, 0) noktası. Döndürme seçili, çokgen seçili; merkez O’ya sürüklenmiş (kesikli halka O’da), 90° düğmesine basılmış ve şekil O etrafında dönmüş. İpucu çubuğu görünsün.',
         kademeler: LISE,
       },
     },
@@ -161,7 +161,7 @@ const oteleme: YardimKonusu = {
       gorsel: {
         dosya: 'oteleme-vektore-bagli.webp',
         aciklama: 'Görüntü vektörün uçlarına bağlıdır: vektörün ucu sürüklenince görüntü de kayar.',
-        cekim: 'Kademe: Ortaokul. Sahne: A(0; 0), B(2; 0), C(1; 2) köşeli ABC çokgeni; D(−3; −2), E(1; −1) noktaları ve [DE]. Öteleme ile önce çokgene, sonra [DE]’ye tıklanmış; mor A′B′C′ görüntüsü çizili. Seç ve Taşı ile E sürüklenirken (bırakılmadan) çek.',
+        cekim: 'Kademe: Ortaokul. Sahne: A(0, 0), B(2, 0), C(1, 2) köşeli ABC çokgeni; D(−3; −2), E(1; −1) noktaları ve [DE]. Öteleme ile önce çokgene, sonra [DE]’ye tıklanmış; mor A′B′C′ görüntüsü çizili. Seç ve Taşı ile E sürüklenirken (bırakılmadan) çek.',
       },
     },
     {
@@ -169,7 +169,7 @@ const oteleme: YardimKonusu = {
       maddeler: [
         'Vektörün uçlarını sürükleyin: görüntü canlı kayar. Asıl şekli değiştirirseniz görüntü de ona uyar.',
         'Asıl şekil ile görüntünün karşılıklı noktalarını doğru parçalarıyla birleştirip bu parçaların eş ve paralel olduğunu gösterin.',
-        'Fonksiyon grafiğini öteleyince yeni grafiğin formülü de yazılır: f(x) = x², (2; 3) vektörüyle g(x) = (x − 2)² + 3 olur. Vektörün ucunu sürükleyince formül de değişir.',
+        'Fonksiyon grafiğini öteleyince yeni grafiğin formülü de yazılır: f(x) = x², (2, 3) vektörüyle g(x) = (x − 2)² + 3 olur. Vektörün ucunu sürükleyince formül de değişir.',
         'Görselin ötelenmiş kopyası vektöre bağlı değildir; oluştuğu yerde kalır. Görselde vektörü iki noktaya tıklayarak verin.',
       ],
     },
@@ -187,7 +187,7 @@ const oteleme: YardimKonusu = {
     { ornek: 'ABC üçgenini AB vektörü kadar ötele' },
     { ornek: "ABC'yi 3 birim sağa 2 birim yukarı ötele" },
     { ornek: 'A noktasını 4 birim sola ötele' },
-    { ornek: 'çemberi (-2; 1) kadar ötele' },
+    { ornek: 'çemberi (-2, 1) kadar ötele' },
     { ornek: "ABCD'yi A'dan C'ye ötele" },
     { ornek: "[AB]'nin (1, 1) ötelemesini çiz" },
     { ornek: "ABC'yi (a; b) vektörüyle ötele", aciklama: 'Vektörün bileşenleri sürgülere bağlı olur.', kademeler: LISE },
@@ -221,7 +221,7 @@ const yansima: YardimKonusu = {
       gorsel: {
         dosya: 'yansima-ilkokul-tamamla.webp',
         aciklama: 'İlkokulda şeklin yanına dikey ya da yatay simetri doğrusu çizilir ve simetriği öbür yana konur.',
-        cekim: 'Kademe: İlkokul. Sahne: kareli zeminde (0; 0), (2; 0), (2; 1), (1; 3), (0; 3) köşeli beşgen. Yansıt seçili, şekle dokunulmuş: x = 2 ızgara çizgisinde simetri doğrusu ve sağında simetrik şekil. Üst çubukta «Yansıt · Simetri doğrusunu seç», «Dikey simetri doğrusu» (seçili), «Yatay simetri doğrusu» görünsün.',
+        cekim: 'Kademe: İlkokul. Sahne: kareli zeminde (0, 0), (2, 0), (2, 1), (1, 3), (0, 3) köşeli beşgen. Yansıt seçili, şekle dokunulmuş: x = 2 ızgara çizgisinde simetri doğrusu ve sağında simetrik şekil. Üst çubukta «Yansıt · Simetri doğrusunu seç», «Dikey simetri doğrusu» (seçili), «Yatay simetri doğrusu» görünsün.',
         kademeler: ILK,
       },
     },
@@ -237,7 +237,7 @@ const yansima: YardimKonusu = {
       gorsel: {
         dosya: 'yansima-aynaya-bagli.webp',
         aciklama: 'Görüntü ayna doğrusuna bağlıdır: ayna sürüklenince görüntü canlı değişir.',
-        cekim: 'Kademe: Ortaokul. Sahne: A(−4; 1), B(−2; 1), C(−3; 3) köşeli ABC çokgeni; D(0; −2), E(1; 4) noktalarından geçen DE doğrusu. Yansıma ile önce çokgene, sonra DE doğrusuna tıklanmış; mor A′B′C′ görüntüsü çizili, üst çubuk görünür.',
+        cekim: 'Kademe: Ortaokul. Sahne: A(−4; 1), B(−2; 1), C(−3; 3) köşeli ABC çokgeni; D(0; −2), E(1, 4) noktalarından geçen DE doğrusu. Yansıma ile önce çokgene, sonra DE doğrusuna tıklanmış; mor A′B′C′ görüntüsü çizili, üst çubuk görünür.',
         kademeler: OL,
       },
     },
@@ -316,7 +316,7 @@ const simetriKesfet: YardimKonusu = {
       gorsel: {
         dosya: 'simetri-kesfet-katla.webp',
         aciklama: 'Aday doğru boyunca katlanan yarı, öbür yarıyla örtüşürse doğru bir simetri doğrusudur.',
-        cekim: 'Kademe: İlkokul. Sahne: kareli zeminde 4 × 2 dikdörtgen ((0; 0)–(4; 2)). Simetri Keşfet seçili; dikdörtgene dokunulmuş, aday doğrunun uçları (2; −1) ve (2; 3) işaretlenmiş, «Katla»ya basılmış: katlanan yarı ve «Evet! İki yarı tam örtüştü…» iletisi, üst çubukta «Katla», «Yeni doğru», «Bulunan: 1», «Hepsini göster» görünsün.',
+        cekim: 'Kademe: İlkokul. Sahne: kareli zeminde 4 × 2 dikdörtgen ((0, 0)–(4, 2)). Simetri Keşfet seçili; dikdörtgene dokunulmuş, aday doğrunun uçları (2; −1) ve (2, 3) işaretlenmiş, «Katla»ya basılmış: katlanan yarı ve «Evet! İki yarı tam örtüştü…» iletisi, üst çubukta «Katla», «Yeni doğru», «Bulunan: 1», «Hepsini göster» görünsün.',
         kademeler: ILK,
       },
     },
@@ -343,7 +343,7 @@ const simetriKesfet: YardimKonusu = {
       gorsel: {
         dosya: 'simetri-kesfet-lise-cakisma.webp',
         aciklama: 'Lisede simetri doğrusu, şeklin bu doğruya göre yansımasının şekille çakışmasıyla sınanır.',
-        cekim: 'Kademe: Lise. Sahne: merkezi (0; 0), büyüklüğü 3 olan düzgün altıgen ve karşılıklı iki köşesinden geçen doğru. Simetri Keşfet ile önce altıgene, sonra doğruya tıklanmış; mor görüntü altıgenle çakışıyor.',
+        cekim: 'Kademe: Lise. Sahne: merkezi (0, 0), büyüklüğü 3 olan düzgün altıgen ve karşılıklı iki köşesinden geçen doğru. Simetri Keşfet ile önce altıgene, sonra doğruya tıklanmış; mor görüntü altıgenle çakışıyor.',
         kademeler: LISE,
       },
     },

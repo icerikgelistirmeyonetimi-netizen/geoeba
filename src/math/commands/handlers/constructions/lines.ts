@@ -74,7 +74,7 @@ export const directionLine: CommandHandler = {
     "AB'ye C'den geçen paralel doğru çiz",
     'A noktasından geçen ve BC doğrusuna paralel doğru çiz',
     'AB doğrusuna B noktasında dik doğru çiz',
-    "(1; 2) noktasından AB'ye paralel doğru çiz",
+    "(1, 2) noktasından AB'ye paralel doğru çiz",
     'C noktasından [AB] doğru parçasına dik doğru çizer misin',
   ],
   match(c) {

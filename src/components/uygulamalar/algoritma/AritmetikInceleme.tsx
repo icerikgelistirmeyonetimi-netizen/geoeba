@@ -2,43 +2,24 @@
 
 import React, { useState } from 'react';
 import type { Gorev } from './gorev';
-import { izgara, olcumDegeri, type DunyaDurumu } from './dunya';
-import { bloklar, ifadeMetni, sayiMetni, type Program, type Ifade } from './program';
+import { izgara } from './dunya';
+import { blokBasligi, bloklar, type Program } from './program';
 import type { Iz } from './yorumlayici';
 
-/** Aritmetik soru, öğrencinin değiştirebildiği sayaçtan değil görev verisinden üretilir. */
+/** Aritmetik soru, öğrencinin kodundan değil görev verisinden üretilir. */
 export function aritmetikSorusu(gorev: Gorev) {
   const g = izgara(gorev.dunya);
-  if (gorev.id.startsWith('s5-sayac')) {
-    const toplam = gorev.dunya.bitkiler.length;
-    const olgun = gorev.dunya.bitkiler.filter((b) => b.domates === 'kirmizi').length;
-    return { soru: `Sırada ${toplam} domates, bunların ${olgun} tanesi olgun. Ham domates sayısını hesapla.`, cevap: toplam - olgun, islem: `${toplam} − ${olgun}`, secenekler: ['Bütün domateslerden olgunları çıkarırım.', 'Bütün domateslerle olgunları toplarım.', 'Yalnız olgunları sayarım.'], dogru: 0, gerekce: 'Bütünün bir parçası biliniyorsa diğer parça çıkarma ile bulunur.' };
+  if (gorev.id.startsWith('s5-islem')) {
+    return { soru: 'Bir kalem 15 lira, bir defter 40 lira. 3 kalem ve 2 defterin tutarını hesapla.', cevap: 125, islem: '3 × 15 + 2 × 40', secenekler: ['Bir kalem ile bir defterin fiyatını toplarım.', 'Her ürünün adedini fiyatıyla çarpar, çıkan tutarları toplarım.', 'Yalnız defterlerin tutarını bulurum.'], dogru: 1, gerekce: 'Aynı fiyattaki ürünlerin tutarı çarpma ile, iki ürünün birlikte tutarı toplama ile bulunur.' };
   }
-  if (gorev.id.startsWith('s5-toplam')) {
-    const kutleler = gorev.dunya.bitkiler.filter((b) => b.domates === 'kirmizi').map((b) => b.gram ?? 0);
-    const toplam = kutleler.reduce((a, b) => a + b, 0);
-    if (gorev.id === 's5-toplam-2') return { soru: `Toplanan domatesler ${toplam} gram. 1 kilogram 1000 gram olduğuna göre toplam kaç kilogramdır?`, cevap: toplam / 1000, islem: `${toplam} ÷ 1000`, secenekler: ['Gram sayısını 1000 ile çarparım.', 'Her 1000 gram bir kilogram olduğundan toplamı 1000’e bölerim.', 'Toplamdan 1000 çıkarırım.'], dogru: 1, gerekce: '2000 gramın içinde iki tane 1000 gram vardır; sonuç 2 kilogramdır.' };
-    return { soru: 'Toplanan olgun domateslerin toplam kütlesini gram olarak hesapla.', cevap: toplam, islem: kutleler.join(' + '), secenekler: ['Yalnız son domatesin kütlesini alırım.', 'Her olgun domatesin kütlesini önceki toplama eklerim.', 'Ham domateslerin kütlelerini de eklerim.'], dogru: 1, gerekce: 'Her yeni toplama önceki toplam da katılır. Kilograma çevirmek için gram cinsinden toplam 1000’e bölünür.' };
-  }
-  if (gorev.id.startsWith('s5-tarla')) {
-    const xs = new Set<number>(), ys = new Set<number>();
-    g.boyaHedef.forEach((v, i) => { if (v) { xs.add(i % g.en); ys.add(Math.floor(i / g.en)); } });
-    return { soru: `${ys.size} sıranın her birinde ${xs.size} kare var. Ekilecek kare sayısını hesapla.`, cevap: g.boyaHedef.filter(Boolean).length, islem: `${ys.size} × ${xs.size}`, secenekler: ['Sıra sayısı ile bir sıradaki kare sayısını toplarım.', 'Yalnız sıra sayısını kullanırım.', 'Eşit kare sayılarını tekrar tekrar toplamak yerine çarparım.'], dogru: 2, gerekce: 'Eşit sayıda kare içeren sıraların toplamı, sıra sayısı ile bir sıradaki kare sayısının çarpımıdır.' };
-  }
-  const kuleler = g.yapiHedef.filter((n) => n > 0);
-  return { soru: 'Kulelerde kullanılacak toplam küp sayısını hesapla.', cevap: kuleler.reduce((a, b) => a + b, 0), islem: kuleler.join(' + '), secenekler: ['Kulelerin küp sayılarını sırayla toplarım.', 'Yalnız en yüksek kulenin küplerini sayarım.', 'Kule sayısını her zaman ikiyle çarparım.'], dogru: 0, gerekce: 'Örüntüdeki her kule bir terimdir; bütün yapının küp sayısı bu terimlerin toplamıdır.' };
+  const xs = new Set<number>(), ys = new Set<number>();
+  g.boyaHedef.forEach((v, i) => { if (v) { xs.add(i % g.en); ys.add(Math.floor(i / g.en)); } });
+  return { soru: `${ys.size} sıranın her birinde ${xs.size} kare var. Ekilecek kare sayısını hesapla.`, cevap: g.boyaHedef.filter(Boolean).length, islem: `${ys.size} × ${xs.size}`, secenekler: ['Sıra sayısı ile bir sıradaki kare sayısını toplarım.', 'Yalnız sıra sayısını kullanırım.', 'Eşit kare sayılarını tekrar tekrar toplamak yerine çarparım.'], dogru: 2, gerekce: 'Eşit sayıda kare içeren sıraların toplamı, sıra sayısı ile bir sıradaki kare sayısının çarpımıdır.' };
 }
 
 export function aritmetikYorumDogru(gorev: Gorev, sayi: string, secim: number | null): boolean {
   const soru = aritmetikSorusu(gorev);
   return sayi.trim() !== '' && Number(sayi) === soru.cevap && secim === soru.dogru;
-}
-
-function sayilariYerlestir(ifade: Ifade, onceki: DunyaDurumu): Ifade {
-  if (ifade.tur === 'degisken') return onceki.degiskenler[ifade.ad] === undefined ? ifade : { tur: 'sayi', deger: onceki.degiskenler[ifade.ad] };
-  if (ifade.tur === 'olcum') return { tur: 'sayi', deger: olcumDegeri(onceki, ifade.olcum) };
-  if (ifade.tur === 'islem') return { ...ifade, sol: sayilariYerlestir(ifade.sol, onceki), sag: sayilariYerlestir(ifade.sag, onceki) };
-  return ifade;
 }
 
 export function temelDuzeyMetni(metin: string) {
@@ -47,13 +28,10 @@ export function temelDuzeyMetni(metin: string) {
 
 /** Çalışan programın gerçek ara sonuçları; çözüm kodunun sonuçlarını öğrenci kodu gibi göstermez. */
 export function islemSatirlari(program: Program, iz: Iz, konum: number) {
-  const atamalar = new Map([...bloklar(program)].filter((b) => b.tur === 'ata').map((b) => [b.id, b]));
+  const adimlar = new Map([...bloklar(program)].filter((b) => b.tur === 'yaz').map((b) => [b.id, b]));
   return iz.adimlar.slice(0, konum + 1).flatMap((a, i) => {
-    const blok = atamalar.get(a.blokId);
-    if (a.tur === 'atama' && blok && a.deger !== undefined) {
-      const onceki = i === 0 ? iz.baslangic : iz.adimlar[i - 1].durum;
-      return [{ adim: i + 1, islem: ifadeMetni(sayilariYerlestir(blok.ifade, onceki)), sonuc: `${blok.degisken}: ${sayiMetni(a.deger)}` }];
-    }
+    const blok = adimlar.get(a.blokId);
+    if (a.tur === 'yaz' && blok) return [{ adim: i + 1, islem: blokBasligi(blok), sonuc: a.cikti ?? '' }];
     if (a.tur === 'eylem' && (a.eylem === 'ek' || a.eylem === 'koy')) {
       const n = a.eylem === 'ek' ? a.durum.boyali.length : a.durum.kupler.reduce((x, y) => x + y, 0);
       return [{ adim: i + 1, islem: `${n - 1} + 1`, sonuc: String(n) }];

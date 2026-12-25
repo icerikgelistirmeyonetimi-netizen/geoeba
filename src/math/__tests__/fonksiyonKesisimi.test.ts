@@ -87,7 +87,7 @@ describe('kesişim bildirimi: fonksiyon ve eksen adları', () => {
     expect(okunurAd(fn('y = 2*x + 1', '2*x + 1'))).toBe('y = 2x + 1 grafiği');
     expect(okunurAd(eksen)).toBe('x ekseni');
     expect(kesisimMesaji(fn('f(x) = x^2 - 4', 'x^2 - 4'), eksen, [{ ad: 'A', x: -2, y: 0 }, { ad: 'B', x: 2, y: 0 }]))
-      .toBe('f fonksiyonu ile x ekseninin kesişim noktaları A(-2; 0) ve B(2; 0).');
-    expect(kesisimMesaji(eksen, fn('g(x) = x', 'x'), [{ ad: 'O', x: 0, y: 0 }])).toBe('x ekseni ile g fonksiyonunun kesişim noktası O(0; 0).');
+      .toBe('f fonksiyonu ile x ekseninin kesişim noktaları A(-2, 0) ve B(2, 0).');
+    expect(kesisimMesaji(eksen, fn('g(x) = x', 'x'), [{ ad: 'O', x: 0, y: 0 }])).toBe('x ekseni ile g fonksiyonunun kesişim noktası O(0, 0).');
   });
 });

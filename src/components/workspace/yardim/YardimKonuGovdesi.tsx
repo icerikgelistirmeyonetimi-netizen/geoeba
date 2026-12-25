@@ -238,7 +238,7 @@ export function YardimKonuGovdesi({ konu, kademe, onKomutDene, ornekUyarla, onIl
                         {sonuc === 'gonderildi'
                           ? 'Komut kutusuna yazıldı ve uygulandı.'
                           : sonuc === 'kopyalandi'
-                            ? 'Panoya kopyalandı. 2D tuvalde komut kutusuna yapıştırın.'
+                            ? 'Panoya kopyalandı. 2B tuvalde komut kutusuna yapıştırın.'
                             : 'Kopyalanamadı. Komutu komut kutusuna kendiniz yazın.'}
                       </p>
                     )}

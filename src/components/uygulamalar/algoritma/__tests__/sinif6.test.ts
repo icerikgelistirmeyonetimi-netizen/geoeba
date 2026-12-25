@@ -39,10 +39,14 @@ const basari = (id: string) => gorev(id).basari(cozumIzi(id));
 describe('6. sınıf', () => {
   it('ortak denetim: bütün görevler kurallara uyar', () => uniteleriDenetle(SINIF6));
 
-  it('dört ünite; Mühendis adası, blok görünümü, sesli yönerge kapalı; kimlikler tek', () => {
-    expect(SINIF6.map((u) => u.id)).toEqual(['s6-formul', 's6-katlar', 's6-terim', 's6-enbuyuk']);
-    expect(SINIF6.map((u) => u.no)).toEqual([1, 2, 3, 4]);
-    expect(SINIF6.map((u) => u.kalip)).toEqual(['formul', 'katlari', 'genel-terim', 'en-buyuk']);
+  // İlk üç ünite 5. sınıftan taşındı (değişken ve atama 6. sınıfta başlar); kimlikleri kayıt için s5-… kaldı
+  it('yedi ünite; Mühendis adası, blok görünümü, sesli yönerge kapalı; kimlikler tek', () => {
+    expect(SINIF6.map((u) => u.id)).toEqual(['s5-sayac', 's5-toplam', 's5-kural', 's6-formul', 's6-katlar', 's6-terim', 's6-enbuyuk']);
+    expect(SINIF6.map((u) => u.no)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(SINIF6.map((u) => u.kalip)).toEqual(['sayac', 'toplayici', 'kural', 'formul', 'katlari', 'genel-terim', 'en-buyuk']);
+    // Değişkeni artık bu sınıfın ilk üniteleri tanıtır: "Önceden bilinen" 5. sınıfın değişkenini saymaz
+    expect(SINIF6.find((u) => u.id === 's6-formul')!.oncedenBilinen).toBeUndefined();
+    expect(JSON.stringify(SINIF6)).not.toContain('5. sınıf');
     for (const u of SINIF6) {
       expect(u.sinif).toBe(6);
       expect(u.kademe).toBe('Mühendis adası');
@@ -60,7 +64,7 @@ describe('6. sınıf', () => {
       }
     }
     const ids = SINIF6.flatMap((u) => u.gorevler.map((g) => g.id));
-    expect(ids.every((id) => id.startsWith('s6-'))).toBe(true);
+    for (const u of SINIF6) for (const g of u.gorevler) expect(g.id.startsWith(u.id.startsWith('s5-') ? `${u.id}-` : 's6-'), g.id).toBe(true);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
@@ -121,6 +125,11 @@ describe('6. sınıf', () => {
 
   it('hatayı bul: çocuğun okuyacağı ileti (her hata görevi)', () => {
     const iletiler: Record<string, string> = {
+      's5-sayac-3': 'sayaç 5 olmalıydı; program bitince 1 oldu.',
+      's5-sayac-4': 'sayaç 3 olmalıydı; program bitince 6 oldu.',
+      's5-toplam-3': 'toplam 530 olmalıydı; program bitince 120 oldu.',
+      's5-toplam-4': 'toplam değişkeninin henüz bir değeri yok. Önce ona bir değer ver.',
+      's5-kural-4': 'Bu kule 1 küp olmalı; fazladan küp kondu.',
       's6-formul-3': 'Robot çıkışta suladı; orada saksı yok, su boşa aktı.',
       's6-kat-4': '1. saksıdaki fidenin yaprakları sağlamdı; gübre gereksizdi.',
       's6-terim-3': 'Tekrar sayısı −1 olamaz; 0 ile 60 arasında bir tam sayı olmalı.',
@@ -133,6 +142,10 @@ describe('6. sınıf', () => {
   });
 
   it('başlangıç iskeletleri ve yeni kurgular ne söyler', () => {
+    expect(hazirIleti('s5-sayac-1')).toBe('sayaç değişkenine hiç değer verilmedi; 4 olmalıydı.');
+    expect(hazirIleti('s5-toplam-1')).toBe('toplam değişkenine hiç değer verilmedi; 500 olmalıydı.');
+    expect(oncekiIleti('s5-kural-2')).toBe('Dron inşaat alanının kenarına geldi; daha ileri gidemez.');
+    expect(oncekiIleti('s5-kural-3')).toBe('Bu kule 3 küp olmalı; fazladan küp kondu.');
     expect(hazirIleti('s6-kat-1')).toBe('Sararmış yapraklı 3., 6. ve 9. saksı gübresiz kaldı.');
     expect(oncekiIleti('s6-formul-4')).toBe('1. saksının toprağı zaten nemliydi; su taştı.');
     expect(oncekiIleti('s6-kat-2')).toBe('3. saksıdaki fidenin yaprakları sağlamdı; gübre gereksizdi.');
@@ -142,12 +155,29 @@ describe('6. sınıf', () => {
     expect(oncekiIleti('s6-terim-5')).toBe('toplam değişkenine hiç değer verilmedi; 9 olmalıydı.');
     expect(oncekiIleti('s6-en-6')).toBe('enKüçük değişkenine hiç değer verilmedi; 90 olmalıydı.');
     // Genelleme: önceki kod değişmeden çalışır
+    expect(oncekiIleti('s5-sayac-2')).toBe('Program doğru çalıştı.');
+    expect(oncekiIleti('s5-toplam-2')).toBe('Program doğru çalıştı.');
     expect(oncekiIleti('s6-formul-2')).toBe('Program doğru çalıştı.');
     expect(oncekiIleti('s6-en-2')).toBe('Program doğru çalıştı.');
   });
 
   it('çözümlerin son değişken değerleri', () => {
     const beklenen: Record<string, Record<string, number>> = {
+      's5-sayac-1': { sayaç: 4 },
+      's5-sayac-2': { sayaç: 6 },
+      's5-sayac-3': { sayaç: 5 },
+      's5-sayac-4': { sayaç: 3 },
+      's5-sayac-5': { sayaç: 6 },
+      's5-toplam-1': { toplam: 500 },
+      's5-toplam-2': { toplam: 2000 },
+      's5-toplam-3': { toplam: 530 },
+      's5-toplam-4': { toplam: 500 },
+      's5-toplam-5': { toplam: 1000 },
+      's5-kural-1': { kat: 5 },
+      's5-kural-2': { kat: 8 },
+      's5-kural-3': { kat: 0 },
+      's5-kural-4': { kat: 5 },
+      's5-kural-5': { kat: 7 },
       's6-formul-1': { n: 5 },
       's6-formul-4': { n: 4 },
       's6-kat-1': { sıra: 9 },
@@ -171,6 +201,11 @@ describe('6. sınıf', () => {
   });
 
   it('başarı cümleleri matematiği izden gösterir', () => {
+    expect(basari('s5-sayac-1')).toBe('Oldu! Robot 6 domatese baktı. sayaç = 4: Sırada 4 olgun domates var.');
+    expect(basari('s5-toplam-1')).toBe('Oldu! Sepetteki domatesler: 120 + 150 + 130 + 100 = 500 gram.');
+    expect(basari('s5-toplam-2')).toBe('Oldu! 10 domatesten 7 tanesi toplandı: 250 + 300 + 350 + 200 + 400 + 250 + 250 = 2000 gram.');
+    expect(basari('s5-kural-1')).toBe('Oldu! Kuleler 1, 2, 3 ve 4 küp: her kule bir öncekinden 1 fazla. Toplam 10 küp.');
+    expect(basari('s5-kural-3')).toBe('Oldu! Kuleler 5, 4, 3, 2 ve 1 küp: her kule bir öncekinden 1 eksik. Toplam 15 küp.');
     expect(basari('s6-formul-1')).toBe('Oldu! n = 5: Robot n = 5 saksıyı suladı ve n + 1 = 6 adım attı.');
     expect(basari('s6-formul-2')).toBe('Oldu! Kodun n’yi okuyor: n = 8 saksı, n + 1 = 9 adım, 2 × n = 16 litre su.');
     expect(basari('s6-kat-1')).toBe('Oldu! Gübre alan saksılar: 3, 6 ve 9. Hepsi 3’ün katı: 3 × 1, 3 × 2, 3 × 3.');
@@ -185,6 +220,13 @@ describe('6. sınıf', () => {
   it('tahmin ve soru cevapları', () => {
     const tahmin = (id: string) => gorev(id).tahmin!.cevap(calistir(gorev(id).baslangic as Program, gorev(id).dunya, gorev(id).hedef));
     const soru = (id: string) => gorev(id).soru!.cevap(cozumIzi(id));
+    expect(tahmin('s5-sayac-5')).toBe(6);
+    expect(tahmin('s5-toplam-5')).toBe(1000);
+    expect(tahmin('s5-kural-5')).toBe(18);
+    expect(soru('s5-sayac-1')).toBe(2);
+    expect(soru('s5-toplam-2')).toBe(2);
+    expect(soru('s5-kural-2')).toBe(12);
+    expect(soru('s5-kural-5')).toBe(7);
     expect(tahmin('s6-formul-5')).toBe(11);
     expect(tahmin('s6-terim-4')).toBe(9);
     expect(tahmin('s6-en-5')).toBe(4);

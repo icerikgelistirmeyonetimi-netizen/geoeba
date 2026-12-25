@@ -349,23 +349,48 @@ describe('Düzgün Çokgen', () => {
     expect(k.d.kaynakNesneler).toHaveLength(7);
   });
 
-  it('kenar ve büyüklük girdileri; sınırlar ve var olan adlardan sonra gelen köşe adları', () => {
+  it('kenar sayısı ve kenar uzunluğu girdileri; sınırlar ve var olan adlardan sonra gelen köşe adları', () => {
     const k = duzgunCokgenKur({ x: -2, y: 0 });
     const ad = kimlikAdlandirici();
     k.yap((d) => d.addObjects([nokta('pt-a-1-x', 'A', 9, 9), nokta('pt-b-1-x', 'B', 9, 8)], 'hazır'));
     k.kenarYaz('5');
-    k.yaricapYaz('2,5');
+    k.kenarUzunluguYaz('2,5');
     k.gonder();
     k.kenarYaz('40');
-    k.yaricapYaz('0,1');
+    k.kenarUzunluguYaz('0,1');
     k.gonder();
     k.kenarYaz('abc');
-    k.yaricapYaz('99');
+    k.kenarUzunluguYaz('99');
     k.gonder();
     const sonuc = k.d.kaynakNesneler.slice(2);
     expect(sonuc.filter((o) => o.type === 'polygon').map((o) => [o.label, (o as { pointIds: string[] }).pointIds.length])).toMatchSnapshot('çokgenler');
     expect(ad.belge(sonuc.slice(0, 6))).toMatchSnapshot('beşgen');
     expect(k.gecmis().adimlar).toMatchSnapshot('geçmiş');
+  });
+
+  it('girilen değer kenar uzunluğudur; tam sayı kenarlı karenin köşeleri ızgara noktalarında (TEGM, Aralık 2026)', () => {
+    const kose = (konum: { x: number; y: number }, kenar: string, uzunluk: string) => {
+      const k = duzgunCokgenKur(konum);
+      k.kenarYaz(kenar);
+      k.kenarUzunluguYaz(uzunluk);
+      k.gonder();
+      return k.d.kaynakNesneler.filter((o): o is PointObject => o.type === 'point').map((p) => [p.x, p.y] as const);
+    };
+    const kenarlar = (p: (readonly [number, number])[]) => p.map(([x, y], i) => Math.hypot(p[(i + 1) % p.length][0] - x, p[(i + 1) % p.length][1] - y));
+
+    expect(kose({ x: 1, y: 2 }, '4', '3')).toEqual([[0, 1], [3, 1], [3, 4], [0, 4]]);
+    expect(kose({ x: 1, y: 2 }, '4', '4')).toEqual([[-1, 0], [3, 0], [3, 4], [-1, 4]]);
+    // Izgara dışındaki merkezde ve ondalıklı kenarda kare dokunulan yere ortalanır; kenarlar yine eksenlere paralel
+    expect(kose({ x: 0.5, y: 0.5 }, '4', '3')).toEqual([[-1, -1], [2, -1], [2, 2], [-1, 2]]);
+    expect(kose({ x: 0, y: 0 }, '4', '2,5')).toEqual([[-1.25, -1.25], [1.25, -1.25], [1.25, 1.25], [-1.25, 1.25]]);
+    for (const n of [3, 5, 6, 8, 12]) {
+      const p = kose({ x: 1, y: 2 }, String(n), '3');
+      expect(p).toHaveLength(n);
+      for (const uzunluk of kenarlar(p)) expect(uzunluk).toBeCloseTo(3, 9);
+      expect(p[0][1]).toBe(p[1][1]);
+      expect(p.reduce((t, [x]) => t + x, 0) / n).toBeCloseTo(1, 9);
+      expect(p.reduce((t, [, y]) => t + y, 0) / n).toBeCloseTo(2, 9);
+    }
   });
 
   it('ilkokul: en çok sekizgen, şablonlar sekize kadar, açı kartı yok', () => {

@@ -38,8 +38,8 @@ export function PanelOlcusu({
   return (
     <MatematikMetni
       dugumler={olcuDugumleri(satir.olcu, gosterimAyari)}
-      sesli={sesli(satir.olcu)}
-      title={ipucu ? aciklama(satir.olcu) : undefined}
+      sesli={sesli(satir.olcu, ayar)}
+      title={ipucu ? aciklama(satir.olcu, ayar) : undefined}
       ayar={ayar}
       className={className}
       as={as}

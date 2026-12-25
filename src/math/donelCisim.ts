@@ -419,7 +419,7 @@ export function hacimDegerYazisi(V: number, kesin: boolean, basamak = 2): string
 
 /**
  * Dönel cismin ölçüm yazısı (sağ altta, "Ölçme > Hacmini ölç / Yüzey alanını ölç" ile): "V = 2π ≈ 6,28 br³
- * (180°; tam dönüşte 4π ≈ 12,57 br³) · A ≈ 30,16 birimkare". Çokgen bölgede hacim kesindir.
+ * (180°; tam dönüşte 4π ≈ 12,57 br³) · A ≈ 30,16 birim kare". Çokgen bölgede hacim kesindir.
  */
 export function donelOlcuMetni(t: DonelTanim, istenen: { hacim?: boolean; alan?: boolean } = { hacim: true }): string {
   const sonuc: string[] = [];
@@ -432,7 +432,7 @@ export function donelOlcuMetni(t: DonelTanim, istenen: { hacim?: boolean; alan?:
     if (aci < 360 - EPS) metin += ` (${formatTurkishNumber(aci, 1)}°; tam dönüşte ${hacimDegerYazisi(donelTamHacmi(t), kesin)} br³)`;
     sonuc.push(metin);
   }
-  if (istenen.alan) sonuc.push(`A ≈ ${formatTurkishNumber(donelYuzeyAlani(t), 2)} birimkare`);
+  if (istenen.alan) sonuc.push(`A ≈ ${formatTurkishNumber(donelYuzeyAlani(t), 2)} birim kare`);
   return sonuc.join(' · ');
 }
 

@@ -666,18 +666,18 @@ export function PropertiesPanel({
                 <div className="flex items-center gap-2">
                   <span className="text-[10px] font-bold text-primary px-1.5 py-0.5 rounded bg-primary/10 border border-primary/20">
                     {layoutMode === '2d_only'
-                      ? '2D Grafik'
+                      ? '2B Grafik'
                       : layoutMode === '3d_only'
-                      ? '3D Grafik'
+                      ? '3B Grafik'
                       : layoutMode === 'default'
                       ? 'Çoklu Görünüm'
                       : layoutMode === 'algebra_2d'
-                      ? 'Cebir + 2D'
+                      ? 'Cebir + 2B'
                       : layoutMode === '2d_3d'
-                      ? '2D + 3D'
+                      ? '2B + 3B'
                       : layoutMode === 'three_col'
                       ? '3 Sütun'
-                      : 'Cebir + 3D'}
+                      : 'Cebir + 3B'}
                   </span>
                   {isLayoutOpen ? (
                     <ChevronUp className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" />
@@ -699,7 +699,7 @@ export function PropertiesPanel({
                     }`}
                   >
                     <Maximize2 className="w-3.5 h-3.5 shrink-0" />
-                    <span className="text-[11px] truncate">Sadece 2D</span>
+                    <span className="text-[11px] truncate">Sadece 2B</span>
                   </button>
 
                   <button
@@ -712,7 +712,7 @@ export function PropertiesPanel({
                     }`}
                   >
                     <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
-                    <span className="text-[11px] truncate">2D + Cebir/3D</span>
+                    <span className="text-[11px] truncate">2B + Cebir/3B</span>
                   </button>
 
                   <button
@@ -725,7 +725,7 @@ export function PropertiesPanel({
                     }`}
                   >
                     <Columns2 className="w-3.5 h-3.5 shrink-0" />
-                    <span className="text-[11px] truncate">Cebir + 2D</span>
+                    <span className="text-[11px] truncate">Cebir + 2B</span>
                   </button>
 
                   <button
@@ -738,7 +738,7 @@ export function PropertiesPanel({
                     }`}
                   >
                     <Columns2 className="w-3.5 h-3.5 shrink-0 text-ada-vurgu" />
-                    <span className="text-[11px] truncate">2D + 3D</span>
+                    <span className="text-[11px] truncate">2B + 3B</span>
                   </button>
 
                   <button
@@ -764,7 +764,7 @@ export function PropertiesPanel({
                     }`}
                   >
                     <Columns2 className="w-3.5 h-3.5 shrink-0 text-ada-lavanta" />
-                    <span className="text-[11px] truncate">Cebir + 3D</span>
+                    <span className="text-[11px] truncate">Cebir + 3B</span>
                   </button>
 
                   <button
@@ -777,7 +777,7 @@ export function PropertiesPanel({
                     }`}
                   >
                     <Box className="w-3.5 h-3.5 shrink-0 text-ada-lavanta" />
-                    <span className="text-[11px] truncate">Sadece 3D Grafik</span>
+                    <span className="text-[11px] truncate">Sadece 3B Grafik</span>
                   </button>
                 </div>
               )}

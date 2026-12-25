@@ -12,7 +12,7 @@ export const COMMAND_EXAMPLES = [
   'B noktasından dik indir', 'Yarıçapı 2 olan çember çiz',
   'B noktasından çembere teğet doğru çiz', 'Üçgen uzunluklarını sürgüye bağla',
   'Üçgenin tüm kenarlarını ölç', 'Üçgenin alanını yaz',
-  'A (2; 3) noktası oluştur', 'AB doğru parçası çiz', 'AB orta noktasını oluştur',
+  'A (2, 3) noktası oluştur', 'AB doğru parçası çiz', 'AB orta noktasını oluştur',
   'Kenar uzunluğu 4 olan kare çiz', '3 5 dikdörtgen çiz', '6 kenarlı düzgün çokgen çiz',
   'f(x) = x^2', 'ab = 4', 'Geri al',
   'Öklid üçgeni çiz', 'Pisagor şekli çiz', 'Tales teoremi şekli çiz', 'Tales çemberi çiz',

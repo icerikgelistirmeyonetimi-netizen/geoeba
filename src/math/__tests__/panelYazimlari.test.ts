@@ -3,7 +3,7 @@ import type {
   AngleObject, ArcObject, CircleObject, EllipseObject, FunctionObject, LineObject, MathObject,
   MeasurementObject, PointObject, PolygonObject, RayObject, SectorObject, SegmentObject,
 } from '@/types/math';
-import { nesneMetni, nesneSatirlari, panelYazimi, satirMetni } from '@/math/panelYazimlari';
+import { ilkokulPanelSatirlari, nesneMetni, nesneSatirlari, panelYazimi, satirMetni } from '@/math/panelYazimlari';
 
 /**
  * Panellerin (Cebir listesi, Özellikler, araç kutusu nesne listesi) MEB yazımı.
@@ -24,7 +24,7 @@ function nokta(label: string, x: number, y: number, ek: Partial<PointObject> = {
 const govde = <T extends MathObject>(o: Partial<T> & { type: T['type']; id: string }): T =>
   ({ label: o.id, color: '#0284c7', visible: true, showLabel: true, createdAt: 1, ...o }) as T;
 
-const metinler = (o: MathObject, objects: MathObject[]) => nesneSatirlari(o, objects).map(satirMetni);
+const metinler = (o: MathObject, objects: MathObject[]) => nesneSatirlari(o, objects).map((s) => satirMetni(s));
 
 // ------------------------------------------------------------------------------------------------ panel yazım ayarı
 
@@ -43,6 +43,30 @@ describe('panelYazimi', () => {
   });
 });
 
+// ------------------------------------------------------------------------------------------------ ilkokul
+
+describe('ilkokul paneli (TEGM, Aralık 2026)', () => {
+  const ilkokul = panelYazimi(null, true);
+  // Kenarları √18 br olan kare: çevresi 4√18 = 16,97… br
+  const koseler = [nokta('A', 3, 0), nokta('B', 0, 3), nokta('C', -3, 0), nokta('D', 0, -3)];
+  const kare = govde<PolygonObject>({ id: 'kare', type: 'polygon', label: 'Kare', pointIds: koseler.map((p) => p.id) });
+
+  it('çokgende yalnız çevre, tuvaldeki gibi en yakın tam sayıyla', () => {
+    const satirlar = ilkokulPanelSatirlari(kare, [...koseler, kare]);
+    expect(satirlar).toHaveLength(1);
+    expect(satirMetni(satirlar[0], ilkokul)).toMatch(/yaklaşık 17 br$/);
+    expect(satirMetni(satirlar[0], ilkokul)).not.toMatch(/≈|16,97/);
+    expect(metinler(kare, [...koseler, kare])).toContain('Ç(ABCD) ≈ 16,97 br');
+  });
+
+  it('nokta ve çemberde koordinat, yarıçap ve alan yazılmaz', () => {
+    const c = govde<CircleObject>({ id: 'c', type: 'circle', label: 'A Merkezli Çember', centerPointId: koseler[0].id, radiusPointId: koseler[1].id });
+    const nesneler = [...koseler, c];
+    expect(ilkokulPanelSatirlari(koseler[0], nesneler).map((s) => satirMetni(s))).toEqual(['Nokta']);
+    expect(ilkokulPanelSatirlari(c, nesneler).map((s) => satirMetni(s))).toEqual(['Çember']);
+  });
+});
+
 // ------------------------------------------------------------------------------------------------ çokgen
 
 describe('çokgen satırları', () => {
@@ -52,13 +76,13 @@ describe('çokgen satırları', () => {
 
   it('alan ve çevre köşe adlarıyla yazılır', () => {
     const poly = govde<PolygonObject>({ id: 'poly1', type: 'polygon', label: 'Çokgen', pointIds: [A.id, B.id, C.id] });
-    expect(metinler(poly, [A, B, C, poly])).toEqual(['A(ABC) = 6 birimkare', 'Ç(ABC) = 12 br']);
+    expect(metinler(poly, [A, B, C, poly])).toEqual(['A(ABC) = 6 birim kare', 'Ç(ABC) = 12 br']);
   });
 
   it('köşe adı gizliyken sözcüğe düşer (nesnenin kendi etiketi kullanılmaz)', () => {
     const G = nokta('C', 0, 3, { showLabel: false });
     const poly = govde<PolygonObject>({ id: 'poly2', type: 'polygon', label: 'Çokgen', pointIds: [A.id, B.id, G.id] });
-    expect(metinler(poly, [A, B, G, poly])).toEqual(['Alan = 6 birimkare', 'Çevre = 12 br']);
+    expect(metinler(poly, [A, B, G, poly])).toEqual(['Alan = 6 birim kare', 'Çevre = 12 br']);
   });
 
   it('köşesi eksik çokgen sözcükle anlatılır', () => {
@@ -124,7 +148,7 @@ describe('çember ve elips satırları', () => {
 
   it('yarıçap, alan ve çevre MEB yazımıyla gelir', () => {
     const circ = govde<CircleObject>({ id: 'c1', type: 'circle', centerPointId: M.id, radiusPointId: S.id });
-    expect(metinler(circ, [M, S, circ])).toEqual(['r = |MS| = 2 br', 'Alan = πr² ≈ 12,57 birimkare', 'Çevre = 2πr ≈ 12,57 br']);
+    expect(metinler(circ, [M, S, circ])).toEqual(['r = |MS| = 2 br', 'Alan = πr² ≈ 12,57 birim kare', 'Çevre = 2πr ≈ 12,57 br']);
   });
 
   it('sabit yarıçaplı çemberde yalnızca r yazılır', () => {
@@ -144,7 +168,7 @@ describe('çember ve elips satırları', () => {
 
   it('elipste alan ve çevre yaklaşık, a ile b düz metindir', () => {
     const elp = govde<EllipseObject>({ id: 'e1', type: 'ellipse', centerPointId: 'yok', radiusX: 3, radiusY: 2, rotation: 0 });
-    expect(metinler(elp, [elp])).toEqual(['Alan = πab ≈ 18,85 birimkare', 'Çevre ≈ 15,87 br', 'a = 3 br, b = 2 br']);
+    expect(metinler(elp, [elp])).toEqual(['Alan = πab ≈ 18,85 birim kare', 'Çevre ≈ 15,87 br', 'a = 3 br, b = 2 br']);
   });
 });
 
@@ -165,7 +189,7 @@ describe('yay ve daire dilimi satırları', () => {
   it('dilimde alan ve çevre eklenir, merkez açı ∠ ile yazılır', () => {
     const sec = govde<SectorObject>({ id: 'd1', type: 'sector', centerPointId: M.id, startPointId: S.id, directionPointId: D.id });
     expect(metinler(sec, [M, S, D, sec])).toEqual([
-      '|S͡D| ≈ 3,14 br', 'm(∠SMD) = 90°', 'A(SMD dilimi) ≈ 3,14 birimkare', 'Ç(SMD dilimi) ≈ 7,14 br', 'r = |MS| = 2 br',
+      '|S͡D| ≈ 3,14 br', 'm(∠SMD) = 90°', 'A(SMD dilimi) ≈ 3,14 birim kare', 'Ç(SMD dilimi) ≈ 7,14 br', 'r = |MS| = 2 br',
     ]);
   });
 
@@ -215,7 +239,7 @@ describe('ölçüm nesneleri', () => {
 describe('ölçüsü olmayan nesneler', () => {
   it('nokta, fonksiyon ve serbest çizim düz metin kalır', () => {
     const A = nokta('A', 2, -3);
-    expect(metinler(A, [A])).toEqual(['A(2; -3)']);
+    expect(metinler(A, [A])).toEqual(['A(2, -3)']);
     const fn = govde<FunctionObject>({ id: 'f1', type: 'function', expression: 'x^2 + 1' } as Partial<FunctionObject> & { type: 'function'; id: string });
     // Okunur yazım (alan uzmanı, 4. tur, satır 157): ham x^2 değil x²
     expect(metinler(fn, [fn])).toEqual(['y = x² + 1']);
@@ -226,6 +250,6 @@ describe('ölçüsü olmayan nesneler', () => {
     const B = nokta('B', 4, 0);
     const C = nokta('C', 0, 3);
     const poly = govde<PolygonObject>({ id: 'poly9', type: 'polygon', pointIds: [A.id, B.id, C.id] });
-    expect(nesneMetni(poly, [A, B, C, poly])).toBe('A(ABC) = 6 birimkare, Ç(ABC) = 12 br');
+    expect(nesneMetni(poly, [A, B, C, poly])).toBe('A(ABC) = 6 birim kare, Ç(ABC) = 12 br');
   });
 });

@@ -51,7 +51,7 @@ describe('[152] denetim: alan modeli çizilmiş etiketlerin ve yönerge çubuğu
   });
 
   it('modelin kendi yazıları (üst, sol, alt) için pay bırakılır: engelin hemen altına yapışmaz', () => {
-    // Ortada (model -2..2 × -1,5..1,5) bir etiket kutusu var; modelin alt yazısı ("4 × 3 = 12 birimkare") ona değmemeli
+    // Ortada (model -2..2 × -1,5..1,5) bir etiket kutusu var; modelin alt yazısı ("4 × 3 = 12 birim kare") ona değmemeli
     const engel = { x0: -2, y0: 1.6, x1: 2, y1: 2.2 };
     const yer = alanModeliniYerlestir(4, 3, vp, [engel]);
     const pay = 24 / vp.zoom;
@@ -101,13 +101,13 @@ describe('[155] denetim: uzantıdaki kesişim bildirimde "uzantısı" diye yazı
     const ef = { id: 's', type: 'segment', label: '[EF]' } as SegmentObject;
     const ab = { id: 'l', type: 'line', label: 'AB' } as LineObject;
     expect(kesisimMesaji(ef, ab, [{ ad: 'H', x: 10, y: 5 }], [], [true, false])).toBe(
-      '[EF] doğru parçasının uzantısı ile AB doğrusunun kesişim noktası H(10; 5).'
+      '[EF] doğru parçasının uzantısı ile AB doğrusunun kesişim noktası H(10, 5).'
     );
     expect(kesisimMesaji(ab, ef, [{ ad: 'H', x: 10, y: 5 }], [], [false, true])).toBe(
-      'AB doğrusu ile [EF] doğru parçasının uzantısının kesişim noktası H(10; 5).'
+      'AB doğrusu ile [EF] doğru parçasının uzantısının kesişim noktası H(10, 5).'
     );
     // Uzantı yoksa metin değişmez
-    expect(kesisimMesaji(ef, ab, [{ ad: 'H', x: 6, y: 5 }])).toBe('[EF] doğru parçası ile AB doğrusunun kesişim noktası H(6; 5).');
+    expect(kesisimMesaji(ef, ab, [{ ad: 'H', x: 6, y: 5 }])).toBe('[EF] doğru parçası ile AB doğrusunun kesişim noktası H(6, 5).');
   });
 
   it('eksenin yanındaki noktanın üstüne düşen eksen sayısı yazılmaz; eksen üstündeki noktalar sayıyı gizlemez', () => {

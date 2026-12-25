@@ -174,9 +174,9 @@ export function duzgunCokgenKur(targetPos: Point2D) {
       (bul((o) => o.props.id === 'regular-polygon-sides-input').props.onChange as (e: unknown) => void)({ target: { value: metin } });
       yenile();
     },
-    /** Büyüklük kutusuna yazar */
-    yaricapYaz(metin: string) {
-      (bul((o) => o.props.id === 'regular-polygon-radius-input').props.onChange as (e: unknown) => void)({ target: { value: metin } });
+    /** Kenar uzunluğu kutusuna yazar */
+    kenarUzunluguYaz(metin: string) {
+      (bul((o) => o.props.id === 'regular-polygon-edge-input').props.onChange as (e: unknown) => void)({ target: { value: metin } });
       yenile();
     },
     /** Şablon düğmelerinin başlıkları */

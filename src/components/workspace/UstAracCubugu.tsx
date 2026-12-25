@@ -13,6 +13,7 @@
  * Dar ekranda çubuk alt satıra kayar (flex-wrap): sayfa yatay taşmaz. Düğmeler 44 px (akıllı tahta).
  */
 import { AracYardimDugmesi } from './yardim/AracYardimDugmesi';
+import { DOKUNMA_YAN_PAYI } from './dokunmaAlani';
 import React, { useEffect, useRef, useState } from 'react';
 import { Layers, LayoutGrid, PanelBottom, Search, Sparkles, type LucideIcon } from 'lucide-react';
 import type { ToolMode } from '@/types/workspace';
@@ -29,7 +30,7 @@ export type UstPanelSekmesi = 'nesneler' | 'baglamlar' | 'gorunumler' | 'ara';
 export const UST_PANEL_DUGMELERI: readonly { sekme: UstPanelSekmesi; ad: string; aciklama: string; Simge: LucideIcon }[] = [
   { sekme: 'nesneler', ad: 'Nesneler', aciklama: 'Nesneler: sahnedeki bütün şekiller ve konumları', Simge: Layers },
   { sekme: 'baglamlar', ad: 'Bağlamlar', aciklama: 'Bağlamlar: seçili nesneye özel işlemler ve ayarlar', Simge: Sparkles },
-  { sekme: 'gorunumler', ad: 'Görünümler', aciklama: 'Görünümler: 2D, 3D, Cebir ve çoklu yerleşimler', Simge: LayoutGrid },
+  { sekme: 'gorunumler', ad: 'Görünümler', aciklama: 'Görünümler: 2B, 3B, Cebir ve çoklu yerleşimler', Simge: LayoutGrid },
   { sekme: 'ara', ad: 'Ara', aciklama: 'Araç ve komut ara', Simge: Search },
 ];
 
@@ -235,7 +236,7 @@ export function UstAracCubugu({
                     </button>
                     <PaleteEkleDugmesi palet={acikPalet} anahtar={paletAnahtari('2D', arac.id)} ad={arac.name} className="mr-1" />
                     {/* Yardım "?" kısayol harfinin solunda; harf en sonda (AracYardimDugmesi) */}
-                    {arac.id !== 'add_object' && !acikPalet?.duzenleme && <AracYardimDugmesi arac={arac.id} etkin={secili} className="mr-1.5" />}
+                    {arac.id !== 'add_object' && !acikPalet?.duzenleme && <AracYardimDugmesi arac={arac.id} etkin={secili} className={`mr-1.5 ${DOKUNMA_YAN_PAYI}`} />}
                     {harf && !acikPalet?.duzenleme ? (
                       <kbd aria-hidden="true" onClick={() => aracSec(grup.id, arac)} className="pr-2.5 shrink-0 text-[11px] font-mono text-muted-foreground/70 cursor-pointer">{harf}</kbd>
                     ) : (

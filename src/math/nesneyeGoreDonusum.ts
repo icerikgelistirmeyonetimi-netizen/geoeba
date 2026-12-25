@@ -1,5 +1,5 @@
 import type { MathObject, Point2D, ViewportTransform } from '@/types/math';
-import { COLORS, CommandScene, fail, trNum } from './commands/scene';
+import { COLORS, CommandScene, fail, trKoordinat, trNum } from './commands/scene';
 import {
   type Anchor, type PointMap, TRANSFORMABLE, createImages, describeAll, imageNames,
   reflectAxisMap, reflectFunctionMap, reflectLineMap, reflectPointMap, rotateMap, translateMap,
@@ -61,7 +61,7 @@ export function nesneyeGoreGoruntu(
     if (merkezId) { const p = scene.point(merkezId); return { id: p.id, at: { x: p.x, y: p.y }, phrase: `${p.label} noktası` }; }
     const at = konum ?? { x: 0, y: 0 };
     const orijin = Math.abs(at.x) < 1e-12 && Math.abs(at.y) < 1e-12;
-    return { at: { x: at.x, y: at.y }, phrase: orijin ? 'orijin' : `(${trNum(at.x)}; ${trNum(at.y)}) noktası` };
+    return { at: { x: at.x, y: at.y }, phrase: orijin ? 'orijin' : `${trKoordinat(at)} noktası` };
   };
 
   let map: PointMap, nasil: string;
@@ -103,7 +103,7 @@ export function nesneyeGoreGoruntu(
       const [a, b] = donusum.vektorNoktalari.map(id => scene.point(id));
       if (a.id === b.id || Math.hypot(a.x - b.x, a.y - b.y) < 1e-12) fail('Öteleme vektörünün iki ucu farklı konumda olmalı.');
       map = translateMap(scene, { ids: [a.id, b.id] });
-      nasil = `${a.label}${b.label} vektörüyle (${trNum(b.x - a.x)}; ${trNum(b.y - a.y)}) ötelendi`;
+      nasil = `${a.label}${b.label} vektörüyle ${trKoordinat({ x: b.x - a.x, y: b.y - a.y })} ötelendi`;
       break;
     }
     default: fail('Dönüşüm türü geçersiz.');

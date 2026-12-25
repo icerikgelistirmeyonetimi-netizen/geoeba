@@ -20,17 +20,17 @@ interface RegularPolygonDialogProps {
 
 const MIN_SIDES = 3;
 const MAX_SIDES = DUZGUN_COKGEN_EN_COK_KENAR;
-const MIN_RADIUS = 0.5;
-const MAX_RADIUS = 10;
+const MIN_EDGE = 0.5;
+const MAX_EDGE = 10;
 
 const PRESET_EDGES = [
-  { count: 3, name: 'Eşkenar Üçgen' },
+  { count: 3, name: 'Eşkenar üçgen' },
   { count: 4, name: 'Kare' },
-  { count: 5, name: 'Düzgün Beşgen' },
-  { count: 6, name: 'Düzgün Altıgen (Petek)' },
-  { count: 8, name: 'Düzgün Sekizgen' },
-  { count: 10, name: 'Düzgün Ongen' },
-  { count: 12, name: 'Düzgün Onikigen' },
+  { count: 5, name: 'Düzgün beşgen' },
+  { count: 6, name: 'Düzgün altıgen' },
+  { count: 8, name: 'Düzgün sekizgen' },
+  { count: 10, name: 'Düzgün ongen' },
+  { count: 12, name: 'Düzgün onikigen' },
 ];
 
 /**
@@ -71,7 +71,7 @@ function CokgenSimgesi({ kenar }: { kenar: number }) {
 
 /** Kenar sayısını sınırlar; ilkokulda en çok sekizgen (alan uzmanı, 3. sınıf) */
 export const clampSides = (n: number, enCok: number = MAX_SIDES) => Math.max(MIN_SIDES, Math.min(enCok, Math.round(n)));
-const clampRadius = (r: number) => Math.max(MIN_RADIUS, Math.min(MAX_RADIUS, r));
+const clampEdge = (a: number) => Math.max(MIN_EDGE, Math.min(MAX_EDGE, a));
 
 function parseNumberInput(raw: string): number | null {
   const n = parseFloat(raw.trim().replace(',', '.'));
@@ -90,14 +90,14 @@ export function RegularPolygonDialog({
   const sablonlar = PRESET_EDGES.filter((p) => p.count <= enCokKenar);
   // Ham metin: kullanıcı "1" -> "12" yazarken ara değerler bozulmasın.
   const [sidesRaw, setSidesRaw] = useState('6');
-  const [radiusRaw, setRadiusRaw] = useState('3');
+  const [edgeRaw, setEdgeRaw] = useState('3');
 
   // Görüntüleme/hesaplama için geçerli (sınırlandırılmış) değerler
   const sides = clampSides(parseNumberInput(sidesRaw) ?? 6, enCokKenar);
-  const radius = clampRadius(parseNumberInput(radiusRaw) ?? 3);
+  const edge = clampEdge(parseNumberInput(edgeRaw) ?? 3);
 
   const setSides = (n: number) => setSidesRaw(String(clampSides(n, enCokKenar)));
-  const setRadius = (r: number) => setRadiusRaw(formatTurkishNumber(clampRadius(r), 2));
+  const setEdge = (a: number) => setEdgeRaw(formatTurkishNumber(clampEdge(a), 2));
 
   const interiorAngle = ((sides - 2) * 180) / sides;
   const exteriorAngle = 360 / sides;
@@ -109,7 +109,7 @@ export function RegularPolygonDialog({
     e.preventDefault();
     // Gönderimde alanları normalize et
     setSides(sides);
-    setRadius(radius);
+    setEdge(edge);
 
     const base = Date.now();
     // Etiketler mevcut noktalarla çakışmasın (A, B, C ... Z, A_1 ...)
@@ -119,7 +119,7 @@ export function RegularPolygonDialog({
     );
 
     // Ders kitabı düzeni: yatay tabana oturur, A sol alt köşede, köşeler saat yönünün tersine; köşeler yuvarlanmaz
-    const { koseler, cokgen } = duzgunCokgenNesneleri(sides, radius, targetPos, labels, polyName, base);
+    const { koseler, cokgen } = duzgunCokgenNesneleri(sides, edge, targetPos, labels, polyName, base);
 
     // Köşeler ve çokgen tek geçmiş adımı olarak eklenir: tek Ctrl+Z hepsini geri alır.
     addObjects([...koseler, cokgen], `${polyName} oluşturuldu (${sides} kenar)`);
@@ -145,7 +145,7 @@ export function RegularPolygonDialog({
               Düzgün Çokgen Çiz
             </h2>
             <p className="text-[11px] text-muted-foreground font-medium">
-              Kenar sayısını belirleyerek eşit kenarlı çokgen oluşturun
+              Kenar sayısını belirleyerek bütün kenarları ve bütün açıları eş olan çokgen oluşturun
             </p>
           </div>
         </div>
@@ -164,7 +164,7 @@ export function RegularPolygonDialog({
         {/* Kenar Sayısı Girişi ve Stepper */}
         <div className="space-y-2">
           <label className="text-xs font-semibold text-foreground flex items-center justify-between" htmlFor="regular-polygon-sides-input">
-            <span>Kenar Sayısı (N)</span>
+            <span>Kenar sayısı</span>
             <span className="font-mono text-xs font-bold text-ada-altin">
               {polyName}
             </span>
@@ -213,7 +213,7 @@ export function RegularPolygonDialog({
                 key={p.count}
                 type="button"
                 onClick={() => setSides(p.count)}
-                className={`px-2 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer border ${
+                className={`px-1 py-1.5 rounded-lg text-[11px] leading-tight font-bold transition-all flex flex-col items-center justify-center gap-1 text-center cursor-pointer border ${
                   sides === p.count
                     ? 'bg-primary text-primary-foreground border-primary shadow-sm scale-105'
                     : 'bg-muted/60 hover:bg-muted text-foreground border-border/80'
@@ -221,26 +221,26 @@ export function RegularPolygonDialog({
                 title={p.name}
               >
                 <CokgenSimgesi kenar={p.count} />
-                <span>{p.count} Gen</span>
+                <span>{p.name}</span>
               </button>
             ))}
           </div>
         </div>
 
-        {/* Yarıçap / Boyut Ayarı */}
+        {/* Kenar uzunluğu */}
         <div className="space-y-1.5 pt-1">
           <div className="flex justify-between items-center text-xs">
-            <label className="font-semibold text-foreground" htmlFor="regular-polygon-radius-input">
-              Büyüklük
+            <label className="font-semibold text-foreground" htmlFor="regular-polygon-edge-input">
+              Kenar uzunluğu
             </label>
             <div className="flex items-center gap-1">
               <input
-                id="regular-polygon-radius-input"
+                id="regular-polygon-edge-input"
                 type="text"
                 inputMode="decimal"
-                value={radiusRaw}
-                onChange={(e) => setRadiusRaw(e.target.value)}
-                onBlur={() => setRadius(radius)}
+                value={edgeRaw}
+                onChange={(e) => setEdgeRaw(e.target.value)}
+                onBlur={() => setEdge(edge)}
                 className="w-16 text-center py-1 px-2 rounded-lg bg-input border border-border text-foreground font-mono text-xs font-bold focus:ring-2 focus:ring-primary outline-none"
               />
               <span className="font-mono text-muted-foreground font-bold">br</span>
@@ -248,13 +248,13 @@ export function RegularPolygonDialog({
           </div>
           <input
             type="range"
-            min={MIN_RADIUS}
-            max={MAX_RADIUS}
+            min={MIN_EDGE}
+            max={MAX_EDGE}
             step={0.5}
-            value={radius}
-            onChange={(e) => setRadius(parseFloat(e.target.value))}
+            value={edge}
+            onChange={(e) => setEdge(parseFloat(e.target.value))}
             className="w-full h-2 bg-muted rounded-lg appearance-none cursor-pointer accent-primary"
-            aria-label="Çokgenin büyüklüğü"
+            aria-label="Kenar uzunluğu"
           />
         </div>
 

@@ -3,7 +3,8 @@
  * TEGM geri bildirimi, Kasım 2026. Kazanım kodları güncel numaralandırmayladır (5. tema: Algoritma ve Bilişim).
  * Aralık 2026: Her kazanıma başka bağlamda ikinci bir ünite eklendi ("örnek etkinlikleri çeşitlendir").
  *
- *   1. Algoritmayla problem çöz   Öklid (EBOB), basamak toplamı ve sayısı, durmayan döngü, bölen sayısı   MAT.9.5.1
+ *   1. Algoritmayla problem çöz   basamak toplamı ve sayısı, durmayan döngü, bölen sayısı; Öklid (EBOB)
+ *                                 zenginleştirme görevi olarak sonda (programda da öyle)                   MAT.9.5.1
  *   2. Gezi planı                 kumbara (eşitsizlik ve döngü), ≥ ile > sınırı, artan birikim, ortak
  *                                 kalkış (EKOK), para üstü (açgözlü yaklaşım), her paradan kaç tane        MAT.9.5.1
  *   3. Bağlaçlar ve niceleyiciler VE ile sayma, DEĞİL / De Morgan, VE–VEYA hatası, HER ve EN AZ BİR,
@@ -36,23 +37,6 @@ const OKLID: KisaBlok[] = [['kadar', ['b', '=', 0], [['ata', 'k', ['a', 'mod', '
 const BASAMAK_DONGUSU = (ic: KisaBlok[]): KisaBlok => ['kadar', ['n', '=', 0], [['ata', 'son', ['n', 'mod', 10]], ['ata', 'n', [['n', '-', 'son'], '÷', 10]], ...ic]];
 
 const PROBLEM_GOREVLERI: Gorev[] = [
-  {
-    id: 's9-problem-1',
-    tur: 'tahmin',
-    baslik: 'Öklid algoritması',
-    yonerge: 'Bu algoritma iki sayının EBOB’unu buluyor: a = 84, b = 36. Her turu izleme tablosunda düşün. Program bitince a kaç olur?',
-    dunya: sayilarTezgahi('s9-oklid-84-36', 'a = 84, b = 36', { a: 84, b: 36 }),
-    hedef: { degiskenler: { a: 12 } },
-    bitkiAdi: 'bitki',
-    aracKutusu: [],
-    baslangic: k(OKLID, 's9p1b-'),
-    cozum: k(OKLID, 's9p1-'),
-    degiskenler: ['k'],
-    ipuclari: ['1. tur: 84 mod 36 = 12; a ← 36, b ← 12.', '2. tur: 36 mod 12 = 0; a ← 12, b ← 0. b = 0 olunca döngü biter.'],
-    tahmin: { metin: 'Program bitince a kaç olur?', birim: '', cevap: (iz) => sonDeger(iz, 'a'), yonlendirme: 'İzleme tablosunu satır satır doldur: k, a, b.' },
-    basari: (iz) => `Oldu! EBOB(84, 36) = ${sonDeger(iz, 'a')}. Her turda büyük sayı küçüğe bölünüp kalan alındı; kalan 0 olunca son bölen EBOB’dur.`,
-    kazanimlar: ['MAT.9.5.1'],
-  },
   {
     id: 's9-problem-2',
     tur: 'yaz',
@@ -123,6 +107,23 @@ const PROBLEM_GOREVLERI: Gorev[] = [
     ipuclari: ['Döngünün içine bir EĞER koy: n, d’ye kalansız bölünüyor mu?', 'EĞER n mod d = 0 İSE bolen ← bolen + 1.'],
     soru: { metin: '91 asal mı? (Evet: 1, hayır: 0)', birim: '', cevap: (iz) => (sonDeger(iz, 'bolen') === 2 ? 1 : 0), sonrasi: '91 = 7 × 13: Bölenleri 1, 7, 13 ve 91.', yonlendirme: 'Asal sayının tam 2 böleni vardır.' },
     basari: (iz) => `Oldu! 91’in ${sonDeger(iz, 'bolen')} böleni var. Asal sayının tam 2 böleni olur (1 ve kendisi).`,
+    kazanimlar: ['MAT.9.5.1'],
+  },
+  {
+    id: 's9-problem-1',
+    tur: 'tahmin',
+    baslik: 'Zenginleştirme: Öklid algoritması',
+    yonerge: 'Bu algoritma iki sayının EBOB’unu buluyor: a = 84, b = 36. Her turu izleme tablosunda düşün. Program bitince a kaç olur?',
+    dunya: sayilarTezgahi('s9-oklid-84-36', 'a = 84, b = 36', { a: 84, b: 36 }),
+    hedef: { degiskenler: { a: 12 } },
+    bitkiAdi: 'bitki',
+    aracKutusu: [],
+    baslangic: k(OKLID, 's9p1b-'),
+    cozum: k(OKLID, 's9p1-'),
+    degiskenler: ['k'],
+    ipuclari: ['1. tur: 84 mod 36 = 12; a ← 36, b ← 12.', '2. tur: 36 mod 12 = 0; a ← 12, b ← 0. b = 0 olunca döngü biter.'],
+    tahmin: { metin: 'Program bitince a kaç olur?', birim: '', cevap: (iz) => sonDeger(iz, 'a'), yonlendirme: 'İzleme tablosunu satır satır doldur: k, a, b.' },
+    basari: (iz) => `Oldu! EBOB(84, 36) = ${sonDeger(iz, 'a')}. Her turda büyük sayı küçüğe bölünüp kalan alındı; kalan 0 olunca son bölen EBOB’dur.`,
     kazanimlar: ['MAT.9.5.1'],
   },
 ];
@@ -532,7 +533,7 @@ const GEZI_UNITESI: Unite = {
   ad: 'Gezi planı',
   tema: 'Tezgâh: okul gezisi',
   yeniKavram: 'Günlük bir problemi modellemek: eşitsizlikten döngü koşulu, sınır durumu, deneyerek arama (EKOK), açgözlü yaklaşım',
-  oncedenBilinen: 'Koşullu döngü, sayaç ve toplayıcı; EBOB ve EKOK (6. sınıf); birinci dereceden eşitsizlikler',
+  oncedenBilinen: 'Koşullu döngü, sayaç ve toplayıcı; ortak bölen ve ortak kat (6. sınıf); birinci dereceden eşitsizlikler',
   kalip: 'ilk-saglayan',
   kazanimlar: ['MAT.9.5.1'],
   sure: '2 ders saati',
@@ -1019,8 +1020,8 @@ export const SINIF9: readonly Unite[] = [
     no: 1,
     ad: 'Algoritmayla problem çöz',
     tema: 'Tezgâh: izleme tablosu',
-    yeniKavram: 'Algoritmayı izleme tablosuyla yürütmek; döngünün bitişi ve doğruluğu (Öklid, basamaklar, bölenler)',
-    oncedenBilinen: 'Değişken, sayaç ve toplayıcı (5–6. sınıf), EBOB ve bölünebilme (6. sınıf)',
+    yeniKavram: 'Algoritmayı izleme tablosuyla yürütmek; döngünün bitişi ve doğruluğu (basamaklar, bölenler, Öklid)',
+    oncedenBilinen: 'Değişken, sayaç ve toplayıcı (6. sınıf), ortak bölen ve bölünebilme (6. sınıf)',
     kalip: 'izleme',
     kazanimlar: ['MAT.9.5.1'],
     sure: '2 ders saati',
@@ -1049,16 +1050,16 @@ export const SINIF9: readonly Unite[] = [
     ogretmenNotu: {
       hedef: 'Öğrenci bir problemi çözen algoritmayı adım adım yürütür ve izleme tablosuyla denetler; algoritmayı yeni bir soruya uyarlar; döngünün her girdide durup durmadığını sınar; bölen sayısıyla asallığa karar veren bir algoritma kurar.',
       dersler: [
-        { baslik: '1. ders', metin: 'Fişsiz "İnsan izleme tablosu" (15 dk), ardından 1–3. görevler: Öklid (tahmin), basamak toplamı, basamak sayısı.' },
-        { baslik: '2. ders', metin: '4. görev (hatayı bul): durmayan döngü. 5. görevde bölen sayacı; 91’in asal olmadığı karşı örnek bölenlerle görülür.' },
+        { baslik: '1. ders', metin: 'Fişsiz "İnsan izleme tablosu" (15 dk), ardından 1–2. görevler: basamak toplamı, basamak sayısı. 3. görev (hatayı bul): durmayan döngü.' },
+        { baslik: '2. ders', metin: '4. görevde bölen sayacı; 91’in asal olmadığı karşı örnek bölenlerle görülür. 5. görev zenginleştirmedir: Öklid algoritmasının sonucunu tahmin etme.' },
       ],
       yanilgilar: [
-        { ad: 'Döngü koşulunu "eşit olunca dur" sanmak', metin: '"a = 0 olana kadar" yalnız bazı girdilerde durur. 4. görev bunu hedefler: 47’de hiç durmaz, 30’da durur.' },
+        { ad: 'Döngü koşulunu "eşit olunca dur" sanmak', metin: '"a = 0 olana kadar" yalnız bazı girdilerde durur. 3. görev bunu hedefler: 47’de hiç durmaz, 30’da durur.' },
         { ad: 'Değişkenin eski değerini kaybetmek', metin: 'Öklid’de a ← b yapmadan önce kalanı ayrı bir değişkende tutmamak. Algoritmada k bu yüzden vardır.' },
         { ad: 'Örnekle doğrulamayı kanıt sanmak', metin: 'Bir girdide doğru çalışan kodu her girdide doğru sanmak. Gizli tezgâhlar kodu başka girdilerle sınar.' },
       ],
       sorular: ['Öklid algoritması neden her zaman durur?', 'Basamak toplamı ile basamak sayısı algoritmaları neyle ayrılır?', '"a = 0 olana kadar" hangi girdilerde durur?', 'Bölen sayısı algoritmasını daha az turla nasıl yazarsın?'],
-      celdiriciler: '4. görevin kutusunda iki döngü şablonu vardır: "a = 0" ve "a < b". 3. görevin kutusunda toplayıcı da durur; sayaç ile toplayıcıyı öğrenci ayırt eder.',
+      celdiriciler: '3. görevin kutusunda iki döngü şablonu vardır: "a = 0" ve "a < b". 2. görevin kutusunda toplayıcı da durur; sayaç ile toplayıcıyı öğrenci ayırt eder.',
     },
   },
   GEZI_UNITESI,

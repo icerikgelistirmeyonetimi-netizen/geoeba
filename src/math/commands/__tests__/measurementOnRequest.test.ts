@@ -38,8 +38,8 @@ describe('Stüdyoda yeni çizim ile açık ölçüm isteği ayrı tutulur', () =
     const made = run('kenar uzunluğu 4 olan kare çiz');
     const square = byType(made.objects, 'polygon')[0];
     const measured = run('alanını ölç', made.objects, [square.id]);
-    expect(cards(measured.objects).map(c => c.duz)).toEqual(['A(ABCD) = 16 birimkare']);
-    expect(cards(measured.objects, true).map(c => c.duz)).toEqual(['Alan = 16 birimkare']);
+    expect(cards(measured.objects).map(c => c.duz)).toEqual(['A(ABCD) = 16 birim kare']);
+    expect(cards(measured.objects, true).map(c => c.duz)).toEqual(['Alan = 16 birim kare']);
     expect(square.showArea).toBe(false);
     const hidden = run('alanını gizle', measured.objects, [square.id]);
     expect(cards(hidden.objects)).toHaveLength(0);
@@ -54,8 +54,8 @@ describe('Stüdyoda yeni çizim ile açık ölçüm isteği ayrı tutulur', () =
     expect(cards(measured.objects).map(c => c.duz)).toEqual(['Ç(ABC) yaklaşık 13 br']);
     expect(cards(measured.objects, true).map(c => c.duz)).toEqual(['Çevre yaklaşık 13 br']);
     const combined = run('kenar uzunluğu 4 olan kare çiz ve alanını ölç');
-    expect(cards(combined.objects).map(c => c.duz)).toEqual(['A(ABCD) = 16 birimkare']);
-    expect(cards(combined.objects, true).map(c => c.duz)).toEqual(['Alan = 16 birimkare']);
+    expect(cards(combined.objects).map(c => c.duz)).toEqual(['A(ABCD) = 16 birim kare']);
+    expect(cards(combined.objects, true).map(c => c.duz)).toEqual(['Alan = 16 birim kare']);
   });
 
   it('parça ve açı çizimi sonuçsuzdur; açık ölçme komutu sonuçlarını açar', () => {

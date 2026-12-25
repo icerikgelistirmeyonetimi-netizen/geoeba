@@ -14,10 +14,13 @@
  * - 8. sınıf (MAT.8.7.1): üç yaklaşım (öznel, deneysel, teorik) birlikte; karşılaştırma ve deneme sayısı grafiği; gerçek
  *   yaşam durumları (okuldaki görüşler, penaltı) çarkla canlandırılır.
  * - Ortaokulda iki sayı küpü yoktur (bileşik olay; lise programında) ve Galton tahtası yoktur.
- * - Lise: 9. sınıf (MAT.9.7.1, 9.7.2) deneysel ve teorik olasılık; 10. sınıf ayrıca Galton tahtası (MAT.10.3.1 sayma
- *   stratejileri: yolları seçmeyle sayma, C(n, k) / 2ⁿ). İki sayı küpü lisede açıktır.
+ * - Lise: 9. sınıf (MAT.9.7.1, 9.7.2) deneysel ve teorik olasılık; 10. sınıf ayrıca Galton tahtası (MAT.10.5.1 sayma
+ *   stratejileri: yolları seçmeyle sayma, C(n, k) / 2ⁿ) ve koşullu olasılık (MAT.10.7.1). İki sayı küpü lisede açıktır.
+ *
+ * Alan uzmanı raporu (Atölye, No 8, 12, 16): teorik değer hazır verilmez. 7. sınıfta öğrenci çıktıları kendisi sayar, 8.
+ * sınıfta önce tahminini kilitler, koşullu olasılıkta yanıtı kendisi bulur (`teorikKapisi`; durum.ts: teorikGorunur).
  */
-import { RENK_SECENEKLERI, type CarkDilimi, type GaltonKosulu, type Sablon, type SablonTuru, type ZarKosulu } from './olasilik';
+import { KOSULLU_TOPLAM, RENK_SECENEKLERI, type CarkDilimi, type GaltonKosulu, type Sablon, type SablonTuru, type ZarKosulu } from './olasilik';
 
 export type OlasilikSinifi = 5 | 6 | 7 | 8 | 9 | 10;
 export type OlasilikKademesi = 'ortaokul' | 'lise';
@@ -59,6 +62,14 @@ export interface SinifAyari {
   tumleyen: boolean;
   /** 8. sınıf: gerçek yaşam durumlarını canlandıran hazır çarklar */
   hazirCarklar: boolean;
+  /** Teorik değer ne zaman açılır: çıktılar doğru sayılınca (7. sınıf), tahmin kilitlenince (8. sınıf); null: baştan açık */
+  teorikKapisi: 'sayim' | 'kilit' | null;
+  /** Çark dilimleri genişliği kadar eş parçaya bölünmüş çizilir, genişlik "10 eş parçanın 7’si" diye yazılır (7, 8) */
+  esParca: boolean;
+  /** Sayı küpü koşulları simge yerine sözcükle: "en az", "en fazla" (6. sınıf) */
+  sozluKosul: boolean;
+  /** Eşit olasılıklı ve ayrık olay görevleri sekmesi (7. sınıf; MAT.7.7.2, 7.7.3) */
+  gorevler: boolean;
 }
 
 const LAB_SABLONLARI: readonly SablonTuru[] = ['para', 'zar', 'cark', 'torba'];
@@ -80,6 +91,10 @@ export const SINIF_AYARLARI: Record<OlasilikSinifi, SinifAyari> = {
     ikiZar: false,
     tumleyen: false,
     hazirCarklar: false,
+    teorikKapisi: null,
+    esParca: false,
+    sozluKosul: false,
+    gorevler: false,
   },
   6: {
     sinif: 6,
@@ -97,6 +112,10 @@ export const SINIF_AYARLARI: Record<OlasilikSinifi, SinifAyari> = {
     ikiZar: false,
     tumleyen: false,
     hazirCarklar: false,
+    teorikKapisi: null,
+    esParca: false,
+    sozluKosul: true,
+    gorevler: false,
   },
   7: {
     sinif: 7,
@@ -114,6 +133,10 @@ export const SINIF_AYARLARI: Record<OlasilikSinifi, SinifAyari> = {
     ikiZar: false,
     tumleyen: true,
     hazirCarklar: false,
+    teorikKapisi: 'sayim',
+    esParca: true,
+    sozluKosul: false,
+    gorevler: true,
   },
   8: {
     sinif: 8,
@@ -131,6 +154,10 @@ export const SINIF_AYARLARI: Record<OlasilikSinifi, SinifAyari> = {
     ikiZar: false,
     tumleyen: false,
     hazirCarklar: true,
+    teorikKapisi: 'kilit',
+    esParca: true,
+    sozluKosul: false,
+    gorevler: false,
   },
   9: {
     sinif: 9,
@@ -148,15 +175,19 @@ export const SINIF_AYARLARI: Record<OlasilikSinifi, SinifAyari> = {
     ikiZar: true,
     tumleyen: false,
     hazirCarklar: false,
+    teorikKapisi: null,
+    esParca: false,
+    sozluKosul: false,
+    gorevler: false,
   },
   10: {
     sinif: 10,
     kademe: 'lise',
-    baslik: 'Galton tahtası ve olasılık',
+    baslik: 'Galton tahtası: yolları sayma',
     aciklama: 'Bilyelerin yollarını say (seçme); Galton tahtasında deneysel ve teorik dağılımı karşılaştır.',
-    kazanim: ['MAT.10.3.1'],
+    kazanim: ['MAT.10.5.1', 'MAT.10.7.1'],
     gorunum: 'laboratuvar',
-    sablonlar: [...LAB_SABLONLARI, 'galton'],
+    sablonlar: [...LAB_SABLONLARI, 'galton', 'kosullu'],
     kartlar: { oznel: false, deneysel: true, teorik: true },
     topluSayilar: [10, 100, 1000, 10000],
     enCokDeneme: null,
@@ -165,6 +196,10 @@ export const SINIF_AYARLARI: Record<OlasilikSinifi, SinifAyari> = {
     ikiZar: true,
     tumleyen: false,
     hazirCarklar: false,
+    teorikKapisi: null,
+    esParca: false,
+    sozluKosul: false,
+    gorevler: false,
   },
 };
 
@@ -245,12 +280,15 @@ export function olayAdi(sablon: Sablon): string {
       return 'istenen kartı çekme';
     case 'galton':
       return galtonOlayi(sablon.istenen, sablon.satir);
+    case 'kosullu':
+      return `toplamın ${KOSULLU_TOPLAM} olduğu bilindiğinde iki sayının aynı gelme`;
   }
 }
 
 /** Sınıfın görev cümlesi (şablonun istenen olayıyla); 8. sınıfın hazır çarklarında durumun kendi cümlesi */
 export function gorevMetni(ayar: SinifAyari, sablon: Sablon): string {
   const olay = olayAdi(sablon);
+  if (sablon.tur === 'kosullu') return `Toplamın ${KOSULLU_TOPLAM} olduğu biliniyor. İki sayının aynı gelme olasılığı kaçtır?`;
   if (ayar.hazirCarklar && sablon.tur === 'cark') {
     const h = hazirCarkBul(sablon);
     if (h) return h.gorev;
@@ -281,6 +319,26 @@ export interface HazirCark {
   gorev: string;
   dilimler: readonly CarkDilimi[];
   istenenRenk: string;
+  /**
+   * Çarkın değeri sayılarak değil bir kayıttan geliyorsa (penaltı): "teorik olasılık" yerine kullanılan adlar ve hangi
+   * yaklaşımın uygun olduğu sorusu (Atölye raporu No 13)
+   */
+  model?: CarkModeli;
+}
+
+export type Yaklasim = 'oznel' | 'deneysel' | 'teorik';
+
+export const YAKLASIM_ADLARI: Record<Yaklasim, string> = { oznel: 'Öznel', deneysel: 'Deneysel', teorik: 'Teorik' };
+
+export interface CarkModeli {
+  /** Karttaki başlık */
+  baslik: string;
+  /** Kart başlığının altındaki açıklama */
+  not: string;
+  /** Karşılaştırma sütununun ve grafik anahtarının kısa adı */
+  kisaAd: string;
+  dogruYaklasim: Yaklasim;
+  donutler: Record<Yaklasim, string>;
 }
 
 const renk = (ad: string) => RENK_SECENEKLERI.find((r) => r.ad === ad)?.renk ?? RENK_SECENEKLERI[0].renk;
@@ -307,6 +365,17 @@ export const HAZIR_CARKLAR: readonly HazirCark[] = [
       { ad: 'Kaçtı', renk: renk('Sarı'), genislik: 3 },
     ],
     istenenRenk: 'Gol',
+    model: {
+      baslik: 'Çark modelinin olasılığı',
+      not: 'Bu değer oyuncunun geçmiş atışlarından alındı.',
+      kisaAd: 'Çark modeli',
+      dogruYaklasim: 'deneysel',
+      donutler: {
+        oznel: 'Elimizde geçmiş atışların kaydı var; kişisel tahminden daha güvenilir bir bilgi.',
+        deneysel: 'Evet. %70 değeri daha önce atılan penaltıların sonucundan geliyor.',
+        teorik: 'Gol ve kaçırma eş olasılıklı çıktılar değil; sayarak hesaplayamayız.',
+      },
+    },
   },
 ];
 

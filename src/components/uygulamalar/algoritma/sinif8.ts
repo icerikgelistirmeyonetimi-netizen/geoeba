@@ -41,9 +41,13 @@ type Nokta = readonly [number, number];
 
 /**
  * Koordinat düzlemi satırları: noktalar (x, y), y aşağıdan yukarı (en alt sıra y = 0).
- * Hazır ve çizilecek yollar birim adımlarla işlenir; işaretlenecek noktalar "o".
+ * Hazır ve çizilecek yollar birim adımlarla işlenir; işaretlenecek noktalar "o". `orijin` verilirse (soldan sütun,
+ * alttan sıra) noktalar ona göredir: Düzlem eksi koordinatları da gösterir.
  */
-function duzlemKur(en: number, boy: number, bas: Nokta, o: { noktalar?: Nokta[]; hazir?: Nokta[][]; cizilecek?: Nokta[][] } = {}): string[] {
+function duzlemKur(en: number, boy: number, basla: Nokta, o: { noktalar?: Nokta[]; hazir?: Nokta[][]; cizilecek?: Nokta[][]; orijin?: Nokta } = {}): string[] {
+  const [ox, oy] = o.orijin ?? [0, 0];
+  const yer = ([x, y]: Nokta): Nokta => [x + ox, y + oy];
+  const bas = yer(basla);
   const s: string[][] = Array.from({ length: 2 * boy - 1 }, (_, r) => Array.from({ length: 2 * en - 1 }, (_, c) => (r % 2 === 0 && c % 2 === 0 ? '.' : ' ')));
   const satir = (y: number) => boy - 1 - y;
   const icinde = ([x, y]: Nokta) => {
@@ -65,9 +69,9 @@ function duzlemKur(en: number, boy: number, bas: Nokta, o: { noktalar?: Nokta[];
       }
     }
   };
-  (o.hazir ?? []).forEach((l) => yol(l, '=', '!'));
-  (o.cizilecek ?? []).forEach((l) => yol(l, '-', '|'));
-  for (const p of o.noktalar ?? []) {
+  (o.hazir ?? []).forEach((l) => yol(l.map(yer), '=', '!'));
+  (o.cizilecek ?? []).forEach((l) => yol(l.map(yer), '-', '|'));
+  for (const p of (o.noktalar ?? []).map(yer)) {
     icinde(p);
     s[2 * satir(p[1])][2 * p[0]] = 'o';
   }
@@ -411,18 +415,19 @@ const OTELE_2 = saha('s8-otele-32', 'Gizli görüntü', duzlemKur(9, 5, [1, 1], 
   sinar: '(x, y) → (x + 3, y + 2)',
 });
 const OTELE_3 = saha('s8-otele-5', 'İki dikdörtgen', duzlemKur(9, 5, [0, 1], { cizilecek: [dikdortgen(0, 1), dikdortgen(5, 1)] }), { koordinat: true, sinar: 'Çağrı nerede?' });
-const AYNA_DIKEY = saha('s8-ayna-dikey', 'Bayrak ve aynası', duzlemKur(9, 5, [2, 1], { cizilecek: [...bayrak(2, 1, 1), ...bayrak(6, 1, -1)] }), {
-  koordinat: true,
-  yon: 3,
+/** Yansıma düzlemi: orijin ortada, iki eksende de −4 … 4 (eksen k = 4 orijinden geçer) */
+const ORTA: Nokta = [4, 4];
+const ORTALI = { koordinat: true, orijin: { x: ORTA[0], y: ORTA[1] }, yon: 3 as const };
+const AYNA_DIKEY = saha('s8-ayna-dikey', 'Bayrak ve aynası', duzlemKur(9, 9, [2, 1], { cizilecek: [...bayrak(2, 1, 1), ...bayrak(-2, 1, -1)], orijin: ORTA }), {
+  ...ORTALI,
   eksen: { yon: 'dikey', k: 4 },
-  sinar: 'x = 4 doğrusuna göre yansıma',
+  sinar: 'y eksenine göre yansıma',
 });
-const AYNA_YATAY = saha('s8-ayna-yatay', 'Yatay ayna', duzlemKur(7, 8, [2, 4], { hazir: bayrak(2, 4, 1), cizilecek: bayrak(2, 3, 1, true) }), {
-  koordinat: true,
-  yon: 3,
-  eksen: { yon: 'yatay', k: 3.5 },
+const AYNA_YATAY = saha('s8-ayna-yatay', 'Ayna x ekseni', duzlemKur(9, 9, [2, 1], { hazir: bayrak(2, 1, 1), cizilecek: bayrak(2, -1, 1, true), orijin: ORTA }), {
+  ...ORTALI,
+  eksen: { yon: 'yatay', k: 4 },
   hedefGizli: true,
-  sinar: 'y = 3,5 doğrusuna göre yansıma',
+  sinar: 'x eksenine göre yansıma',
 });
 
 const CIZIMI_TAMAMLA: Hedef = { cizimiTamamla: true, cikistaBitir: false };
@@ -505,51 +510,52 @@ const OTELEME_GOREVLERI: Gorev[] = [
     id: 's8-oteleme-4',
     tur: 'hata',
     baslik: 'Aynadaki bayrak',
-    yonerge: 'AYNA komutu bayrağın x = 4 doğrusuna göre yansımasını çizmeli ama görüntü yanlış çıkıyor. AYNA’nın içini izle; hatayı bul, düzelt.',
+    yonerge: 'AYNA komutu bayrağın y eksenine göre yansımasını çizmeli ama görüntü yanlış çıkıyor. AYNA’nın içini izle; hatayı bul, düzelt.',
     dunya: AYNA_DIKEY,
     hedef: CIZIMI_TAMAMLA,
     bitkiAdi: 'bitki',
     aracKutusu: AYNA_ARACLARI,
-    baslangic: k([SEKIL_BAYRAK, AYNA_KOPYA, ['cagir', 'ŞEKİL'], 'kalemKaldir', 'sagaDon', ['kez', 4, ['ileri']], 'solaDon', 'kalemIndir', ['cagir', 'AYNA']], 's8o4h-'),
-    cozum: k([SEKIL_BAYRAK, AYNA_BAYRAK, ['cagir', 'ŞEKİL'], 'kalemKaldir', 'sagaDon', ['kez', 4, ['ileri']], 'solaDon', 'kalemIndir', ['cagir', 'AYNA']], 's8o4-'),
+    baslangic: k([SEKIL_BAYRAK, AYNA_KOPYA, ['cagir', 'ŞEKİL'], 'kalemKaldir', 'solaDon', ['kez', 4, ['ileri']], 'sagaDon', 'kalemIndir', ['cagir', 'AYNA']], 's8o4h-'),
+    cozum: k([SEKIL_BAYRAK, AYNA_BAYRAK, ['cagir', 'ŞEKİL'], 'kalemKaldir', 'solaDon', ['kez', 4, ['ileri']], 'sagaDon', 'kalemIndir', ['cagir', 'AYNA']], 's8o4-'),
     ipuclari: [
       'Bayrak direğin sağında. Aynadaki bayrak direğin hangi yanında olmalı?',
-      'Dikey aynada sağ ile sol yer değiştirir: AYNA’daki dönüşleri tersine çevir.',
+      'Ayna y ekseni olunca sağ ile sol yer değiştirir: AYNA’daki dönüşleri tersine çevir.',
       'AYNA’nın içinde "sağa dön" blokları "sola dön", "sola dön" bloğu "sağa dön" olsun.',
     ],
     basari: (iz) => {
       const [p] = cagriYerleri(iz, 'ŞEKİL');
       const [q] = cagriYerleri(iz, 'AYNA');
-      return `Buldun! AYNA’da her dönüş tersine döndü. Direğin dibi ${noktaMetni(p)}, görüntüsü ${noktaMetni(q)}: dikey aynada (x, y) → (${p.x + q.x} − x, y).`;
+      return `Buldun! AYNA’da her dönüş tersine döndü. Direğin dibi ${noktaMetni(p)}, görüntüsü ${noktaMetni(q)}: y eksenine göre yansımada (x, y) → (−x, y), örneğin (3, 2) → (−3, 2).`;
     },
     kazanimlar: ['MAT.8.5.2', 'MAT.8.5.3'],
   },
   {
     id: 's8-oteleme-5',
     tur: 'kurgu',
-    baslik: 'Yatay ayna',
-    yonerge: 'Ayna bu kez yatay: y = 3,5 doğrusu. Bayrağın yansımasını çiz; görüntü gizli. Robot aynadaki direğe hangi yöne bakarak varmalı?',
+    baslik: 'Ayna x ekseni',
+    yonerge: 'Ayna bu kez x ekseni. Bayrağın yansımasını çiz; görüntü gizli. Robot aynadaki direğe hangi yöne bakarak varmalı?',
     dunya: AYNA_YATAY,
     hedef: CIZIMI_TAMAMLA,
     bitkiAdi: 'bitki',
     aracKutusu: AYNA_ARACLARI,
     baslangic: 'onceki',
-    cozum: k([SEKIL_BAYRAK, AYNA_BAYRAK, ['cagir', 'ŞEKİL'], 'kalemKaldir', ['kez', 2, ['sagaDon']], 'ileri', 'kalemIndir', ['cagir', 'AYNA']], 's8o5-'),
+    cozum: k([SEKIL_BAYRAK, AYNA_BAYRAK, ['cagir', 'ŞEKİL'], 'kalemKaldir', ['kez', 2, ['sagaDon']], ['kez', 2, ['ileri']], 'kalemIndir', ['cagir', 'AYNA']], 's8o5-'),
     ipuclari: [
-      'Yatay aynada x aynı kalır, y değişir: Direğin dibi (2, 4) ise görüntüsü hangi noktada?',
+      'x eksenine göre yansımada x aynı kalır, y’nin işareti değişir: Direğin dibi (2, 1) ise görüntüsü hangi noktada?',
       'Aynadaki bayrak aşağı doğru çizilir: Robot AYNA’yı aşağı bakarak çağırmalı.',
-      'Kalemi kaldır, iki kez dön, 1 birim ileri git, kalemi indir, AYNA.',
+      'Kalemi kaldır, iki kez dön, 2 birim ileri git, kalemi indir, AYNA.',
     ],
     basari: (iz) => {
       const [p] = cagriYerleri(iz, 'ŞEKİL');
       const [q] = cagriYerleri(iz, 'AYNA');
-      return `Oldu! Direğin dibi ${noktaMetni(p)}, görüntüsü ${noktaMetni(q)}: yatay aynada (x, y) → (x, ${sayiMetni(p.y + q.y)} − y). Bayrak aşağı doğru çizildi.`;
+      return `Oldu! Direğin dibi ${noktaMetni(p)}, görüntüsü ${noktaMetni(q)}: x eksenine göre yansımada (x, y) → (x, −y), örneğin (3, 2) → (3, −2). Bayrak aşağı doğru çizildi.`;
     },
     soru: {
-      metin: 'Bayrağın (3, 6) köşesinin görüntüsünün ordinatı kaç?',
-      birim: '',
-      cevap: (iz) => cagriYerleri(iz, 'ŞEKİL')[0].y + cagriYerleri(iz, 'AYNA')[0].y - 6,
-      sonrasi: '(3, 6) → (3, 7 − 6) = (3, 1).',
+      metin: 'Bayrağın (3, 2) köşesi ile bu köşenin görüntüsü arasında kaç birim var?',
+      birim: 'birim',
+      cevap: (iz) => 2 * (cagriYerleri(iz, 'ŞEKİL')[0].y + 1),
+      sonrasi: '(3, 2) → (3, −2): Köşe x ekseninin 2 birim üstünde, görüntüsü 2 birim altında.',
+      yonlendirme: 'Köşe x eksenine kaç birim uzak? Görüntüsü eksenin öbür yanında o kadar uzakta.',
     },
     kazanimlar: ['MAT.8.5.2', 'MAT.8.5.3'],
   },
@@ -691,7 +697,7 @@ export const SINIF8: readonly Unite[] = [
     ad: 'Koordinat düzlemi',
     tema: 'Koordinat düzlemi',
     yeniKavram: 'Dik koordinat sistemi: sıralı ikili, x ve y ölçümleri',
-    oncedenBilinen: 'Tekrar, değişkenler ve ölçümler (5–7. sınıf)',
+    oncedenBilinen: 'Tekrar, değişkenler ve ölçümler (6–7. sınıf)',
     kalip: 'nokta',
     kazanimlar: ['MAT.8.2.1'],
     sure: '1 ders saati',
@@ -806,7 +812,7 @@ export const SINIF8: readonly Unite[] = [
         'Grup ŞEKİL komutunu kurar: 2 birimlik bir dikdörtgen; robot bitirince başladığı yere döner.',
         'Robot (1, 1) noktasında ŞEKİL der ve çizer; tebeşiri kaldırıp 4 birim sağa gider, yeniden ŞEKİL der.',
         'Sınıf iki dikdörtgenin köşe koordinatlarını tabloya yazar: (x, y) → (x + 4, y).',
-        'Grup bir bayrak çizer ve AYNA komutunu kurar: Sağa dönüşler sola döner. Robot ayna doğrusunun öbür yanında AYNA der.',
+        'Grup bir bayrak çizer ve AYNA komutunu kurar: Sağa dönüşler sola döner. Ayna y eksenidir: Robot eksenin öbür yanında AYNA der.',
       ],
       hazirlik: 'Yere bantla ızgara ve eksenler çizin. İki KOMUT kartına ŞEKİL ve AYNA yazın. Robotun elinde tebeşir olsun.',
       kartlar: [
@@ -823,17 +829,17 @@ export const SINIF8: readonly Unite[] = [
       hedef: 'Öğrenci bir şekli komut olarak tanımlar ve farklı noktalarda çağırarak öteler; noktaların koordinatlarının öteleme ve eksene göre yansımada nasıl değiştiğini koddan ve çizimden çıkarır.',
       dersler: [
         { baslik: '1. ders', metin: 'Fişsiz "Komut kartı" (15 dk), ardından 1–2. görevler: Komutu tanımla, iki yerde çağır; gizli görüntüye ötele.' },
-        { baslik: '2. ders', metin: '3–4. görevler (hatayı bul) ikişerli: çağrının yeri ve AYNA komutundaki dönüşler. 5. görevde ayna yataydır; bayrak aşağı çizilir.' },
+        { baslik: '2. ders', metin: '3–4. görevler (hatayı bul) ikişerli: çağrının yeri ve AYNA komutundaki dönüşler. 4. görevde ayna y ekseni, 5. görevde x eksenidir; x eksenine göre yansımada bayrak aşağı çizilir.' },
       ],
       yanilgilar: [
         { ad: 'Çağrının kendiliğinden yer değiştirdiğini sanmak', metin: 'ŞEKİL’i iki kez art arda çağırıp iki şekil çizileceğini sanmak. Robot yerinden kıpırdamadığı için aynı şekli iki kez çizer. 3. görev bunu hedefler.' },
         { ad: 'Yansımayı öteleme gibi yapmak', metin: 'AYNA komutunu ŞEKİL’in kopyası olarak yazmak: Dönüşler aynı kalınca şekil aynaya göre değil, yana ötelenmiş olur. 4. görev bunu hedefler.' },
-        { ad: 'Yatay aynada yönü yansıtmamak', metin: 'Yatay aynada yukarı bakan direğin görüntüsünün aşağı baktığını unutmak. 5. görev bunu gösterir.' },
+        { ad: 'Yansımada yönü unutmak', metin: 'x eksenine göre yansımada yukarı bakan direğin görüntüsünün aşağı baktığını unutmak. 5. görev bunu gösterir.' },
       ],
       sorular: [
         'Komut tanımlamak kodu nasıl kısalttı? Üç şekil olsaydı?',
         'Ötelemede noktanın apsisi ve ordinatı nasıl değişti?',
-        'Dikey aynada (x, y) noktasının görüntüsü nedir? Yatay aynada?',
+        'y eksenine göre yansımada (x, y) noktasının görüntüsü nedir? x eksenine göre?',
         'Öteleme ile yansımayı koddan nasıl ayırt edersin?',
       ],
       celdiriciler: 'Bu ünitede çeldirici blok yoktur. 4–5. görevlerde hem ŞEKİL hem AYNA blokları kutudadır: Hangisinin nerede çağrılacağını çocuk seçer.',
@@ -846,7 +852,7 @@ export const SINIF8: readonly Unite[] = [
     ad: 'Üslü artış',
     tema: 'İnşaat alanı',
     yeniKavram: 'Üslü artış: her turda ikiye katlama (2ⁿ)',
-    oncedenBilinen: 'Değişkenle büyüyen tekrar (5. sınıf), çarpma ve bölme',
+    oncedenBilinen: 'Değişkenle büyüyen tekrar (6. sınıf), çarpma ve bölme',
     kalip: 'katla',
     kazanimlar: ['MAT.8.1.1'],
     sure: '1 ders saati',

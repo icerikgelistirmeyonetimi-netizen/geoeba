@@ -190,7 +190,8 @@ function yapi(b: Blok, bg: Baglam): Yapi {
     case 'ata':
       return kutu(atamaMetni(b), b, bg, 'islem');
     case 'yaz':
-      return kutu(blokBasligi(b), b, bg, 'veri');
+      // Adlı işlem adımı hesaptır (dikdörtgen); sonucu yazan adım ve YAZDIR çıktıdır (paralelkenar)
+      return kutu(blokBasligi(b), b, bg, b.etiket && b.ifadeler[0].tur === 'islem' ? 'islem' : 'veri');
     case 'cagir':
       return kutu(b.ad, b, bg, 'cagri');
     case 'tanim':

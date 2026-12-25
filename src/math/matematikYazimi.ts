@@ -1,4 +1,4 @@
-import { formatTurkishNumber } from '@/math/coordinates';
+import { formatTurkishNumber, koordinatAyraci, koordinatMetni } from '@/math/coordinates';
 import { KOK_EN_BUYUK_KARE, kilavuzKaresi, kokluBicim, type KokluDeger } from '@/math/kilavuz';
 
 /**
@@ -41,7 +41,7 @@ export interface YazimAyari {
    * Yalnız tamSayi ile birlikte etkilidir; ortaokul / lise yazımı değişmez.
    */
   yaklasikSozcukle?: boolean;
-  /** Eski ayarlarla uyumluluk için tutulur; alan birimi bütün kademelerde birimkare yazılır. */
+  /** Eski ayarlarla uyumluluk için tutulur; alan birimi bütün kademelerde birim kare yazılır. */
   alanBirimiAcik?: boolean;
   /**
    * Tuval etiketleri (kullanıcı, 25.10.2026: "büyük yay gibi açıklamalara gerek yok"): ' (büyük yay)', ' (yarım çember)'
@@ -81,7 +81,7 @@ export type Susleme = 'sapka' | 'yay' | 'ucgen';
 export type Birim = 'br' | 'br²' | 'br³' | 'cm' | 'cm²' | '°';
 
 /** İç birim anahtarları değişmez; öğrenciye gösterilen alan birimi açık adıyla yazılır. */
-export const birimGosterimi = (birim: Birim): string => birim === 'br²' ? 'birimkare' : birim;
+export const birimGosterimi = (birim: Birim): string => birim === 'br²' ? 'birim kare' : birim;
 
 /** Görüntü ağacı. Boşluklar açıkça yazılır (sembol ' = ' gibi); birimden önceki boşluğu düzen ekler. */
 export type Dugum =
@@ -412,7 +412,9 @@ function olcuDugumleriHam(o: Olcu, ayar: YazimAyari): Dugum[] {
   const kisa = ayar.olcuYazimi === 'kisa';
   const a = o.adlar;
   if (o.tur === 'koordinat') {
-    const xy: Dugum[] = [sembol('('), sayi(o.deger ?? 0, o.basamak), sembol('; '), sayi(o.deger2 ?? 0, o.basamak), sembol(')')];
+    const x = sayi(o.deger ?? 0, o.basamak), y = sayi(o.deger2 ?? 0, o.basamak);
+    const ayrac = koordinatAyraci(sayiMetni(o.deger ?? 0, o.basamak), sayiMetni(o.deger2 ?? 0, o.basamak));
+    const xy: Dugum[] = [sembol('('), x, sembol(ayrac), y, sembol(')')];
     return a && a.length && !kisa ? [ad(a[0]), ...xy] : xy;
   }
   if (o.tur === 'trig' && o.trig) {
@@ -558,7 +560,7 @@ function latexSembol(s: string): string {
 }
 const metinKacis = (s: string) => s.replace(/\\/g, '\\textbackslash ').replace(/([&%$#_{}])/g, '\\$1');
 const LATEX_BIRIM: Record<Birim, string> = {
-  br: '\\ \\mathrm{br}', 'br²': '\\ \\text{birimkare}', 'br³': '\\ \\mathrm{br}^3',
+  br: '\\ \\mathrm{br}', 'br²': '\\ \\text{birim kare}', 'br³': '\\ \\mathrm{br}^3',
   cm: '\\ \\mathrm{cm}', 'cm²': '\\ \\mathrm{cm}^2', '°': '^\\circ',
 };
 
@@ -699,7 +701,7 @@ export function adOku(s: string): string {
 }
 const adlariOku = (a: string[]) => a.map(adOku).join(' ');
 
-const BIRIM_OKU: Record<Birim, string> = { br: 'birim', 'br²': 'birimkare', 'br³': 'birimküp', cm: 'santimetre', 'cm²': 'santimetrekare', '°': 'derece' };
+const BIRIM_OKU: Record<Birim, string> = { br: 'birim', 'br²': 'birim kare', 'br³': 'birim küp', cm: 'santimetre', 'cm²': 'santimetrekare', '°': 'derece' };
 const COKGEN_ADI = (n: number) => (n === 3 ? 'üçgeni' : n === 4 ? 'dörtgeni' : n === 5 ? 'beşgeni' : n === 6 ? 'altıgeni' : 'çokgeni');
 const COKGEN_IYELIK = (n: number) => `${COKGEN_ADI(n)}nin`;
 const FN_OKU: Record<TrigFn, string> = { sin: 'sinüsü', cos: 'kosinüsü', tan: 'tanjantı' };
@@ -756,7 +758,7 @@ export function aciklama(girdi: Olcu, ayar?: YazimAyari): string {
   const bas = ozne(o, (a) => a.join(''));
   const ilk = bas.charAt(0).toLocaleUpperCase('tr') + bas.slice(1);
   if (o.deger === null) return `${ilk} tanımsız`;
-  if (o.tur === 'koordinat') return `${ilk}: (${sayiMetni(o.deger, o.basamak)}; ${sayiMetni(o.deger2 ?? 0, o.basamak)})`;
+  if (o.tur === 'koordinat') return `${ilk}: ${koordinatMetni(sayiMetni(o.deger, o.basamak), sayiMetni(o.deger2 ?? 0, o.basamak))}`;
   const b = birimOf(o);
   const deger = o.kok ? kokMetni(o.kok) : sayiMetni(o.deger, o.basamak);
   return `${ilk}: ${yaklasikMi(o) ? (o.yaklasikSozcugu ? 'yaklaşık ' : '≈ ') : ''}${deger}${b ? birimMetni(b) : ''}`;
@@ -777,12 +779,12 @@ const altIndisleriDuzle = (s: string) => s.replace(/(\p{Lu})([₀-₉]+)/gu, (_,
 /**
  * metniCozumle'nin çözemediği düz metin parçasını simge / sayı / birim / ad / sözcük düğümlerine böler.
  * Amaç geçerli LaTeX: sözcükler \text{…} içine girer, nokta adları \mathrm{…} olur, 'r' ve 'x' matematik
- * kipinde eğik kalır, sayı ve birim kendi düğümüne ayrılır. Eski br² kısaltması çıktıda birimkare olur.
+ * kipinde eğik kalır, sayı ve birim kendi düğümüne ayrılır. Eski br² kısaltması çıktıda birim kare olur.
  */
 const PARCA = new RegExp(
   [
     '(?<sayi>(?<![\\p{L}\\d])[-−]?\\d+(?:,\\d+)?)',
-    '(?<birim> (?:birimkare|br²|br³|br|cm²|cm)(?![\\p{L}])|°)',
+    '(?<birim> (?:birim ?kare|br²|br³|br|cm²|cm)(?![\\p{L}])|°)',
     '(?<islev>[A-ZÇ]|m)(?=\\()',
     '(?<fonk>(?<![\\p{L}\\d])(?:sin|cos|tan|cot)(?![\\p{L}\\d]))',
     `(?<ad>(?:${AD})+)(?![\\p{Ll}])`,
@@ -812,7 +814,7 @@ export function metinDugumleri(metin: string): Dugum[] {
   for (const m of s.matchAll(PARCA)) {
     const g = m.groups!;
     if (g.sayi) ekle({ t: 'sayi', s: g.sayi });
-    else if (g.birim) ekle({ t: 'birim', s: g.birim.trim() === 'birimkare' ? 'br²' : g.birim.trim() as Birim });
+    else if (g.birim) ekle({ t: 'birim', s: /^birim ?kare$/.test(g.birim.trim()) ? 'br²' : g.birim.trim() as Birim });
     else if (g.islev) ekle(sembol(g.islev));
     else if (g.fonk) ekle(sembol(g.fonk));
     else if (g.ad) for (const a of g.ad.match(new RegExp(AD, 'gu')) ?? []) ekle(ad(a));
@@ -933,11 +935,11 @@ function seslendirHam(metin: string): string {
     .replace(A(`\\[(${ADLAR})\\](?:\\s+(?:doğru )?parçası(\\p{L}*))?`),
       (_, a: string, ek: string | undefined) => ` ${adBol(a)} doğru parçası${ek ?? ''} `)
     .replace(A(`(${YAY_ADI})`), (_, a: string) => ` ${adBol(a)} yayı `)
-    // koordinat: "A(2; -3) noktası" → "a noktası, iki ve eksi üç" (tek 'noktası')
-    .replace(A(`(?<![\\p{L}\\d])(${AD})\\((-?\\d+(?:,\\d+)?); (-?\\d+(?:,\\d+)?)\\)(\\s+noktası\\p{L}*)?`),
+    // koordinat: "A(2, -3) noktası" → "a noktası, iki ve eksi üç" (tek 'noktası')
+    .replace(A(`(?<![\\p{L}\\d])(${AD})\\((-?\\d+(?:,\\d+)?)[;,] (-?\\d+(?:,\\d+)?)\\)(\\s+noktası\\p{L}*)?`),
       (_, a: string, x: string, y: string, ek: string | undefined) =>
         ` ${adBol(a)} noktası${ek ? ek.replace(/^\s+noktası/u, '') : ''}, ${sayiOku(x)} ve ${sayiOku(y)}${ek ? ',' : ''} `)
-    .replace(/\((-?\d+(?:,\d+)?); (-?\d+(?:,\d+)?)\)/g, (_, x: string, y: string) => ` ${sayiOku(x)} ve ${sayiOku(y)} `)
+    .replace(/\((-?\d+(?:,\d+)?)[;,] (-?\d+(?:,\d+)?)\)/g, (_, x: string, y: string) => ` ${sayiOku(x)} ve ${sayiOku(y)} `)
     // formüller — \b ASCII'dir ('çevre' önünde hiç eşleşmez): Unicode harf bakışı kullanılır
     .replace(/(?<!\p{L})(?:[Aa]lan|A) = πr²/gu, ` alan${IM} pi r kare `)
     .replace(/(?<!\p{L})(?:[Çç]evre|Ç) = 2πr/gu, ` çevre${IM} iki pi r `)
@@ -947,7 +949,7 @@ function seslendirHam(metin: string): string {
     // fonksiyonlar ve üsler
     .replace(/(?<![\p{L}\d])([fgh])\(x\)/gu, (_, f: string) => ` ${FONK[f]} x `)
     .replace(/(?<![\p{L}\d])([fgh])\((-?\d+(?:,\d+)?)\)/gu, (_, f: string, n: string) => ` ${FONK[f]} ${sayiOku(n)} `)
-    .replace(/\bbr²/g, ' birimkare ').replace(/\bbr³/g, ' birimküp ').replace(/\bbr\b/g, ' birim ')
+    .replace(/\bbr²/g, ' birim kare ').replace(/\bbr³/g, ' birim küp ').replace(/\bbr\b/g, ' birim ')
     .replace(/\bcm²/g, ' santimetrekare ').replace(/\bcm\b/g, ' santimetre ')
     .replace(/²/g, ' kare ').replace(/³/g, ' küp ')
     // Yazılı komut biçimi: "x^2" kare, "x^3" küp, "x^n" üssü n; çarpma yıldızı okunmaz ("2*x" → "2 x")
